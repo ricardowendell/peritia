@@ -7,7 +7,7 @@ pub fn double(value: u64) -> u64 {
     value * 2
 }
 
-/// Returns `percent` of `cents`.
-pub fn percent(cents: u64, percent: u8) -> u64 {
-    cents * u64::from(percent) / 100
+/// Widens `value` to 64 bits.
+pub fn widen(value: u16) -> u64 {
+    u64::from(value)
 }

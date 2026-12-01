@@ -32,3 +32,13 @@ pub fn valid_sku(sku: &str) -> bool {
             character.is_ascii_uppercase() || character.is_ascii_digit() || character == '-'
         })
 }
+
+/// Returns the fee in cents for `cents` paid by card.
+pub fn card_fee(cents: u64) -> u64 {
+    cents / 100
+}
+
+/// Formats a one-line summary of an invoice run.
+pub fn summary_line(count: usize, total_cents: u64) -> String {
+    format!("{count} invoices, {total_cents} cents")
+}

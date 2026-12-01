@@ -8,11 +8,11 @@ pub enum Method {
 }
 
 impl Method {
-    /// Returns the fee in cents for `cents` paid this way.
-    pub fn fee(self, cents: u64) -> u64 {
+    /// Returns the label printed on a receipt.
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Card => cents / 100,
-            Self::Transfer => 0,
+            Self::Card => "card",
+            Self::Transfer => "transfer",
         }
     }
 }
