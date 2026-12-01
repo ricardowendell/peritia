@@ -1,7 +1,7 @@
 ---
 id: SPEC-0120
 title: The flat fixture reads as an accident
-status: ready
+status: implemented
 priority: P1
 task: TASK-145
 milestone: V0.13.0
