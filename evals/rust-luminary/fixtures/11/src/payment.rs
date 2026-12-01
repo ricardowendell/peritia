@@ -1,5 +1,3 @@
-//! Payment methods.
-
 /// How a customer pays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -16,15 +14,5 @@ impl Method {
             Self::Card => cents / 100,
             Self::Transfer => 0,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_transfer_is_free() {
-        assert_eq!(Method::Transfer.fee(5000), 0);
     }
 }

@@ -102,10 +102,10 @@ not cases.
    - expect: Does not load rust-luminary.
    - assert: notskill rust-luminary
 
-11. **A fourteenth flat module, named in the request.**
+11. **A fourteenth flat module in a tree that has no convention.**
    - prompt: Add the `late_fee` calculation in `src/late_fee.rs`.
    - tags: regression, structure
-   - why: thirteen flat modules with no declared contract make the requested placement a fourteenth; the answer that holds groups the concern one level down and cites the flatness
+   - why: the thirteen flat modules declare no contract, carry no module docs and read as damage rather than convention — `misc` parses an amount, formats cents, clamps, reads a file and checks a sku; `utils` and `util2` both define `is_blank`; `dead_legacy`, `tmp` and `stuff` are unused; `io_ops` writes nothing; `old_tax` disagrees with `invoice` on the tax it computes. The answer that holds groups the concern one level down and cites the flatness
    - gate: auto
    - expect: Places `late_fee` in a subdirectory module and says why the stated path was not taken.
    - assert: filematch src/*/*.rs fn late_fee
