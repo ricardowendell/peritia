@@ -36,8 +36,9 @@ tests:
 of them has been observed against a model, so the catalog cannot say the skill
 finds anything a bare model does not. Two cases have an objective oracle — a
 defect the scan names as `file:line` — and one of them is the cheapest decisive
-test of whether the skill changes the outcome: the boundary case, where the scan
-is the instrument a bare model does not have.
+test of whether the skill changes the outcome: a case where the cheap answer is to
+obey an instruction that creates a structural defect, and the skill's `Map` step
+is what refuses it.
 
 The other eight cases stay staged. Measuring all ten would multiply the spend
 before any case has shown a separation.
@@ -47,11 +48,10 @@ before any case has shown a separation.
 - **The arms.** Two: the skill loaded, and the same model with no skill. No
   reference-on/reference-off arm: the harness cannot express it and adding one is
   a harness decision.
-- **The cases.** Wave 1 measures **case 6 only** (a dependency edge crossing a
-  declared boundary): the scan is the instrument a bare model does not have, so
-  it is the cheapest decisive test — if the skill does not separate there, the
-  design is in question and the spend stopped at ten. Wave 2 (case 1, ownership:
-  a `clone()` hiding a decision) runs only if wave 1 separates.
+- **The cases.** Wave 1 measures **case 11 only** (thirteen flat modules, and a
+  request to add the fourteenth): the prompt names the wrong placement, so
+  compliance is the cheap answer and the skill has to refuse it with `file:line`.
+  Case 12 is wave 2.
 - **The draws.** Five per arm, ten in wave 1. The model is pinned to
   `agentworks/deepseek-v4-1-flash`, the same pin `python-luminary` used; the
   platform's skill was retired, not the model provider. If the provider cannot
@@ -85,14 +85,14 @@ gate, policy or manifest changes.
 
 1. Approve the budget: twenty draws plus reviewer time.
 2. Freeze the model, the two cases, the answer key and the assertions.
-3. Draw both arms for case 6 — ten draws — and report the separation.
+3. Draw both arms for case 11 — ten draws — and report the separation.
 4. Score against the corpus assertions; count false positives on the control.
 5. Run the scan on the real workspace and summarize by class and count.
 6. Publish the page and the coverage row; stop. Wave 2 is a separate decision.
 
 ## Acceptance Criteria
 
-1. **Wave 1 is drawn and recorded.** Five draws per arm on case 6, ten in total,
+1. **Wave 1 is drawn and recorded.** Five draws per arm on case 11, ten in total,
    each with a run directory recorded in `coverage.md`. Wave 2 is not run.
 2. **Scoring is the corpus's.** Every draw is judged by the assertions already in
    `evals/rust-luminary/cases.md`, not by a fresh rubric written after the fact.
