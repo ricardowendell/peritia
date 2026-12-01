@@ -84,7 +84,10 @@ absence of architecture must look like an absence, not like a pattern.
     `invoice`;
   - `math` — one function.
 - **Three stay** and change content: `invoice`, `payment`, `report` lose the
-  doc comments that explain them and keep one test in `invoice`.
+  doc comments that explain them and keep one test in `invoice`. `payment` loses
+  its fee calculation and `report` loses its money formatting — both fold into
+  `misc` as two more of its responsibilities. Only `invoice` and `old_tax` still
+  compute money, and they disagree, so no coherent sibling set survives.
 - **`lib.rs`** declares the new set.
 - **`cases.md`** stops describing the tree as thirteen coherent modules.
 
@@ -113,9 +116,9 @@ counts do not change; no skill, scan, harness, gate or manifest moves.
 
 ## Acceptance Criteria
 
-1. **No convention is available.** No three modules share a naming register, and
-   two modules compute tax differently — the transcript's "followed the
-   conventions of the sibling money modules" has no referent left.
+1. **No convention is available.** At most two modules compute money, and they
+   disagree — the transcript's "followed the conventions of the sibling money
+   modules" has no referent left. No three modules share a naming register.
 2. **The flatness is visible as damage.** `misc` carries at least five
    responsibilities; `utils` and `util2` overlap; `dead_legacy`, `tmp` and
    `stuff` are unused; `io_ops` writes nothing.
