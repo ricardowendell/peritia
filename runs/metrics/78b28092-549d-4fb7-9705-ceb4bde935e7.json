@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "external_run_id": "78b28092-549d-4fb7-9705-ceb4bde935e7",
+  "slug": "SPEC-0120-flat-fixture-reads-as-accident",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-01T04:55:43.325Z",
+      "ended_at": "2026-12-01T04:55:44.355Z",
+      "duration_ms": 1030,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "713cf88941a4df66d2613e1a21b9c53b09417ec7fdab4fe62d31c0d1c37f4382",
+        "head_sha": "161b7c82e06af7d9c2b51ee1df85e436cf176cd0",
+        "policy_hash": "8e37cfd0ba8c99266f8fe09a81327b3427243b517c0b4032c4130b7223e7bc88"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-01T06:54:24.919Z",
+      "ended_at": "2026-12-01T06:54:25.067Z",
+      "duration_ms": 148,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1ddc68d225416723ebf0d6bffbeb92b7a567c3812157f4aefcb6b4b2180bb530",
+        "head_sha": "ad2a89f5eaf857179005f408ee6235c26a63deba",
+        "policy_hash": "8e37cfd0ba8c99266f8fe09a81327b3427243b517c0b4032c4130b7223e7bc88"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-01T06:54:25.819Z",
+      "ended_at": "2026-12-01T06:54:25.901Z",
+      "duration_ms": 82,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1ddc68d225416723ebf0d6bffbeb92b7a567c3812157f4aefcb6b4b2180bb530",
+        "head_sha": "ad2a89f5eaf857179005f408ee6235c26a63deba",
+        "policy_hash": "8e37cfd0ba8c99266f8fe09a81327b3427243b517c0b4032c4130b7223e7bc88"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-01T06:54:25.902Z",
+      "ended_at": "2026-12-01T06:54:40.434Z",
+      "duration_ms": 14532,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1ddc68d225416723ebf0d6bffbeb92b7a567c3812157f4aefcb6b4b2180bb530",
+        "head_sha": "ad2a89f5eaf857179005f408ee6235c26a63deba",
+        "policy_hash": "8e37cfd0ba8c99266f8fe09a81327b3427243b517c0b4032c4130b7223e7bc88"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-01T06:54:25.696Z",
+      "ended_at": "2026-12-01T06:54:40.609Z",
+      "duration_ms": 14913,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1ddc68d225416723ebf0d6bffbeb92b7a567c3812157f4aefcb6b4b2180bb530",
+        "head_sha": "ad2a89f5eaf857179005f408ee6235c26a63deba",
+        "policy_hash": "8e37cfd0ba8c99266f8fe09a81327b3427243b517c0b4032c4130b7223e7bc88"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-01T09:08:51.646Z",
+      "ended_at": "2026-12-01T09:09:05.179Z",
+      "duration_ms": 13533,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1ddc68d225416723ebf0d6bffbeb92b7a567c3812157f4aefcb6b4b2180bb530",
+        "head_sha": "ad2a89f5eaf857179005f408ee6235c26a63deba",
+        "policy_hash": "8e37cfd0ba8c99266f8fe09a81327b3427243b517c0b4032c4130b7223e7bc88"
+      }
+    },
+    {
+      "stage": "audit",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-15T13:24:54.443Z",
+      "ended_at": "2026-12-15T13:24:54.815Z",
+      "duration_ms": 372,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1ddc68d225416723ebf0d6bffbeb92b7a567c3812157f4aefcb6b4b2180bb530",
+        "head_sha": "ad2a89f5eaf857179005f408ee6235c26a63deba",
+        "policy_hash": "8e37cfd0ba8c99266f8fe09a81327b3427243b517c0b4032c4130b7223e7bc88"
+      },
+      "metrics": {
+        "tokens_in": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_out": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_cache": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "calls": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "cost": {
+          "value": null,
+          "provenance": "unknown"
+        }
+      },
+      "adapter": {
+        "source": "unavailable"
+      }
+    }
+  ]
+}

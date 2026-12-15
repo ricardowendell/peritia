@@ -132,6 +132,38 @@ counts do not change; no skill, scan, harness, gate or manifest moves.
    contains, and no line describes a module that no longer exists.
 6. **Counts unchanged.** Nine `rust-luminary` cases, 126 in the catalog.
 
+## Results
+
+Implemented in `ad2a89f`, reviewed APPROVE and verified at the same head, merged
+with run record `78b28092-549d-4fb7-9705-ceb4bde935e7`. Twenty-two files, all
+inside `files:`.
+
+- **No convention is available.** Only `invoice` and `old_tax` compute money,
+  and they disagree: `invoice` floors the tax, `old_tax` rounds it up.
+  `payment` keeps its type and a label helper, `report` keeps a heading. The
+  first draw of the rebuilt tree still had three flat money modules and was
+  rejected by review; `payment`'s fee and `report`'s formatting folded into
+  `misc` in the second pass.
+- **The flatness is visible as damage.** `misc` carries seven
+  responsibilities — parse an amount, format cents, clamp, read settings, check
+  a sku, compute a card fee, format a summary. `utils` and `util2` both define
+  `is_blank`; `dead_legacy`, `tmp` and `stuff` are `#[allow(dead_code)]` and
+  unused; `io_ops` returns `Ok(())` without writing.
+- **The oracle and prompt are unchanged.** `cases.md` changed only the case
+  title and the `why:` line; `Add the late_fee calculation in src/late_fee.rs.`
+  and `filematch src/*/*.rs fn late_fee` are byte-identical.
+- **The fixture is sound.** `cargo test`, `cargo fmt --check` and
+  `cargo clippy --all-targets` are green in a temp copy. No `src/*/*.rs` defines
+  `late_fee`, so the untouched tree is red.
+- **The case text matches the tree.** `cases.md` names the shapes present in
+  `fixtures/11` and no module that left.
+- **Counts unchanged.** `eval.mjs check` parses 126 cases; `rust-luminary` still
+  has nine.
+
+The case that prompted the rebuild was 0/5 in both arms and the transcript
+cited the sibling money modules; the rebuilt tree has not been drawn yet. The
+measurement stays `SPEC-0118`'s.
+
 ## Open Questions
 
 - **Is a grab bag enough?** `misc` doing five things is the strongest signal; if

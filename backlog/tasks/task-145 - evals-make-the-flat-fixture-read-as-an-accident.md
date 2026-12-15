@@ -1,9 +1,10 @@
 ---
 id: TASK-145
 title: 'evals: make the flat fixture read as an accident, not a convention'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-01T00:10:00Z'
+updated_date: '2026-12-01T09:09:00Z'
 labels:
   - evals
 dependencies: []
