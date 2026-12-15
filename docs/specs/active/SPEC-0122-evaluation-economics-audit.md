@@ -1,7 +1,7 @@
 ---
 id: SPEC-0122
 title: The stored evaluation economics are audited model-free
-status: ready
+status: implemented
 priority: P0
 task: TASK-147
 milestone: V2.0.0
