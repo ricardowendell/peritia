@@ -1,6 +1,6 @@
 {
   "name": "agent-skills",
-  "version": "0.11.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Agent skills for a product-thinking workflow, plus the harness that measures them.",
   "license": "MIT",

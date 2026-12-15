@@ -7,7 +7,10 @@ project uses [Semantic Versioning](https://semver.org/). The artifact is the set
 of skills plus the evidence that backs them, so a version is a claim: which
 skills, which cases, and which published measurements.
 
-## [0.11.0] — 2026-12-15
+## [1.0.0] — 2026-12-15
+
+First stable release. It carries the 0.11.0 content under a 1.0 version claim:
+the skill catalog and the pdlc policy surface are stable for consumers.
 
 ### Added
 
