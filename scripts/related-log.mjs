@@ -10,8 +10,8 @@
 
 import { spawnSync } from "node:child_process"
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs"
-import { homedir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 
 import { parseEntries, summarizeOutcomes, verdictLine } from "./lib/related-log.mjs"
 
@@ -24,12 +24,12 @@ Options:
   --outcome <o>      changed | unchanged (default: unchanged)
   --hits <paths>     comma-separated top-5; default: run \`related --json <item>\`
   --note <text>      one line of context
-  --path <file>      log file (default: ~/.agents/docs/evals/related-outcomes.jsonl)
+  --path <file>      log file (default: docs/evals/related-outcomes.jsonl in this repo)
   --report           summarise the log
   --json             machine output
   -h, --help`
 
-const DEFAULT_PATH = join(homedir(), ".agents", "docs", "evals", "related-outcomes.jsonl")
+const DEFAULT_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "..", "docs", "evals", "related-outcomes.jsonl")
 
 function parseArgs(argv) {
   const options = { item: null, opened: [], hits: null, outcome: "unchanged", note: "", path: DEFAULT_PATH, report: false, json: false, help: false }
@@ -52,7 +52,7 @@ function parseArgs(argv) {
     else throw new Error(`unknown option ${arg}`)
   }
   if (!["changed", "unchanged"].includes(options.outcome)) throw new Error("--outcome must be changed or unchanged")
-  if (!options.report && !options.item) throw new Error("--item is required unless --report")
+  if (!options.report && !options.help && !options.item) throw new Error("--item is required unless --report")
   return options
 }
 

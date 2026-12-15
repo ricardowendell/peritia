@@ -39,6 +39,13 @@ skills, which cases, and which published measurements.
   `SPEC-0117`'s and is recorded as `not run`, with zero paid draws and no run
   directory; `SPEC-0077`'s declared human review is the evidence for this cycle.
 
+### Fixed
+
+- `related-log` resolves its default outcome log at
+  `docs/evals/related-outcomes.jsonl` in this repo instead of `~/.agents`, and
+  `--help` works without `--item`. The `groom` command's fallback runs
+  `node scripts/related.mjs` from the repo root.
+
 ### Removed
 
 - `agentworks-harness` leaves the catalog (SPEC-0115, issue #30). The skill, its
