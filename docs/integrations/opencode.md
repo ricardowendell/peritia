@@ -1,6 +1,6 @@
 # OpenCode integration
 
-How this repo plugs into OpenCode, and which copy is authoritative.
+How Peritia plugs into OpenCode, and which copy is authoritative.
 
 ## What the repo ships
 
@@ -31,7 +31,7 @@ the canonical `~/.agents/skills` tree.
 ## Install
 
 ```sh
-SRC=~/src/agent-skills          # the clone, or this repo
+SRC=~/src/peritia               # the clone, or this repo
 mkdir -p ~/.config/opencode/agents
 
 ln -sfn "$SRC/commands" ~/.config/opencode/commands
@@ -50,7 +50,7 @@ ln -sfn "$SRC/commands" ~/.config/opencode/commands
 ## Verify
 
 ```sh
-readlink ~/.config/opencode/commands                    # → .../agent-skills/commands
+readlink ~/.config/opencode/commands                    # → .../peritia/commands
 ls ~/.config/opencode/commands/*.md | wc -l             # same count as commands/
 ```
 

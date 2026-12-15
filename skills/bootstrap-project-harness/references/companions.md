@@ -25,7 +25,7 @@ writes nothing unless the person accepts a suggestion.
 1. **Locate the manifest.** From this skill's directory, read
    `../../companion-skills.json` — `<repo>/skills/bootstrap-project-harness/`
    resolves to `<repo>/companion-skills.json`. That path assumes the skill is
-   installed from the agent-skills checkout (a symlink into `skills/`); in an
+   installed from the Peritia checkout (a symlink into `skills/`); in an
    isolated copy under `.opencode/skills/` (an eval scratch or a vendored
    install) `../../` points at `.opencode/`, no manifest exists there, and the
    step is a no-op **by design** — say so and continue. If the file is absent,
@@ -51,7 +51,7 @@ writes nothing unless the person accepts a suggestion.
    TMP="$(mktemp -d)"
    git clone <sourceUrl> "$TMP"
    git -C "$TMP" checkout <pin>
-   cp -R "$TMP"/<path> <agent-skills-dir>/
+   cp -R "$TMP"/<path> <peritia-dir>/
    ```
 
    The skills directory is host state, not the consumer repo: `~/.config/opencode/skills/`,

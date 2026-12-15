@@ -2,12 +2,12 @@
   "name": "agent-skills",
   "version": "1.0.0",
   "private": true,
-  "description": "Agent skills for a product-thinking workflow, plus the harness that measures them.",
+  "description": "Composable engineering capabilities for AI agents. Combining skills, deterministic tools, symbolic contracts and empirical verification across the product engineering lifecycle.",
   "license": "MIT",
-  "homepage": "https://github.com/ricardowendell/agent-skills",
+  "homepage": "https://github.com/ricardowendell/peritia",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ricardowendell/agent-skills.git"
+    "url": "https://github.com/ricardowendell/peritia.git"
   },
   "scripts": {
     "lint": "node scripts/validate-skills.mjs --root skills",

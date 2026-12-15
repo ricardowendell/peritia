@@ -1,4 +1,4 @@
-project_name: "agent-skills"
+project_name: "peritia"
 default_status: "To Do"
 statuses: ["To Do", "In Progress", "Done", "Won't Do"]
 labels: []
