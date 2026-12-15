@@ -5,7 +5,9 @@ status: ready
 priority: P1
 task: TASK-149
 milestone: V2.0.0
-capabilities: [languages, evals]
+capabilities:
+  - languages
+  - evals
 created_at: 2026-12-15
 updated_at: 2026-12-15
 source_docs:

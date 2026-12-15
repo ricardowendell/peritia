@@ -5,7 +5,8 @@ status: ready
 priority: P0
 task: TASK-147
 milestone: V2.0.0
-capabilities: [evals]
+capabilities:
+  - evals
 created_at: 2026-12-15
 updated_at: 2026-12-15
 source_docs:
