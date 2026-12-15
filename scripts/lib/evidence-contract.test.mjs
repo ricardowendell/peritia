@@ -217,6 +217,18 @@ test("regrading is compatible only with unchanged execution and a sufficient nam
   const invalid = regradeEligibility({ original: valid, regraded: changed, artifactSufficient: true })
   assert.equal(invalid.status, "incompatible")
   assert.equal(invalid.reason, "execution_identity_changed")
+  const artifactParent = clone(regraded)
+  artifactParent.id = "receipt-regraded-artifact-001"
+  artifactParent.derived_from = { kind: "artifact", id: "artifact-execution-001", digest: validDigest }
+  assert.equal(validateReceipt(artifactParent, contextFor(valid)).ok, true)
+  const artifactCompatible = regradeEligibility({
+    original: valid,
+    regraded: artifactParent,
+    artifactSufficient: true,
+    originalDigest: validDigest,
+  })
+  assert.equal(artifactCompatible.status, "compatible")
+  assert.equal(artifactCompatible.reason, "grading_identity_changed")
   const detached = clone(regraded)
   detached.derived_from = null
   assert.equal(validateReceipt(detached, contextFor(valid)).ok, false)

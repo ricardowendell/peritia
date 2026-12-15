@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -104,20 +104,76 @@ test("a file omitted from the copy is copy-incomplete, not compile", () => {
   }
 })
 
-test("rejects a target outside an explicit root and leaves the control readable", () => {
-  const temp = mkdtempSync(join(tmpdir(), "rust-luminary-outside-test-"))
+test("a path outside the bounded root is copy-incomplete, not compile", () => {
+  const temp = mkdtempSync(join(tmpdir(), "rust-luminary-outside-include-"))
   try {
-    const bad = spawnSync(process.execPath, [SCAN, "--json", "--root", join(WORKSPACE, "engine"), WORKSPACE], {
-      encoding: "utf8",
-    })
-    assert.equal(bad.status, 2)
+    mkdirSync(join(temp, "root/engine/src"), { recursive: true })
+    writeFileSync(join(temp, "secret.txt"), "outside the bounded root\n")
+    writeFileSync(
+      join(temp, "root/engine/Cargo.toml"),
+      '[package]\nname = "outside-include"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\n',
+    )
+    writeFileSync(
+      join(temp, "root/engine/src/lib.rs"),
+      'pub const SECRET: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../secret.txt"));\n',
+    )
+    const result = runScan(["--root", join(temp, "root"), join(temp, "root/engine")])
+    if (!result.findings.some((f) => f.kind === "toolchain-missing" && f.message === "cargo")) {
+      assert.ok(
+        result.findings.some((f) => f.kind === "copy-incomplete" && /secret\.txt/.test(f.file ?? f.message ?? "")),
+        JSON.stringify(result.findings),
+      )
+      assert.equal(
+        result.findings.some((f) => (f.kind === "compile" || f.kind === "lint") && /couldn't read/i.test(f.message ?? "")),
+        false,
+      )
+    }
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
+})
+
+test("rejects a target outside an explicit root and preserves control/symlink behaviour", () => {
+  const bad = spawnSync(process.execPath, [SCAN, "--json", "--root", join(WORKSPACE, "engine"), WORKSPACE], {
+    encoding: "utf8",
+  })
+  assert.equal(bad.status, 2)
+
   const control = join(REPO, "evals/rust-luminary/fixtures/control")
   const result = runScan(["--root", control, control])
   assert.equal(typeof result.metrics.phases.totalMs, "number")
   assert.ok(Array.isArray(result.metrics.commands))
-  const st = statSync(control)
-  assert.ok(st.isDirectory())
+  assert.ok(result.findings.some((f) => f.kind === "harness-missing"))
+  assert.equal(result.findings.some((f) => f.kind === "copy-incomplete" || f.kind === "compile"), false)
+
+  const temp = mkdtempSync(join(tmpdir(), "rust-luminary-symlink-target-"))
+  try {
+    const crate = join(temp, "crate")
+    mkdirSync(join(crate, ".git"), { recursive: true })
+    mkdirSync(join(crate, "src"), { recursive: true })
+    writeFileSync(
+      join(crate, "Cargo.toml"),
+      '[package]\nname = "symlinked-target"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\n',
+    )
+    writeFileSync(join(crate, "src/lib.rs"), "pub fn ok() -> bool { true }\n")
+    const link = join(temp, "link")
+    symlinkSync(crate, link)
+    const symlinked = runScan([link])
+    assert.equal(symlinked.target, realpathSync(crate))
+    assert.equal(symlinked.findings.some((f) => f.kind === "copy-incomplete"), false)
+    // Outside any git repository, the target itself is the bounded root.
+    const outside = join(temp, "no-git")
+    mkdirSync(join(outside, "src"), { recursive: true })
+    writeFileSync(
+      join(outside, "Cargo.toml"),
+      '[package]\nname = "outside-repo"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\n',
+    )
+    writeFileSync(join(outside, "src/lib.rs"), "pub fn ok() -> bool { true }\n")
+    const scanned = runScan([outside])
+    assert.equal(scanned.target, realpathSync(outside))
+    assert.equal(scanned.copyRoot, realpathSync(outside))
+    assert.ok(statSync(control).isDirectory())
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
 })

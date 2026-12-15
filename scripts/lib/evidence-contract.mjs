@@ -344,7 +344,13 @@ export function regradeEligibility({ original = null, regraded = null, artifactS
   if (!isObject(regraded.derived_from)) {
     return { status: "incompatible", eligible: false, reason: "missing_derived_from" }
   }
-  if (regraded.derived_from.kind !== "receipt" || regraded.derived_from.id !== original.id) {
+  if (!["receipt", "artifact"].includes(regraded.derived_from.kind)) {
+    return { status: "incompatible", eligible: false, reason: "derived_from_mismatch" }
+  }
+  if (regraded.derived_from.kind === "receipt" && regraded.derived_from.id !== original.id) {
+    return { status: "incompatible", eligible: false, reason: "derived_from_mismatch" }
+  }
+  if (regraded.derived_from.kind === "artifact" && !nonEmpty(regraded.derived_from.id)) {
     return { status: "incompatible", eligible: false, reason: "derived_from_mismatch" }
   }
   if (originalDigest !== null && regraded.derived_from.digest !== originalDigest) {

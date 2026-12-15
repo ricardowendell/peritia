@@ -443,15 +443,27 @@ function scanTarget(target, cache, explicitRoot = null) {
         ...finding,
         file: displayPath(finding.file, tempTarget),
       }))
-      // A temp-copy missing path whose source exists is a copy failure, not a
-      // compiler finding; keep genuine source errors as compile findings.
+      // A temp-copy missing path whose source exists, or a path outside the
+      // bounded root, is a copy failure, not a compiler finding; keep genuine
+      // source errors (missing inside the root with no source file) as compile.
       const missing = copyIncompletePath(raw)
+      let copyIncomplete = false
       if (missing) {
         const mapped = mapTempPath(copyRoot, temp, missing)
-        if (mapped && isInside(copyRoot, mapped) && existsSync(mapped)) {
-          parsed = parsed.filter((finding) => !/couldn't read|No such file|could not read/i.test(finding.message))
-          const label = relative(copyRoot, mapped)
-          findings.push({ kind: "copy-incomplete", file: label, message: `could not copy or read ${label}` })
+        if (mapped) {
+          const inside = isInside(copyRoot, mapped)
+          if (!inside || existsSync(mapped)) {
+            parsed = parsed.filter((finding) => !/couldn't read|No such file|could not read/i.test(finding.message))
+            const label = relative(copyRoot, mapped) || mapped
+            findings.push({
+              kind: "copy-incomplete",
+              file: label,
+              message: inside
+                ? `could not copy or read ${label}`
+                : `${label} resolves outside the bounded copy root ${copyRoot}`,
+            })
+            copyIncomplete = true
+          }
         }
       }
       findings.push(...parsed)
@@ -460,10 +472,10 @@ function scanTarget(target, cache, explicitRoot = null) {
       checks.push({
         name,
         status: result.status === 0 ? "ok" : "findings",
-        findings: parsed.length + (missing ? 1 : 0),
+        findings: parsed.length + (copyIncomplete ? 1 : 0),
         durationMs: result.durationMs,
       })
-      if (result.status !== 0 && parsed.length === 0 && !missing) {
+      if (result.status !== 0 && parsed.length === 0 && !copyIncomplete) {
         const detail = (result.stderr || result.stdout).trim().split("\n").slice(-3).join(" ").trim()
         notes.push(`${name}: failed with no parsed diagnostic${detail ? ` (${detail})` : ""}`)
       }

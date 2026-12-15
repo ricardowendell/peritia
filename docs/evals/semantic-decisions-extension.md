@@ -17,7 +17,7 @@ provider is selected or authorized.
 | Families | entailment-preservation 4 (REASONS obligation/modality), ambiguity-classification 4 (applicability), diagnostic-classification 4 (Luminary fact vs judgment) |
 | Splits | development 6, calibration 3, held-out 3 |
 | Manifest bounds | `minCases: 12`, `maxCases: 20` (original corpus defaults remain 60–100) |
-| Corpus `treeHash` | `20a27dc71b21a933032b5fcfff3346701370ff319dbde8911ef65cbf7b498f77` (25 files) |
+| Corpus `treeHash` | `38fc684e94f2cb9b45f224f4003500cf8d434224d1770645e374a1ac03ee31cd` (31 files including replay) |
 | Hash command | `find docs/analysis/semantic-decisions/extension -type f \| LC_ALL=C sort \| xargs shasum -a 256 \| shasum -a 256` |
 | Paid draws | **0** |
 | Independent review | `unknown` — single-author synthetic labels; no independence claim |
@@ -36,9 +36,11 @@ node scripts/check-decision-replay.mjs docs/analysis/semantic-decisions/extensio
 node --test scripts/lib/decision-contract.test.mjs scripts/lib/decision-replay.test.mjs
 ```
 
-Two corpus-checker runs emitted identical JSON bytes (exit 0; 12 cases, 25
-files, 0 errors, 0 warnings); the tree hash is unchanged across runs. The
-original corpus remains valid under the 60–100 default bounds.
+Two corpus-checker runs emitted identical JSON bytes (exit 0; 12 cases, 31
+files, 0 errors, 0 warnings; corpus hash
+`38fc684e94f2cb9b45f224f4003500cf8d434224d1770645e374a1ac03ee31cd`); the tree
+hash is unchanged across runs. The original corpus remains valid under the
+60–100 default bounds.
 
 ## Rules-only baseline (no model)
 
