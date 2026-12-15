@@ -84,12 +84,16 @@ four phases. Do not skip to edits: a refactor without a plan is a rewrite with
 extra steps.
 
 **1. Acquire.** Run `node skills/rust-luminary/scripts/scan.mjs PATH` on the
-package or workspace. It copies the target to a temporary directory and runs
+package or workspace. It copies the bounded root (the nearest enclosing
+repository, or an explicit `--root DIR`) to a temporary directory and runs
 `cargo check`, `cargo clippy` with a small pinned lint set, `cargo fmt --check`,
 `cargo test --no-run`, and an architecture check over `cargo metadata` against a
-`BOUNDARIES` file. It reports `file:line` and the harness a repository owes, and
-never writes under the target. Read its output as hints, not verdicts: a lint
-proves a shape, not whether the shape is wrong here.
+`BOUNDARIES` file. Paths that cannot be copied are reported as
+`copy-incomplete`, not as compiler errors, and the JSON result records phase
+durations, copied size and executed commands. It reports `file:line` and the
+harness a repository owes, and never writes under the target. Read its output as
+hints, not verdicts: a lint proves a shape, not whether the shape is wrong
+here.
 
 Then read the code itself. The scan cannot see a clone that was the right
 ownership decision, an error type that is deliberately broad, or a public item

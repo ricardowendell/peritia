@@ -11,7 +11,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs"
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -379,6 +379,32 @@ test("the checker is read-only, offline and idempotent", () => {
   assert.ok(report.baseline.splits["held-out"].coverage > 0)
   assert.equal(Object.keys(report.baseline.splits["held-out"].families).length, 5)
   assert.ok(report.baseline.splits["held-out"].families["diagnostic-classification"].confusion)
+})
+
+test("the extension corpus uses manifest-declared bounds while defaults stay 60-100", () => {
+  const extension = join(ROOT, "extension")
+  const ok = runCli(extension)
+  assert.equal(ok.status, 0, ok.stderr)
+  const report = JSON.parse(ok.stdout)
+  assert.equal(report.summary.errors, 0)
+  assert.equal(report.caseCount, 12)
+
+  const temp = mkdtempSync(join(tmpdir(), "decision-bounds-"))
+  try {
+    cpSync(extension, join(temp, "corpus"), { recursive: true })
+    const manifestPath = join(temp, "corpus", "manifest.json")
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"))
+    delete manifest.minCases
+    delete manifest.maxCases
+    manifest.expectedCaseCount = 12
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+    const legacy = runCli(join(temp, "corpus"))
+    assert.equal(legacy.status, 1)
+    const findings = JSON.parse(legacy.stdout).findings
+    assert.ok(findings.some((finding) => finding.message === "expectedCaseCount must be 60-100"))
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
 })
 
 test("a malformed corpus is a usage error, not a pass", () => {

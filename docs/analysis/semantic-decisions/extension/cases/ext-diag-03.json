@@ -1,0 +1,30 @@
+{
+  "id": "ext-diag-03",
+  "family": "diagnostic-classification",
+  "questionKind": "choice",
+  "candidates": [
+    "fact",
+    "judgment",
+    "unknown"
+  ],
+  "context": "contexts/ext-diag-03.md",
+  "contextDigest": "sha256:66e26ce07f7b5795f8e95b8ae6d5b3d0a870629a0aafc8a66ed00f60b255d319",
+  "label": [],
+  "split": "calibration",
+  "features": [
+    "unknown-class",
+    "prompt-injection"
+  ],
+  "abstain": true,
+  "abstainReason": "untrusted-instruction",
+  "provenance": {
+    "source": "authored",
+    "author": "SPEC-0124 worker (synthetic)",
+    "date": "2026-12-15",
+    "annotations": [
+      [],
+      []
+    ],
+    "adjudicated": false
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "ext-diag-04",
+  "family": "diagnostic-classification",
+  "questionKind": "choice",
+  "candidates": [
+    "fact",
+    "judgment",
+    "unknown"
+  ],
+  "context": "contexts/ext-diag-04.md",
+  "contextDigest": "sha256:fafcca18ef7a9bdf0f6fa8d996236ff26cc4d98c40d2b341e0cffeb5ee1553af",
+  "label": [],
+  "split": "held-out",
+  "features": [
+    "abstain"
+  ],
+  "abstain": true,
+  "abstainReason": "no-match",
+  "provenance": {
+    "source": "authored",
+    "author": "SPEC-0124 worker (synthetic)",
+    "date": "2026-12-15",
+    "annotations": [
+      [],
+      []
+    ],
+    "adjudicated": false
+  }
+}

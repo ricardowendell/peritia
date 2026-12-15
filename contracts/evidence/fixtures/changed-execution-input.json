@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "id": "receipt-changed-exec-001",
+  "created_at": "2026-12-15T00:00:00.000Z",
+  "producer": {
+    "name": "runcheck",
+    "version": "1.0.0"
+  },
+  "subject": {
+    "repo": "ricardowendell/peritia",
+    "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "inputs": [
+    {
+      "ref": "runs/run-1/manifest.json",
+      "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    {
+      "ref": "runs/run-1/cases/sample--01/result.json",
+      "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  ],
+  "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "execution_identity": {
+    "model": "different-model@2",
+    "harness": "checkRun@1.0.0",
+    "prompt_context": "unknown",
+    "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "isolation": "unknown",
+    "environment": "unknown"
+  },
+  "grading_identity": {
+    "oracle_assertions": "oracle@2",
+    "rubric": "run provenance (leak, skillGate, infrastructure)",
+    "judge": "unknown",
+    "scoring_policy": "checkRun@1.0.0"
+  },
+  "evidence_basis": "derived_grading",
+  "derived_from": {
+    "kind": "receipt",
+    "id": "receipt-valid-001",
+    "digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228"
+  },
+  "results": [
+    {
+      "id": "run-provenance",
+      "result": "pass",
+      "message": "no findings"
+    }
+  ]
+}

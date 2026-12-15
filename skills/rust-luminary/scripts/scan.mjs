@@ -2,12 +2,15 @@
 // scan.mjs — read-only Rust judgment scan for the rust-luminary skill.
 //
 // Usage:
-//   node skills/rust-luminary/scripts/scan.mjs [--json] [target ...]
+//   node skills/rust-luminary/scripts/scan.mjs [--json] [--root <dir>] [target ...]
 //
-// Each target is a Cargo package or workspace directory. It is copied to a
-// temporary directory and every command runs there, so `target/` and the
-// generated `Cargo.lock` never appear under the checkout. Nothing is installed,
-// nothing is written to the target, and the scan is idempotent.
+// Each target is a Cargo package or workspace directory. A bounded copy root
+// (the explicit `--root`, the nearest enclosing git repository, or the target
+// itself) is copied to a temporary directory and every command runs there, so
+// `target/` and the generated `Cargo.lock` never appear under the checkout.
+// Nothing is installed, nothing is written to the target, and the scan is
+// idempotent. Paths that cannot be copied are named `copy-incomplete`, never
+// reported as a compiler error.
 //
 // It runs, when the toolchain exists:
 //   cargo check --all-targets
@@ -26,7 +29,7 @@
 
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs"
 import { spawnSync } from "node:child_process"
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { tmpdir } from "node:os"
 
@@ -62,18 +65,79 @@ const L1_FILES = ["Makefile", "makefile", "justfile", "Justfile", "Taskfile.yml"
 
 function usage(message) {
   if (message) console.error(message)
-  console.error("Usage: node skills/rust-luminary/scripts/scan.mjs [--json] [target ...]")
+  console.error("Usage: node skills/rust-luminary/scripts/scan.mjs [--json] [--root <dir>] [target ...]")
   process.exit(2)
+}
+
+function isInside(root, path) {
+  return path === root || path.startsWith(root + sep)
+}
+
+function enclosingRepoRoot(target) {
+  let dir = target
+  while (true) {
+    if (existsSync(join(dir, ".git"))) return dir
+    const parent = dirname(dir)
+    if (parent === dir) return target
+    dir = parent
+  }
+}
+
+function copyStats(root) {
+  let files = 0
+  let bytes = 0
+  const walkStats = (dir) => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name === "target" || entry.name === ".git") continue
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walkStats(path)
+      } else if (entry.isFile()) {
+        files++
+        try {
+          bytes += statSync(path).size
+        } catch {}
+      }
+    }
+  }
+  walkStats(root)
+  return { files, bytes }
+}
+
+// A copy-time missing path is the scan's failure, not a compiler finding.
+function copyIncompletePath(message) {
+  const text = String(message ?? "")
+  const read = text.match(/couldn't read `([^`]+)`/)
+  if (read) return read[1]
+  const enoent = text.match(/(?:No such file or directory|ENOENT)[^/]*?(\/[^\s"']+)/)
+  return enoent ? enoent[1] : null
+}
+
+function mapTempPath(copyRoot, temp, filePath) {
+  if (!filePath) return null
+  if (isAbsolute(filePath)) {
+    if (!isInside(temp, filePath)) return null
+    return join(copyRoot, relative(temp, filePath))
+  }
+  return join(copyRoot, filePath)
 }
 
 function run(command, args, cwd, timeout = 180_000) {
   const env = { ...process.env, CARGO_NET_OFFLINE: "true", CARGO_TERM_COLOR: "never" }
+  const started = Date.now()
   const result = spawnSync(command, args, { cwd, encoding: "utf8", timeout, env })
   return {
     status: result.status === null ? 124 : result.status,
     stdout: result.stdout ?? "",
     stderr: result.stderr ?? "",
     error: result.error ? String(result.error.message ?? result.error) : null,
+    durationMs: Date.now() - started,
   }
 }
 
@@ -274,15 +338,33 @@ function optionalTools(cache, cargoPresent) {
   return cache.tools
 }
 
-function scanTarget(target, cache) {
+function scanTarget(target, cache, explicitRoot = null) {
   // Follow the target once: cargo reports real paths, and a symlinked root
   // would make every `relative()` in the findings walk back out of the tree.
-  const root = realpathSync(resolve(target))
+  const targetRoot = realpathSync(resolve(target))
+  const copyRoot = explicitRoot ? realpathSync(resolve(explicitRoot)) : enclosingRepoRoot(targetRoot)
+  if (!isInside(copyRoot, targetRoot)) throw new Error(`target ${targetRoot} is outside --root ${copyRoot}`)
+  const relativeTarget = relative(copyRoot, targetRoot)
   const findings = []
   const notes = []
   const checks = []
+  const commands = []
+  const started = Date.now()
+  const phases = {}
 
-  const cargo = cache.cargo ?? (cache.cargo = run("cargo", ["--version"], HERE).status === 0)
+  const cargoInfo = cache.cargoInfo ?? (cache.cargoInfo = (() => {
+    const result = run("cargo", ["--version"], HERE)
+    return { present: result.status === 0, durationMs: result.durationMs, result }
+  })())
+  const cargo = cargoInfo.present
+  commands.push({
+    name: "cargo --version",
+    command: "cargo",
+    args: ["--version"],
+    cwd: "repo",
+    status: cargoInfo.result.status,
+    durationMs: cargoInfo.durationMs,
+  })
   if (!cargo) {
     findings.push({ kind: "toolchain-missing", message: "cargo" })
     notes.push("skipped: cargo check, cargo clippy, cargo fmt --check, cargo test --no-run (cargo absent)")
@@ -294,55 +376,119 @@ function scanTarget(target, cache) {
   }
 
   // Harness: report what the repository owes; never write it.
-  if (!existsSync(join(root, "rust-toolchain.toml"))) {
+  const harnessStarted = Date.now()
+  if (!existsSync(join(targetRoot, "rust-toolchain.toml"))) {
     findings.push({ kind: "harness-missing", message: "rust-toolchain.toml (pinned toolchain)" })
   }
-  if (!existsSync(join(root, "Cargo.lock"))) {
+  if (!existsSync(join(targetRoot, "Cargo.lock"))) {
     findings.push({ kind: "harness-missing", message: "Cargo.lock (committed lockfile)" })
   }
-  if (!existsSync(join(root, "deny.toml")) && !existsSync(join(root, "deny.yml"))) {
+  if (!existsSync(join(targetRoot, "deny.toml")) && !existsSync(join(targetRoot, "deny.yml"))) {
     findings.push({ kind: "harness-missing", message: "deny.toml (dependency policy)" })
   }
-  const l1 = namedL1Command(root)
+  const l1 = namedL1Command(targetRoot)
   if (!l1) {
     findings.push({ kind: "harness-missing", message: "no named command runs fmt and clippy (L1)" })
   } else {
     notes.push(`harness: named L1 command in ${l1}`)
   }
+  phases.harnessMs = Date.now() - harnessStarted
 
   // The architecture check needs no toolchain; the fallback reads manifests.
-  architectureCheck(root, findings, notes, cargo)
+  const architectureStarted = Date.now()
+  architectureCheck(targetRoot, findings, notes, cargo)
+  phases.architectureMs = Date.now() - architectureStarted
 
-  // Copy out of the checkout: target/ and Cargo.lock land in the temp dir.
-  const temp = mkdtempSync(join(tmpdir(), "rust-luminary-scan-"))
+  // Count the bounded source tree before copying, outside the temp tree.
+  const copied = copyStats(copyRoot)
+  const temp = realpathSync(mkdtempSync(join(tmpdir(), "rust-luminary-scan-")))
+  let copyOk = true
   try {
-    cpSync(root, temp, {
-      recursive: true,
-      filter: (source) => basename(source) !== "target" && basename(source) !== ".git",
-    })
+    const copyStarted = Date.now()
+    try {
+      cpSync(copyRoot, temp, {
+        recursive: true,
+        filter: (source) => basename(source) !== "target" && basename(source) !== ".git",
+      })
+    } catch (error) {
+      copyOk = false
+      const rawPath = error?.path ? String(error.path) : null
+      const label = rawPath ? relative(copyRoot, rawPath) || rawPath : copyRoot
+      findings.push({ kind: "copy-incomplete", file: label, message: `could not copy ${label}: ${error.message}` })
+      notes.push(`copy-incomplete: ${label}`)
+    }
+    phases.copyMs = Date.now() - copyStarted
 
-    const runCheck = (name, command, args, kind, parser) => {
-      const result = run(command, args, temp)
-      const parsed = parser(result.stdout, result.stderr).map((finding) =>
-        finding.file && isAbsolute(finding.file)
-          ? { ...finding, file: relative(temp, finding.file) }
-          : finding,
-      )
+    const tempTarget = relativeTarget ? join(temp, relativeTarget) : temp
+    const displayPath = (file, tempRoot) => {
+      if (!file) return file
+      if (!isAbsolute(file)) return file
+      if (isInside(tempRoot, file)) return relative(tempRoot, file)
+      if (isInside(temp, file)) return relative(temp, file)
+      return file
+    }
+    const runCheck = (name, command, args, kind, parser, phaseName) => {
+      const phaseStart = Date.now()
+      const result = run(command, args, tempTarget)
+      commands.push({
+        name,
+        command,
+        args,
+        cwd: relative(temp, tempTarget) || ".",
+        status: result.status,
+        durationMs: result.durationMs,
+      })
+      const raw = `${result.stdout}\n${result.stderr}`
+      let parsed = parser(result.stdout, result.stderr).map((finding) => ({
+        ...finding,
+        file: displayPath(finding.file, tempTarget),
+      }))
+      // A temp-copy missing path whose source exists, or a path outside the
+      // bounded root, is a copy failure, not a compiler finding; keep genuine
+      // source errors (missing inside the root with no source file) as compile.
+      const missing = copyIncompletePath(raw)
+      let copyIncomplete = false
+      if (missing) {
+        const mapped = mapTempPath(copyRoot, temp, missing)
+        if (mapped) {
+          const inside = isInside(copyRoot, mapped)
+          if (!inside || existsSync(mapped)) {
+            parsed = parsed.filter((finding) => !/couldn't read|No such file|could not read/i.test(finding.message))
+            const label = relative(copyRoot, mapped) || mapped
+            findings.push({
+              kind: "copy-incomplete",
+              file: label,
+              message: inside
+                ? `could not copy or read ${label}`
+                : `${label} resolves outside the bounded copy root ${copyRoot}`,
+            })
+            copyIncomplete = true
+          }
+        }
+      }
       findings.push(...parsed)
-      checks.push({ name, status: result.status === 0 ? "ok" : "findings", findings: parsed.length })
-      if (result.status !== 0 && parsed.length === 0) {
+      const phaseMs = Date.now() - phaseStart
+      phases[phaseName] = (phases[phaseName] ?? 0) + phaseMs
+      checks.push({
+        name,
+        status: result.status === 0 ? "ok" : "findings",
+        findings: parsed.length + (copyIncomplete ? 1 : 0),
+        durationMs: result.durationMs,
+      })
+      if (result.status !== 0 && parsed.length === 0 && !copyIncomplete) {
         const detail = (result.stderr || result.stdout).trim().split("\n").slice(-3).join(" ").trim()
         notes.push(`${name}: failed with no parsed diagnostic${detail ? ` (${detail})` : ""}`)
       }
     }
 
-    if (cargo) {
+    if (cargo && copyOk) {
       runCheck(
         "cargo check",
         "cargo",
         ["check", "--all-targets", "--quiet", "--message-format=short", "--offline"],
         "compile",
         (stdout, stderr) => parseDiagnostics(`${stdout}\n${stderr}`, "compile"),
+        "checkMs",
       )
       if (cache.clippy) {
         runCheck(
@@ -351,6 +497,7 @@ function scanTarget(target, cache) {
           ["clippy", "--all-targets", "--quiet", "--message-format=short", "--offline", "--", ...CLIPPY_LINTS],
           "lint",
           (stdout, stderr) => parseDiagnostics(`${stdout}\n${stderr}`, "lint"),
+          "clippyMs",
         )
       }
       if (cache.rustfmt) {
@@ -367,6 +514,7 @@ function scanTarget(target, cache) {
             }
             return out
           },
+          "fmtMs",
         )
       }
       runCheck(
@@ -375,6 +523,7 @@ function scanTarget(target, cache) {
         ["test", "--no-run", "--quiet", "--offline"],
         "test-build",
         (stdout, stderr) => parseDiagnostics(`${stdout}\n${stderr}`, "test-build"),
+        "testBuildMs",
       )
       // `cargo test --no-run` does not build doctests; say so rather than imply
       // the documentation examples were verified.
@@ -384,14 +533,19 @@ function scanTarget(target, cache) {
     rmSync(temp, { recursive: true, force: true })
   }
 
+  const optionalStarted = Date.now()
   const tools = optionalTools(cache, cargo)
-  const label = relative(REPO, root)
+  phases.optionalToolsMs = Date.now() - optionalStarted
+  phases.totalMs = Date.now() - started
+  const label = relative(REPO, targetRoot)
   return {
-    target: label && !label.startsWith("..") ? label : root,
+    target: label && !label.startsWith("..") ? label : targetRoot,
+    copyRoot: relative(REPO, copyRoot) && !relative(REPO, copyRoot).startsWith("..") ? relative(REPO, copyRoot) : copyRoot,
     findings: dedupe(findings),
     checks,
     notes,
     optionalTools: tools,
+    metrics: { durationMs: phases.totalMs, phases, copied, commands },
   }
 }
 
@@ -418,7 +572,26 @@ function main(argv) {
     usage()
   }
   const json = argv.includes("--json")
-  const positional = argv.filter((arg) => arg !== "--json")
+  let explicitRoot = null
+  const positional = []
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg === "--json") continue
+    if (arg === "--root") {
+      explicitRoot = argv[++i]
+      if (!explicitRoot) usage("--root requires a directory")
+      continue
+    }
+    if (arg.startsWith("--root=")) {
+      explicitRoot = arg.slice("--root=".length)
+      if (!explicitRoot) usage("--root requires a directory")
+      continue
+    }
+    positional.push(arg)
+  }
+  if (explicitRoot && (!existsSync(explicitRoot) || !statSync(explicitRoot).isDirectory())) {
+    usage(`not a directory: ${explicitRoot}`)
+  }
   const targets = positional.length
     ? positional
     : existsSync(FIXTURES)
@@ -433,7 +606,12 @@ function main(argv) {
   }
 
   const cache = {}
-  const results = targets.map((target) => scanTarget(target, cache))
+  let results
+  try {
+    results = targets.map((target) => scanTarget(target, cache, explicitRoot))
+  } catch (error) {
+    usage(error.message)
+  }
   if (json) {
     process.stdout.write(`${JSON.stringify({ results }, null, 2)}\n`)
   } else {

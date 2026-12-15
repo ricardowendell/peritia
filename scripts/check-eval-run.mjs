@@ -9,6 +9,8 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { checkRun, isPreDetector, manifestIsolation } from "./lib/evals/runcheck.mjs"
+import { TRUSTED_PRODUCERS, RUNCHECK_POLICY_DIGEST, receiptForRunCheck } from "./lib/evidence-adapter.mjs"
+import { evaluateGate, validateReceipt } from "./lib/evidence-contract.mjs"
 
 const USAGE = `Usage: node scripts/check-eval-run.mjs <run-dir>...
 
@@ -44,12 +46,14 @@ function readRun(dir) {
   let startedAt = null
   let isolation = null
   let requested = null
+  let manifestRecord = null
   const structural = []
   const incomplete = (name, detail) => structural.push({ case: name, rep: 0, kind: "incomplete", detail })
 
   if (hasManifest) {
     try {
       const manifest = readJson(manifestPath)
+      manifestRecord = manifest
       arm = manifest.arm ?? null
       startedAt = manifest.startedAt ?? null
       // The runner records whether the child got an isolated home and a scratch
@@ -94,7 +98,7 @@ function readRun(dir) {
   // A manifest with no cases, or an empty cases/, is not evidence about anything.
   if (cases.length === 0 && missing === 0) incomplete("cases", "run contains no case results")
 
-  return { ok: true, arm, startedAt, isolation, requested, cases, structural }
+  return { ok: true, arm, startedAt, isolation, requested, cases, structural, manifest: manifestRecord }
 }
 
 function main(argv) {
@@ -130,6 +134,31 @@ function main(argv) {
       findings = findings.filter((f) => f.kind !== "leak-missing")
       counts = { ...counts, findings: findings.length }
     }
+    // Real consumer path: construct a portable receipt from the existing
+    // verdict and validate/gate it through the shared evidence contract. The
+    // default output and exit semantics below stay identical.
+    const receipt = receiptForRunCheck({
+      checked: { ...checked, findings, counts },
+      manifest: run.manifest,
+      cases: run.cases,
+      findings,
+    })
+    const receiptCheck = validateReceipt(receipt, {
+      trustedProducers: TRUSTED_PRODUCERS,
+      subject: receipt.subject.tree,
+      policyDigest: RUNCHECK_POLICY_DIGEST,
+      inputs: receipt.inputs,
+    })
+    const receiptGate = evaluateGate({
+      receipts: [receipt],
+      requiredPredicates: ["run-provenance"],
+      trustedProducers: TRUSTED_PRODUCERS,
+      subject: receipt.subject.tree,
+      policyDigest: RUNCHECK_POLICY_DIGEST,
+      inputs: receipt.inputs,
+    })
+    const contractBlocks = !receiptCheck.ok || (receiptGate.decision !== "allow" && receiptGate.decision !== "requires_approval")
+
     for (const w of warnings) {
       const at = w.rep ? ` r${w.rep}` : ""
       process.stdout.write(`warn ${w.kind} ${w.case}${at} — ${w.detail}\n`)
@@ -141,7 +170,7 @@ function main(argv) {
       `cases=${counts.cases} reps=${counts.reps} findings=${counts.findings} warnings=${warnings.length} ` +
         `skillLeaks=${counts.skillLeaks} hostReads=${counts.hostReads} isolated=${counts.isolated} deniedDraws=${counts.deniedDraws} (${dir})\n`,
     )
-    if (findings.length) dirty = true
+    if (findings.length || contractBlocks) dirty = true
   }
 
   if (unreadable) return 2

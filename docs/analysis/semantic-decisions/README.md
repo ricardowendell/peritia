@@ -237,3 +237,15 @@ All 80 cases are authored here (`provenance.source: "authored"`); none is
 imported from PDLC #68's diagnostic taxonomy, which is not present in this
 checkout. The diagnostic family is named after that taxonomy and stands as the
 proposed first family, not as a copy of it.
+
+## Extension corpus (SPEC-0124)
+
+The sibling [`extension/`](extension/) corpus adds 12 synthetic REASONS and
+Luminary cases under the frozen contract `1.0.0` and the existing three
+families/feature vocabulary; it does not rewrite the original 80-case corpus or
+its hash. It uses manifest-declared case-count bounds (`minCases`/`maxCases`) in
+`scripts/check-decision-corpus.mjs`, with the original 60–100 defaults preserved
+for the original corpus. Its offline rules baseline, replay payload table and
+limitations are recorded in
+[`../../evals/semantic-decisions-extension.md`](../../evals/semantic-decisions-extension.md).
+The extension replay folder is [`extension/replay/`](extension/replay/).
