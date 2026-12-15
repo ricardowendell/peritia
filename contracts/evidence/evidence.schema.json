@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peritia.dev/contracts/evidence/1.0.0/evidence.schema.json",
+  "$ref": "#/$defs/EvidenceReceipt",
+  "$defs": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "digest"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "digest": { "$ref": "#/$defs/Digest" }
+      }
+    },
+    "PredicateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "result"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "result": {
+          "type": "string",
+          "enum": ["pass", "fail", "unknown", "error", "not_applicable"]
+        },
+        "message": { "type": "string" }
+      }
+    },
+    "IdentityValue": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ExecutionIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "harness", "prompt_context", "fixtures_skills", "isolation", "environment"],
+      "properties": {
+        "model": { "$ref": "#/$defs/IdentityValue" },
+        "harness": { "$ref": "#/$defs/IdentityValue" },
+        "prompt_context": { "$ref": "#/$defs/IdentityValue" },
+        "fixtures_skills": { "$ref": "#/$defs/IdentityValue" },
+        "isolation": { "$ref": "#/$defs/IdentityValue" },
+        "environment": { "$ref": "#/$defs/IdentityValue" }
+      }
+    },
+    "GradingIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["oracle_assertions", "rubric", "judge", "scoring_policy"],
+      "properties": {
+        "oracle_assertions": { "$ref": "#/$defs/IdentityValue" },
+        "rubric": { "$ref": "#/$defs/IdentityValue" },
+        "judge": { "$ref": "#/$defs/IdentityValue" },
+        "scoring_policy": { "$ref": "#/$defs/IdentityValue" }
+      }
+    },
+    "EvidenceReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "id",
+        "created_at",
+        "producer",
+        "subject",
+        "inputs",
+        "policy_digest",
+        "execution_identity",
+        "grading_identity",
+        "evidence_basis",
+        "results"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0.0" },
+        "id": { "type": "string", "minLength": 1 },
+        "created_at": { "type": "string", "minLength": 1 },
+        "producer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 }
+          }
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repo", "base", "tree"],
+          "properties": {
+            "repo": { "type": "string", "minLength": 1 },
+            "base": { "oneOf": [{ "$ref": "#/$defs/Digest" }, { "type": "null" }] },
+            "tree": { "$ref": "#/$defs/Digest" }
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Observation" }
+        },
+        "policy_digest": { "$ref": "#/$defs/Digest" },
+        "execution_identity": { "$ref": "#/$defs/ExecutionIdentity" },
+        "grading_identity": { "$ref": "#/$defs/GradingIdentity" },
+        "evidence_basis": {
+          "type": "string",
+          "enum": ["execution", "replay", "derived_grading"]
+        },
+        "derived_from": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "id", "digest"],
+              "properties": {
+                "kind": { "type": "string", "enum": ["receipt", "artifact"] },
+                "id": { "type": "string", "minLength": 1 },
+                "digest": { "$ref": "#/$defs/Digest" }
+              }
+            }
+          ]
+        },
+        "results": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PredicateResult" }
+        }
+      }
+    }
+  }
+}
