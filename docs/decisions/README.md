@@ -1,0 +1,14 @@
+# Decisions
+
+Material project and architecture decisions for Peritia, one ADR per decision.
+Accepted ADRs are superseded by a new record rather than silently edited; link
+the code, specs or docs affected by each decision.
+
+Format: `ADR-NNNN-short-name.md` with Status, Context, Decision, Alternatives
+considered (when given) and Consequences.
+
+## Index
+
+| ADR | Status | Decision |
+| --- | --- | --- |
+| [ADR-0001](ADR-0001-peritia-identity.md) | Accepted | Rename `agent-skills` to Peritia and preserve V1.0 compatibility |
