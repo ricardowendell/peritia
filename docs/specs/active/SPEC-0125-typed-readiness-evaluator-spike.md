@@ -1,7 +1,7 @@
 ---
 id: SPEC-0125
 title: JS, typed JS and bounded Rust readiness evaluators are compared on shared fixtures
-status: ready
+status: implemented
 priority: P1
 task: TASK-150
 milestone: V2.0.0
