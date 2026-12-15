@@ -1,7 +1,7 @@
 ---
 id: SPEC-0124
 title: The offline decision corpus is extended with REASONS and Luminary cases
-status: ready
+status: implemented
 priority: P1
 task: TASK-148
 milestone: V2.0.0
