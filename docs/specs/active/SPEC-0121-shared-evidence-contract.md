@@ -1,7 +1,7 @@
 ---
 id: SPEC-0121
 title: The evidence contract is portable and rejects invalid receipts
-status: ready
+status: implemented
 priority: P0
 task: TASK-146
 milestone: V2.0.0
