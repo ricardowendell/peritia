@@ -1,9 +1,10 @@
 ---
 id: TASK-147
 title: 'evals: audit the existing evaluation economics model-free'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-15T18:02:00Z'
+updated_date: '2026-12-15T19:38:00Z'
 labels:
   - v2
   - evals

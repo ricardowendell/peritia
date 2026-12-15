@@ -3,9 +3,10 @@ id: TASK-150
 title: >-
   languages: compare JS/TS and bounded Rust readiness evaluators on shared JSON
   contracts
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-15T18:07:00Z'
+updated_date: '2026-12-15T19:47:00Z'
 labels:
   - v2
   - languages

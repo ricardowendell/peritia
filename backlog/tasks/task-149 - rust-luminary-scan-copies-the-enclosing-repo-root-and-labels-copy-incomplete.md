@@ -1,9 +1,10 @@
 ---
 id: TASK-149
 title: 'rust-luminary: scan copies the enclosing repo root and labels copy-incomplete'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-15T18:07:00Z'
+updated_date: '2026-12-15T19:38:00Z'
 labels:
   - v2
   - languages

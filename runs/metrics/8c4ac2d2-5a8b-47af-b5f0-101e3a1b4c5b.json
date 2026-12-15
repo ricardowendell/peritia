@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "external_run_id": "8c4ac2d2-5a8b-47af-b5f0-101e3a1b4c5b",
+  "slug": "SPEC-0124-offline-semantic-decision-extension",
+  "events": [
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "failed",
+      "started_at": "2026-12-15T19:24:37.100Z",
+      "ended_at": "2026-12-15T19:24:37.101Z",
+      "duration_ms": 1,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "policy_hash": "f93b7caf71df17f916f52905ced4f89671a090eb684d3032c1b1bfe55fb7428a"
+      }
+    }
+  ]
+}

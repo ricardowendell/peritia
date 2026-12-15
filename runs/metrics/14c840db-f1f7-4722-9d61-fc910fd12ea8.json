@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "external_run_id": "14c840db-f1f7-4722-9d61-fc910fd12ea8",
+  "slug": "SPEC-0121-shared-evidence-contract",
+  "events": [
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "failed",
+      "started_at": "2026-12-15T19:24:36.756Z",
+      "ended_at": "2026-12-15T19:24:36.757Z",
+      "duration_ms": 1,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "policy_hash": "f93b7caf71df17f916f52905ced4f89671a090eb684d3032c1b1bfe55fb7428a"
+      }
+    }
+  ]
+}

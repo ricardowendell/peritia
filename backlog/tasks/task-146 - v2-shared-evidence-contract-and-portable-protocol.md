@@ -1,10 +1,10 @@
 ---
 id: TASK-146
 title: 'v2: shared evidence contract and portable capability protocol'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-15T14:00:00Z'
-updated_date: '2026-12-15T18:02:00Z'
+updated_date: '2026-12-15T19:38:00Z'
 labels:
   - v2
   - evidence

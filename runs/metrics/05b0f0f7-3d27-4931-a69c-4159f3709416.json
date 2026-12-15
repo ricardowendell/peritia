@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "external_run_id": "05b0f0f7-3d27-4931-a69c-4159f3709416",
+  "slug": "SPEC-0122-evaluation-economics-audit",
+  "events": [
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "failed",
+      "started_at": "2026-12-15T19:24:36.872Z",
+      "ended_at": "2026-12-15T19:24:36.874Z",
+      "duration_ms": 2,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "policy_hash": "f93b7caf71df17f916f52905ced4f89671a090eb684d3032c1b1bfe55fb7428a"
+      }
+    }
+  ]
+}

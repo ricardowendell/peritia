@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "external_run_id": "c084f393-01c2-403f-be01-3d4e13165c40",
+  "slug": "SPEC-0123-rust-scan-enclosing-root",
+  "events": [
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "failed",
+      "started_at": "2026-12-15T19:24:36.981Z",
+      "ended_at": "2026-12-15T19:24:36.983Z",
+      "duration_ms": 2,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "policy_hash": "f93b7caf71df17f916f52905ced4f89671a090eb684d3032c1b1bfe55fb7428a"
+      }
+    }
+  ]
+}

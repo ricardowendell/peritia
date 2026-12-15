@@ -3,9 +3,10 @@ id: TASK-148
 title: >-
   evals: extend the offline bounded decision corpus for REASONS and Luminary
   decisions
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-15T18:07:00Z'
+updated_date: '2026-12-15T19:39:00Z'
 labels:
   - v2
   - evals
