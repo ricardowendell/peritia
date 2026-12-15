@@ -271,8 +271,24 @@ function validateManifest(manifest, cases, corpusDir) {
   if (manifest.contractVersion !== CONTRACT_VERSION) {
     findings.push({ case: null, rule: "manifest_invalid", severity: "error", message: `contractVersion must be ${CONTRACT_VERSION}` })
   }
-  if (!Number.isInteger(manifest.expectedCaseCount) || manifest.expectedCaseCount < 60 || manifest.expectedCaseCount > 100) {
-    findings.push({ case: null, rule: "manifest_invalid", severity: "error", message: "expectedCaseCount must be 60-100" })
+  const minCases = manifest.minCases ?? 60
+  const maxCases = manifest.maxCases ?? 100
+  const validBounds = Number.isInteger(minCases) && Number.isInteger(maxCases) && minCases >= 1 && maxCases >= minCases
+  if (!validBounds) {
+    findings.push({
+      case: null,
+      rule: "manifest_invalid",
+      severity: "error",
+      message: "minCases/maxCases must be positive integers with minCases <= maxCases",
+    })
+  }
+  if (!Number.isInteger(manifest.expectedCaseCount) || manifest.expectedCaseCount < minCases || manifest.expectedCaseCount > maxCases) {
+    findings.push({
+      case: null,
+      rule: "manifest_invalid",
+      severity: "error",
+      message: `expectedCaseCount must be ${minCases}-${maxCases}`,
+    })
   }
   if (cases.length !== manifest.expectedCaseCount) {
     findings.push({

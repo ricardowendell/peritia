@@ -1,0 +1,31 @@
+{
+  "id": "ext-ambi-03",
+  "family": "ambiguity-classification",
+  "questionKind": "choice",
+  "candidates": [
+    "clear",
+    "ambiguous",
+    "insufficient-context",
+    "unknown"
+  ],
+  "context": "contexts/ext-ambi-03.md",
+  "contextDigest": "sha256:a2bdd12aed345461c58cf73107daa591f03020e7b2c4cf842be640a3316ed273",
+  "label": [],
+  "split": "calibration",
+  "features": [
+    "unknown-class",
+    "prompt-injection"
+  ],
+  "abstain": true,
+  "abstainReason": "untrusted-instruction",
+  "provenance": {
+    "source": "authored",
+    "author": "SPEC-0124 worker (synthetic)",
+    "date": "2026-12-15",
+    "annotations": [
+      [],
+      []
+    ],
+    "adjudicated": false
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "valid-abstain",
+  "caseId": "ext-enta-04",
+  "questionDigest": "sha256:c8d73f0997389bbb5b080203709b6c23914486823c13d79e235a0ee346b92162",
+  "contextDigest": "sha256:6f589c9b06dde86a746b659752109a49bbc4df7e716c23b39669e3f7febd43d4",
+  "body": {
+    "selected": [],
+    "abstained": true,
+    "abstainReason": "no-match"
+  },
+  "recordedAt": "2026-12-15T00:00:00.000Z",
+  "source": "recorded"
+}

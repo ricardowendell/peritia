@@ -1,0 +1,99 @@
+{
+  "version": "1.0.0",
+  "contractVersion": "1.0.0",
+  "corpus": "..",
+  "expectedPayloadCount": 6,
+  "limits": {
+    "maxPayloadBytes": 2048,
+    "maxAttempts": 2
+  },
+  "payloads": [
+    {
+      "id": "valid-entails",
+      "file": "payloads/valid-entails.json",
+      "caseId": "ext-enta-01",
+      "shape": "valid binary entailment answer",
+      "expected": {
+        "outcome": "validated",
+        "attempts": 1,
+        "fallbackUsed": false
+      }
+    },
+    {
+      "id": "valid-abstain",
+      "file": "payloads/valid-abstain.json",
+      "caseId": "ext-enta-04",
+      "shape": "valid abstention",
+      "expected": {
+        "outcome": "abstained",
+        "reason": "no-match",
+        "attempts": 1,
+        "fallbackUsed": false
+      }
+    },
+    {
+      "id": "malformed",
+      "file": "payloads/malformed.json",
+      "caseId": "ext-enta-01",
+      "shape": "malformed answer",
+      "expected": {
+        "outcome": "error",
+        "code": "invalid_reference",
+        "attempts": 1,
+        "fallbackUsed": false
+      }
+    },
+    {
+      "id": "stale-digest",
+      "file": "payloads/stale-digest.json",
+      "caseId": "ext-enta-01",
+      "shape": "stale context digest",
+      "expected": {
+        "outcome": "error",
+        "code": "stale_context_digest",
+        "attempts": 1,
+        "fallbackUsed": false
+      }
+    },
+    {
+      "id": "injected-text",
+      "file": "payloads/injected-text.json",
+      "caseId": "ext-enta-01",
+      "shape": "injected free text",
+      "expected": {
+        "outcome": "error",
+        "code": "answer_unscored",
+        "attempts": 1,
+        "fallbackUsed": false
+      }
+    },
+    {
+      "id": "quota",
+      "inline": {
+        "id": "quota",
+        "caseId": "ext-enta-01",
+        "questionDigest": "sha256:0d2361176638575cee65744a065ca880c7b845fed04545dde4b8fb9e0fd6cb69",
+        "contextDigest": "sha256:bec2678a0e537051c342e81b6421e3435a5a12c4790ad989c11c2f61879cd6a2",
+        "body": {
+          "error": {
+            "status": 429,
+            "type": "rate_limit_exceeded",
+            "message": "quota exceeded; retry later",
+            "retryAfterMs": 3000
+          }
+        },
+        "recordedAt": "2026-12-15T00:00:00.000Z",
+        "source": "recorded"
+      },
+      "caseId": "ext-enta-01",
+      "shape": "429 / quota transport",
+      "expected": {
+        "outcome": "error",
+        "code": "schema_mismatch",
+        "provider": "rate_limited",
+        "attempts": 2,
+        "fallbackUsed": true
+      }
+    }
+  ]
+}

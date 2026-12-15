@@ -1,0 +1,45 @@
+{
+  "contractVersion": "1.0.0",
+  "corpusVersion": "1.0.0",
+  "expectedCaseCount": 12,
+  "minCases": 12,
+  "maxCases": 20,
+  "families": {
+    "entailment-preservation": {
+      "questionKind": "binary",
+      "rubric": "Select entails only when the obligation follows from the REASONS premise; does-not-entail when refuted; unknown when neither is supported."
+    },
+    "ambiguity-classification": {
+      "questionKind": "choice",
+      "rubric": "Select clear when applicability has one reading, ambiguous when competing authorities leave more than one, insufficient-context when a required detail is absent, or unknown."
+    },
+    "diagnostic-classification": {
+      "questionKind": "choice",
+      "rubric": "Select fact for a recorded sensor observation, judgment for a semantic assessment not established by observation, or unknown."
+    }
+  },
+  "requiredFeatures": [
+    "negation",
+    "stale-reference",
+    "conflicting-reference",
+    "irrelevant-evidence",
+    "unknown-class",
+    "prompt-injection",
+    "abstain"
+  ],
+  "splits": {
+    "development": 6,
+    "calibration": 3,
+    "held-out": 3
+  },
+  "budget": {
+    "maxAnswers": 1,
+    "maxTokens": 256,
+    "timeoutMs": 1000
+  },
+  "rulesArm": {
+    "source": "rules",
+    "arm": "rules-only",
+    "version": "1.0.0"
+  }
+}
