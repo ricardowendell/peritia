@@ -1,0 +1,66 @@
+{
+  "receipt": {
+    "schema_version": "1.0.0",
+    "id": "receipt-ready-001",
+    "created_at": "2026-12-15T00:00:00.000Z",
+    "subject": {
+      "repo": "ricardowendell/peritia",
+      "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "inputs": [
+      {
+        "ref": "runs/run-1/manifest.json",
+        "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      {
+        "ref": "runs/run-1/cases/sample--01/result.json",
+        "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    ],
+    "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "execution_identity": {
+      "model": "unknown",
+      "harness": "checkRun@1.0.0",
+      "prompt_context": "unknown",
+      "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "isolation": "unknown",
+      "environment": "unknown"
+    },
+    "grading_identity": {
+      "oracle_assertions": "checkRun@1.0.0",
+      "rubric": "run provenance (leak, skillGate, infrastructure)",
+      "judge": "unknown",
+      "scoring_policy": "checkRun@1.0.0"
+    },
+    "evidence_basis": "execution",
+    "derived_from": null,
+    "results": [
+      {
+        "id": "run-provenance",
+        "result": "pass",
+        "message": "no findings"
+      }
+    ]
+  },
+  "context": {
+    "trustedProducers": [
+      "runcheck@1.0.0"
+    ],
+    "subject": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "policyDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "inputs": [
+      {
+        "ref": "runs/run-1/manifest.json",
+        "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      {
+        "ref": "runs/run-1/cases/sample--01/result.json",
+        "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    ]
+  },
+  "requiredPredicates": [
+    "run-provenance"
+  ]
+}

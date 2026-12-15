@@ -1,0 +1,169 @@
+{
+  "version": "1.0.0",
+  "contract": "SPEC-0121 evidence-contract 1.0.0",
+  "fixtures": [
+    {
+      "id": "valid-ready",
+      "file": "fixtures/valid-ready.json",
+      "input_digest": "sha256:8bff1689da879596056f14059b4535c0e3179b36bd79bf22ee0d7d75ebd13372",
+      "expected": {
+        "decision": "allow",
+        "ready": true,
+        "reason_codes": []
+      },
+      "expected_digest": "sha256:0088b84960ef77615ff59cee99189bbc3f586bf9a4661acaa715357b8410a5fc"
+    },
+    {
+      "id": "unknown-required",
+      "file": "fixtures/unknown-required.json",
+      "input_digest": "sha256:55946519240eea0a2637d838b582b4d0781486e37a9d64007249d47d4db67471",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "unknown_required_predicate"
+        ]
+      },
+      "expected_digest": "sha256:67eff7c81c68239abfb29ccd47d01bd3daaae8b1cdf6f9e17f021c98d01547a9"
+    },
+    {
+      "id": "missing-required",
+      "file": "fixtures/missing-required.json",
+      "input_digest": "sha256:366d4b7b780067a2751037a1e19a574357c9f2a5680b231858e95565854311df",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "missing_required_predicate"
+        ]
+      },
+      "expected_digest": "sha256:4c4bd12bb05e1f592b75f610819f1f411a80c8fc4c5a5f5082c72e2d4a7e29c5"
+    },
+    {
+      "id": "not-applicable-required",
+      "file": "fixtures/not-applicable-required.json",
+      "input_digest": "sha256:d556dba116d5995cd7a082a8905928e56aa0bc0ce2c62ad374a14646f557e0c7",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "not_applicable_required_predicate"
+        ]
+      },
+      "expected_digest": "sha256:869bde3983f51e13296dd57cecbbfea4c13edc7d6503a26ad2d8c31ea8cb1594"
+    },
+    {
+      "id": "malformed-missing-producer",
+      "file": "fixtures/malformed-missing-producer.json",
+      "input_digest": "sha256:2c53d85f87810c4459c13e9d7774b7c516c50162f30d5147f986c30656dd1ee0",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "missing_producer"
+        ]
+      },
+      "expected_digest": "sha256:c84f63f738f2238f6f62fe64d0dc84d50404c0a46602908a7411ddb5a79522c5"
+    },
+    {
+      "id": "stale-subject",
+      "file": "fixtures/stale-subject.json",
+      "input_digest": "sha256:7ba3984f3cded1d1e57031ec498b156a7261594b3d44d963b394ec68e5b87717",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "stale_subject"
+        ]
+      },
+      "expected_digest": "sha256:fa50635bcf0b7e189fac944dd181988bd3e9152355a1d80fd16cebf369d58c50"
+    },
+    {
+      "id": "invalid-digest",
+      "file": "fixtures/invalid-digest.json",
+      "input_digest": "sha256:b73ac5aee65ff08ee10145970939ce8169cfe55e9519e3e860240fc7b724b723",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "malformed_inputs"
+        ]
+      },
+      "expected_digest": "sha256:cfb2cbdf6c729fca7655fc6950ac16103ea4f8a2dfbcc2c8d5c53bfcf2c9d420"
+    },
+    {
+      "id": "duplicate-predicate",
+      "file": "fixtures/duplicate-predicate.json",
+      "input_digest": "sha256:b84a22d2952fa8f09e4b6520dd05a798b6d3f282a2d1ec72f359c30d0f6011f6",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "duplicate_predicate"
+        ]
+      },
+      "expected_digest": "sha256:e5c8ad5120d6b7782fd80aca2e729058f35e5ec207fa87cfa4a52cb80d883a83"
+    },
+    {
+      "id": "unsupported-version",
+      "file": "fixtures/unsupported-version.json",
+      "input_digest": "sha256:e034d1f97d697aedacf081ca22288d5738444bcea357a937449f86c887f98316",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "unsupported_schema_version"
+        ]
+      },
+      "expected_digest": "sha256:e53fbdcc0b68229e9c7c320205fae74cb821addad77abdb95ec68ce859478d98"
+    },
+    {
+      "id": "untrusted-producer",
+      "file": "fixtures/untrusted-producer.json",
+      "input_digest": "sha256:cf19f464a0ade711163bbc794c020671c3d3ea8daf7a1991d5096f379288e8a0",
+      "expected": {
+        "decision": "incomplete",
+        "ready": false,
+        "reason_codes": [
+          "untrusted_producer"
+        ]
+      },
+      "expected_digest": "sha256:0ed53505a4eeb1542e4b7bf1f038c49a7992a3b965549fea254f66fdd4deb012"
+    },
+    {
+      "id": "requires-approval",
+      "file": "fixtures/requires-approval.json",
+      "input_digest": "sha256:22ee30d130f4400e03b457e3d4ccebc93073882b60f992116f991634cf91bb9f",
+      "expected": {
+        "decision": "requires_approval",
+        "ready": false,
+        "reason_codes": []
+      },
+      "expected_digest": "sha256:3ecc27af4ce7eafc364ee2d64aae8b3ddc76146bbbda8eef24ffe03ad8b5d6cd"
+    },
+    {
+      "id": "ordering-invariance",
+      "file": "fixtures/ordering-invariance.json",
+      "input_digest": "sha256:df6e5a4d50e6de4212cd62f70e2a7f78cf6bd3cdb96f1627844ac4988ed728cb",
+      "expected": {
+        "decision": "allow",
+        "ready": true,
+        "reason_codes": []
+      },
+      "expected_digest": "sha256:0088b84960ef77615ff59cee99189bbc3f586bf9a4661acaa715357b8410a5fc"
+    },
+    {
+      "id": "deny-failed-predicate",
+      "file": "fixtures/deny-failed-predicate.json",
+      "input_digest": "sha256:6cf5b66ffd3905ef3b22c8db379225f2617236b97b11e1e7e0b838fb6f174005",
+      "expected": {
+        "decision": "deny",
+        "ready": false,
+        "reason_codes": [
+          "required_predicate_failed"
+        ]
+      },
+      "expected_digest": "sha256:216296fff845ff37ccdb54f8f6e438ba857904c807d438b5c8514aa2624ad654"
+    }
+  ]
+}
