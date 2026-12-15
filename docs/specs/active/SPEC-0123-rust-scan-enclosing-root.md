@@ -1,7 +1,7 @@
 ---
 id: SPEC-0123
 title: The Rust scan copies a bounded enclosing root and labels incomplete copies
-status: ready
+status: implemented
 priority: P1
 task: TASK-149
 milestone: V2.0.0
