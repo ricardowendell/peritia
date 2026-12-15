@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "external_run_id": "65d6a7e5-7056-4d68-af12-f6c2fa610c6b",
+  "slug": "SPEC-0047-remeasure-under-deny-layer",
+  "events": [
+    {
+      "stage": "close",
+      "attempt_id": 1,
+      "status": "abandoned",
+      "started_at": "2026-12-15T13:42:11.068Z",
+      "ended_at": "2026-12-15T13:42:11.068Z",
+      "duration_ms": 0,
+      "reason": "SPEC-0047 is paused in docs/specs; earlier pre-close run left active with no branch, worktree or head",
+      "source": "harness",
+      "measurement_method": "zero-duration-marker",
+      "context": {}
+    }
+  ]
+}

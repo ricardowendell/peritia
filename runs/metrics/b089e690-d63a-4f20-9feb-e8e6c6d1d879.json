@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "external_run_id": "b089e690-d63a-4f20-9feb-e8e6c6d1d879",
+  "slug": "SPEC-0034-iterative-corpus",
+  "events": [
+    {
+      "stage": "close",
+      "attempt_id": 1,
+      "status": "abandoned",
+      "started_at": "2026-12-15T13:42:09.602Z",
+      "ended_at": "2026-12-15T13:42:09.602Z",
+      "duration_ms": 0,
+      "reason": "SPEC-0034 is implemented in docs/specs; pre-close run left active with no branch, worktree or head",
+      "source": "harness",
+      "measurement_method": "zero-duration-marker",
+      "context": {}
+    }
+  ]
+}

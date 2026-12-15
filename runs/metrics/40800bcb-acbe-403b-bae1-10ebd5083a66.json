@@ -17,6 +17,18 @@
         "head_sha": "51426b39a097f8a8ab4b1d035147e1ac6535390e",
         "policy_hash": "f509838ad43e3374a220ab69c615f3f586eaa5918137902965ec200c95d01d3a"
       }
+    },
+    {
+      "stage": "close",
+      "attempt_id": 1,
+      "status": "abandoned",
+      "started_at": "2026-12-15T13:42:10.264Z",
+      "ended_at": "2026-12-15T13:42:10.264Z",
+      "duration_ms": 0,
+      "reason": "SPEC-0057 is implemented in docs/specs; pre-close run left active with no branch, worktree or head",
+      "source": "harness",
+      "measurement_method": "zero-duration-marker",
+      "context": {}
     }
   ]
 }
