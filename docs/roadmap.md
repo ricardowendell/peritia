@@ -5,40 +5,23 @@ pipeline (`docs/pipeline.md`) governs how work runs; this page says what the wor
 is and in which order. A change of direction is a human decision, and the
 releases themselves are the record of what shipped.
 
-Status: **0.9.1 opened** on 2026-11-13 — companions get a scope and the bootstrap
-gets an opt-in step. 0.9.0 shipped: the contract A/B against the pinned MIT
-`datacontract-skills` measured four cells and 40 clean draws, with **no
-behavioural separation**; no local contract skill is justified, and the official
-skills are the recommended process route (pinned `dc06664`). The scope model is
-`companion-skills.json` (scope + signal + pin + evidence) and `skills.index.json`
-(first-party by domain); the bootstrap suggests the intersection. 0.8.0–0.8.3
-released on 2026-11-13 — `sync-branch`; the status report measured (separator 4/5 vs 0/5);
-the two over-strict assertions corrected; the data corpus (six trees, ten
-deterministic proofs, a frozen holdout). 0.7.7 released on 2026-11-11 — a verdict that opens with a
-negation is a rejection, so "not ready" / "not implemented" score instead of
-reading as silence; 6 stored verdict lines move, review-code #4's control goes
-2/5 → 5/5 replayed, and the class stays a non-discriminator. 0.7.6 released on 2026-11-11 — the review-code corpus
-re-measured at the current tree: #3 separates 5/5 vs 0/5, #4 is a
-non-discriminator whose control never approved, the triggers load/refuse 5/5, and
-the four cells that were history are now evidence (30 scored draws, 32 paid
-attempts, ≥ $0.349). 0.7.5 released on 2026-11-11 — four backlog decisions closed
-without a draw: the vocabulary contract matches the matcher, the pipeline's
-slug-vs-task link is documented with its workaround, the post-load stall is
-diagnosed as a byte-based watchdog killing a working child, and the visual cases
-are declared human review rather than a promised oracle. 0.7.4 released on 2026-11-11 — the verdict matcher reads the last
-clause and a comma is a clause (zero stored verdicts move), and seven sentences in
-the evidence docs were corrected to state only what their artefacts support.
-0.7.3 released on 2026-11-11 — the tree hash ignores an empty
-directory (staleness no longer depends on the checkout) and the prompt-artifacts
-rule was checked against the loaded draws and left in place (0 derailed of 11).
-0.7.2 tested and reverted the description hypothesis. Three paid draws on `#11` (0/3 loaded, $0.0189), the fix reverted to
-the 0.7.0 wording, and no class or count moved. 0.7.1 fixed the instrument without
-a paid draw: `ranpass` scores the effect, isolation is recorded per draw, and the
-routing misses are diagnosed (8 of 15, all offered-not-chosen). The iterative corpus is measured:
-`#12` is the only separator and it separates in the incumbent's favour, and the
-real finding is routing (`TASK-101`). The data-product program (#13–#21) is
-groomed (`SPEC-0082`) and queued, but deliberately deferred: no release is
-assigned and dispatch follows the 0.8.x P1s.
+Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
+spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
+The pdlc active horizon is **V2.0.0** (evidence foundations, SPEC-0121 for #37).
+The legacy `V0.x` horizons are history: V0.12.0 and V0.13.0 shipped their skills
+inside 1.0.0 and keep parked measurement drafts (SPEC-0117, SPEC-0118); the
+V0.14.0 specs SPEC-0103/0114 are parked until a future horizon activates them.
+1.0.0 itself shipped rust-luminary and experience-review as draft skills and
+removed agentworks-harness, leaving 18 first-party skills.
+
+History below is kept as record: 0.9.0 shipped the contract A/B against the
+pinned MIT `datacontract-skills` with no behavioural separation, so no local
+contract skill is justified and the official skills stay the route (pinned
+`dc06664`). The scope model is `companion-skills.json` (scope + signal + pin +
+evidence) and `skills.index.json` (first-party by domain). 0.8.0–0.8.3 released
+on 2026-11-13; 0.7.x through 0.10.1 released on 2026-11-11..30 (see
+`CHANGELOG.md`). The data-product program (#13–#21) stays deliberately deferred:
+no release is assigned and #20/#21/#22 wait for a real consumer.
 
 ## Release horizons (2026-11-27)
 
@@ -52,10 +35,16 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | --- | --- | --- |
 | **V0.10.0** (released) | #27, #26, #28 conditional, #29 | an obligation oracle checks a prose rewrite; controlled language is adopted only on measured cost; a bounded decision contract is frozen before any model |
 | **V0.11.0** (absorbed by 0.10.0) | #24 | a correction becomes one cited proposal for an existing target, with no second store |
-| **V0.12.0** (active) | #10, #8 | a visual change is planned and an experience reviewed from reproducible evidence, under declared human review |
-| **V0.13.0** | #34 | a language skill judges its language from evidence, and the catalog classifies it |
-| **V0.14.0** | `TASK-133`, `TASK-132` | the bootstrap carries only what was decided, and every gate justifies its cost or is narrowed |
+| **V0.12.0** (shipped in 1.0.0) | #10, #8 | experience-review (SPEC-0038) shipped; visual planning (SPEC-0036) and measurement (SPEC-0117) remain |
+| **V0.13.0** (shipped in 1.0.0) | #34 | rust-luminary (SPEC-0116) shipped; measurement (SPEC-0118) remains |
+| **V0.14.0** (parked) | `TASK-133`, `TASK-132` | the bootstrap carries only what was decided, and every gate justifies its cost or is narrowed |
 | **V0.15.0** | #9, #25 | framing and executable divergence are adopted only if they beat the existing composition |
+| **V2.0.0** (active) | #37 → #38 | evidence vocabulary, portable contract and fixtures; the frozen harness stays untouched |
+
+GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
+grouping and do not activate pdlc horizons by themselves; the active horizon is
+the policy block in `docs/pipeline.md` (`V2.0.0`). Legacy `V0.x` manifests remain
+catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
 oracle, the 25-fixture corpus and the measurement). #26 is measured and closed:
@@ -85,13 +74,12 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. **V0.12.0 is the active horizon**: `SPEC-0038`
-and `SPEC-0036` are ready and ordered, and both wait on a named consumer and its
-browser tooling before dispatch. V0.15.0 waits on V0.12.0's evidence;
-`SPEC-0077` still says the harness does not measure a visual case. V0.14.0 is
-declared ahead of activation and hosts `SPEC-0103` (the loaded documents carry
-only what was decided) and `SPEC-0114` (the harness cost review), both from
-tasks rather than issues.
+benchmark remains unauthorized. **V2.0.0 is the active horizon**: it hosts
+`SPEC-0121` (the v2 evidence contract, #37). The legacy V0.14.0 specs
+`SPEC-0103` and `SPEC-0114` are parked with V0.12.0/V0.13.0's remaining
+measurement specs (SPEC-0117, SPEC-0118), which wait on budget/preview. V0.15.0
+waits on framing/divergence evidence; `SPEC-0077` still says the harness does
+not measure a visual case.
 
 Three open issues are already decided in the repo and close with the decision
 memo: #16, #17 and #19 are `do not add`, measured by the composition screens and

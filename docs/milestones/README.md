@@ -28,8 +28,9 @@ commit**; a tag alone advances nothing.
 | [`V0.11.0.md`](V0.11.0.md) | `0.11.0` | #24 | `learning`, `evals`, `release` | A correction becomes one cited proposal for an existing target (absorbed by `0.10.0`) |
 | [`V0.12.0.md`](V0.12.0.md) | `0.12.0` | #10, #8, #30 | `design`, `evals`, `release` | A visual change is planned and an experience reviewed from reproducible evidence, with declared human review |
 | [`V0.13.0.md`](V0.13.0.md) | `0.13.0` | #34 | `languages`, `evals`, `release` | A language skill judges its language from evidence, and the catalog classifies it |
-| [`V0.14.0.md`](V0.14.0.md) | — (tasks, no issues) | `TASK-133`, `TASK-132` | `pipeline`, `evals`, `release` | The bootstrap carries only what was decided, and every gate and required step justifies its cost or is narrowed |
+| [`V0.14.0.md`](V0.14.0.md) | — (tasks, no issues) | `TASK-133`, `TASK-132` | `pipeline`, `evals`, `release` | The bootstrap carries only what was decided, and every gate and required step justifies its cost or is narrowed (parked legacy horizon) |
 | [`V0.15.0.md`](V0.15.0.md) | `0.15.0` | #9, #25 | `design`, `evals`, `release` | Framing and executable divergence are adopted only if they beat the existing composition |
+| [`V2.0.0.md`](V2.0.0.md) | `Capability M0`–`M1` (planning) | #37 | `evidence`, `evals` | The first v2 evidence contract is portable and rejects malformed, stale, forged or mismatched receipts without changing the frozen harness |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -37,8 +38,13 @@ triggers are recorded on the issues and in [`docs/roadmap.md`](../roadmap.md).
 
 `0.11.0` was absorbed: `SPEC-0112` landed before the `0.10.0` cut, so the
 learning claim shipped there and the horizon has no release of its own. The
-recorded-answer replay followed as `0.10.1`, and the active horizon is now
-`V0.12.0`.
+recorded-answer replay followed as `0.10.1`. `V0.12.0` and `V0.13.0` shipped
+their skills inside 1.0.0 (SPEC-0038/0116) and keep only parked measurement
+drafts (SPEC-0117/0118); `V0.14.0` (SPEC-0103/0114) is parked as legacy work.
+The active horizon is `V2.0.0`, the v2 evidence-foundations horizon hosting
+SPEC-0121 (#37). GitHub `Capability M0`–`M11` milestones are the portfolio
+planning layer from issue #83, not pdlc horizons; see
+[`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 
 `0.12.0` also carries `#30` as release housekeeping (`SPEC-0115`, capability
 `release`). The retirement of `agentworks-harness` is a catalog subtraction, so
@@ -60,6 +66,7 @@ subset it uses and is refused (`horizon_capability_denied`) outside it.
 | `learning` | evidence-backed learning from corrections, rejections and repeated nudges |
 | `design` | visual change planning, experience review, framing and executable divergence |
 | `evals` | corpus content, fixtures, measurements and published evidence (the harness mechanism stays frozen) |
+| `evidence` | portable evidence vocabulary, receipts and readiness/gate contracts with fixtures and validators outside the frozen eval mechanism |
 | `release` | version cuts, `CHANGELOG.md`, tags and release-blocking fixes |
 | `pipeline` | the harness and the bootstrap: loaded documents, templates, gates and the cost of the process |
 | `languages` | a skill that judges how code in one language is shaped: idioms, types, boundaries, errors and verification for that language |
