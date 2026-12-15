@@ -12,3 +12,4 @@ considered (when given) and Consequences.
 | ADR | Status | Decision |
 | --- | --- | --- |
 | [ADR-0001](ADR-0001-peritia-identity.md) | Accepted | Rename `agent-skills` to Peritia and preserve V1.0 compatibility |
+| [ADR-0002](ADR-0002-shared-evidence-kernel.md) | Accepted | Shared evidence kernel vocabulary with separate execution and grading identity |

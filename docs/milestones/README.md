@@ -30,7 +30,7 @@ commit**; a tag alone advances nothing.
 | [`V0.13.0.md`](V0.13.0.md) | `0.13.0` | #34 | `languages`, `evals`, `release` | A language skill judges its language from evidence, and the catalog classifies it |
 | [`V0.14.0.md`](V0.14.0.md) | — (tasks, no issues) | `TASK-133`, `TASK-132` | `pipeline`, `evals`, `release` | The bootstrap carries only what was decided, and every gate and required step justifies its cost or is narrowed (parked legacy horizon) |
 | [`V0.15.0.md`](V0.15.0.md) | `0.15.0` | #9, #25 | `design`, `evals`, `release` | Framing and executable divergence are adopted only if they beat the existing composition |
-| [`V2.0.0.md`](V2.0.0.md) | `Capability M0`–`M1` (planning) | #37 | `evidence`, `evals` | The first v2 evidence contract is portable and rejects malformed, stale, forged or mismatched receipts without changing the frozen harness |
+| [`V2.0.0.md`](V2.0.0.md) | `Capability M0`–`M1` (planning) | #37, #65, #36, #29, #56 | `evidence`, `evals`, `languages` | The first v2 evidence contract, model-free evaluation audit, Rust scan copy-root fix, offline decision extension and bounded language spike land without changing the frozen harness |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The

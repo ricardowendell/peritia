@@ -85,10 +85,14 @@ No capability in the reference tables changed.
    written when groomed rather than assumed.
 5. **Data scope.** Companion-first remains the measured decision; do not promote
    local data skills or revive parked #20/#21/#22 without a consumer trigger.
-6. **First wave (consistent with #83):**
-   - Core: SPEC-0121 grooms #37 (evidence inventory + contract schema/validator
-     + trust-boundary note) as the first v2 spec; #38 offline packet/pure gate
-     follows against that contract.
+6. **First wave (updated by the V2 refinement below):**
+   - Core: SPEC-0121 is the valid #37 contract core (inventory, schema, pure
+     validator, fixtures, trust boundary); it still needs one real existing
+     producer/consumer bound to it before #38 can consume receipts.
+   - Independent, model-free, read-only: #65 evaluation-economics audit over
+     the existing runner/stored runs may start alongside #37.
+   - Follows #37 contract: #38 offline packet/pure gate; then focused REASONS
+     (#40/#39) and adaptive Luminary (#43/#36) ablations.
    - Independent, plan-only/read-only: #49/B0–B2 bootstrap slice; #68/C0
      Skillshare/visibility trial.
    - Legacy V0.14.0 specs SPEC-0103/0114 remain parked; their B3/B7 overlap is
@@ -96,6 +100,92 @@ No capability in the reference tables changed.
    - Advisory experiment after #37: #53/K0–K1 EKC extraction.
    - Defer: M7/M8 data, additional M9 profiles, M10/M11 expansion, any Rust/TS
      rewrite or new installer.
+
+## V2 refinement reconciliation (2026-12-15)
+
+The GitHub issue refinements of 2026-12-15 take precedence over conflicting
+procedural proposals in the reference documents; accepted guarantees and V1.0
+evidence are preserved. This section records the delta against the state at
+`d2a86b3` (clean `main`, no worktree or stash) and the repo is already
+`ricardowendell/peritia` on both Git remote and GitHub.
+
+1. **Already completed.** Peritia identity transition and V2 positioning;
+   V1.0.0 baseline (`88f517c`) and catalog; reconciliation against #83; active
+   horizon `V2.0.0`; SPEC-0121 groomed as `ready` (contract, fixtures, trust
+   boundary only, not dispatched). No V2 implementation, evaluation audit, or
+   uncommitted work exists yet.
+2. **Still valid.** SPEC-0121's inventory/schema/pure-validator/fixtures/trust
+   boundary and its frozen-harness non-goals; V1.0 skills, corpus, stored runs,
+   accepted decisions; `.mjs` + existing helpers; harness freeze; human gates.
+3. **Revised assumptions.** (a) #37 "first slice" now includes binding one real
+   existing producer and consumer, which SPEC-0121 explicitly deferred to #38;
+   this is a material scope extension, so propose it before editing/implementing
+   the ready spec. (b) #65 audit is now an independent P0 first-wave item, not
+   after #37. (c) REASONS is the engineering-intent shape to evolve, not replace;
+   mandatory full scans and literal one-ratchet-per-pass are procedures to
+   challenge, not invariants. (d) Skill evolution targets mechanisms/traits and
+   ablations, not whole-skill vs no-skill only. (e) Verification moves to cheaper
+   E0–E4 levels only where the guarantee holds there; E3/E4 remain required for
+   actual agent discovery/use. (f) #37 refines execution identity vs grading
+   identity and safe regrading without a second evidence framework.
+4. **Reusable components.** `scripts/lib/evals/{cache,schedule,rejudge,isolation,
+   result,report,execute,fixture,runcheck,runs}.mjs` and `eval.mjs`
+   levels/resume/early stop/cache/resume; `scripts/lib/{decision-contract,
+   decision-replay,correction-proposal,tdd-signature,prose}.mjs`;
+   `check-eval-run.mjs`, `check-evidence.mjs`, `spec-check.mjs`,
+   `check-sensor-parity.mjs`, `check-staleness.mjs`; the stored eval store at
+   `~/.local/share/opencode/evals/runs` (561 runs, 531 summaries; repo
+   `runs/metrics/` is separate pdlc delivery evidence, not eval economics);
+   existing REASONS Prompt Notes in `groom-backlog`; Python/Rust luminaries and
+   their scanners/corpus. Reuse, do not rebuild: E0–E1/E2 are largely existing
+   mechanisms.
+5. **Conflicts or gaps.** Resolved by the 2026-12-15 amend/groom and grilling
+   pass: canonical terms are in `docs/glossary.md`, the shared-kernel decision is
+   recorded in `docs/decisions/ADR-0002-shared-evidence-kernel.md`, and
+   SPEC-0121 uses one flat receipt envelope with execution/grading identity,
+   `derived_from` for safe regrading, fail-closed `not_applicable`/duplicates and
+   the dedicated producer/consumer binding (`checkRun` → `check-eval-run.mjs`
+   through `scripts/lib/evidence-adapter.mjs`) without a second framework. The
+   `V2.0.0` manifest hosts #37, #65, #36, #29 and #56; the remaining M0 items are
+   groomed as SPEC-0122/TASK-147 (eval store only, no pdlc `runs/metrics`),
+   SPEC-0123/TASK-149 (above-root fixture under `evals/rust-luminary/workspaces/`
+   so default fixture scan is untouched), SPEC-0124/TASK-148 (contract 1.0.0
+   extension with additive manifest-declared checker count bounds) and
+   SPEC-0125/TASK-150 (SPEC-0121 JS gate baseline plus strict TypeScript and
+   bounded Rust candidates). No conflicts with accepted guarantees; no new trait
+   engine, evaluation framework, policy engine, DSL or runtime is authorized.
+6. **Revised first vertical slice.** Keep one path: (i) run the model-free #65
+   audit read-only as SPEC-0122; (ii) execute SPEC-0121 (#37) as contract +
+   identity separation + one real existing producer/consumer with deterministic
+   negative fixtures; (iii) #38 consumes that receipt in an offline packet/pure
+   gate, with E3 confirmation that the agent actually uses it. Execution/grading
+   identity is modeled in the receipt/validator decision, not a second
+   framework; grading identity stays separate from immutable execution
+   artifacts. REASONS/Luminary trait work stays subsequent bounded work.
+7. **#65 audit scope (model-free, read-only, no paid matrix).** Inventory
+   existing levels/parallel draws/early stopping/resume/compatible-arm cache/
+   replay/regrade/staleness/isolation/contamination/infrastructure
+   classification; then measure from recorded runs where possible: staging,
+   inference, tool-execution, grading, queue/wall time, tokens, provider
+   aborts/retries, contaminated/unusable executions, repeated equivalent runs,
+   cache hits/misses and invalidation reasons, and low-discriminating cases.
+   Mark unavailable telemetry unknown; separate clean behavioral outcomes from
+   infrastructure failures; rank opportunities by observed cost, not assumption;
+   preserve historical runs.
+8. **Tests and evidence required.** E0 deterministic fixture/validator tests
+   (all rejection classes, unknown never passes, determinism, no I/O/network);
+   existing `spec-check`, `eval.mjs check`, sensor parity and selftest; for the
+   audit, a reproducible report/script over stored runs with exact commands,
+   denominators and unknowns; for #38, negative fixtures (red check + approval,
+   stale, scope violation, optional, unauthorized exception, forged receipt) and
+   an E3 check of actual use. No paid draw without separate budget approval.
+9. **Deferred.** REASONS full evolution/stable IDs and structured projection;
+   adaptive Luminary lenses and selective sensors (beyond #36 bug fix); trait
+   profiles/#69 configuration; broader #52 coherent guarantee sets; #29 live
+   model evaluation; #53/#54 EKC, #48 scorecard/retirement; data/M7–M8, extra
+   M9 profiles, M10/M11 expansion, #56 language experiment, any rewrite,
+   registry or new runtime. Legacy SPEC-0103/0114 stay parked; P0 work does not
+   expand M0 to all capabilities.
 
 ## Provenance
 
