@@ -1,6 +1,6 @@
-# Roadmap
+# Peritia roadmap
 
-The plan behind the releases. It is a working document, not a policy: the
+The plan behind Peritia's releases (formerly `agent-skills`). It is a working document, not a policy: the
 pipeline (`docs/pipeline.md`) governs how work runs; this page says what the work
 is and in which order. A change of direction is a human decision, and the
 releases themselves are the record of what shipped.

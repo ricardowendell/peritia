@@ -5,6 +5,8 @@ reference documents in this directory with GitHub roadmap #83, the repository's
 current implementation and the `v1.0.0` baseline. It is not policy, not an
 approved backlog and not authorization to dispatch any proposal. Grooming a
 proposal still requires a spec, a horizon and `capabilities:` accepted by pdlc.
+The reference proposals were originally produced for `agent-skills` (now
+Peritia) and now inform the Peritia V2 strategy.
 
 ## Baseline
 
@@ -99,7 +101,7 @@ No capability in the reference tables changed.
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
   linked from it (extracted 2026-12-15; links corrected to lowercase).
-- Roadmap: https://github.com/ricardowendell/agent-skills/issues/83 (updated
+- Roadmap: https://github.com/ricardowendell/peritia/issues/83 (updated
   2026-12-15 with native milestones and source anchors).
 - V1.0 baseline: tag `v1.0.0` (`88f517c`), CHANGELOG `[1.0.0]`, `skills.index.json`,
   `package.json`, `docs/pipeline.md`.

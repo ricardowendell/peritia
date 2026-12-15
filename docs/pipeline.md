@@ -17,10 +17,11 @@ milestones:
   require_explicit_ready: true
 ---
 
-# Pipeline
+# Peritia pipeline
 
-How this repo does work with `pdlc`. This file is the **policy**: it changes only
-through a human gate, and its evolution stays versioned in git.
+How Peritia (formerly `agent-skills`) does work with `pdlc`. This file is the
+**policy**: it changes only through a human gate, and its evolution stays
+versioned in git.
 
 ## What this repo is
 

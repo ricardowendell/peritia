@@ -1,6 +1,6 @@
-# This repo's docs
+# Peritia documentation
 
-This tree records changes to the skills and the eval harness in this repository.
+This tree records changes to Peritia's skills, contracts and eval harness.
 It is not the product-doc tree that `/bootstrap` creates in a consuming project:
 there is no `product/`, `principles/`, `experience/`, `system/`,
 `architecture.md` or `WORKFLOW.md` here, because this repo has no product to
@@ -12,6 +12,8 @@ templates.
 | Path | Holds |
 | --- | --- |
 | `roadmap.md` | the release order and its claims; not a policy |
+| `decisions/` | ADRs for material project and architecture decisions (`docs/decisions/README.md`) |
+| `strategy/v2/` | proposed V2 strategy references, index and reconciliation against roadmap #83; not approved policy |
 | `milestones/` | release horizons: the pdlc manifest catalog, capability vocabulary and activation runbook |
 | `inbox/` | raw analyses, processed in place (`status: processed`) |
 | `specs/` | `SPEC-NNNN-*.md` — the durable record of why the harness changed |

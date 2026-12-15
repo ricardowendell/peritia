@@ -1,7 +1,7 @@
 # Capability implementation languages and portable execution contracts
 
 Status: proposed architectural decision and experiment plan — 2026-12-15.
-Scope: agent-skills; complements AGENT-SKILLS-CAPABILITY-REFERENCE.md, BOOTSTRAP-CAPABILITY-REFERENCE.md and EXECUTABLE-KNOWLEDGE-COVERAGE.md. No migration is authorized by this document.
+Scope: Peritia (originally produced for `agent-skills` and now informing the Peritia V2 strategy); complements AGENT-SKILLS-CAPABILITY-REFERENCE.md, BOOTSTRAP-CAPABILITY-REFERENCE.md and EXECUTABLE-KNOWLEDGE-COVERAGE.md. No migration is authorized by this document.
 
 ## Decision hypothesis
 

@@ -1,8 +1,9 @@
-# Agent Skills — Neuro-Symbolic Product Engineering Capability Reference
+# Peritia — Neuro-Symbolic Product Engineering Capability Reference
 
 **Status:** Proposed architecture and implementation roadmap, not approved project policy  
 **Date:** 2026-12-14  
-**Baseline:** `ricardowendell/agent-skills`, main tree `c1f2d63064d3a88b5571c49afe8ee84e32605685`, package 0.10.1; 18 first-party skills.  
+**Naming note:** Originally produced for the `agent-skills` project, this reference now informs the Peritia V2 strategy; its proposals remain proposed, not accepted decisions.
+**Baseline:** `ricardowendell/peritia` (formerly `agent-skills`), main tree `c1f2d63064d3a88b5571c49afe8ee84e32605685`, package 0.10.1; 18 first-party skills.
 **Audience:** maintainers, engineering practitioners, coding agents and future capability consumers.  
 **Scope:** individual capabilities, shared knowledge and verification contracts, full product lifecycle, experiments and learning. No agent factory or orchestration runtime is required.
 
@@ -782,7 +783,7 @@ Initial promotion criteria (proposed, ratify before running): zero bypasses on m
 
 ## 13. Context engineering and NSDH boundary
 
-Keep agent-skills independent of NSDH. Define a small `CodeIntelligencePort` with optional operations: resolve symbol/reference; enumerate callers/dependencies; retrieve source spans; collect relevant contract/tests; estimate impacted symbols with uncertainty. Inputs specify repository snapshot, language and scope; outputs include stable symbol IDs, source spans, analyzer version, coverage and subject digest. Unsupported languages or missing index return unknown; plain text fallback may suggest candidates but must not be presented as exact reference resolution. Reuse NSDH's future semantic intelligence rather than embedding a second SCIP indexer or universal knowledge graph. This is an integration proposal, not a claim NSDH currently exposes these APIs.
+Keep Peritia independent of NSDH. Define a small `CodeIntelligencePort` with optional operations: resolve symbol/reference; enumerate callers/dependencies; retrieve source spans; collect relevant contract/tests; estimate impacted symbols with uncertainty. Inputs specify repository snapshot, language and scope; outputs include stable symbol IDs, source spans, analyzer version, coverage and subject digest. Unsupported languages or missing index return unknown; plain text fallback may suggest candidates but must not be presented as exact reference resolution. Reuse NSDH's future semantic intelligence rather than embedding a second SCIP indexer or universal knowledge graph. This is an integration proposal, not a claim NSDH currently exposes these APIs.
 
 Context selection: construct a minimal task packet from spec obligations, approved decisions, applicable policy, changed/read symbols and tests, relevant findings. Distinguish mandatory from optional context; budget by tokens, relevance, authority and freshness; never drop mandatory safeguards to fit budget (split task or block). Include artifact refs and hashes rather than duplicate entire files. Candidate selection can be neural or graph-based, but required-set coverage is symbolic. Fetch references progressively. Measure context recall for necessary facts, distractor rate, cost and successful task completion. Don't pre-load every skill reference or turn the shared glossary into a giant global prompt.
 
@@ -823,7 +824,7 @@ Before adopting this reference, explicitly decide:
 - Whether shared helpers are copied/generated into independent packages or installed once as a pinned optional dependency; prove isolated distribution works.
 - How human approval is represented (existing GitHub review, protected local operation or signed approval), and how scope/digest/expiry bind it. Chat prose alone is not machine-verifiable authority.
 - Risk thresholds, required gates, exception owners, review/expiry cadence, and what can never be waived.
-- What belongs to agent-skills vs NSDH and existing PDLC; share ports/contracts, not governance responsibilities by accident.
+- What belongs to Peritia vs NSDH and existing PDLC; share ports/contracts, not governance responsibilities by accident.
 - Whether each new capability is a standalone skill, shared model-invoked primitive, profile or companion. Require measured justification.
 - Evaluation budget and minimum useful improvements, held-out corpus strategy, cost/latency guardrails and rollback plan.
 - Data retention/redaction/access for receipts, experiments and transcripts; local-first defaults, no third-party transmission unless authorized.

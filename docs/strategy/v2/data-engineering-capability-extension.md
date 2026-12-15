@@ -1,6 +1,6 @@
 # Data engineering, data products and modernization capability extension
 
-Status: proposed reference — 2026-12-15. Extends the general agent-skills library without pivoting its identity. All new skill names, contracts and commands are proposals unless explicitly identified as existing tools.
+Status: proposed reference — 2026-12-15. Originally produced for `agent-skills`, now informing the Peritia V2 strategy. Extends the general Peritia library without pivoting its identity. All new skill names, contracts and commands are proposals unless explicitly identified as existing tools.
 
 ## 1. Vision and scope
 

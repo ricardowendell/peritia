@@ -1,8 +1,9 @@
-# This repo uses pdlc
+# Peritia uses pdlc
 
-This repository holds the authored skills and the harness that scores them. This
-file is the routing contract: it says where the rules live and how work is done
-here; it does not repeat them.
+Peritia (formerly `agent-skills`) is a portable, composable, neuro-symbolic
+engineering capability library for AI agents. This repository holds the authored
+skills and the harness that scores them. This file is the routing contract: it
+says where the rules live and how work is done here; it does not repeat them.
 
 ## Sources of truth
 
@@ -10,6 +11,9 @@ here; it does not repeat them.
   for it; it changes only through a human gate.
 - `CONTRIBUTING.md` — how to contribute, how to measure, how to edit the backlog.
 - `docs/README.md` — the map of the documentation and the evidence.
+- `docs/decisions/` — accepted decisions, including the Peritia identity transition.
+- `docs/strategy/v2/` — proposed V2 strategy references and reconciliation (not
+  approved backlog; latest GitHub issue refinements take precedence).
 - `docs/milestones/` — the release horizons (catalog, capabilities, runbook).
 - `docs/specs/active/` — the pdlc queue; `docs/specs/` is the durable record.
 

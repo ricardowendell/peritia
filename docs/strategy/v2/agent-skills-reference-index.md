@@ -1,6 +1,6 @@
-# Agent-skills architectural reference index
+# Peritia V2 architectural reference index
 
-Consolidation of design discussions through 2026-12-15. These are proposed references, not an approved implementation backlog. Start with discriminating experiments and avoid implementing all target structures upfront.
+Originally produced for the `agent-skills` project, these references now inform the Peritia V2 strategy. Consolidation of design discussions through 2026-12-15. These are proposed references, not an approved implementation backlog. Start with discriminating experiments and avoid implementing all target structures upfront.
 
 | Document | Scope | Suggested first slice |
 |---|---|---|
@@ -14,7 +14,7 @@ Consolidation of design discussions through 2026-12-15. These are proposed refer
 
 ## Shared architectural commitments
 
-- Keep agent-skills generic; domain extensions are optional.
+- Keep Peritia generic; domain extensions are optional.
 - Reuse existing tools and portable contracts; preserve existing JS code.
 - Separate knowledge, obligations, predicates, execution, evidence and authority.
 - Bootstrap only the next useful activity; tighten based on evidence and risk.

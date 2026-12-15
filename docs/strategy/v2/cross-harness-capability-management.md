@@ -1,6 +1,6 @@
 # Cross-harness skill and capability management
 
-Status: proposed reference — 2026-12-15. Complements the general capability, bootstrap, language and data extension references. Commands labeled proposed are not implemented.
+Status: proposed reference — 2026-12-15. Originally produced for `agent-skills`, now informing the Peritia V2 strategy. Complements the general capability, bootstrap, language and data extension references. Commands labeled proposed are not implemented.
 
 ## 1. Objective
 
@@ -39,8 +39,8 @@ skillshare project sync nsdh --dry-run
 Vercel CLI examples:
 
 ```sh
-npx skills add ricardowendell/agent-skills --list
-npx skills add ricardowendell/agent-skills --skill review-code groom-backlog -a opencode claude-code
+npx skills add ricardowendell/peritia --list
+npx skills add ricardowendell/peritia --skill review-code groom-backlog -a opencode claude-code
 npx skills list
 npx skills list -g
 npx skills remove review-code

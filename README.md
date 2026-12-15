@@ -1,15 +1,79 @@
-# agent-skills
+# Peritia
 
-[![skills](https://github.com/ricardowendell/agent-skills/actions/workflows/skills.yml/badge.svg)](https://github.com/ricardowendell/agent-skills/actions/workflows/skills.yml)
+**Knowledge into capability. Capability into evidence.**
+
+A portable, composable, neuro-symbolic engineering capability library for AI agents.
+
+[![skills](https://github.com/ricardowendell/peritia/actions/workflows/skills.yml/badge.svg)](https://github.com/ricardowendell/peritia/actions/workflows/skills.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Agent skills for a product-thinking workflow: capture an idea, turn it into a
-spec, implement it from a scoped prompt, and keep the docs honest.
+> **Migration note:** Peritia was previously known as agent-skills. V1.0 represents the historical baseline, while the V2 initiative evolves the project into a composable neuro-symbolic engineering capability library.
 
-They are plain Markdown — `SKILL.md`, optional `references/`, no runtime or
-dependencies — so OpenCode, Claude Code, Codex, GitHub Copilot CLI, or any agent
-that loads `SKILL.md` files can use them. This README is the map; each `SKILL.md`
-is the manual, and most skills read your `AGENTS.md` before acting.
+Peritia gives agents engineering expertise through composable capabilities that
+combine procedural knowledge, deterministic tools, symbolic contracts and
+empirical verification across the product engineering lifecycle. Skills remain an
+important interface for consuming capabilities, but they are not the architectural
+boundary of the project. Peritia is independent of specific agent harnesses,
+programming languages, orchestration frameworks and application domains.
+
+## What it currently provides
+
+The implemented V1.0 baseline in this repository is:
+
+- **18 first-party Agent Skills** as plain Markdown (`SKILL.md` plus optional
+  `references/`), grouped in [`skills.index.json`](skills.index.json) and usable
+  from OpenCode, Claude Code, Codex, GitHub Copilot CLI or any host that loads
+  `SKILL.md` files — see [Compatibility](#compatibility).
+- **Deterministic helpers and sensors** that travel with the skills, plus
+  repository checkers for skill validation, spec contracts, sensor parity,
+  citations and evidence.
+- **An evaluated capability process** — specs, prompt contracts, review and
+  decision records — backed by the local evaluation harness and published
+  evidence in [`docs/evals/coverage.md`](docs/evals/coverage.md).
+- **V2 strategy references** under [`docs/strategy/v2/`](docs/strategy/v2/agent-skills-reference-index.md),
+  clearly marked proposed; they are not implemented capabilities.
+
+## Install and use
+
+Install with symlinks, so `git pull` updates the skills in place:
+
+```sh
+git clone https://github.com/ricardowendell/peritia.git ~/src/peritia
+SRC=~/src/peritia              # the path you cloned to
+
+mkdir -p ~/.claude/skills
+for s in "$SRC"/skills/*/; do
+  ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"
+done
+```
+
+Other agents use the same pattern with a different directory — see
+[Compatibility](#compatibility). If you cloned straight to `~/.agents`, the
+`~/.agents/skills` tree is already the Copilot CLI path: no symlink is needed
+for that agent. Commands are optional; the skills work when named in a request.
+The full session walkthrough starts below under [What a session looks like](#what-a-session-looks-like).
+
+## Roadmap and V2 direction
+
+The V1.0 baseline is the historical release. The V2 initiative is a proposed
+evolution toward a composable neuro-symbolic engineering capability library:
+shared evidence semantics, an evaluation-economics audit, adaptive engineering
+lenses, REASONS intent preservation and coherent guarantee improvements. Those
+proposals — and related ideas such as capability profiles, a symbolic kernel, a
+new CLI or domain extensions — are documented in
+[`docs/strategy/v2/`](docs/strategy/v2/agent-skills-reference-index.md) and
+[`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md); none
+is implemented by this rename. Follow [`docs/roadmap.md`](docs/roadmap.md) and
+GitHub issue #83 for planning; [`docs/decisions/`](docs/decisions/README.md)
+records material decisions such as the naming transition.
+
+## Contributing and verification
+
+Start with [`CONTRIBUTING.md`](CONTRIBUTING.md); it covers layout, adding a skill
+or case, measuring with the eval CLI, and the model-free checks below. Historical
+specs and evidence remain under [`docs/specs/`](docs/specs/) and
+[`docs/evals/`](docs/evals/); this README is the map and each `SKILL.md` is the
+manual, and most skills read your `AGENTS.md` before acting.
 
 ## What a session looks like
 
@@ -25,22 +89,7 @@ that cannot refuse is just a prompt.
 
 ## Quickstart
 
-Install with symlinks, so `git pull` updates the skills in place:
-
-```sh
-git clone https://github.com/ricardowendell/agent-skills.git ~/src/agent-skills
-SRC=~/src/agent-skills          # the path you cloned to
-
-mkdir -p ~/.claude/skills
-for s in "$SRC"/skills/*/; do
-  ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"
-done
-```
-
-Other agents use the same pattern with a different directory — see
-[Compatibility](#compatibility). If you cloned straight to `~/.agents`, the
-`~/.agents/skills` tree is already the Copilot CLI path: no symlink is needed
-for that agent.
+Install using the snippet above, then open a session in a new or existing project.
 
 **New project**
 

@@ -2,7 +2,8 @@
 
 **Status:** Proposed design and incremental implementation plan; not approved policy  
 **Date:** 2026-12-14  
-**Target:** `ricardowendell/agent-skills`, `skills/bootstrap-project-harness/`  
+**Naming note:** Originally produced for the `agent-skills` project, this reference now informs the Peritia V2 strategy; its proposals remain proposed, not accepted decisions.
+**Target:** `ricardowendell/peritia` (formerly `agent-skills`), `skills/bootstrap-project-harness/`
 **Baseline:** repository main tree `c1f2d63064d3a88b5571c49afe8ee84e32605685`, package 0.10.1, as inspected in the preceding repository review.  
 **Related reference:** `AGENT-SKILLS-CAPABILITY-REFERENCE.md` (especially shared evidence contracts, bootstrap, review, implementation and harness evolution).  
 **Audience:** maintainers, coding agents, project owners and future capability consumers.
@@ -1121,7 +1122,7 @@ Resolve these incrementally through existing decision-recording practices. No ne
 
 The following references consolidate the prior research discussion and established practices. They are included as reading and design anchors; the recommendations are a synthesis, not claims that the sources endorse this exact architecture. URLs were not independently rechecked during this consolidation turn.
 
-- Current repository: [agent-skills](https://github.com/ricardowendell/agent-skills); [bootstrap skill](https://github.com/ricardowendell/agent-skills/blob/main/skills/bootstrap-project-harness/SKILL.md); [tighten-harness](https://github.com/ricardowendell/agent-skills/blob/main/skills/tighten-harness/SKILL.md). Baseline inspection used the tree identified at the top; links to `main` may evolve.
+- Current repository: [Peritia](https://github.com/ricardowendell/peritia); [bootstrap skill](https://github.com/ricardowendell/peritia/blob/main/skills/bootstrap-project-harness/SKILL.md); [tighten-harness](https://github.com/ricardowendell/peritia/blob/main/skills/tighten-harness/SKILL.md). Baseline inspection used the tree identified at the top; links to `main` may evolve.
 - [Harness engineering for coding agent users — Martin Fowler site](https://www.martinfowler.com/articles/harness-engineering.html): feedforward and feedback loops at different frequencies.
 - [Harness engineering — OpenAI](https://openai.com/index/harness-engineering/): repository knowledge routing, feedback and agent-oriented engineering environment.
 - [Iterating development workflows with Codex — OpenAI Cookbook](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-codex): incremental repository-specific workflow design.

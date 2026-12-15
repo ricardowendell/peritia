@@ -1,8 +1,11 @@
-# Contributing
+# Contributing to Peritia
 
-This repo ships authored agent skills and the harness that scores them. The
-[README](README.md) is the manual: install, the skill loop, the eval mechanism,
-and every assertion kind. This file covers only what changes when you contribute.
+Peritia (formerly `agent-skills`) ships authored agent skills and the harness
+that scores them, while V2 evolves the project toward a composable neuro-symbolic
+engineering capability library. The [README](README.md) is the manual: install,
+the skill loop, the eval mechanism, and every assertion kind. The proposed V2
+direction is in [`docs/strategy/v2/`](docs/strategy/v2/agent-skills-reference-index.md);
+this file covers only what changes when you contribute to the current code.
 
 ## Setup
 

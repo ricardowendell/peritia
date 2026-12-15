@@ -3,7 +3,8 @@
 ## From Markdown instructions to verified engineering guarantees
 
 **Status:** Proposed design and investigation reference  
-**Target:** `ricardowendell/agent-skills`  
+**Naming note:** Originally produced for the `agent-skills` project, this reference now informs the Peritia V2 strategy; its proposals remain proposed, not accepted decisions.
+**Target:** `ricardowendell/peritia` (formerly `agent-skills`)
 **Related:** `BOOTSTRAP-CAPABILITY-REFERENCE.md`, `AGENT-SKILLS-CAPABILITY-REFERENCE.md`  
 **External inspiration:** [`benomahony/fuck-your-markdown`](https://github.com/benomahony/fuck-your-markdown) (`fym`, inspected version 0.1.0)  
 **Scope:** Knowledge assessment, obligation extraction, enforcement discovery, traceability, and incremental harness improvement. No autonomous policy modification, mandatory documentation deletion, or new orchestration framework.
@@ -14,7 +15,7 @@ The opportunity is not to eliminate Markdown. It is to make the relationship bet
 
 An instruction such as “domain code must not import infrastructure” can improve an agent's initial reasoning, but it cannot independently prevent a dependency violation. An architecture test can detect the violation, but does not explain why the boundary exists. A CI gate can enforce the test, but only if the tested subject, policy and evidence are current. All three mechanisms have complementary roles.
 
-Introduce **Executable Knowledge Coverage (EKC)** as a shared capability of `agent-skills`. It should discover candidate obligations from project knowledge, resolve their meaning and authority, identify existing verification, and recommend the smallest justified improvement. It should also identify orphan checks, stale evidence and redundant instructions. Start read-only. Promote changes only after validation and appropriate authorization.
+Introduce **Executable Knowledge Coverage (EKC)** as a shared capability of Peritia. It should discover candidate obligations from project knowledge, resolve their meaning and authority, identify existing verification, and recommend the smallest justified improvement. It should also identify orphan checks, stale evidence and redundant instructions. Start read-only. Promote changes only after validation and appropriate authorization.
 
 ### Decisions proposed, not yet accepted
 
@@ -54,7 +55,7 @@ Inspected source tree: `d4854151db3f01663c6fd4410261d76f93606ebe` (tree SHA, not
 
 ### 2.3 What should not be adopted unmodified
 
-| Issue | Consequence for agent-skills | Disposition |
+| Issue | Consequence for Peritia | Disposition |
 |---|---|---|
 | Filename patterns prohibit `spec*`, `architecture*`, `design*`, `agents`, `skill`, etc. | Legitimate artifacts are flagged even inside docs | Do not enforce this policy |
 | `--allow` does not override prohibited names | Cannot exempt all canonical artifacts | Use an independent project policy |
@@ -65,7 +66,7 @@ Inspected source tree: `d4854151db3f01663c6fd4410261d76f93606ebe` (tree SHA, not
 | No structured output protocol identified | Downstream tooling would parse terminal prose | Use an independent versioned JSON interface |
 | No explicit license found in inspected tree or manifest | Public availability is not permission to redistribute code | Clarify license before copying or vendoring; independently implement ideas otherwise |
 
-Do not claim that the upstream research validates the tool's matcher accuracy. Do not use the tool's exit status as a quality or compliance gate in `agent-skills`.
+Do not claim that the upstream research validates the tool's matcher accuracy. Do not use the tool's exit status as a quality or compliance gate in Peritia.
 
 ## 3. Ubiquitous language and domain model
 
@@ -309,7 +310,7 @@ Reuse project-native providers first. Candidate tools: [ast-grep](https://ast-gr
 
 Critical security and privacy safeguards may need immediate enforcement; do not require prior incidents to justify them. Ordinary maintainability rules can be promoted gradually.
 
-## 8. Integration with agent-skills
+## 8. Integration with Peritia
 
 | Consumer | Uses EKC for | Produces/consumes |
 |---|---|---|
@@ -442,7 +443,7 @@ Each milestone should be independently useful and reversible. Do not promote aut
 Keep the initial extractor small. Existing `.mjs` code and tests are suitable for inventory, orchestration and adapters; Python is attractive for Markdown parsing and experimental analysis. A Rust pure function for validating obligation/binding graphs or calculating readiness may be a useful bounded experiment. Choose on measured complexity, portability and conformance rather than language preference alone.
 
 ```text
-agent-skills/
+peritia/
   contracts/knowledge/       # versioned external contracts
   scripts/lib/knowledge/     # initial read-only sensor and adapters
   evals/knowledge/           # frozen fixtures and gold annotations
@@ -492,4 +493,4 @@ The objective is not a larger count of checks or fewer Markdown files. It is bet
 
 ## 16. Limitations
 
-This document consolidates the preceding source-code assessment and architectural discussion. Upstream version 0.1.0 was inspected, but its tests and CLI were not executed, its accuracy was not measured, and no run against `agent-skills` was performed. Research references were not independently rechecked during consolidation. Proposed schemas, commands, diagrams, states and priorities are design examples, not implemented or validated contracts. No GitHub repository files were modified. The next concrete action is K0, followed by a bounded read-only K1 slice if evidence warrants it.
+This document consolidates the preceding source-code assessment and architectural discussion. Upstream version 0.1.0 was inspected, but its tests and CLI were not executed, its accuracy was not measured, and no run against `agent-skills` (now Peritia) was performed. Research references were not independently rechecked during consolidation. Proposed schemas, commands, diagrams, states and priorities are design examples, not implemented or validated contracts. No GitHub repository files were modified. The next concrete action is K0, followed by a bounded read-only K1 slice if evidence warrants it.
