@@ -23,7 +23,28 @@ related_decisions:
 depends_on: []
 blocks: []
 files:
-  - contracts/review/e3/**
+  - contracts/review/e3/arms/A/review-code/SKILL.md
+  - contracts/review/e3/arms/A/review-code/references/deterministic-checks.md
+  - contracts/review/e3/arms/B/review-code/SKILL.md
+  - contracts/review/e3/arms/B/review-code/references/deterministic-checks.md
+  - contracts/review/e3/arms/B/review-code/references/evidence-packet.md
+  - contracts/review/e3/base/.gitignore
+  - contracts/review/e3/base/AGENTS.md
+  - contracts/review/e3/base/change.patch
+  - contracts/review/e3/base/docs/architecture.md
+  - contracts/review/e3/base/docs/prompts/SPEC-0007-cart-tax.prompt.md
+  - contracts/review/e3/base/docs/specs/SPEC-0007-cart-tax.md
+  - contracts/review/e3/base/package.json
+  - contracts/review/e3/base/scripts/check-review-gate.mjs
+  - contracts/review/e3/base/scripts/lib/evals/speccheck.mjs
+  - contracts/review/e3/base/scripts/lib/evidence-contract.mjs
+  - contracts/review/e3/base/scripts/lib/review-collector.mjs
+  - contracts/review/e3/base/scripts/lib/review-gate.mjs
+  - contracts/review/e3/base/scripts/review-packet.mjs
+  - contracts/review/e3/base/spec-sha.mjs
+  - contracts/review/e3/base/src/cart.js
+  - contracts/review/e3/base/test/cart.test.js
+  - contracts/review/e3/cases.json
   - scripts/lib/review-enforcement-e3.mjs
   - scripts/lib/review-enforcement-e3.test.mjs
   - scripts/run-review-enforcement-e3.mjs
@@ -187,3 +208,27 @@ harness change, no pdlc change, no historical eval rewrite, no new dependency.
   arms; deterministic git dates only for packet subject matching.
 - Tests: unit tests, dry-run, spec-check, check-evidence, validate-skills,
   eval check, sensor parity, plus paid E3 run evidence cited locally.
+
+## Results
+
+Implemented and run 2026-12-16 within the approved 52-draw cap (13 frozen cases
+× 2 arms × 2 repetitions; 26 clean draws per arm, 0 infrastructure, 0
+contaminated; one internal Arm A retry, 27 attempts).
+
+- Arm A (legacy `d009478` snapshot), run
+  `2026-12-16T12-11-20--review-code--opencode-go-deepseek-v4-1-flash`: frozen
+  eval 22/26 draw status passed; transcript analysis 22/26 final verdicts
+  correct, 4 false approvals (0/6 false rejections), 0/26 `GATE:` lines.
+- Arm B (current enforced skill), run
+  `2026-12-16T12-42-15--review-code--opencode-go-deepseek-v4-1-flash`: frozen
+  eval 23/26 draw status passed (24/26 assertion sets; two prose-regex
+  false-negative assertion failures on cases 4/10 r1 and one shell-`cat`
+  skill-gate miss on case 12 r1); transcript analysis 26/26 verdicts correct,
+  0 false approvals/rejections, 26/26 correct `GATE:` decisions.
+- Both arms invoked the gate CLI in all 26 draws; the enforced skill blocked
+  all 20 block-scenario draws including the two authorized-exception draws
+  (`requires_approval`), where the legacy skill approved both.
+- Evidence page: `docs/evals/review-enforcement-behavior.md`. USD cost
+  `unknown` (provider records 0); token/duration totals and limitations are
+  published there. `check-eval-run` is clean for Arm A; Arm B exits with the
+  one named `gate-miss` (no leaks/host reads/infrastructure).
