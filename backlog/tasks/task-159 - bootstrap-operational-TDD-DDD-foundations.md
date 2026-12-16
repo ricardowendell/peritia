@@ -1,9 +1,10 @@
 ---
 id: TASK-159
 title: 'bootstrap: operational TDD/DDD foundations'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T20:32:00Z'
+updated_date: '2026-12-16T23:08:00Z'
 labels:
   - v2
   - pipeline
