@@ -32,6 +32,7 @@ commit**; a tag alone advances nothing.
 | [`V0.15.0.md`](V0.15.0.md) | `0.15.0` | #9, #25 | `design`, `evals`, `release` | Framing and executable divergence are adopted only if they beat the existing composition |
 | [`V2.0.0.md`](V2.0.0.md) | `Capability M0` (planning) | #37, #65, #36, #29, #56 | `evidence`, `evals`, `languages` | The first v2 evidence contract, model-free evaluation audit, Rust scan copy-root fix, offline decision extension and bounded language spike land without changing the frozen harness |
 | [`V2.1.0.md`](V2.1.0.md) | `Capability M1` (planning) | #38 | `evidence`, `evals` | A portable review packet and fail-closed review gate cannot be overridden by a model verdict, and review-code consumes the packet while preserving read-only review and the existing verdict contract |
+| [`V2.2.0.md`](V2.2.0.md) | `Capability M2` (planning) | #49 | `pipeline`, `evals` | A read-only bootstrap observation and plan-only vertical slice distinguish exploration from durable implementation on the same empty stack without writes, preserving legacy collector contracts and existing providers |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -43,9 +44,10 @@ recorded-answer replay followed as `0.10.1`. `V0.12.0` and `V0.13.0` shipped
 their skills inside 1.0.0 (SPEC-0038/0116) and keep only parked measurement
 drafts (SPEC-0117/0118); `V0.14.0` (SPEC-0103/0114) is parked as legacy work.
 `V2.0.0` was the v2 evidence-foundations horizon (SPEC-0121–SPEC-0125 shipped
-and merged); the active horizon is `V2.1.0`, the verified-review horizon hosting
-SPEC-0126 (#38). GitHub `Capability M0`–`M11` milestones are the portfolio
-planning layer from issue #83, not pdlc horizons; see
+and merged); `V2.1.0` was the verified-review horizon hosting SPEC-0126–SPEC-0130
+(#38, now closed); the active horizon is `V2.2.0`, the evolutionary-bootstrap
+first slice (#49: B0–B2). GitHub `Capability M0`–`M11` milestones are the
+portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 
 `0.12.0` also carries `#30` as release housekeeping (`SPEC-0115`, capability

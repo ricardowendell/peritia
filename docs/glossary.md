@@ -89,3 +89,43 @@ A narrow, explicitly authorized deviation from a required review condition;
 unauthorized or mismatched exceptions have no effect, and an authorized
 exception yields requires_approval rather than automatic allowance.
 _Avoid_: waiver, override
+
+## Bootstrap and readiness
+
+**Capability**:
+A meaningful ability needed for a scope and **ProjectActivity**, named
+independently of the tool that supplies it, such as testing, linting or
+documentation sensing.
+_Avoid_: slot, feature, requirement
+
+**Provider**:
+A named tool or procedure that supplies one or more **Capability** values, with
+evidence of its observed presence or configuration.
+_Avoid_: tool choice, plugin
+
+**ProjectActivity**:
+The immediate scoped intent for which **Requirement**s are evaluated, such as
+investigating a hypothesis or implementing a vertical slice.
+_Avoid_: phase, stage
+
+**Requirement**:
+A **Capability** or predicate that applies to a **ProjectActivity** and scope,
+including existing binding policy.
+_Avoid_: wish list, template item
+
+**Gap**:
+An applicable **Requirement** not established by the current **Observation**
+and evidence.
+_Avoid_: missing file, failure
+
+**Change plan**:
+A versioned deterministic proposal of bounded `preserve`, `add`, `merge`,
+`defer` and `verify` operations with preconditions and verification, carrying
+no authority to apply itself.
+_Avoid_: patch, write list, bootstrap output
+
+**Readiness**:
+Whether a specified **ProjectActivity**'s applicable required conditions are
+established by current **Observation** and evidence; it is not execution or
+merge authorization.
+_Avoid_: completeness, pass, approval

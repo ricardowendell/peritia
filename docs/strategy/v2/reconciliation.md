@@ -248,6 +248,41 @@ M0 (`SPEC-0121`–`SPEC-0125`) is merged; `V2.0.0` stays release history.
   language review-code surface (`4079443f39bd…`, 12 cases/0 findings) without
   altering the historical screen or frozen E3 corpus/report.
 
+## M2 evolutionary-bootstrap reconciliation (2026-12-16)
+
+M1 (`SPEC-0126`–`SPEC-0130`) is merged and `V2.1.0` is history. `V2.2.0` is the
+active evolutionary-bootstrap horizon for portfolio M2 / issue #49 with
+capabilities `pipeline` and `evals`; `evidence` is added only if a later
+readiness slice needs it. No tag/release is cut by this activation.
+
+- **First vertical slice.** `SPEC-0131` (TASK-155) covers B0 baseline
+  characterization plus B1 versioned read-only `RepositoryObservation` via
+  `observe`/`--json`; `SPEC-0132` (TASK-156) follows after B1 with B2 plan-only
+  minimal bootstrap for `investigate_hypothesis` and
+  `implement_vertical_slice`, proven on empty Python research versus durable
+  fixtures. No paid draws; deterministic fixtures/plans only.
+- **Compatibility boundary.** Legacy `harness-state.mjs` `stateOf`, text
+  output, exit codes and smoke behavior stay unchanged. The new pure
+  observation never executes repository scripts, installs, writes or opens the
+  network; configured/observed is not verified or enforced. `ADR-0004` records
+  the facade/pure-observation/plan-only boundary and `docs/glossary.md` adds
+  Capability, Provider, ProjectActivity, Requirement, Gap, Change plan and
+  Readiness while reusing Observation (Slot stays a legacy implementation
+  detail).
+- **B2 plan-only.** Pure rules choose requirements independently of template
+  completeness, preserve existing providers/binding policy, reference existing
+  template fragments by path (no inline generated content or apply/write path)
+  and return a versioned deterministic `BootstrapChangePlan` JSON plus a small
+  renderer. Evidence compares full bootstrap/static minimal/contextual file and
+  control sets deterministically, not a behavioral rate.
+- **Task/slice folding.** New TASK-155 (B0+B1) and TASK-156 (B2); existing
+  TASK-128 remains the later B5 bounded apply/verification slice with its
+  original apply-twice/preserve criteria and a dependency note from B2.
+- **Deferred.** B3 progressive documentation (regroom parked `SPEC-0103` from
+  `V0.14.0`, remove stale `depends_on: SPEC-0036`), B4 risk/readiness and B5
+  provisioning wait for later horizons/specs; #35 Rust stays P2; TASK-127 and
+  TASK-132/SPEC-0114 remain outside M2.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
