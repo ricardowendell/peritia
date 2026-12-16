@@ -31,6 +31,8 @@ files:
   - skills/review-code/references/evidence-packet.md
   - docs/analysis/controlled-language/arms/06-review-code-3.json
   - docs/analysis/controlled-language/arms/07-review-code-4.json
+  - docs/evals/controlled-language.md
+  - scripts/lib/controlled-language-screen.test.mjs
   - docs/evals/review-gate-integration.md
   - docs/specs/active/SPEC-0128-review-code-integration.md
 tests:
@@ -107,7 +109,11 @@ explicitly advisory/incomplete rather than silently claimed as enforced.
     (`06-review-code-3`, `07-review-code-4`) to the new surface hash and append
     the new controlled packet/gate section to their B/C/D arms while preserving
     all existing obligations/literals; `check-controlled-language` must report
-    12 cases / 0 findings.
+    12 cases / 0 findings. Record the current corpus hash in
+    `docs/evals/controlled-language.md` while keeping the historical screen
+    corpus hash/result visible, and update the hash assertion in
+    `scripts/lib/controlled-language-screen.test.mjs`; the paid screen result is
+    unchanged and remains tied to its original corpus.
 - **F2 — E1 replay/current-vs-enforced evidence.** Add
   `scripts/lib/review-integration.test.mjs` and
   `docs/evals/review-gate-integration.md`:
@@ -133,9 +139,10 @@ explicitly advisory/incomplete rather than silently claimed as enforced.
   adapter decision remains a separate ADR/task after this E1 evidence.
 
 **Blast radius.** One read-only CLI, one test, `review-code` skill + one new
-reference, the two frozen controlled-language review-code arm records, one E1
-evidence doc and this spec. No edit to existing contract helpers, eval harness,
-pdlc, other skills or `package.json`.
+reference, the two frozen controlled-language review-code arm records plus the
+controlled-language evidence page hash note and its screen-test hash assertion,
+one E1 evidence doc and this spec. No edit to existing contract helpers, eval
+harness, pdlc, other skills or `package.json`.
 
 ## Non-Goals
 
