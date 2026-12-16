@@ -39,6 +39,7 @@ files:
   - evals/bootstrap-project-harness/cases.md
   - evals/bootstrap-project-harness/fixtures/24/Cargo.toml
   - evals/bootstrap-project-harness/fixtures/24/src/lib.rs
+  - docs/evals/coverage.md
   - docs/evals/bootstrap-rust.md
   - docs/specs/active/SPEC-0137-rust-bootstrap-profile.md
 tests:
@@ -197,7 +198,7 @@ state machines or existing frozen fixtures.
     findings (not run with a model; no paid draw).
   - Add `docs/evals/bootstrap-rust.md` recording pinned inputs, commands/
     results (bootstrap test total, controlled-language tests/CLI, validate-
-    skills, eval check 127 parsed/124 runnable/2 manual/no findings, sensor
+    skills, eval check 127 parsed/125 runnable/2 manual/no findings, sensor
     parity, check-evidence, spec-check), fixture detection/plan table,
     templates/commands, skill/arm/corpus hash move, eval case staged only and
     limitations/unknowns (no live Rust toolchain execution or behavioral rate,
