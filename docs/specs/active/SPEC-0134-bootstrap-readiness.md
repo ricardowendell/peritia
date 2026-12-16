@@ -1,7 +1,7 @@
 ---
 id: SPEC-0134
 title: Risk overlays and scoped readiness make bootstrap proposals activity-specific and fail-closed
-status: ready
+status: implemented
 priority: P0
 task: TASK-158
 milestone: V2.3.0
