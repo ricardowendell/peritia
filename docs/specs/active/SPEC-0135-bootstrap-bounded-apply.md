@@ -294,4 +294,27 @@ contracts or historical evidence; no runtime dependency.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws. Added `bootstrap-apply.mjs` with
+schema `1.0.0` prepared `BootstrapApplyPlan` (canonical `plan_digest`/
+`prepared_digest`, sorted `allowed_paths`, per-operation preimage/postimage
+digests and reviewed `add`/append-only `merge` patches, prerequisites,
+verification and `external_effects: []`; pure read-only snapshot prepare with
+deterministic output/input non-mutation), explicit caller-supplied approval
+validation with no minting helper (`human|operator` + `approved_by` + digest/
+scope matching; model/assistant/agent/llm refused), and bounded
+`applyBootstrapPlan` preflight/atomic temp+rename apply/postflight/idempotent
+noop/scoped reverse rollback with stable `ApplyReceipt` (refusal codes
+`approval_unauthorized`, `approval_mismatch`, `prepared_mismatch`,
+`stale_preimage`, `conflict`, `symlink_escape`, `path_escape`, `out_of_scope`,
+and `partial_failure`) plus deterministic content-free renderer. Added frozen
+`apply-baseline.json` with four project shapes (`empty-project`,
+`partial-harness`, `complete-harness`, `competing-tools`) and 6 apply tests
+proving prepare validation, approval/tamper refusal, stale/conflict/symlink/
+escape/out-of-scope refusal, merge-prefix preservation, empty/partial/complete/
+competing application, idempotent second apply and re-prepare noop, partial
+failure rollback (created/merged files and dirs, dirty files preserved),
+renderer determinism and source purity; existing 72 bootstrap tests stay green
+(78 total). `docs/evals/bootstrap-apply.md` records exact commands/results,
+fixture outcomes, trust boundary, rollback scope and limitations; only declared
+files changed with no SKILL/template/plan/readiness/controlled-language/
+history/E3 edits and no runtime dependency.

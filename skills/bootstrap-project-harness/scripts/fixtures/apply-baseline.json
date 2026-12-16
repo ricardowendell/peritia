@@ -1,0 +1,336 @@
+{
+  "schema_version": "1.0.0",
+  "scenarios": [
+    {
+      "id": "empty-project",
+      "intent": "empty project adds only reviewed minimal README and nested experiment test",
+      "files": {},
+      "operations": [
+        {
+          "id": "OP-01",
+          "kind": "add",
+          "capability": "experiment-provenance",
+          "target": "README.md",
+          "template": "skills/bootstrap-project-harness/templates/README.template",
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-EXPERIMENT-PROVENANCE"
+          ],
+          "reason": "add minimal experiment provenance from the template"
+        },
+        {
+          "id": "OP-02",
+          "kind": "add",
+          "capability": "test",
+          "target": "test/test_experiment.py",
+          "template": null,
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-TEST"
+          ],
+          "reason": "author a first reproducible experiment test"
+        }
+      ],
+      "patches": [
+        {
+          "operation_id": "OP-01",
+          "target": "README.md",
+          "kind": "add",
+          "content": "# Experiment\n\nRun `just test`.\n"
+        },
+        {
+          "operation_id": "OP-02",
+          "target": "test/test_experiment.py",
+          "kind": "add",
+          "content": "def test_experiment():\n    assert True\n"
+        }
+      ],
+      "verification": [
+        {
+          "command": "just test",
+          "purpose": "reproduce the experiment or behavioral check"
+        }
+      ],
+      "expected": {
+        "changed": [
+          "README.md",
+          "test/test_experiment.py"
+        ],
+        "preserved": []
+      }
+    },
+    {
+      "id": "partial-harness",
+      "intent": "partial Python harness adds ignore metadata and append-only pyproject tool config",
+      "files": {
+        ".python-version": "3.13\n",
+        "pyproject.toml": "[project]\nname = \"partial\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n",
+        "notes/dirty.txt": "unrelated work must stay as-is\n"
+      },
+      "operations": [
+        {
+          "id": "OP-01",
+          "kind": "preserve",
+          "capability": "manifest",
+          "target": "pyproject.toml",
+          "template": null,
+          "provider": "pyproject",
+          "evidence": [
+            "file:pyproject.toml"
+          ],
+          "requirement_refs": [
+            "REQ-MANIFEST"
+          ],
+          "reason": "preserve existing manifest and interpreter pin"
+        },
+        {
+          "id": "OP-02",
+          "kind": "merge",
+          "capability": null,
+          "target": "pyproject.toml",
+          "template": "skills/bootstrap-project-harness/templates/python/pyproject.toml.template",
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-LINTER",
+            "REQ-FORMATTER",
+            "REQ-TYPECHECK"
+          ],
+          "reason": "merge required Python tool configuration from the template"
+        },
+        {
+          "id": "OP-03",
+          "kind": "add",
+          "capability": "secret-safety",
+          "target": ".gitignore",
+          "template": "skills/bootstrap-project-harness/templates/.gitignore.template",
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-SECRET-SAFETY"
+          ],
+          "reason": "add repository ignore/secret safety metadata"
+        }
+      ],
+      "patches": [
+        {
+          "operation_id": "OP-02",
+          "target": "pyproject.toml",
+          "kind": "merge",
+          "append": "\n[tool.ruff]\nline-length = 100\n"
+        },
+        {
+          "operation_id": "OP-03",
+          "target": ".gitignore",
+          "kind": "add",
+          "content": ".venv/\n.env\n"
+        }
+      ],
+      "verification": [
+        {
+          "command": "just check",
+          "purpose": "run lint, format check, typecheck and the docs sensor"
+        }
+      ],
+      "expected": {
+        "changed": [
+          "pyproject.toml",
+          ".gitignore"
+        ],
+        "preserved": [
+          ".python-version",
+          "notes/dirty.txt",
+          "pyproject.toml#prefix"
+        ]
+      }
+    },
+    {
+      "id": "complete-harness",
+      "intent": "complete harness preserves existing files and applies no writes",
+      "files": {
+        ".python-version": "3.13\n",
+        "pyproject.toml": "[project]\nname = \"complete\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n\n[tool.ruff]\nline-length = 100\n",
+        ".gitignore": ".venv/\n.env\n",
+        "justfile": "check:\n\tuv run ruff check .\n",
+        "README.md": "# Complete\n\nRun `just check`.\n",
+        "AGENTS.md": "# Complete\n\nRun `just check` before reporting done.\n",
+        "docs_check.py": "\"\"\"docs sensor\"\"\"\n",
+        "tests/test_smoke.py": "def test_smoke():\n    assert True\n"
+      },
+      "operations": [
+        {
+          "id": "OP-01",
+          "kind": "preserve",
+          "capability": "manifest",
+          "target": "pyproject.toml",
+          "template": null,
+          "provider": "pyproject",
+          "evidence": [
+            "file:pyproject.toml"
+          ],
+          "requirement_refs": [
+            "REQ-MANIFEST"
+          ],
+          "reason": "preserve existing complete harness"
+        }
+      ],
+      "patches": [],
+      "verification": [
+        {
+          "command": "just test",
+          "purpose": "run the behavioral test suite"
+        }
+      ],
+      "expected": {
+        "changed": [],
+        "preserved": [
+          "AGENTS.md",
+          "README.md",
+          "justfile",
+          "pyproject.toml",
+          "tests/test_smoke.py"
+        ]
+      }
+    },
+    {
+      "id": "competing-tools",
+      "intent": "existing black and pytest providers are preserved; deferred conflicting tools never resolve and only missing additive docs/ignore files are written",
+      "files": {
+        ".python-version": "3.13\n",
+        "pyproject.toml": "[project]\nname = \"competing\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n\n[tool.black]\nline-length = 100\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n",
+        "docs/legacy.md": "keep legacy notes untouched\n"
+      },
+      "operations": [
+        {
+          "id": "OP-01",
+          "kind": "preserve",
+          "capability": "manifest",
+          "target": "pyproject.toml",
+          "template": null,
+          "provider": "pyproject",
+          "evidence": [
+            "file:pyproject.toml"
+          ],
+          "requirement_refs": [
+            "REQ-MANIFEST"
+          ],
+          "reason": "preserve existing project manifest"
+        },
+        {
+          "id": "OP-02",
+          "kind": "preserve",
+          "capability": "test",
+          "target": "pyproject.toml",
+          "template": null,
+          "provider": "pytest",
+          "evidence": [
+            "config:pytest"
+          ],
+          "requirement_refs": [
+            "REQ-TEST"
+          ],
+          "reason": "preserve existing pytest provider"
+        },
+        {
+          "id": "OP-03",
+          "kind": "preserve",
+          "capability": "formatter",
+          "target": "pyproject.toml",
+          "template": null,
+          "provider": "black",
+          "evidence": [
+            "config:black"
+          ],
+          "requirement_refs": [
+            "REQ-FORMATTER"
+          ],
+          "reason": "preserve existing black formatter"
+        },
+        {
+          "id": "OP-04",
+          "kind": "defer",
+          "capability": "linter",
+          "target": null,
+          "template": null,
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-LINTER"
+          ],
+          "reason": "existing or non-default toolchain preserved; do not add a conflicting default linter provider"
+        },
+        {
+          "id": "OP-05",
+          "kind": "defer",
+          "capability": "typecheck",
+          "target": null,
+          "template": null,
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-TYPECHECK"
+          ],
+          "reason": "existing or non-default toolchain preserved; do not add a conflicting default typecheck provider"
+        },
+        {
+          "id": "OP-06",
+          "kind": "add",
+          "capability": "secret-safety",
+          "target": ".gitignore",
+          "template": "skills/bootstrap-project-harness/templates/.gitignore.template",
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-SECRET-SAFETY"
+          ],
+          "reason": "add missing ignore metadata"
+        },
+        {
+          "id": "OP-07",
+          "kind": "add",
+          "capability": "product-purpose",
+          "target": "README.md",
+          "template": "skills/bootstrap-project-harness/templates/README.template",
+          "provider": null,
+          "evidence": null,
+          "requirement_refs": [
+            "REQ-PRODUCT-PURPOSE"
+          ],
+          "reason": "add missing minimal README purpose"
+        }
+      ],
+      "patches": [
+        {
+          "operation_id": "OP-06",
+          "target": ".gitignore",
+          "kind": "add",
+          "content": ".venv/\n.env\n"
+        },
+        {
+          "operation_id": "OP-07",
+          "target": "README.md",
+          "kind": "add",
+          "content": "# Competing\n\nRun the project test suite with black and pytest.\n"
+        }
+      ],
+      "verification": [
+        {
+          "command": "just test",
+          "purpose": "run the project test suite"
+        }
+      ],
+      "expected": {
+        "changed": [
+          ".gitignore",
+          "README.md"
+        ],
+        "preserved": [
+          "docs/legacy.md",
+          "pyproject.toml"
+        ]
+      }
+    }
+  ]
+}
