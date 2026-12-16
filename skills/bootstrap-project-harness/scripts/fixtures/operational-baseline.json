@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0.0",
+  "test_runs": [
+    {
+      "id": "node-pass",
+      "provider": "node:test",
+      "command": "node --test",
+      "exit_code": 0,
+      "stdout": "\u2714 ok (0.3ms)\n\u2139 tests 1\n\u2139 suites 0\n\u2139 pass 1\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 1\n",
+      "stderr": ""
+    },
+    {
+      "id": "node-fail",
+      "provider": "node:test",
+      "command": "node --test",
+      "exit_code": 1,
+      "stdout": "\u2716 bad (0.2ms)\n\u2139 failing tests:\n\u2716 bad\n\u2139 tests 1\n\u2139 suites 0\n\u2139 pass 0\n\u2139 fail 1\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 1\n",
+      "stderr": ""
+    },
+    {
+      "id": "node-no-tests",
+      "provider": "node:test",
+      "command": "node --test",
+      "exit_code": 0,
+      "stdout": "\u2139 tests 0\n\u2139 suites 0\n\u2139 pass 0\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 1\n",
+      "stderr": ""
+    },
+    {
+      "id": "node-import-error",
+      "provider": "node:test",
+      "command": "node --test",
+      "exit_code": 1,
+      "stdout": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/a.mjs'\n\u2716 a.test.mjs (30ms)\n\u2139 tests 1\n\u2139 suites 0\n\u2139 pass 0\n\u2139 fail 1\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 1\n",
+      "stderr": ""
+    },
+    {
+      "id": "node-skipped-only",
+      "provider": "node:test",
+      "command": "node --test",
+      "exit_code": 0,
+      "stdout": "\u2139 tests 1\n\u2139 suites 0\n\u2139 pass 0\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 1\n\u2139 todo 0\n\u2139 duration_ms 1\n",
+      "stderr": ""
+    },
+    {
+      "id": "node-timeout",
+      "provider": "node:test",
+      "command": "node --test",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "",
+      "timeout": true
+    },
+    {
+      "id": "node-unknown",
+      "provider": "node:test",
+      "command": "node --test",
+      "exit_code": 0,
+      "stdout": "no summary here\n",
+      "stderr": ""
+    },
+    {
+      "id": "pytest-pass",
+      "provider": "pytest",
+      "command": "uv run pytest",
+      "exit_code": 0,
+      "stdout": "collected 2 items\n\ntests/test_a.py .. [100%]\n\n================ 2 passed in 0.02s ================\n",
+      "stderr": ""
+    },
+    {
+      "id": "pytest-fail",
+      "provider": "pytest",
+      "command": "uv run pytest",
+      "exit_code": 1,
+      "stdout": "collected 2 items\n\ntests/test_a.py F. [100%]\n\n================ 1 failed, 1 passed in 0.03s ================\n",
+      "stderr": ""
+    },
+    {
+      "id": "pytest-no-tests",
+      "provider": "pytest",
+      "command": "uv run pytest",
+      "exit_code": 5,
+      "stdout": "collected 0 items\n\n============ no tests ran in 0.01s ============\n",
+      "stderr": ""
+    },
+    {
+      "id": "pytest-collection-error",
+      "provider": "pytest",
+      "command": "uv run pytest",
+      "exit_code": 2,
+      "stdout": "ImportError while importing test module 'tests/test_a.py'.\nERROR collecting tests/test_a.py\n",
+      "stderr": ""
+    },
+    {
+      "id": "pytest-invalid",
+      "provider": "pytest",
+      "command": "uv run pytest",
+      "exit_code": 4,
+      "stdout": "ERROR: usage error: unrecognized arguments\n",
+      "stderr": ""
+    },
+    {
+      "id": "pytest-unknown",
+      "provider": "pytest",
+      "command": "uv run pytest",
+      "exit_code": 0,
+      "stdout": "unrecognized runner output without a summary\n",
+      "stderr": ""
+    }
+  ],
+  "knowledge_signals": [
+    {
+      "kind": "term-renamed",
+      "detail": "invoice total renamed to balance"
+    },
+    {
+      "kind": "term-multiple-spellings",
+      "detail": "ledger vs journal in product docs"
+    },
+    {
+      "kind": "invariant-violation",
+      "detail": "transfer leaves negative balance"
+    },
+    {
+      "kind": "consequential-decision",
+      "detail": "switch public API versioning boundary"
+    },
+    {
+      "kind": "explicit-dependency-rule",
+      "detail": "domain must not import ui"
+    },
+    {
+      "kind": "one-off-identifier",
+      "detail": "temporary local variable name"
+    }
+  ],
+  "fitness": {
+    "rule": {
+      "id": "domain-no-ui",
+      "source": "docs/architecture.md#accepted-constraints",
+      "from_prefix": "src/domain/",
+      "forbidden_prefix": "src/ui/",
+      "reason": "the domain layer must not depend on UI"
+    },
+    "allowed_edges": [
+      {
+        "from": "src/domain/order.js",
+        "to": "src/domain/money.js"
+      },
+      {
+        "from": "src/ui/page.js",
+        "to": "src/domain/order.js"
+      }
+    ],
+    "forbidden_edges": [
+      {
+        "from": "src/domain/order.js",
+        "to": "src/ui/page.js"
+      }
+    ]
+  },
+  "invariant": {
+    "id": "INV-NONNEGATIVE-AMOUNT",
+    "description": "transfer amounts are never negative",
+    "records": [
+      {
+        "id": "t1",
+        "amount": 10
+      },
+      {
+        "id": "t2",
+        "amount": -1
+      },
+      {
+        "id": "t3",
+        "amount": 0
+      }
+    ]
+  },
+  "advisory": {
+    "module": "src/parser.js",
+    "lines": 240,
+    "advisory_limit": 200,
+    "cohesive": true
+  }
+}

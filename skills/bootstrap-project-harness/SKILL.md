@@ -428,6 +428,22 @@ the steps above.
 - The agent MUST point at the tool configuration that owns thresholds instead of restating numeric limits in loaded documents.
 - The agent MUST omit unanswered interview topics from created files and report those open questions instead of writing stub files.
 
+## Operational foundations
+
+Use existing owners for domain terms, accepted invariants and consequential
+decisions; no skill call is required. Read
+`references/operational-foundations.md` when an activity introduces those facts
+or an explicit architecture dependency rule.
+
+- The agent MUST record an operator-confirmed domain term in the existing glossary or language owner.
+- The agent MUST NOT create a new glossary owner or invent domain terms from a template.
+- The agent MUST treat a known domain invariant violation as a failing check before claiming a slice works.
+- The agent MUST record a consequential decision in the existing ADR convention with alternatives and consequences.
+- The agent MUST base an architecture fitness rule on an explicit accepted constraint.
+- The agent MUST NOT promote advisory size metrics into blocking rules without evidence.
+- The agent MUST treat a test runner exit code as a signal only.
+- The agent MUST NOT claim TDD chronology, behavioral completeness or quality from a green run alone.
+
 ## Common Mistakes
 
 | Mistake                      | Reality                                               |

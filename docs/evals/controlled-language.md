@@ -13,11 +13,11 @@ safety oracle is [`prose-safety.md`](prose-safety.md) (SPEC-0108, issue #27).
 
 | Field | Value |
 | --- | --- |
-| Corpus `treeHash` (current checkout; refreshed for SPEC-0133) | `b0a603e97024f482061d5bb5cbcd8fb99866834a37c4a3673b2d62f6935e71b0` (15 files) |
+| Corpus `treeHash` (current checkout; refreshed for SPEC-0136) | `ddbcceaac3b9e5a8ad86b70930fa4b6a5d7412f3d60f5fc07dbfb3587d2b86d5` (15 files) |
 | Corpus `treeHash` at screen freeze (SPEC-0109/0110) | `b7344826619507f19fbd1e35d0527ba0510301f8a06cd3920ae5b5ed964190bf` (15 files) |
 | Hash command | `find docs/analysis/controlled-language -type f \| LC_ALL=C sort \| xargs shasum -a 256 \| shasum -a 256` |
 | Freeze base | `801c91d` — the parent of the commit that adds the corpus; that commit is the freeze |
-| Surface refresh | SPEC-0128 (2026-12-16) added the evidence-packet section to `skills/review-code/SKILL.md` and refreshed arm records #06/#07; SPEC-0130 (2026-12-16) aligned the review-code main workflow/output/guardrails and refreshed #06/#07 again to the new source hash, arm text and literals; SPEC-0133 (2026-12-16) added the incremental documentation mode to `skills/bootstrap-project-harness/SKILL.md` and refreshed the bootstrap record #10 to the new source hash, appended incremental-mode obligations/arm text and relocated source spans while the paid screen result below remains the 2026-11-28 measurement on the frozen corpus |
+| Surface refresh | SPEC-0128 (2026-12-16) added the evidence-packet section to `skills/review-code/SKILL.md` and refreshed arm records #06/#07; SPEC-0130 (2026-12-16) aligned the review-code main workflow/output/guardrails and refreshed #06/#07 again to the new source hash, arm text and literals; SPEC-0133 (2026-12-16) added the incremental documentation mode to `skills/bootstrap-project-harness/SKILL.md` and refreshed the bootstrap record #10 to the new source hash, appended incremental-mode obligations/arm text and relocated source spans; SPEC-0136 (2026-12-16) added the Operational foundations section to the same skill and refreshed #10 again with new obligations/spans while the paid screen result below remains the 2026-11-28 measurement on the frozen corpus |
 | Cases | 12 over four surface kinds and eight distinct files |
 | Arms per case | 4: A (current file by hash), B (concise), C (profile v1), D (C plus typed contracts) |
 | Planned screen | 12 × 4 × 1 × 1 = **48 draws** on `opencode-go/deepseek-v4.1-flash` |
@@ -60,15 +60,15 @@ hash is unchanged by a run.
 
 The write cost was zero: the validator is a local read. The corpus and the test
 call no model, open no socket and write nothing outside the system temporary
-directory. The same holds for the SPEC-0128, SPEC-0130 and SPEC-0133 surface
-refreshes: only the changed skill source hash and the matching arm records
-(#06/#07 for review-code, #10 for bootstrap-project-harness) changed and were
-refreshed to match the current skill; earlier obligations and literals are
+directory. The same holds for the SPEC-0128, SPEC-0130, SPEC-0133 and SPEC-0136
+surface refreshes: only the changed skill source hash and the matching arm
+records (#06/#07 for review-code, #10 for bootstrap-project-harness) changed and
+were refreshed to match the current skill; earlier obligations and literals are
 preserved and the historical screen measurement keeps its original corpus hash.
 The SPEC-0130 and SPEC-0133 source obligations were relocated to their current
 SKILL.md line numbers without changing their semantics; SPEC-0133 appended the
-incremental documentation mode to #10 and its B/C/D arms without editing the
-historical result.
+incremental documentation mode and SPEC-0136 appended Operational foundations
+to #10 and its B/C/D arms without editing the historical result.
 
 ## The screen protocol
 

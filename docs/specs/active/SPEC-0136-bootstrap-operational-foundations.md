@@ -276,4 +276,26 @@ templates and eval harness are unchanged.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws. Added pure
+`bootstrap-operational.mjs` exporting versioned `evaluateTestRun` (node:test and
+pytest outcome/count parsing with fail-closed `passed|failed|no_tests|
+collection_error|timeout|invalid|unknown`, `behavioral_completeness:"unknown"`,
+`tdd_signature:"not_evaluated"`), `KNOWLEDGE_TRIGGERS` and
+`evaluateKnowledgeSignals` (four closed optional `mandatory:false` triggers,
+dedupe, one-off/empty no-trigger, unknown-kind refusal),
+`checkArchitectureFitness` (explicit accepted rule prefixes/source over edges),
+`checkInvariant` (strict boolean predicate, violations, nonboolean fail-closed)
+and `evaluateAdvisoryMetrics` (healthy cohesive module over advisory limit is
+`advisory` with `blocking:false`). Added frozen `operational-baseline.json` (13
+runner records, signals, rule, invariant/advisory examples),
+`references/operational-foundations.md`, and the SKILL.md Operational
+foundations section with 8 controlled obligations; refreshed controlled-language
+arm #10 to source `7f148fee…`/37 obligations and updated current corpus hash
+`ddbcceaa…`/screen test while preserving the historical 2026-11-28 result. Added
+7 operational tests including real isolated Node runner fixtures (pass/fail/no
+tests/import error) and pytest frozen-shape plus purity/reference checks; 85
+bootstrap tests and 46 controlled-language tests pass, `check-controlled-language`
+reports 12 cases/0 findings, validate-skills, eval check, sensor parity,
+check-evidence and spec-check green. `docs/evals/bootstrap-operational.md`
+records commands/results, fixture outcomes, live-vs-frozen provider limits and
+no behavioral/quality/rate claim; only declared files changed.
