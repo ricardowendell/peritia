@@ -113,7 +113,7 @@ section is additive.
 
 `SKILL.md` gained the incremental documentation mode section. Arm record #10
 was refreshed to the new `sourceSha256`, its 17 prior source obligations were
-retained and relocated to current line spans, 11 incremental-mode obligations
+retained and relocated to current line spans, 12 incremental-mode obligations
 were appended with matching B/C/D arm texts/records, and D remains identical to
 C with the existing contracts path. The validator reports 12 cases / 0 findings;
 the controlled-language tests pass. Only the arm record, docs note and current
