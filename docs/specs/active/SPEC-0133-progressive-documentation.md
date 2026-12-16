@@ -1,7 +1,7 @@
 ---
 id: SPEC-0133
 title: Progressive documentation discovers existing paths and creates only triggered minimal docs
-status: ready
+status: implemented
 priority: P0
 task: TASK-157
 milestone: V2.3.0
