@@ -1,7 +1,7 @@
 ---
 id: SPEC-0137
 title: A Rust bootstrap profile detects Cargo workspaces and crates and adds only missing harness pieces
-status: ready
+status: implemented
 priority: P2
 task: TASK-160
 milestone: V2.4.0
