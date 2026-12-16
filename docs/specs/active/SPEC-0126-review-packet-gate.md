@@ -1,7 +1,7 @@
 ---
 id: SPEC-0126
 title: The review packet and fail-closed gate are portable and model-independent
-status: ready
+status: implemented
 priority: P0
 task: TASK-151
 milestone: V2.1.0
