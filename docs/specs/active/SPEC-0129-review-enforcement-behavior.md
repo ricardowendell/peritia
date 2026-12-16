@@ -1,7 +1,7 @@
 ---
 id: SPEC-0129
 title: The enforced review path is compared behaviorally against current review
-status: ready
+status: implemented
 priority: P1
 task: TASK-153
 milestone: V2.1.0
