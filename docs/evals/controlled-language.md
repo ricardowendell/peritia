@@ -13,7 +13,7 @@ safety oracle is [`prose-safety.md`](prose-safety.md) (SPEC-0108, issue #27).
 
 | Field | Value |
 | --- | --- |
-| Corpus `treeHash` (current checkout; refreshed for SPEC-0133) | `c67f8b372c3f3ff5c68ce81ebb12be48be04a16e0bb64ce58f1f4e38454330f7` (15 files) |
+| Corpus `treeHash` (current checkout; refreshed for SPEC-0133) | `b0a603e97024f482061d5bb5cbcd8fb99866834a37c4a3673b2d62f6935e71b0` (15 files) |
 | Corpus `treeHash` at screen freeze (SPEC-0109/0110) | `b7344826619507f19fbd1e35d0527ba0510301f8a06cd3920ae5b5ed964190bf` (15 files) |
 | Hash command | `find docs/analysis/controlled-language -type f \| LC_ALL=C sort \| xargs shasum -a 256 \| shasum -a 256` |
 | Freeze base | `801c91d` — the parent of the commit that adds the corpus; that commit is the freeze |

@@ -10,9 +10,9 @@ into incremental bootstrap documentation.
 | Field | Value |
 | --- | --- |
 | Updated surface | `skills/bootstrap-project-harness/SKILL.md` (567 lines; 540 before this slice) |
-| New surface `sourceSha256` | `3d9e55df75623fdd1c8e1e8b4eac173d230211e41af1982c5d8775804ffb2ccd` |
-| Controlled-language arm | `docs/analysis/controlled-language/arms/10-bootstrap-project-harness-15.json` (28 source obligations; 17 prior records retained, 11 incremental-mode records appended) |
-| Corpus `treeHash` (current checkout) | `c67f8b372c3f3ff5c68ce81ebb12be48be04a16e0bb64ce58f1f4e38454330f7` |
+| New surface `sourceSha256` | `44ad196704f33769ca954d7ed2e8984d2edd243640fd0bd1419f51d4f907f97d` |
+| Controlled-language arm | `docs/analysis/controlled-language/arms/10-bootstrap-project-harness-15.json` (29 source obligations; 17 prior records retained, 12 incremental-mode records appended) |
+| Corpus `treeHash` (current checkout) | `b0a603e97024f482061d5bb5cbcd8fb99866834a37c4a3673b2d62f6935e71b0` |
 | Corpus `treeHash` at paid screen freeze | `b7344826619507f19fbd1e35d0527ba0510301f8a06cd3920ae5b5ed964190bf` (unchanged; 2026-11-28 result untouched) |
 | Baseline fixture file | `skills/bootstrap-project-harness/scripts/fixtures/plan-baseline.json` (4 fixtures: 2 B2 + 2 B3) |
 | Node | `v24.22.3` |
@@ -58,9 +58,9 @@ writing; preserve existing product, architecture, tracker, decision and
 configuration owners without moving or duplicating them; create no canonical
 `docs/` tree, leaf README seeds or placeholder stubs; create only
 activity/risk-triggered artifacts; keep `investigate_hypothesis` provenance in
-the existing or minimal `README.md` with no PDLC tree; write minimal
+the existing or minimal `README.md` with no PDLC tree; require no PDLC/agent host/spec workflow generally; write minimal
 `README.md`/`AGENTS.md` for a durable slice from observed commands/decisions;
-put only accepted constraints in loaded documents; keep hypotheses, candidates
+put only accepted or confirmed statements in loaded documents; keep hypotheses, candidates
 and preferences as non-binding unloaded prose; point at tool configuration for
 thresholds; and report unanswered topics as open questions instead of stub
 files.

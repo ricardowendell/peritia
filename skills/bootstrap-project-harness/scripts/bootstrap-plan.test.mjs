@@ -389,6 +389,15 @@ test("observation-derived paths and explicit existingPaths merge deterministical
   assert.ok(explicitA.knowledge.discovered.some((item) => item.role === "architecture" && item.path === "ARCHITECTURE.md"))
   assert.ok(explicitA.knowledge.discovered.some((item) => item.role === "decisions" && item.path === "docs/adr"))
 
+  for (const [input, expected] of [["docs/decisions/", "docs/decisions"], ["docs/adr/", "docs/adr"]]) {
+    const directoryOwner = planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: [input] })
+    const decisions = directoryOwner.knowledge.artifacts.find((item) => item.role === "decisions")
+    assert.equal(decisions.state, "preserve")
+    assert.equal(decisions.owner_path, expected)
+    assert.equal(decisions.path, expected)
+    assert.ok(directoryOwner.knowledge.discovered.some((item) => item.role === "decisions" && item.path === expected))
+  }
+
   for (const bad of ["/tmp/x.md", "../escape.md", "docs/../../escape.md"]) {
     assert.throws(() => planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: [bad] }), /stay inside scope/)
   }

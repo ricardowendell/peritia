@@ -419,10 +419,11 @@ the steps above.
 - The agent MUST preserve existing product, architecture, tracker, decision and configuration owners without moving or duplicating the existing files.
 - The agent MUST NOT create a canonical docs tree, seed leaf READMEs or write placeholder stubs in incremental documentation mode.
 - The agent MUST create only artifacts that the current activity or an applicable risk requires.
+- The agent MUST NOT require a PDLC directory tree, an agent host or a spec workflow for incremental documentation mode.
 - When the activity is investigate_hypothesis, the agent MUST keep experiment provenance in the existing or minimal `README.md`.
 - When the activity is investigate_hypothesis, the agent MUST NOT require `docs/pipeline.md`, `docs/WORKFLOW.md` or a PDLC directory tree.
 - When the activity is implement_vertical_slice, the agent MUST write a minimal `README.md` and a minimal `AGENTS.md` from observed commands and decisions.
-- The agent MUST write only accepted constraints into loaded documents.
+- The agent MUST write only accepted or confirmed statements into loaded documents.
 - The agent MUST write a hypothesis, candidate or preference as non-binding prose in an unloaded document.
 - The agent MUST point at the tool configuration that owns thresholds instead of restating numeric limits in loaded documents.
 - The agent MUST omit unanswered interview topics from created files and report those open questions instead of writing stub files.

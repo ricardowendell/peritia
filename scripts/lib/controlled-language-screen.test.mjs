@@ -108,7 +108,7 @@ test("the real evidence page approves exactly the 48-draw screen", () => {
 test("the page's frozen corpus hash is the one this checkout has", () => {
   // The same documented command, re-derived from the page's sentence.
   const recorded = corpusHashOf(PAGE)
-  assert.equal(recorded, "c67f8b372c3f3ff5c68ce81ebb12be48be04a16e0bb64ce58f1f4e38454330f7")
+  assert.equal(recorded, "b0a603e97024f482061d5bb5cbcd8fb99866834a37c4a3673b2d62f6935e71b0")
 })
 
 test("a pending approval is refused by name", () => {

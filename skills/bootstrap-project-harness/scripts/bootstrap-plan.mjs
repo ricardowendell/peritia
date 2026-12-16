@@ -261,7 +261,7 @@ function knowledgeRoleFor(path) {
   if (/^readme\.md$/i.test(path)) return { role: "readme", owner: path }
   if (/^agents\.md$/i.test(path)) return { role: "agents", owner: path }
   if (/architecture\.md$/i.test(path)) return { role: "architecture", owner: path }
-  if (/(^|\/)(decisions|adr)\//i.test(path) || /(^|\/)ADR-\d+[^/]*\.md$/i.test(path)) {
+  if (/(^|\/)(decisions|adr)(\/|$)/i.test(path) || /(^|\/)ADR-\d+[^/]*\.md$/i.test(path)) {
     const parts = path.split("/")
     const index = parts.findIndex((part) => ["decisions", "adr"].includes(part.toLowerCase()))
     return { role: "decisions", owner: index >= 0 ? parts.slice(0, index + 1).join("/") : path }

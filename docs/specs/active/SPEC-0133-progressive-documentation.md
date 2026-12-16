@@ -295,9 +295,9 @@ observation evidence; the frozen `plan-baseline.json` added
 prove noncanonical owner preservation (`ARCHITECTURE.md`, `docs/adr`), no
 duplicate/tree/stub operations, intent-specific triggers, zero writes and B2
 summary stability. Controlled-language arm #10 was refreshed to the new source
-hash and 11 appended incremental-mode obligations/arms while the historical
+hash and 12 appended incremental-mode obligations/arms while the historical
 paid-screen result stayed intact; the current corpus `treeHash` is
-`c67f8b37…`. Deterministic evidence is `docs/evals/bootstrap-docs.md` (61
+`b0a603e9…`. Deterministic evidence is `docs/evals/bootstrap-docs.md` (61
 bootstrap tests, 17+29 controlled-language tests, CLI 12 cases/0 findings,
 validate-skills, eval check, sensor parity, check-evidence and spec-check all
 green; no behavioral-rate claim).
