@@ -1,7 +1,7 @@
 ---
 id: SPEC-0132
 title: Bootstrap planner produces minimal activity-aware plan-only proposals
-status: ready
+status: implemented
 priority: P0
 task: TASK-156
 milestone: V2.2.0
