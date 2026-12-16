@@ -327,4 +327,28 @@ loader, gate/collector/pdlc, historical/E3 evidence, or any runtime dependency.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws. Added pure
+`bootstrap-readiness.mjs` (versioned `ProjectProfile` validation/defaults,
+tri-state `present|absent|unknown` overlays for sensitive data/destructive
+operations/external consumers, `RequirementSet` required/recommended/deferred/
+not_applicable with sources, `Gap`/fail-closed `ReadinessReport` precedence
+blocked>incomplete>ready, questions/restrictions, `authorization` false and
+verification/enforcement `unknown`, deterministic renderer; no I/O/writes/
+inline content/apply/policy engine/dependency). Extended `bootstrap-plan.mjs`
+with normalized `profile`, deterministic `questions`/`restrictions` and immediate
+present-risk preserve/add safeguard operations (sensitive prototype add
+`docs/sensitive-data.md` for exploratory and durable plans, existing provider
+preserved, unknown risks question/restriction without silent writes, omitted
+profile keeps B2/B3 summaries). Added frozen `readiness-baseline.json` with four
+projects (`empty-research`, `empty-durable`, `mature-non-default-toolchain`,
+`sensitive-prototype`) and 8 readiness tests + 3 planner tests proving profile
+validation/defaults, all overlays/states, precedence, no false ready, optional
+gaps, binding policy, provider preservation, activity/phase/archetype
+independence, authorization/verification flags, purity/refusal/determinism/zero
+mutation and exact comparison numbers. `docs/evals/bootstrap-readiness.md`
+records exact commands/results (72 bootstrap tests, validate-skills, eval check,
+sensor parity, check-evidence, spec-check), readiness outcomes, comparison vs
+the 29-target current-full and 5-file/4-capability static-minimal baselines,
+deferred/unknown explanations and limitations; `docs/evals/bootstrap-plan.md`
+notes the additive B4 extension. Only declared files changed; no SKILL/template/
+controlled-language/history/E3 edits and no paid draws.

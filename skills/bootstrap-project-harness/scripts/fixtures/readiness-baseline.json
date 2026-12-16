@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0.0",
+  "projects": [
+    {
+      "id": "empty-research",
+      "intent": "empty Python stack investigating a hypothesis",
+      "activity": "investigate_hypothesis",
+      "profile": {
+        "schema_version": "1.0.0",
+        "phase": "H0",
+        "archetype": "research",
+        "risks": {
+          "sensitive_data": "absent",
+          "destructive_operations": "absent",
+          "external_consumers": "absent"
+        },
+        "policy": []
+      },
+      "files": {
+        "pyproject.toml": "[project]\nname = \"experiment\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n"
+      }
+    },
+    {
+      "id": "empty-durable",
+      "intent": "empty Python stack implementing a first durable slice",
+      "activity": "implement_vertical_slice",
+      "profile": {
+        "schema_version": "1.0.0",
+        "phase": "H1",
+        "archetype": "cli",
+        "risks": {
+          "sensitive_data": "absent",
+          "destructive_operations": "absent",
+          "external_consumers": "absent"
+        },
+        "policy": []
+      },
+      "files": {
+        "pyproject.toml": "[project]\nname = \"app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n"
+      }
+    },
+    {
+      "id": "mature-non-default-toolchain",
+      "intent": "mature Python repo using black and pytest instead of template defaults",
+      "activity": "implement_vertical_slice",
+      "profile": {
+        "schema_version": "1.0.0",
+        "phase": "H2",
+        "archetype": "library",
+        "risks": {
+          "sensitive_data": "absent",
+          "destructive_operations": "absent",
+          "external_consumers": "absent"
+        },
+        "policy": []
+      },
+      "files": {
+        ".python-version": "3.13\n",
+        "pyproject.toml": "[project]\nname = \"mature\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n\n[tool.black]\nline-length = 100\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n",
+        "README.md": "# Mature non-default toolchain\n\nRun the project test suite with black and pytest.\n",
+        "docs/notes.md": "# Notes\n\nPreserve existing tooling.\n"
+      }
+    },
+    {
+      "id": "sensitive-prototype",
+      "intent": "protective-safe research prototype handling sensitive data with an unknown destructive-operation scope",
+      "activity": "investigate_hypothesis",
+      "profile": {
+        "schema_version": "1.0.0",
+        "phase": "H0",
+        "archetype": "research",
+        "risks": {
+          "sensitive_data": "present",
+          "destructive_operations": "unknown",
+          "external_consumers": "absent"
+        },
+        "policy": []
+      },
+      "files": {
+        ".python-version": "3.13\n",
+        "pyproject.toml": "[project]\nname = \"sensitive-prototype\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n\n[tool.ruff]\nline-length = 100\n\n[tool.mypy]\nstrict = true\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n",
+        ".gitignore": ".venv/\n.env\n",
+        "justfile": "test:\n\tpython -m pytest\n",
+        "README.md": "# Sensitive prototype\n\nRun the experiment with `just test` on synthetic fixtures only.\n",
+        "AGENTS.md": "# Sensitive prototype\n\nKeep secrets out of fixtures and redact sample outputs.\n",
+        "docs_check.py": "\"\"\"docs sensor\"\"\"\n",
+        "conftest.py": "",
+        "tests/test_smoke.py": "def test_smoke():\n    assert True\n"
+      }
+    }
+  ]
+}

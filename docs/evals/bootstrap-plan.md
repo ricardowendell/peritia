@@ -1,9 +1,11 @@
 # Bootstrap minimal plan — deterministic comparison (SPEC-0132 / #49)
 
-> **Extended by SPEC-0133 (B3).** The plan JSON now also carries a deterministic
-> `knowledge` section (existing-path discovery and artifact triggers); see
-> [`bootstrap-docs.md`](bootstrap-docs.md). B2 operation counts below remain
-> unchanged.
+> **Extended by SPEC-0133 (B3) and SPEC-0134 (B4).** The plan JSON now also
+> carries a deterministic `knowledge` section (existing-path discovery and
+> artifact triggers; see [`bootstrap-docs.md`](bootstrap-docs.md)) and additive
+> `profile`/`questions`/`restrictions` plus present-risk safeguard operations
+> (see [`bootstrap-readiness.md`](bootstrap-readiness.md)). B2 operation counts
+> below remain unchanged when profile defaults to unknown risks.
 
 Model-free B2 evidence for the `V2.2.0` evolutionary-bootstrap slice: a pure,
 plan-only `BootstrapChangePlan` planner consuming the SPEC-0131

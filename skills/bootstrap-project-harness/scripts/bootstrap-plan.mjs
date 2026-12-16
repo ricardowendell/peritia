@@ -7,6 +7,7 @@
 
 import { createHash } from "node:crypto"
 import { DEFAULT } from "./harness-state.mjs"
+import { RISK_KEYS, RISK_OVERLAYS, collectExistingPaths, normalizeProfile } from "./bootstrap-readiness.mjs"
 
 export const PLAN_SCHEMA_VERSION = "1.0.0"
 export const PLANNER = Object.freeze({ name: "bootstrap-planner", version: "1.0.0" })
@@ -239,18 +240,6 @@ function preservesNonDefaultToolchain(observation) {
   return false
 }
 
-function normalizeKnowledgePath(value) {
-  if (typeof value !== "string") throw new Error("existingPaths entries must be relative strings")
-  const original = value.trim()
-  if (!original) throw new Error("existingPaths entries must be relative strings")
-  if (/^([/\\]|[A-Za-z]:)/.test(original)) throw new Error(`existing path must stay inside scope: ${JSON.stringify(value)}`)
-  const cleaned = original.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "")
-  if (!cleaned || cleaned.split("/").includes("..")) {
-    throw new Error(`existing path must stay inside scope: ${JSON.stringify(value)}`)
-  }
-  return cleaned
-}
-
 function docFolderOwner(path, folder) {
   const parts = path.split("/")
   const index = parts.findIndex((part, at) => part.toLowerCase() === folder && at > 0 && parts[at - 1].toLowerCase() === "docs")
@@ -290,21 +279,16 @@ function observationPaths(observation) {
   return paths
 }
 
-function knowledgeFor(observation, { activity, existingPaths }) {
-  const inputs = new Set()
-  if (existingPaths !== undefined) {
-    if (!Array.isArray(existingPaths)) throw new Error("existingPaths must be an array of relative paths")
-    for (const item of existingPaths) inputs.add(normalizeKnowledgePath(item))
+function existingRiskProvider(existing, providers) {
+  const lowered = new Map(existing.map((path) => [path.toLowerCase(), path]))
+  for (const provider of providers) {
+    const found = lowered.get(provider.toLowerCase())
+    if (found) return found
   }
-  for (const item of observationPaths(observation)) {
-    try {
-      inputs.add(normalizeKnowledgePath(item))
-    } catch {
-      // Observation evidence is already normalized by the observer; keep it out of the
-      // knowledge path table if an unrelated evidence token is malformed.
-    }
-  }
-  const existing = [...inputs].sort()
+  return null
+}
+
+function knowledgeFor(observation, { activity, existing }) {
   const owners = new Map()
   for (const path of existing) {
     const match = knowledgeRoleFor(path)
@@ -364,7 +348,7 @@ function knowledgeFor(observation, { activity, existingPaths }) {
   }
 }
 
-export function planBootstrap(observation, { activity, existingPaths } = {}) {
+export function planBootstrap(observation, { activity, existingPaths, profile: profileInput } = {}) {
   if (!observation || typeof observation !== "object" || observation.schema_version !== "1.0.0") {
     throw new Error("planBootstrap requires a schema_version 1.0.0 RepositoryObservation")
   }
@@ -374,12 +358,29 @@ export function planBootstrap(observation, { activity, existingPaths } = {}) {
   }
   const rule = ACTIVITY_RULES[activity]
   if (!rule) throw new Error(`unknown activity ${JSON.stringify(activity ?? null)}; expected ${ACTIVITIES.join(" or ")}`)
+  const profile = normalizeProfile(profileInput)
+  const existing = collectExistingPaths(observation, existingPaths)
 
   const requirements = rule.requirements.map((requirement) => ({
     ...requirement,
     status: requirementStatus(observation, requirement.capability),
     operation_refs: [],
   }))
+  const riskSpecs = []
+  for (const risk of RISK_KEYS) {
+    if (profile.risks[risk] !== "present") continue
+    const overlay = RISK_OVERLAYS[risk]
+    const providerPath = existingRiskProvider(existing, overlay.providers)
+    riskSpecs.push({ risk, overlay, providerPath })
+    requirements.push({
+      id: overlay.requirement_id,
+      capability: overlay.capability,
+      mandatory: true,
+      status: providerPath ? "present" : "absent",
+      reason: overlay.reason,
+      operation_refs: [],
+    })
+  }
   const requirementByCapability = new Map(requirements.map((requirement) => [requirement.capability, requirement]))
   const requirementById = new Map(requirements.map((requirement) => [requirement.id, requirement]))
   const operations = []
@@ -603,6 +604,25 @@ export function planBootstrap(observation, { activity, existingPaths } = {}) {
     }
   }
 
+  for (const spec of riskSpecs) {
+    if (spec.providerPath) {
+      emit("preserve", {
+        capability: spec.overlay.capability,
+        target: spec.providerPath,
+        provider: "documented-policy",
+        evidence: [`path:${spec.providerPath}`],
+        reason: `preserve existing ${spec.overlay.label} at ${spec.providerPath}`,
+      })
+    } else {
+      emit("add", {
+        capability: spec.overlay.capability,
+        target: spec.overlay.target,
+        template: null,
+        reason: spec.overlay.plan_reason,
+      })
+    }
+  }
+
   for (const [capability, reason] of rule.deferred) {
     emit("defer", { capability, reason })
   }
@@ -640,7 +660,15 @@ export function planBootstrap(observation, { activity, existingPaths } = {}) {
   const summary = { preserve: 0, add: 0, merge: 0, defer: 0, verify: 0, total: operations.length }
   for (const operation of operations) summary[operation.kind]++
 
-  const knowledge = knowledgeFor(observation, { activity, existingPaths })
+  const knowledge = knowledgeFor(observation, { activity, existing })
+  const questions = RISK_KEYS.filter((risk) => profile.risks[risk] === "unknown").map((risk) => ({
+    risk,
+    question: RISK_OVERLAYS[risk].question,
+  }))
+  const restrictions = RISK_KEYS.filter((risk) => profile.risks[risk] === "unknown").map((risk) => ({
+    risk,
+    text: RISK_OVERLAYS[risk].restriction,
+  }))
 
   return {
     schema_version: PLAN_SCHEMA_VERSION,
@@ -649,10 +677,13 @@ export function planBootstrap(observation, { activity, existingPaths } = {}) {
     scope: observation.scope,
     stack: observation.stack,
     input_observation_digest: digestOf(observation),
+    profile,
     requirements,
     operations,
     deferred,
     verification,
+    questions,
+    restrictions,
     knowledge,
     summary,
   }
@@ -680,6 +711,15 @@ export function renderBootstrapPlan(plan) {
   for (const item of plan.verification) {
     lines.push(`- ${item.command} refs=${item.requirement_refs.join(",")} — ${item.purpose}`)
   }
+  lines.push(
+    `Profile: phase=${plan.profile.phase} archetype=${plan.profile.archetype} risks=${RISK_KEYS.map((key) => `${key}=${plan.profile.risks[key]}`).join(",")} policy=${plan.profile.policy.join(",") || "(none)"}`,
+  )
+  lines.push("Questions:")
+  if (plan.questions.length === 0) lines.push("- none")
+  for (const item of plan.questions) lines.push(`- ${item.risk}: ${item.question}`)
+  lines.push("Restrictions:")
+  if (plan.restrictions.length === 0) lines.push("- none")
+  for (const item of plan.restrictions) lines.push(`- ${item.risk}: ${item.text}`)
   lines.push("Knowledge:")
   for (const artifact of plan.knowledge.artifacts) {
     lines.push(`- ${artifact.state} ${artifact.role} ${artifact.owner_path ?? artifact.path ?? "(none)"} — ${artifact.reason}`)

@@ -23,6 +23,9 @@ const REPO = resolve(HERE, "../../..")
 const FIXTURE_FILE = join(HERE, "fixtures", "plan-baseline.json")
 const fixtureDoc = JSON.parse(readFileSync(FIXTURE_FILE, "utf8"))
 const byId = new Map(fixtureDoc.fixtures.map((fixture) => [fixture.id, fixture]))
+const READINESS_FIXTURE_FILE = join(HERE, "fixtures", "readiness-baseline.json")
+const readinessDoc = JSON.parse(readFileSync(READINESS_FIXTURE_FILE, "utf8"))
+const readinessById = new Map(readinessDoc.projects.map((project) => [project.id, project]))
 
 function materialize(fixture, root = mkdtempSync(join(tmpdir(), "bootstrap-plan-"))) {
   for (const [rel, content] of Object.entries(fixture.files)) {
@@ -403,4 +406,130 @@ test("observation-derived paths and explicit existingPaths merge deterministical
   }
   assert.throws(() => planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: "README.md" }), /array of relative paths/)
   assert.throws(() => planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: [""] }), /relative strings/)
+})
+
+
+test("planner profile defaults to unknown risks with questions/restrictions and keeps B2/B3 summaries", () => {
+  const observation = observed(byId.get("python-empty"))
+  const research = planBootstrap(observation, { activity: "investigate_hypothesis" })
+  assert.deepEqual(research.profile, {
+    schema_version: "1.0.0",
+    phase: "unknown",
+    archetype: "unknown",
+    risks: { sensitive_data: "unknown", destructive_operations: "unknown", external_consumers: "unknown" },
+    policy: [],
+  })
+  assert.deepEqual(research.questions.map((item) => item.risk), ["sensitive_data", "destructive_operations", "external_consumers"])
+  assert.deepEqual(research.restrictions.map((item) => item.risk), ["sensitive_data", "destructive_operations", "external_consumers"])
+  assert.deepEqual(research.summary, { preserve: 1, add: 5, merge: 0, defer: 8, verify: 1, total: 15 })
+  assert.equal(research.requirements.some((requirement) => requirement.capability.endsWith("-safeguard")), false)
+  const rendered = renderBootstrapPlan(research)
+  assert.match(rendered, /Profile: phase=unknown archetype=unknown risks=sensitive_data=unknown,destructive_operations=unknown,external_consumers=unknown policy=\(none\)/)
+  assert.match(rendered, /Questions:\n- sensitive_data:/)
+  assert.match(rendered, /Restrictions:\n- sensitive_data:/)
+
+  const explicitAbsent = planBootstrap(observation, {
+    activity: "investigate_hypothesis",
+    profile: { phase: "H0", archetype: "research", risks: { sensitive_data: "absent", destructive_operations: "absent", external_consumers: "absent" } },
+  })
+  assert.equal(explicitAbsent.questions.length, 0)
+  assert.equal(explicitAbsent.restrictions.length, 0)
+  assert.deepEqual(explicitAbsent.summary, research.summary)
+  assert.deepEqual(explicitAbsent.operations, research.operations)
+})
+
+test("present risk adds immediate safeguard operations for exploratory and durable plans and preserves existing providers", () => {
+  const project = readinessById.get("sensitive-prototype")
+  const observation = observed(project)
+  const existingPaths = Object.keys(project.files)
+  const research = planBootstrap(observation, { activity: "investigate_hypothesis", existingPaths, profile: project.profile })
+  assert.deepEqual(research.summary, { preserve: 5, add: 1, merge: 0, defer: 8, verify: 1, total: 15 })
+  const requirement = research.requirements.find((item) => item.id === "REQ-RISK-SENSITIVE-DATA")
+  assert.ok(requirement)
+  assert.equal(requirement.capability, "sensitive-data-safeguard")
+  assert.equal(requirement.status, "absent")
+  const add = research.operations.find((operation) => operation.capability === "sensitive-data-safeguard")
+  assert.equal(add.kind, "add")
+  assert.equal(add.target, "docs/sensitive-data.md")
+  assert.equal(add.template, null)
+  assert.equal(add.provider, null)
+  assert.deepEqual(add.requirement_refs, ["REQ-RISK-SENSITIVE-DATA"])
+  assert.deepEqual(requirement.operation_refs, [add.id])
+  assert.ok(research.operations.indexOf(add) < research.operations.findIndex((operation) => operation.kind === "defer"))
+  assert.deepEqual(research.questions.map((item) => item.risk), ["destructive_operations"])
+  assert.deepEqual(research.restrictions.map((item) => item.risk), ["destructive_operations"])
+  assert.equal(research.operations.some((operation) => operation.target === "docs/dry-run.md"), false)
+  assert.equal(research.operations.some((operation) => operation.target === "docs/compatibility.md"), false)
+  assertNoContent(research)
+  assert.match(renderBootstrapPlan(research), /Profile: phase=H0 archetype=research risks=sensitive_data=present,destructive_operations=unknown,external_consumers=absent/)
+  assert.match(renderBootstrapPlan(research), /Questions:\n- destructive_operations:/)
+
+  const durable = planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths, profile: project.profile })
+  const durableSafeguard = durable.operations.find((operation) => operation.capability === "sensitive-data-safeguard")
+  assert.ok(durableSafeguard)
+  assert.equal(durableSafeguard.kind, "add")
+  assert.equal(durableSafeguard.target, "docs/sensitive-data.md")
+
+  const withProvider = planBootstrap(observation, {
+    activity: "investigate_hypothesis",
+    existingPaths: [...existingPaths, "SECURITY.md"],
+    profile: project.profile,
+  })
+  const preserve = withProvider.operations.find((operation) => operation.capability === "sensitive-data-safeguard")
+  assert.equal(preserve.kind, "preserve")
+  assert.equal(preserve.target, "SECURITY.md")
+  assert.equal(preserve.provider, "documented-policy")
+  assert.deepEqual(preserve.evidence, ["path:SECURITY.md"])
+  assert.equal(withProvider.requirements.find((item) => item.id === "REQ-RISK-SENSITIVE-DATA").status, "present")
+  assert.equal(withProvider.operations.some((operation) => operation.target === "docs/sensitive-data.md"), false)
+})
+
+test("planner preserves profile policy and stays deterministic/pure with present risks", () => {
+  const empty = observed(byId.get("python-empty"))
+  const present = planBootstrap(empty, {
+    activity: "investigate_hypothesis",
+    profile: {
+      phase: "H0",
+      archetype: "research",
+      risks: { sensitive_data: "present", destructive_operations: "absent", external_consumers: "absent" },
+      policy: ["hooks", "test"],
+    },
+  })
+  assert.deepEqual(present.profile.policy, ["hooks", "test"])
+  assert.deepEqual(present.summary, { preserve: 1, add: 6, merge: 0, defer: 8, verify: 1, total: 16 })
+  assert.ok(present.operations.some((operation) => operation.kind === "add" && operation.capability === "sensitive-data-safeguard" && operation.target === "docs/sensitive-data.md"))
+  assertNoContent(present)
+
+  const project = readinessById.get("sensitive-prototype")
+  const firstDir = materialize(project)
+  const secondDir = materialize(project)
+  try {
+    const beforeA = treeDigest(firstDir)
+    const beforeB = treeDigest(secondDir)
+    const planA = planBootstrap(observe(firstDir), {
+      activity: "investigate_hypothesis",
+      existingPaths: Object.keys(project.files),
+      profile: project.profile,
+    })
+    const planB = planBootstrap(observe(secondDir), {
+      activity: "investigate_hypothesis",
+      existingPaths: Object.keys(project.files),
+      profile: project.profile,
+    })
+    const again = planBootstrap(observe(firstDir), {
+      activity: "investigate_hypothesis",
+      existingPaths: Object.keys(project.files),
+      profile: project.profile,
+    })
+    assert.deepEqual(planA, planB)
+    assert.deepEqual(planA, again)
+    assert.equal(JSON.stringify(planA), JSON.stringify(again))
+    assert.equal(renderBootstrapPlan(planA), renderBootstrapPlan(planB))
+    assert.equal(renderBootstrapPlan(planA), renderBootstrapPlan(again))
+    assert.equal(treeDigest(firstDir), beforeA)
+    assert.equal(treeDigest(secondDir), beforeB)
+  } finally {
+    rmSync(firstDir, { recursive: true, force: true })
+    rmSync(secondDir, { recursive: true, force: true })
+  }
 })
