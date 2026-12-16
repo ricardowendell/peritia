@@ -1,10 +1,10 @@
 ---
 id: TASK-130
 title: 'review: assemble the evidence packet before the semantic verdict'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-19T14:01:00Z'
-updated_date: '2026-12-16T01:01:00Z'
+updated_date: '2026-12-16T01:02:00Z'
 labels:
   - skills
   - evals

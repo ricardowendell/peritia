@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "external_run_id": "7a5d260c-2792-4d3a-bffa-6beac3e6c122",
+  "slug": "SPEC-0128-review-code-integration",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-16T01:01:59.895Z",
+      "ended_at": "2026-12-16T01:02:00.733Z",
+      "duration_ms": 838,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "d4961a9968cd63dc76a99ef7e2119ccdfc69f532599a59a6fcfe6eeb8cd23156",
+        "head_sha": "d0094780b7bda7a468d31df3883b53ffd13175b4",
+        "policy_hash": "88d6e019420fc6ca3ad73dcf404d75f8d9e3533bf4abcbb06ff9f2b0d2501b98"
+      }
+    }
+  ]
+}
