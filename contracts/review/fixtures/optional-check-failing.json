@@ -1,0 +1,150 @@
+{
+  "id": "optional-check-failing",
+  "packet": {
+    "schema_version": "1.0.0",
+    "id": "review-optional-001",
+    "created_at": "2026-12-16T00:00:00.000Z",
+    "subject": {
+      "base": "b6bf02c",
+      "head": "c4a7617",
+      "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "spec": {
+      "id": "SPEC-0126",
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "scope": [
+        "scripts/lib/review-gate.mjs",
+        "contracts/review/"
+      ],
+      "criteria": [
+        {
+          "id": "AC-1",
+          "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "id": "AC-2",
+          "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      ]
+    },
+    "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+    "diff": {
+      "files": [
+        "scripts/lib/review-gate.mjs"
+      ]
+    },
+    "checks": [
+      {
+        "id": "lint",
+        "required": true
+      },
+      {
+        "id": "unit-tests",
+        "required": true
+      },
+      {
+        "id": "optional-lint",
+        "required": false
+      }
+    ],
+    "evidence": [
+      {
+        "schema_version": "1.0.0",
+        "id": "receipt-review-001",
+        "created_at": "2026-12-16T00:00:00.000Z",
+        "producer": {
+          "name": "gate-runner",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": null,
+          "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "inputs": [
+          {
+            "ref": "diff.patch",
+            "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "gate-runner@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "unknown",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "gate-runner@1.0.0",
+          "rubric": "declared checks",
+          "judge": "unknown",
+          "scoring_policy": "gate-runner@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "lint",
+            "result": "pass"
+          },
+          {
+            "id": "unit-tests",
+            "result": "pass"
+          },
+          {
+            "id": "optional-lint",
+            "result": "fail"
+          }
+        ]
+      }
+    ],
+    "exceptions": []
+  },
+  "findings": {
+    "schema_version": "1.0.0",
+    "packet_digest": "sha256:c9f8c47dbb62ef6a679591b8732b462be202d7c424c772b70f9118f185f4ba90",
+    "findings": [],
+    "criteria_coverage": [
+      {
+        "id": "AC-1",
+        "status": "satisfied",
+        "evidence_refs": [
+          "lint"
+        ]
+      },
+      {
+        "id": "AC-2",
+        "status": "satisfied",
+        "evidence_refs": [
+          "unit-tests"
+        ]
+      }
+    ],
+    "findings_digest": "sha256:b28a6d54632e70db9141726a520e12c417bb4fd5cafc8ba2537668c5185cc57d"
+  },
+  "verdict": {
+    "schema_version": "1.0.0",
+    "packet_digest": "sha256:c9f8c47dbb62ef6a679591b8732b462be202d7c424c772b70f9118f185f4ba90",
+    "findings_digest": "sha256:b28a6d54632e70db9141726a520e12c417bb4fd5cafc8ba2537668c5185cc57d",
+    "semantic": "APPROVE",
+    "rationale": null
+  },
+  "gateOptions": {
+    "trustedProducers": [
+      "gate-runner@1.0.0"
+    ],
+    "authorizedExceptions": [],
+    "now": null
+  },
+  "expected": {
+    "decision": "allow",
+    "reason_codes": [],
+    "disclosure_codes": [
+      "evidence_basis",
+      "optional_predicate_fail"
+    ]
+  }
+}

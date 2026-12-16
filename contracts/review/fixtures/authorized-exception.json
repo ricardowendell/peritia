@@ -1,0 +1,163 @@
+{
+  "id": "authorized-exception",
+  "packet": {
+    "schema_version": "1.0.0",
+    "id": "review-authorized-exception-001",
+    "created_at": "2026-12-16T00:00:00.000Z",
+    "subject": {
+      "base": "b6bf02c",
+      "head": "c4a7617",
+      "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "spec": {
+      "id": "SPEC-0126",
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "scope": [
+        "scripts/lib/review-gate.mjs",
+        "contracts/review/"
+      ],
+      "criteria": [
+        {
+          "id": "AC-1",
+          "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "id": "AC-2",
+          "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      ]
+    },
+    "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+    "diff": {
+      "files": [
+        "scripts/lib/review-gate.mjs"
+      ]
+    },
+    "checks": [
+      {
+        "id": "lint",
+        "required": true
+      },
+      {
+        "id": "unit-tests",
+        "required": true
+      }
+    ],
+    "evidence": [
+      {
+        "schema_version": "1.0.0",
+        "id": "receipt-review-001",
+        "created_at": "2026-12-16T00:00:00.000Z",
+        "producer": {
+          "name": "gate-runner",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": null,
+          "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "inputs": [
+          {
+            "ref": "diff.patch",
+            "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "gate-runner@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "unknown",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "gate-runner@1.0.0",
+          "rubric": "declared checks",
+          "judge": "unknown",
+          "scoring_policy": "gate-runner@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "lint",
+            "result": "fail"
+          },
+          {
+            "id": "unit-tests",
+            "result": "pass"
+          }
+        ]
+      }
+    ],
+    "exceptions": [
+      {
+        "predicate": "lint",
+        "subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "spec_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "scope": [
+          "scripts/lib/review-gate.mjs"
+        ],
+        "reason": "pre-existing lint issue tracked in issue #999",
+        "authorized_by": "maintainer:example"
+      }
+    ]
+  },
+  "findings": {
+    "schema_version": "1.0.0",
+    "packet_digest": "sha256:c8511ddf8c79828d6375aab2f8e2da274debe9fe80189f07e11c3aba44c93983",
+    "findings": [],
+    "criteria_coverage": [
+      {
+        "id": "AC-1",
+        "status": "satisfied",
+        "evidence_refs": [
+          "lint"
+        ]
+      },
+      {
+        "id": "AC-2",
+        "status": "satisfied",
+        "evidence_refs": [
+          "unit-tests"
+        ]
+      }
+    ],
+    "findings_digest": "sha256:d5b02456875e046218419438748f62b2214494340dc5673b817e214ed5dd0800"
+  },
+  "verdict": {
+    "schema_version": "1.0.0",
+    "packet_digest": "sha256:c8511ddf8c79828d6375aab2f8e2da274debe9fe80189f07e11c3aba44c93983",
+    "findings_digest": "sha256:d5b02456875e046218419438748f62b2214494340dc5673b817e214ed5dd0800",
+    "semantic": "APPROVE",
+    "rationale": null
+  },
+  "gateOptions": {
+    "trustedProducers": [
+      "gate-runner@1.0.0"
+    ],
+    "authorizedExceptions": [
+      {
+        "predicate": "lint",
+        "subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "spec_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "scope": [
+          "scripts/lib/review-gate.mjs"
+        ],
+        "reason": "pre-existing lint issue tracked in issue #999",
+        "authorized_by": "maintainer:example"
+      }
+    ],
+    "now": null
+  },
+  "expected": {
+    "decision": "requires_approval",
+    "reason_codes": [],
+    "disclosure_codes": [
+      "evidence_basis"
+    ]
+  }
+}

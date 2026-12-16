@@ -1,0 +1,144 @@
+{
+  "id": "scope-violation",
+  "packet": {
+    "schema_version": "1.0.0",
+    "id": "review-scope-001",
+    "created_at": "2026-12-16T00:00:00.000Z",
+    "subject": {
+      "base": "b6bf02c",
+      "head": "c4a7617",
+      "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "spec": {
+      "id": "SPEC-0126",
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "scope": [
+        "scripts/lib/review-gate.mjs",
+        "contracts/review/"
+      ],
+      "criteria": [
+        {
+          "id": "AC-1",
+          "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "id": "AC-2",
+          "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      ]
+    },
+    "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+    "diff": {
+      "files": [
+        "scripts/lib/review-gate.mjs",
+        "evals/outside.md"
+      ]
+    },
+    "checks": [
+      {
+        "id": "lint",
+        "required": true
+      },
+      {
+        "id": "unit-tests",
+        "required": true
+      }
+    ],
+    "evidence": [
+      {
+        "schema_version": "1.0.0",
+        "id": "receipt-review-001",
+        "created_at": "2026-12-16T00:00:00.000Z",
+        "producer": {
+          "name": "gate-runner",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": null,
+          "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "inputs": [
+          {
+            "ref": "diff.patch",
+            "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+          }
+        ],
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "gate-runner@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "unknown",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "gate-runner@1.0.0",
+          "rubric": "declared checks",
+          "judge": "unknown",
+          "scoring_policy": "gate-runner@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "lint",
+            "result": "pass"
+          },
+          {
+            "id": "unit-tests",
+            "result": "pass"
+          }
+        ]
+      }
+    ],
+    "exceptions": []
+  },
+  "findings": {
+    "schema_version": "1.0.0",
+    "packet_digest": "sha256:9729205d89c4f00c8915e8c8c571923e6586161d54556ce116a0faa6250f9087",
+    "findings": [],
+    "criteria_coverage": [
+      {
+        "id": "AC-1",
+        "status": "satisfied",
+        "evidence_refs": [
+          "lint"
+        ]
+      },
+      {
+        "id": "AC-2",
+        "status": "satisfied",
+        "evidence_refs": [
+          "unit-tests"
+        ]
+      }
+    ],
+    "findings_digest": "sha256:df98beaab2b6589c4a924c7e7a2fd77305e9f9f65a174c04a544033b4ee393dc"
+  },
+  "verdict": {
+    "schema_version": "1.0.0",
+    "packet_digest": "sha256:9729205d89c4f00c8915e8c8c571923e6586161d54556ce116a0faa6250f9087",
+    "findings_digest": "sha256:df98beaab2b6589c4a924c7e7a2fd77305e9f9f65a174c04a544033b4ee393dc",
+    "semantic": "APPROVE",
+    "rationale": null
+  },
+  "gateOptions": {
+    "trustedProducers": [
+      "gate-runner@1.0.0"
+    ],
+    "authorizedExceptions": [],
+    "now": null
+  },
+  "expected": {
+    "decision": "deny",
+    "reason_codes": [
+      "scope_violation"
+    ],
+    "disclosure_codes": [
+      "evidence_basis"
+    ]
+  }
+}
