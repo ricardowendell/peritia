@@ -748,8 +748,15 @@ export function observe(root = ".", { scope = "." } = {}) {
     throw new Error("scope escapes root")
   }
   const relScope = relative(rootAbs, target).split(sep).join("/") || "."
+  let stats
   try {
-    if (!statSync(target).isDirectory()) return unreadableObservation(relScope, `${relScope} is not a directory`)
+    stats = statSync(target)
+  } catch {
+    return unreadableObservation(relScope, `cannot read ${relScope}`)
+  }
+  if (!stats.isDirectory()) return unreadableObservation(relScope, `${relScope} is not a directory`)
+  try {
+    readdirSync(target)
   } catch {
     return unreadableObservation(relScope, `cannot read ${relScope}`)
   }
@@ -813,7 +820,7 @@ function parseCli(argv) {
       if (value === undefined || value.startsWith("--")) throw new Error("--scope needs a value")
       opt.scope = value
     } else if (arg === "--help" || arg === "-h") opt.help = true
-    else if (arg.startsWith("--")) throw new Error(`unknown flag ${arg}`)
+    else if (arg.startsWith("-")) throw new Error(`unknown flag ${arg}`)
     else if (positional) throw new Error(`unexpected argument ${arg}`)
     else {
       opt.dir = arg

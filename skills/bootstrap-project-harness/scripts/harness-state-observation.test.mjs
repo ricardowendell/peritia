@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { spawnSync } from "node:child_process"
@@ -215,6 +215,7 @@ test("--scope inspects a safe relative component and rejects escapes/unknown fla
       ["--json", "--scope", "../outside", root],
       ["--json", "--scope", "/tmp", root],
       ["--json", "--bogus", root],
+      ["--json", "-x", root],
       ["--json", "--scope"],
       ["--json", root, "extra"],
     ]) {
@@ -234,6 +235,20 @@ test("--scope inspects a safe relative component and rejects escapes/unknown fla
     const missingRootObs = JSON.parse(missingRoot.stdout)
     assert.equal(missingRootObs.readable, false)
     assert.equal(missingRootObs.ambiguity.kind, "scope")
+
+    const locked = join(root, "locked")
+    mkdirSync(locked, { recursive: true })
+    writeFileSync(join(locked, "child.txt"), "secret\n")
+    try {
+      chmodSync(locked, 0o000)
+      const denied = runCli(["--json", locked])
+      assert.equal(denied.status, 64)
+      const deniedObs = JSON.parse(denied.stdout)
+      assert.equal(deniedObs.readable, false)
+      assert.deepEqual(deniedObs.unknowns, [{ code: "unreadable_scope", detail: "cannot read ." }])
+    } finally {
+      chmodSync(locked, 0o755)
+    }
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
