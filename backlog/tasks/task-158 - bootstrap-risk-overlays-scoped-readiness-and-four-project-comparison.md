@@ -1,9 +1,10 @@
 ---
 id: TASK-158
 title: 'bootstrap: risk overlays, scoped readiness and four-project comparison'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T19:33:00Z'
+updated_date: '2026-12-16T20:12:00Z'
 labels:
   - v2
   - pipeline

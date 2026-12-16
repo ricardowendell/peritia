@@ -335,6 +335,18 @@ implied.
 - **Retired spec.** `SPEC-0103` left `docs/specs/active/` as a parked record
   folded into `SPEC-0133`; `TASK-133` is `Won't Do` with the folding note, and
   `SPEC-0036`/`SPEC-0038` keep their historical `blocks` links untouched.
+- **Closure state (2026-12-16).** `SPEC-0133` (B3) and `SPEC-0134` (B4) are
+  merged with evidence in `docs/evals/bootstrap-docs.md` and
+  `docs/evals/bootstrap-readiness.md`: incremental doc discovery/loaded-doc
+  boundary (61 bootstrap tests at B3 closure; controlled-language arm #10
+  source `44ad1967…`/corpus `b0a603e9…`; historical screen untouched) and
+  pure risk-overlay readiness plus the four-project deterministic comparison
+  (8 readiness + 3 planner tests, 72 bootstrap tests total; sensitive
+  prototype blocked by missing mandatory safeguard with unknown destructive
+  question/restriction; mature non-default black/pytest preserved; research/
+  durable plans `1/5/0/8/1/15` vs `1/7/1/4/2/15`; no paid draws). No tag was
+  cut. Issue #50 closed; B5 (`TASK-128`), B6 / #51, #35 and #40/M3 stay
+  deferred for later horizons.
 
 ## Provenance
 
