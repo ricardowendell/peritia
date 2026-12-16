@@ -1,9 +1,10 @@
 ---
 id: TASK-151
 title: 'review: freeze the offline review packet and fail-closed gate contract'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T00:27:00Z'
+updated_date: '2026-12-16T00:47:00Z'
 labels:
   - v2
   - evidence

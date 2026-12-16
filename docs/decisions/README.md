@@ -13,3 +13,4 @@ considered (when given) and Consequences.
 | --- | --- | --- |
 | [ADR-0001](ADR-0001-peritia-identity.md) | Accepted | Rename `agent-skills` to Peritia and preserve V1.0 compatibility |
 | [ADR-0002](ADR-0002-shared-evidence-kernel.md) | Accepted | Shared evidence kernel vocabulary with separate execution and grading identity |
+| [ADR-0003](ADR-0003-portable-review-gate.md) | Accepted | Portable review artifacts and a model-independent fail-closed review gate |
