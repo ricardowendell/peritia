@@ -1,7 +1,7 @@
 ---
 id: SPEC-0131
 title: Bootstrap baseline is characterized and a pure capability inventory is exposed
-status: ready
+status: implemented
 priority: P0
 task: TASK-155
 milestone: V2.2.0
