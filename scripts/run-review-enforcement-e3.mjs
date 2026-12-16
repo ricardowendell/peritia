@@ -30,6 +30,7 @@ import {
   loadCases,
   parseBudgetApproval,
   planDraws,
+  planStateRuns,
   validateCases,
 } from "./lib/review-enforcement-e3.mjs"
 
@@ -107,9 +108,6 @@ function checkVerdict(opt, doc, budget, hash) {
   if (plan.total !== DRAW_CAP) errors.push(`the plan has ${plan.total} draws, not ${DRAW_CAP}`)
   const gate = gateRun(budget, { corpusHash: hash })
   if (!gate.ok) errors.push(...gate.errors)
-  if (opt.arm !== "both" && opt.mode === "run") {
-    // A single-arm invocation is still part of the same 52-draw budget.
-  }
   return { errors, plan, gate }
 }
 
@@ -200,11 +198,12 @@ function treeHash(dir) {
   return hash.digest("hex")
 }
 
-function runEval({ root, arm, concurrency }) {
+function runEval({ root, arm, concurrency, resumeDir = null }) {
   const args = [
     join(ROOT, "scripts/eval.mjs"),
     "run",
     "review-code",
+    ...(resumeDir ? ["--resume", resumeDir] : []),
     "--root",
     root,
     "--model",
@@ -300,6 +299,25 @@ async function main() {
     return 2
   }
 
+  const arms = opt.arm === "both" ? ARMS : [opt.arm]
+  const state = loadState(hash)
+  const planned = planStateRuns(state, arms, doc.cases.length, REPEAT)
+  if (planned.errors.length) {
+    console.error("refusing to run E3:")
+    for (const error of planned.errors) console.error(`  - ${error}`)
+    return 2
+  }
+  for (const action of planned.actions) {
+    if (action.action !== "draw" && !existsSync(action.runDir)) {
+      console.error(`refusing to run E3: state references missing run directory ${action.runDir}`)
+      return 2
+    }
+  }
+  const work = planned.actions.filter((action) => action.action !== "skip")
+  if (!work.length) {
+    console.log("E3: both arms are already recorded in state; nothing to draw")
+    return 0
+  }
   const baseline = git(["status", "--porcelain"]).trim()
   if (baseline) {
     console.error("refusing to run E3: the checkout has uncommitted changes; run from a clean tree so the measured revision is pinned")
@@ -307,7 +325,6 @@ async function main() {
     return 2
   }
   const head = git(["rev-parse", "HEAD"]).trim()
-  const state = loadState(hash)
   state.model = MODEL
   state.head = head
   state.budget = budget
@@ -323,33 +340,38 @@ async function main() {
         corpusHash: budget.corpusHash,
       }
     : null
-  const arms = opt.arm === "both" ? ARMS : [opt.arm]
-  const toRun = []
-  for (const arm of arms) {
-    const existing = state.runs?.[arm]
-    if (existing?.completed && existing.runDir && existsSync(existing.runDir)) continue
-    if (existing?.runDir && existsSync(existing.runDir)) continue
-    toRun.push(arm)
-  }
-  const plannedAdditional = toRun.length * doc.cases.length * REPEAT
-  if ((state.planned ?? 0) + plannedAdditional > DRAW_CAP) {
-    fail(`refusing to run: planned ${(state.planned ?? 0) + plannedAdditional} draws, over the approved cap of ${DRAW_CAP}`)
-  }
-  if (!toRun.length) {
-    console.log("E3: both arms are already recorded in state; nothing to draw")
-    return 0
-  }
+  saveState(state)
 
-  for (const arm of toRun) {
-    state.planned = (state.planned ?? 0) + doc.cases.length * REPEAT
+  for (const action of work) {
+    const arm = action.arm
     state.runs ??= {}
-    state.runs[arm] = { arm, plannedDraws: doc.cases.length * REPEAT, startedAt: new Date().toISOString() }
+    if (action.action === "draw") {
+      state.planned = (state.planned ?? 0) + doc.cases.length * REPEAT
+      state.runs[arm] = {
+        arm,
+        plannedDraws: doc.cases.length * REPEAT,
+        startedAt: new Date().toISOString(),
+        completed: false,
+        runDir: null,
+      }
+    } else {
+      state.runs[arm] = { ...state.runs[arm], arm, completed: false }
+    }
     saveState(state)
     const root = prepareRoot(arm, doc)
     const skillHash = treeHash(join(root, "skills/review-code"))
+    state.runs[arm].skillHash = skillHash
+    saveState(state)
     try {
-      console.log(`E3 arm ${arm}: running ${doc.cases.length} cases × ${REPEAT} repeats (skill ${skillHash.slice(0, 12)}…)`)
-      const result = await runEval({ root, arm, concurrency: opt.concurrency })
+      console.log(
+        `E3 arm ${arm}: ${action.action === "resume" ? `resuming ${action.runDir}` : `running ${doc.cases.length} cases × ${REPEAT} repeats`} (skill ${skillHash.slice(0, 12)}…)`,
+      )
+      const result = await runEval({
+        root,
+        arm,
+        concurrency: opt.concurrency,
+        resumeDir: action.action === "resume" ? action.runDir : null,
+      })
       const runDir = /Run directory:\s*(.+)$/m.exec(result.stderr)?.[1]?.trim() ?? null
       const manifestPath = runDir ? join(runDir, "manifest.json") : null
       let manifest = null

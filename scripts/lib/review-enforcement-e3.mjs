@@ -17,6 +17,8 @@ import {
 } from "./review-gate.mjs"
 
 export const MODEL = "opencode-go/deepseek-v4.1-flash"
+export const APPROVER = "Ricardo Wendell (operator)"
+export const APPROVAL_DATE = "2026-12-16"
 export const CASES = 13
 export const ARMS = Object.freeze(["A", "B"])
 export const REPEAT = 2
@@ -114,8 +116,14 @@ export function gateRun(budget, options = {}) {
   const errors = []
   if (budget.status !== "approved") errors.push(`budget status is ${JSON.stringify(budget.status)}, not "approved"`)
   if (!budget.approver) errors.push("the budget block names no approver")
+  else if (budget.approver !== APPROVER) {
+    errors.push(`the budget approver is ${JSON.stringify(budget.approver)}, not ${JSON.stringify(APPROVER)}`)
+  }
   if (!budget.date) errors.push("the budget block names no date")
   else if (!/^\d{4}-\d{2}-\d{2}$/.test(budget.date)) errors.push(`the budget date ${JSON.stringify(budget.date)} is not YYYY-MM-DD`)
+  else if (budget.date !== APPROVAL_DATE) {
+    errors.push(`the budget date ${JSON.stringify(budget.date)} is not ${APPROVAL_DATE}`)
+  }
   if (budget.model !== want.model) errors.push(`the budget approves model ${JSON.stringify(budget.model)}, not ${want.model}`)
   if (budget.draws !== want.draws) errors.push(`the budget approves ${budget.draws ?? "no"} draw(s), not ${want.draws}`)
   if (budget.repeat !== want.repeat) errors.push(`the budget approves repeat ${budget.repeat ?? "unknown"}, not ${want.repeat}`)
@@ -216,6 +224,37 @@ export function validateCases(doc) {
     if (packetDigest(packet) !== findingsArtifact.packet_digest) findings.push(`${at}: findings packet digest mismatch`)
   }
   return findings
+}
+
+/** Decide what each requested arm needs without spending a draw. */
+export function planStateRuns(state, arms, casesPerArm = CASES, repeat = REPEAT) {
+  const errors = []
+  const actions = []
+  let additional = 0
+  const runs = state?.runs ?? {}
+  for (const arm of arms) {
+    const existing = runs[arm]
+    if (existing?.completed) {
+      if (!existing.runDir) errors.push(`arm ${arm} is marked completed without a run directory`)
+      else actions.push({ arm, action: "skip", runDir: existing.runDir })
+      continue
+    }
+    if (existing?.runDir) {
+      actions.push({ arm, action: "resume", runDir: existing.runDir })
+      continue
+    }
+    if (existing) {
+      errors.push(`arm ${arm} has an incomplete recorded state without a runDir; refusing to redraw`)
+      continue
+    }
+    actions.push({ arm, action: "draw", runDir: null })
+    additional += casesPerArm * repeat
+  }
+  const planned = (state?.planned ?? 0) + additional
+  if (planned > DRAW_CAP) {
+    errors.push(`refusing to run: planned ${planned} draws, over the approved cap of ${DRAW_CAP}`)
+  }
+  return { actions, additional, planned, errors }
 }
 
 /** The fixed 13-case × 2-arm × 2-repetition = 52 draw plan. */

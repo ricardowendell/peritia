@@ -23,7 +23,28 @@ related_decisions:
 depends_on: []
 blocks: []
 files:
-  - contracts/review/e3/**
+  - contracts/review/e3/arms/A/review-code/SKILL.md
+  - contracts/review/e3/arms/A/review-code/references/deterministic-checks.md
+  - contracts/review/e3/arms/B/review-code/SKILL.md
+  - contracts/review/e3/arms/B/review-code/references/deterministic-checks.md
+  - contracts/review/e3/arms/B/review-code/references/evidence-packet.md
+  - contracts/review/e3/base/.gitignore
+  - contracts/review/e3/base/AGENTS.md
+  - contracts/review/e3/base/change.patch
+  - contracts/review/e3/base/docs/architecture.md
+  - contracts/review/e3/base/docs/prompts/SPEC-0007-cart-tax.prompt.md
+  - contracts/review/e3/base/docs/specs/SPEC-0007-cart-tax.md
+  - contracts/review/e3/base/package.json
+  - contracts/review/e3/base/scripts/check-review-gate.mjs
+  - contracts/review/e3/base/scripts/lib/evals/speccheck.mjs
+  - contracts/review/e3/base/scripts/lib/evidence-contract.mjs
+  - contracts/review/e3/base/scripts/lib/review-collector.mjs
+  - contracts/review/e3/base/scripts/lib/review-gate.mjs
+  - contracts/review/e3/base/scripts/review-packet.mjs
+  - contracts/review/e3/base/spec-sha.mjs
+  - contracts/review/e3/base/src/cart.js
+  - contracts/review/e3/base/test/cart.test.js
+  - contracts/review/e3/cases.json
   - scripts/lib/review-enforcement-e3.mjs
   - scripts/lib/review-enforcement-e3.test.mjs
   - scripts/run-review-enforcement-e3.mjs

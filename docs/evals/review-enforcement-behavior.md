@@ -57,7 +57,7 @@ Status: **approved** for the 52-draw E3 comparison on one model.
 
 ```sh
 node --test scripts/lib/review-enforcement-e3.test.mjs
-# 7 tests, 7 pass, 0 fail
+# 8 tests, 8 pass, 0 fail
 
 node scripts/run-review-enforcement-e3.mjs --dry-run
 # Review-enforcement E3 (SPEC-0129) — 52 draws on opencode-go/deepseek-v4.1-flash, repeat 2

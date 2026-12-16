@@ -1,11 +1,13 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
+  APPROVAL_DATE,
+  APPROVER,
   ARMS,
   CASES,
   DRAW_CAP,
@@ -20,6 +22,7 @@ import {
   loadCases,
   parseBudgetApproval,
   planDraws,
+  planStateRuns,
   summariseCaseResult,
   validateCases,
   verdictFromText,
@@ -32,7 +35,7 @@ const PAGE = readFileSync(join(ROOT, PAGE_PATH), "utf8")
 const doc = loadCases(ROOT)
 const hash = corpusHash(ROOT)
 
-function pageWith({ status = "approved", approver = "Ricardo Wendell (operator)", date = "2026-12-16", model = MODEL, draws = DRAW_CAP, cases = CASES, arms = ARMS.length, repeat = REPEAT, egress = "eval runner only", costCap = "unknown", corpus = hash } = {}) {
+function pageWith({ status = "approved", approver = APPROVER, date = APPROVAL_DATE, model = MODEL, draws = DRAW_CAP, cases = CASES, arms = ARMS.length, repeat = REPEAT, egress = "eval runner only", costCap = "unknown", corpus = hash } = {}) {
   return [
     "# Evidence",
     "",
@@ -76,8 +79,12 @@ test("budget refusal names pending, malformed, mismatched, missing-field and sta
   assert.match(pending.errors.join("\n"), /not "approved"/)
   const unnamed = gateRun(parseBudgetApproval(pageWith({ approver: "" })), { corpusHash: hash })
   assert.match(unnamed.errors.join("\n"), /names no approver/)
+  const wrongApprover = gateRun(parseBudgetApproval(pageWith({ approver: "someone else" })), { corpusHash: hash })
+  assert.match(wrongApprover.errors.join("\n"), /budget approver is "someone else", not "Ricardo Wendell \(operator\)"/)
   const badDate = gateRun(parseBudgetApproval(pageWith({ date: "16/12/2026" })), { corpusHash: hash })
   assert.match(badDate.errors.join("\n"), /is not YYYY-MM-DD/)
+  const wrongDate = gateRun(parseBudgetApproval(pageWith({ date: "2026-12-17" })), { corpusHash: hash })
+  assert.match(wrongDate.errors.join("\n"), /budget date "2026-12-17" is not 2026-12-16/)
   const model = gateRun(parseBudgetApproval(pageWith({ model: "opencode-go/deepseek-v4-pro" })), { corpusHash: hash })
   assert.match(model.errors.join("\n"), /not opencode-go\/deepseek-v4\.1-flash/)
   const draws = gateRun(parseBudgetApproval(pageWith({ draws: 104 })), { corpusHash: hash })
@@ -148,9 +155,64 @@ test("budget refusals block the runner before any staging or draw", () => {
     const run = spawnSync(process.execPath, [CLI, "--run", "--page", page], { cwd: ROOT, encoding: "utf8" })
     assert.equal(run.status, 2)
     assert.match(run.stderr, /refusing to run E3/)
+
+    const wrongApprover = join(dir, "wrong-approver.md")
+    writeFileSync(wrongApprover, pageWith({ approver: "someone else" }))
+    const wrongRun = spawnSync(process.execPath, [CLI, "--run", "--page", wrongApprover], { cwd: ROOT, encoding: "utf8" })
+    assert.equal(wrongRun.status, 2)
+    assert.match(wrongRun.stderr, /budget approver is "someone else"/)
+
+    const overDir = join(dir, "over")
+    mkdirSync(join(overDir, ".local/share/opencode/evals"), { recursive: true })
+    writeFileSync(
+      join(overDir, ".local/share/opencode/evals/review-enforcement-e3-state.json"),
+      `${JSON.stringify({ corpusHash: hash, planned: 52, runs: {} })}\n`,
+    )
+    const overCap = spawnSync(process.execPath, [CLI, "--run"], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { ...process.env, HOME: overDir },
+    })
+    assert.equal(overCap.status, 2)
+    assert.match(overCap.stderr, /over the approved cap of 52/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("state planning skips completed arms, resumes recorded incomplete arms and refuses over-cap or unrecorded-redraw state", () => {
+  const completed = planStateRuns(
+    { planned: 52, runs: { A: { completed: true, runDir: "/runs/a" }, B: { completed: true, runDir: "/runs/b" } } },
+    ["A", "B"],
+    13,
+    2,
+  )
+  assert.deepEqual(completed.errors, [])
+  assert.deepEqual(completed.actions.map((a) => a.action), ["skip", "skip"])
+  assert.equal(completed.planned, 52)
+
+  const resume = planStateRuns(
+    { planned: 26, runs: { A: { completed: false, runDir: "/runs/a" } } },
+    ["A"],
+    13,
+    2,
+  )
+  assert.deepEqual(resume.errors, [])
+  assert.deepEqual(resume.actions, [{ arm: "A", action: "resume", runDir: "/runs/a" }])
+  assert.equal(resume.planned, 26)
+
+  const draw = planStateRuns({ planned: 26, runs: { A: { completed: true, runDir: "/runs/a" } } }, ["A", "B"], 13, 2)
+  assert.deepEqual(draw.actions.map((a) => `${a.arm}:${a.action}`), ["A:skip", "B:draw"])
+  assert.equal(draw.planned, 52)
+
+  const over = planStateRuns({ planned: 52, runs: {} }, ["A", "B"], 13, 2)
+  assert.match(over.errors.join("\n"), /planned 104 draws, over the approved cap of 52/)
+
+  const lost = planStateRuns({ planned: 26, runs: { A: { completed: false } } }, ["A"], 13, 2)
+  assert.match(lost.errors.join("\n"), /incomplete recorded state without a runDir/)
+
+  const missingRun = planStateRuns({ planned: 26, runs: { A: { completed: true } } }, ["A"], 13, 2)
+  assert.match(missingRun.errors.join("\n"), /completed without a run directory/)
 })
 
 test("transcript extraction reads verdict stance, GATE decision and tool use", () => {
