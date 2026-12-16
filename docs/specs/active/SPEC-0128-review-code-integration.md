@@ -1,7 +1,7 @@
 ---
 id: SPEC-0128
 title: review-code consumes the packet and keeps findings separate from verdict
-status: ready
+status: implemented
 priority: P0
 task: TASK-130
 milestone: V2.1.0
