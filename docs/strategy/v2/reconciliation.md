@@ -381,6 +381,19 @@ horizons.
 - **Method.** Reuse pure ESM `.mjs`, existing `tdd-signature`/evidence helpers,
   template/parity fixtures and independent read-only reviewer gates. No new
   runtime dependency, policy DSL, eval-harness change or paid draws.
+- **Closure state (2026-12-16).** `SPEC-0135` (B5 bounded approved apply),
+  `SPEC-0136` (B6 operational runner/triggers/rules) and `SPEC-0137` (B8 Rust
+  profile) are merged with evidence in `docs/evals/bootstrap-apply.md`,
+  `docs/evals/bootstrap-operational.md` and `docs/evals/bootstrap-rust.md`:
+  apply refusals/idempotence/rollback and four frozen shapes; runner outcomes
+  and triggers/fitness/invariant/advisory with real Node fixtures and frozen
+  pytest shapes (pytest binary absent); Rust workspace/single-crate detection,
+  template command set, collisions/preservation and staged eval case #24
+  (127 total cases/125 runnable/2 manual), 90 bootstrap tests, controlled-
+  language arm #10 source `87d2b030…`/corpus `ab2b7466…`, 46 controlled-language
+  tests and CLI 12/0, preflight/lint/selftest green, no paid draws/tag. Issues
+  #51 and #35 closed; M2 complete. M3 `#40 → #39 → #32`, B7 #52, EKC #53–#55,
+  data/M7–M8 and other portfolios stay deferred for later horizons.
 
 ## Provenance
 

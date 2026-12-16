@@ -51,7 +51,8 @@ and merged); `V2.1.0` was the verified-review horizon hosting SPEC-0126–SPEC-0
 B0–B2, SPEC-0131/SPEC-0132 shipped and merged); the active horizon is `V2.3.0` hosted B3 progressive documentation and B4 risk/readiness (#50,
 SPEC-0133/SPEC-0134 shipped and merged); the active horizon is `V2.4.0`, the M2
 completion hosting B5 bounded provisioning, B6 operational foundations and the
-optional Rust harness profile (#51, #35). GitHub `Capability M0`–`M11` milestones are the
+optional Rust harness profile (#51, #35; SPEC-0135–SPEC-0137 shipped and
+merged). GitHub `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 

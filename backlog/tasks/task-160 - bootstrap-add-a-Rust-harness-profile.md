@@ -1,9 +1,10 @@
 ---
 id: TASK-160
 title: 'bootstrap: add a Rust harness profile'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T20:32:00Z'
+updated_date: '2026-12-16T23:23:00Z'
 labels:
   - v2
   - pipeline
