@@ -19,7 +19,8 @@ source_docs:
   - docs/milestones/V2.1.0.md
 related_decisions: []
 depends_on: []
-blocks: []
+blocks:
+  - SPEC-0127-review-packet-collector
 files:
   - scripts/lib/review-gate.mjs
   - scripts/lib/review-gate.test.mjs
