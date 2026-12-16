@@ -39,6 +39,7 @@ files:
   - evals/bootstrap-project-harness/cases.md
   - evals/bootstrap-project-harness/fixtures/24/Cargo.toml
   - evals/bootstrap-project-harness/fixtures/24/src/lib.rs
+  - docs/evals/coverage.md
   - docs/evals/bootstrap-rust.md
   - docs/specs/active/SPEC-0137-rust-bootstrap-profile.md
 tests:
@@ -197,7 +198,7 @@ state machines or existing frozen fixtures.
     findings (not run with a model; no paid draw).
   - Add `docs/evals/bootstrap-rust.md` recording pinned inputs, commands/
     results (bootstrap test total, controlled-language tests/CLI, validate-
-    skills, eval check 127 parsed/124 runnable/2 manual/no findings, sensor
+    skills, eval check 127 parsed/125 runnable/2 manual/no findings, sensor
     parity, check-evidence, spec-check), fixture detection/plan table,
     templates/commands, skill/arm/corpus hash move, eval case staged only and
     limitations/unknowns (no live Rust toolchain execution or behavioral rate,
@@ -308,4 +309,27 @@ apply modules or frozen fixtures.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws. Added pure/read-only
+`bootstrap-rust.mjs` exporting versioned `detectRustProject` (Cargo workspace vs
+single crate, members/edition/package name, package kind, external dependency
+scan across root/member manifests, existing toolchain/justfile recipes/hooks/CI/
+deny/clippy/rustfmt/Cargo.lock/ignore/README/AGENTS, named toolchain/hook/rustfmt
+collisions), `planRustBootstrap` (preserve/add/defer/verify template-path
+operations; preserve existing owners; add `rust-toolchain.toml`, `justfile`, CI,
+`deny.toml` only with external deps, `.gitignore`/README/AGENTS as activity
+requires; defer lockfile/hooks/docs-sensor/deny-config/research docs/missing
+recipes/collisions; verify `just check`/`just deps`; no inline content/apply/
+writes), `renderRustProfileSummary` and a small read-only CLI. Added four Rust
+templates (stable rustfmt/clippy toolchain, justfile recipes with exact fmt-check/
+clippy/test/deps/check/ci commands, deny policy, CI invoking the same cargo
+commands), additive `REQUIRED.rust`/`OPTIONAL.rust` plus STACKS `rust` parity
+update, `references/rust.md`, SKILL.md Rust profile section with 8 controlled
+obligations and controlled-language arm #10 refresh (source `87d2b030…`, 45
+obligations, current corpus hash `ab2b7466…`, historical screen intact), six-case
+frozen `rust-baseline.json` + 5 Rust tests covering detection/plans/commands/CLI/
+fail-closed/purity/reference, staged eval case #24/fixture, coverage count (127
+total cases, 125 runnable/2 manual) and `docs/evals/bootstrap-rust.md`. All 90
+bootstrap tests and 46 controlled-language tests pass, controlled-language CLI
+12 cases/0 findings, validate-skills/eval check/sensor parity/check-evidence/
+spec-check green; existing TS/Python/B1–B6 behavior/goldens unchanged; no
+installs, nightly, Rust execution or paid draws.

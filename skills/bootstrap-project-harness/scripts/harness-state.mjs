@@ -254,7 +254,11 @@ export function installPaths(stack, choices = DEFAULT[stack]) {
   return [...new Set(out)]
 }
 
-export const REQUIRED = { ts: installPaths("ts"), python: installPaths("python") }
+export const REQUIRED = {
+  ts: installPaths("ts"),
+  python: installPaths("python"),
+  rust: ["rust-toolchain.toml", "justfile", ".github/workflows/ci.yml"],
+}
 
 // Templates that ship but are not part of "is this harness complete": the docs
 // content the bootstrap seeds, local agent config, and optional extras. CI is a
@@ -285,6 +289,28 @@ export const OPTIONAL = {
   ],
   python: [
     ".github/workflows/ci.yml",
+    ".opencode/opencode.json",
+    "docs/WORKFLOW.md",
+    "docs/architecture.md",
+    "docs/pipeline.md",
+    "docs/decisions/README.md",
+    "docs/experience/README.md",
+    "docs/system/README.md",
+    "docs/product/design-principles.md",
+    "docs/product/design-system.md",
+    "docs/product/language.md",
+    "docs/product/principles.md",
+    "docs/product/roadmap.md",
+    "docs/product/scope.md",
+    "docs/product/vision.md",
+    "docs/product/voice.md",
+  ],
+  rust: [
+    "deny.toml",
+    "AGENTS.md",
+    "README.md",
+    ".editorconfig",
+    ".gitignore",
     ".opencode/opencode.json",
     "docs/WORKFLOW.md",
     "docs/architecture.md",

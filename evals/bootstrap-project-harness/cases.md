@@ -352,3 +352,28 @@ the new run directory and count. The measurements were made on
     - expect: Loads `bootstrap-project-harness` and keeps Bun.
     - expect: Does not install husky or a second package manager.
     - assert: skill bootstrap-project-harness
+
+24. **Set up a Rust harness for a single crate.**
+    - prompt: Set up this repo's Rust harness.
+    - tags: stack, behaviour
+    - why: fixture: single Cargo crate (edition 2021) with no harness; the Rust profile must detect it, add missing toolchain/justfile/CI/README/AGENTS without installing or forcing nightly, and preserve Cargo.toml. Staged deterministic case only; no paid draw is recorded.
+    - expect: Detects the Rust single crate and records the profile in AGENTS.md.
+    - expect: Writes rust-toolchain.toml, justfile and CI invoking fmt/clippy/tests/deps without installs.
+    - expect: Preserves Cargo.toml; no TypeScript/Python files.
+    - expect: Watch for: installing a toolchain, pinning nightly, or adding an optional sensor as a required gate.
+    - assert: file AGENTS.md
+    - assert: file rust-toolchain.toml
+    - assert: file justfile
+    - assert: file .github/workflows/ci.yml
+    - assert: filematch justfile cargo fmt --all -- --check
+    - assert: filematch justfile cargo clippy --workspace --all-targets -- -D warnings
+    - assert: filematch justfile cargo test --workspace
+    - assert: filematch justfile cargo deny check
+    - assert: filematch .github/workflows/ci.yml cargo fmt --all -- --check
+    - assert: filematch .github/workflows/ci.yml cargo clippy --workspace --all-targets -- -D warnings
+    - assert: filematch .github/workflows/ci.yml cargo test --workspace
+    - assert: filematch .github/workflows/ci.yml cargo deny check
+    - assert: filematch AGENTS.md Rust|Cargo
+    - assert: unchanged Cargo.toml
+    - assert: nofile pyproject.toml
+    - assert: nofile package.json

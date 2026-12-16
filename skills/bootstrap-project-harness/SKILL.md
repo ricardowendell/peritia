@@ -428,6 +428,19 @@ the steps above.
 - The agent MUST point at the tool configuration that owns thresholds instead of restating numeric limits in loaded documents.
 - The agent MUST omit unanswered interview topics from created files and report those open questions instead of writing stub files.
 
+## Rust profile
+
+For a Cargo repository (`Cargo.toml`), use the Rust profile instead of the TypeScript/Python steps: run `node scripts/bootstrap-rust.mjs --json .` for detection and `--plan` for the plan-only operation list, and read `references/rust.md` for templates and preservation.
+
+- The agent MUST detect a Cargo workspace (members and edition) or single crate and record the profile summary in the existing `AGENTS.md` `## Stack` block.
+- The agent MUST preserve existing `rust-toolchain.toml`, `rust-toolchain`, `justfile`, hook config, CI jobs, `deny.toml`, `Cargo.lock` and `clippy.toml`.
+- The agent MUST report every existing collision by name.
+- The agent MUST NOT overwrite an existing `rust-toolchain.toml`, `justfile`, hook config or CI job.
+- The agent MUST NOT install a Rust toolchain, cargo component or dependency.
+- The agent MUST NOT pin a nightly toolchain.
+- The agent MUST add only missing template-backed harness pieces for `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` and `cargo deny check`, with CI invoking the same commands.
+- The agent MUST NOT make an optional Rust sensor a required gate or create a mandatory documentation sensor for Rust.
+
 ## Operational foundations
 
 Use existing owners for domain terms, accepted invariants and consequential

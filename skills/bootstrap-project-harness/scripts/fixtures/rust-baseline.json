@@ -1,0 +1,558 @@
+{
+  "schema_version": "1.0.0",
+  "projects": [
+    {
+      "id": "single-crate-library",
+      "intent": "single Rust library crate with no existing harness or dependencies",
+      "activity": "implement_vertical_slice",
+      "files": {
+        "Cargo.toml": "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        "src/lib.rs": "pub fn answer() -> u32 {\n    42\n}\n"
+      },
+      "expected": {
+        "detection": {
+          "workspace": {
+            "kind": "single-crate",
+            "members": [],
+            "edition": "2021",
+            "package_name": "demo"
+          },
+          "package_kind": "library",
+          "external_dependencies": false,
+          "toolchain": {
+            "paths": [],
+            "channel": null,
+            "components": []
+          },
+          "ci": [],
+          "hooks": [],
+          "collisions": [],
+          "justfile": false,
+          "recipes": {
+            "fmtCheck": false,
+            "clippy": false,
+            "test": false,
+            "deps": false
+          },
+          "deny": false,
+          "cargo_lock": false,
+          "summary": "Rust (single crate demo; edition 2021; package library; preserved: Cargo.toml; toolchain: missing)"
+        },
+        "plan": {
+          "summary": {
+            "preserve": 1,
+            "add": 6,
+            "merge": 0,
+            "defer": 6,
+            "verify": 2,
+            "total": 15
+          },
+          "preserve": [
+            "manifest:Cargo.toml"
+          ],
+          "add": [
+            "toolchain:rust-toolchain.toml:skills/bootstrap-project-harness/templates/rust/rust-toolchain.toml.template",
+            "verification-command:justfile:skills/bootstrap-project-harness/templates/rust/justfile.template",
+            "ci:.github/workflows/ci.yml:skills/bootstrap-project-harness/templates/rust/.github/workflows/ci.yml.template",
+            "secret-safety:.gitignore:skills/bootstrap-project-harness/templates/.gitignore.template",
+            "product-purpose:README.md:skills/bootstrap-project-harness/templates/README.template",
+            "product-purpose:AGENTS.md:skills/bootstrap-project-harness/templates/AGENTS.md.template"
+          ],
+          "defer": [
+            "lockfile",
+            "deny-config",
+            "hooks",
+            "docs-sensor",
+            "full-product-docs",
+            "architecture-docs"
+          ],
+          "verify": [
+            "just check",
+            "just deps"
+          ],
+          "requirement_status": {
+            "REQ-MANIFEST": "present",
+            "REQ-TOOLCHAIN": "absent",
+            "REQ-FORMATTER": "absent",
+            "REQ-LINTER": "absent",
+            "REQ-TEST": "absent",
+            "REQ-VERIFY": "absent",
+            "REQ-DEPENDENCY-POLICY": "present",
+            "REQ-CI": "absent",
+            "REQ-SECRET-SAFETY": "absent",
+            "REQ-PRODUCT-PURPOSE": "absent"
+          },
+          "collisions": []
+        }
+      }
+    },
+    {
+      "id": "workspace-existing-tooling",
+      "intent": "Cargo workspace preserving existing toolchain, justfile, hooks, CI, deny, lockfile and docs",
+      "activity": "implement_vertical_slice",
+      "files": {
+        "Cargo.toml": "[workspace]\nmembers = [\"crates/a\", \"crates/b\"]\nresolver = \"2\"\n\n[workspace.package]\nedition = \"2024\"\n",
+        "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        "crates/b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        "rust-toolchain.toml": "[toolchain]\nchannel = \"1.80.0\"\ncomponents = [\"rustfmt\", \"clippy\"]\n",
+        "justfile": "fmt-check:\n    cargo fmt --all -- --check\nclippy:\n    cargo clippy --workspace --all-targets -- -D warnings\ntest:\n    cargo test --workspace\ndeps:\n    cargo deny check\ncheck: fmt-check clippy test\nci: check deps\n",
+        "lefthook.yml": "pre-commit:\n  commands:\n    fmt:\n      run: cargo fmt --all -- --check\n",
+        ".github/workflows/ci.yml": "name: CI\non: [push]\njobs:\n  rust:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test --workspace\n",
+        "deny.toml": "[advisories]\nyanked = \"deny\"\n",
+        "clippy.toml": "too-many-lines-threshold = 200\n",
+        "Cargo.lock": "version = 4\n",
+        "README.md": "# Workspace\n\nRun `just check`.\n",
+        "AGENTS.md": "# Workspace\n\nRun `just check` before reporting done.\n",
+        ".gitignore": "target/\n"
+      },
+      "expected": {
+        "detection": {
+          "workspace": {
+            "kind": "workspace",
+            "members": [
+              "crates/a",
+              "crates/b"
+            ],
+            "edition": "2024",
+            "package_name": null
+          },
+          "package_kind": "unknown",
+          "external_dependencies": false,
+          "toolchain": {
+            "paths": [
+              "rust-toolchain.toml"
+            ],
+            "channel": "1.80.0",
+            "components": [
+              "clippy",
+              "rustfmt"
+            ]
+          },
+          "ci": [
+            ".github/workflows/ci.yml"
+          ],
+          "hooks": [
+            "lefthook.yml"
+          ],
+          "collisions": [],
+          "justfile": true,
+          "recipes": {
+            "fmtCheck": true,
+            "clippy": true,
+            "test": true,
+            "deps": true
+          },
+          "deny": true,
+          "cargo_lock": true,
+          "summary": "Rust (Cargo workspace members: crates/a, crates/b; edition 2024; package unknown; preserved: .github/workflows/ci.yml, Cargo.lock, Cargo.toml, deny.toml, justfile, lefthook.yml, rust-toolchain.toml; toolchain: 1.80.0)"
+        },
+        "plan": {
+          "summary": {
+            "preserve": 10,
+            "add": 0,
+            "merge": 0,
+            "defer": 3,
+            "verify": 2,
+            "total": 15
+          },
+          "preserve": [
+            "manifest:Cargo.toml",
+            "toolchain:rust-toolchain.toml",
+            "lockfile:Cargo.lock",
+            "verification-command:justfile",
+            "ci:.github/workflows/ci.yml",
+            "dependency-policy:deny.toml",
+            "hooks:lefthook.yml",
+            "secret-safety:.gitignore",
+            "product-purpose:README.md",
+            "product-purpose:AGENTS.md"
+          ],
+          "add": [],
+          "defer": [
+            "docs-sensor",
+            "full-product-docs",
+            "architecture-docs"
+          ],
+          "verify": [
+            "just check",
+            "just deps"
+          ],
+          "requirement_status": {
+            "REQ-MANIFEST": "present",
+            "REQ-TOOLCHAIN": "present",
+            "REQ-FORMATTER": "present",
+            "REQ-LINTER": "present",
+            "REQ-TEST": "present",
+            "REQ-VERIFY": "present",
+            "REQ-DEPENDENCY-POLICY": "present",
+            "REQ-CI": "present",
+            "REQ-SECRET-SAFETY": "present",
+            "REQ-PRODUCT-PURPOSE": "present"
+          },
+          "collisions": []
+        }
+      }
+    },
+    {
+      "id": "external-dependency-workspace",
+      "intent": "Cargo workspace with external dependencies and no existing harness; deny policy template is additive",
+      "activity": "implement_vertical_slice",
+      "files": {
+        "Cargo.toml": "[workspace]\nmembers = [\"crates/a\"]\n\n[workspace.package]\nedition = \"2021\"\n\n[workspace.dependencies]\nserde = \"1\"\n",
+        "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nserde = { workspace = true }\n",
+        "crates/a/src/lib.rs": "pub fn value() -> u32 { 1 }\n"
+      },
+      "expected": {
+        "detection": {
+          "workspace": {
+            "kind": "workspace",
+            "members": [
+              "crates/a"
+            ],
+            "edition": "2021",
+            "package_name": null
+          },
+          "package_kind": "unknown",
+          "external_dependencies": true,
+          "toolchain": {
+            "paths": [],
+            "channel": null,
+            "components": []
+          },
+          "ci": [],
+          "hooks": [],
+          "collisions": [],
+          "justfile": false,
+          "recipes": {
+            "fmtCheck": false,
+            "clippy": false,
+            "test": false,
+            "deps": false
+          },
+          "deny": false,
+          "cargo_lock": false,
+          "summary": "Rust (Cargo workspace members: crates/a; edition 2021; package unknown; preserved: Cargo.toml; toolchain: missing)"
+        },
+        "plan": {
+          "summary": {
+            "preserve": 1,
+            "add": 7,
+            "merge": 0,
+            "defer": 5,
+            "verify": 2,
+            "total": 15
+          },
+          "preserve": [
+            "manifest:Cargo.toml"
+          ],
+          "add": [
+            "toolchain:rust-toolchain.toml:skills/bootstrap-project-harness/templates/rust/rust-toolchain.toml.template",
+            "verification-command:justfile:skills/bootstrap-project-harness/templates/rust/justfile.template",
+            "ci:.github/workflows/ci.yml:skills/bootstrap-project-harness/templates/rust/.github/workflows/ci.yml.template",
+            "dependency-policy:deny.toml:skills/bootstrap-project-harness/templates/rust/deny.toml.template",
+            "secret-safety:.gitignore:skills/bootstrap-project-harness/templates/.gitignore.template",
+            "product-purpose:README.md:skills/bootstrap-project-harness/templates/README.template",
+            "product-purpose:AGENTS.md:skills/bootstrap-project-harness/templates/AGENTS.md.template"
+          ],
+          "defer": [
+            "lockfile",
+            "hooks",
+            "docs-sensor",
+            "full-product-docs",
+            "architecture-docs"
+          ],
+          "verify": [
+            "just check",
+            "just deps"
+          ],
+          "requirement_status": {
+            "REQ-MANIFEST": "present",
+            "REQ-TOOLCHAIN": "absent",
+            "REQ-FORMATTER": "absent",
+            "REQ-LINTER": "absent",
+            "REQ-TEST": "absent",
+            "REQ-VERIFY": "absent",
+            "REQ-DEPENDENCY-POLICY": "absent",
+            "REQ-CI": "absent",
+            "REQ-SECRET-SAFETY": "absent",
+            "REQ-PRODUCT-PURPOSE": "absent"
+          },
+          "collisions": []
+        }
+      }
+    },
+    {
+      "id": "collision-single-crate",
+      "intent": "single binary crate with duplicate toolchain files and two hook managers reported by name and preserved",
+      "activity": "investigate_hypothesis",
+      "files": {
+        "Cargo.toml": "[package]\nname = \"tool\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        "src/main.rs": "fn main() {}\n",
+        "rust-toolchain.toml": "[toolchain]\nchannel = \"1.80.0\"\n",
+        "rust-toolchain": "1.80.0\n",
+        "lefthook.yml": "pre-commit:\n  commands:\n    fmt:\n      run: cargo fmt --all -- --check\n",
+        ".pre-commit-config.yaml": "repos: []\n"
+      },
+      "expected": {
+        "detection": {
+          "workspace": {
+            "kind": "single-crate",
+            "members": [],
+            "edition": "2024",
+            "package_name": "tool"
+          },
+          "package_kind": "binary",
+          "external_dependencies": false,
+          "toolchain": {
+            "paths": [
+              "rust-toolchain",
+              "rust-toolchain.toml"
+            ],
+            "channel": "1.80.0",
+            "components": []
+          },
+          "ci": [],
+          "hooks": [
+            ".pre-commit-config.yaml",
+            "lefthook.yml"
+          ],
+          "collisions": [
+            "hook manager: .pre-commit-config.yaml, lefthook.yml",
+            "toolchain: rust-toolchain, rust-toolchain.toml"
+          ],
+          "justfile": false,
+          "recipes": {
+            "fmtCheck": false,
+            "clippy": false,
+            "test": false,
+            "deps": false
+          },
+          "deny": false,
+          "cargo_lock": false,
+          "summary": "Rust (single crate tool; edition 2024; package binary; preserved: .pre-commit-config.yaml, Cargo.toml, lefthook.yml, rust-toolchain, rust-toolchain.toml; collisions: hook manager: .pre-commit-config.yaml, lefthook.yml; toolchain: rust-toolchain, rust-toolchain.toml; toolchain: 1.80.0)"
+        },
+        "plan": {
+          "summary": {
+            "preserve": 5,
+            "add": 4,
+            "merge": 0,
+            "defer": 6,
+            "verify": 2,
+            "total": 17
+          },
+          "preserve": [
+            "manifest:Cargo.toml",
+            "toolchain:rust-toolchain",
+            "toolchain:rust-toolchain.toml",
+            "hooks:.pre-commit-config.yaml",
+            "hooks:lefthook.yml"
+          ],
+          "add": [
+            "verification-command:justfile:skills/bootstrap-project-harness/templates/rust/justfile.template",
+            "ci:.github/workflows/ci.yml:skills/bootstrap-project-harness/templates/rust/.github/workflows/ci.yml.template",
+            "secret-safety:.gitignore:skills/bootstrap-project-harness/templates/.gitignore.template",
+            "experiment-provenance:README.md:skills/bootstrap-project-harness/templates/README.template"
+          ],
+          "defer": [
+            "lockfile",
+            "deny-config",
+            "collision",
+            "docs-sensor",
+            "full-product-docs",
+            "architecture-docs"
+          ],
+          "verify": [
+            "just check",
+            "just deps"
+          ],
+          "requirement_status": {
+            "REQ-MANIFEST": "present",
+            "REQ-TOOLCHAIN": "present",
+            "REQ-FORMATTER": "present",
+            "REQ-LINTER": "present",
+            "REQ-TEST": "present",
+            "REQ-VERIFY": "absent",
+            "REQ-DEPENDENCY-POLICY": "present",
+            "REQ-CI": "absent",
+            "REQ-SECRET-SAFETY": "absent",
+            "REQ-EXPERIMENT-PROVENANCE": "absent"
+          },
+          "collisions": [
+            "hook manager: .pre-commit-config.yaml, lefthook.yml",
+            "toolchain: rust-toolchain, rust-toolchain.toml"
+          ]
+        }
+      }
+    },
+    {
+      "id": "partial-justfile",
+      "intent": "single crate preserving an existing justfile that is missing most required recipes",
+      "activity": "implement_vertical_slice",
+      "files": {
+        "Cargo.toml": "[package]\nname = \"partial\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        "src/lib.rs": "pub fn ok() -> bool { true }\n",
+        "justfile": "fmt-check:\n    cargo fmt --all -- --check\n"
+      },
+      "expected": {
+        "detection": {
+          "workspace": {
+            "kind": "single-crate",
+            "members": [],
+            "edition": "2021",
+            "package_name": "partial"
+          },
+          "package_kind": "library",
+          "external_dependencies": false,
+          "toolchain": {
+            "paths": [],
+            "channel": null,
+            "components": []
+          },
+          "ci": [],
+          "hooks": [],
+          "collisions": [],
+          "justfile": true,
+          "recipes": {
+            "fmtCheck": true,
+            "clippy": false,
+            "test": false,
+            "deps": false
+          },
+          "deny": false,
+          "cargo_lock": false,
+          "summary": "Rust (single crate partial; edition 2021; package library; preserved: Cargo.toml, justfile; toolchain: missing)"
+        },
+        "plan": {
+          "summary": {
+            "preserve": 2,
+            "add": 5,
+            "merge": 0,
+            "defer": 9,
+            "verify": 0,
+            "total": 16
+          },
+          "preserve": [
+            "manifest:Cargo.toml",
+            "verification-command:justfile"
+          ],
+          "add": [
+            "toolchain:rust-toolchain.toml:skills/bootstrap-project-harness/templates/rust/rust-toolchain.toml.template",
+            "ci:.github/workflows/ci.yml:skills/bootstrap-project-harness/templates/rust/.github/workflows/ci.yml.template",
+            "secret-safety:.gitignore:skills/bootstrap-project-harness/templates/.gitignore.template",
+            "product-purpose:README.md:skills/bootstrap-project-harness/templates/README.template",
+            "product-purpose:AGENTS.md:skills/bootstrap-project-harness/templates/AGENTS.md.template"
+          ],
+          "defer": [
+            "lockfile",
+            "just-recipe-clippy",
+            "just-recipe-test",
+            "just-recipe-deps",
+            "deny-config",
+            "hooks",
+            "docs-sensor",
+            "full-product-docs",
+            "architecture-docs"
+          ],
+          "verify": [],
+          "requirement_status": {
+            "REQ-MANIFEST": "present",
+            "REQ-TOOLCHAIN": "absent",
+            "REQ-FORMATTER": "absent",
+            "REQ-LINTER": "absent",
+            "REQ-TEST": "absent",
+            "REQ-VERIFY": "partial",
+            "REQ-DEPENDENCY-POLICY": "present",
+            "REQ-CI": "absent",
+            "REQ-SECRET-SAFETY": "absent",
+            "REQ-PRODUCT-PURPOSE": "absent"
+          },
+          "collisions": []
+        }
+      }
+    },
+    {
+      "id": "single-crate-research",
+      "intent": "single Rust research crate with no existing harness; durable product routing is not required",
+      "activity": "investigate_hypothesis",
+      "files": {
+        "Cargo.toml": "[package]\nname = \"experiment\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        "src/lib.rs": "pub fn experiment() -> u32 { 1 }\n"
+      },
+      "expected": {
+        "detection": {
+          "workspace": {
+            "kind": "single-crate",
+            "members": [],
+            "edition": "2021",
+            "package_name": "experiment"
+          },
+          "package_kind": "library",
+          "external_dependencies": false,
+          "toolchain": {
+            "paths": [],
+            "channel": null,
+            "components": []
+          },
+          "ci": [],
+          "hooks": [],
+          "collisions": [],
+          "justfile": false,
+          "recipes": {
+            "fmtCheck": false,
+            "clippy": false,
+            "test": false,
+            "deps": false
+          },
+          "deny": false,
+          "cargo_lock": false,
+          "summary": "Rust (single crate experiment; edition 2021; package library; preserved: Cargo.toml; toolchain: missing)"
+        },
+        "plan": {
+          "summary": {
+            "preserve": 1,
+            "add": 5,
+            "merge": 0,
+            "defer": 6,
+            "verify": 2,
+            "total": 14
+          },
+          "preserve": [
+            "manifest:Cargo.toml"
+          ],
+          "add": [
+            "toolchain:rust-toolchain.toml:skills/bootstrap-project-harness/templates/rust/rust-toolchain.toml.template",
+            "verification-command:justfile:skills/bootstrap-project-harness/templates/rust/justfile.template",
+            "ci:.github/workflows/ci.yml:skills/bootstrap-project-harness/templates/rust/.github/workflows/ci.yml.template",
+            "secret-safety:.gitignore:skills/bootstrap-project-harness/templates/.gitignore.template",
+            "experiment-provenance:README.md:skills/bootstrap-project-harness/templates/README.template"
+          ],
+          "defer": [
+            "lockfile",
+            "deny-config",
+            "hooks",
+            "docs-sensor",
+            "full-product-docs",
+            "architecture-docs"
+          ],
+          "verify": [
+            "just check",
+            "just deps"
+          ],
+          "requirement_status": {
+            "REQ-MANIFEST": "present",
+            "REQ-TOOLCHAIN": "absent",
+            "REQ-FORMATTER": "absent",
+            "REQ-LINTER": "absent",
+            "REQ-TEST": "absent",
+            "REQ-VERIFY": "absent",
+            "REQ-DEPENDENCY-POLICY": "present",
+            "REQ-CI": "absent",
+            "REQ-SECRET-SAFETY": "absent",
+            "REQ-EXPERIMENT-PROVENANCE": "absent"
+          },
+          "collisions": []
+        }
+      }
+    }
+  ]
+}

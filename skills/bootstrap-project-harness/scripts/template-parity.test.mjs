@@ -8,7 +8,7 @@ import { REQUIRED, OPTIONAL, DOCS } from "./harness-state.mjs"
 
 const TEMPLATES = join(dirname(fileURLToPath(import.meta.url)), "..", "templates")
 const AGENTS_TEMPLATE = join(TEMPLATES, "AGENTS.md.template")
-const STACKS = ["ts", "python"]
+const STACKS = ["ts", "python", "rust"]
 
 // The generated AGENTS.md is assembled from the project: every value below is a
 // `{{field}}` the template declares, rendered here the way a bootstrap would.
@@ -101,7 +101,7 @@ function walk(root, prefix = "") {
 }
 
 function installsByStack() {
-  const installs = { ts: new Set(), python: new Set() }
+  const installs = { ts: new Set(), python: new Set(), rust: new Set() }
   const accounted = new Set()
   for (const rel of walk(TEMPLATES)) {
     if (ROOT_MAP[rel]) {
