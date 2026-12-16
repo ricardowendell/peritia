@@ -234,10 +234,16 @@ M0 (`SPEC-0121`–`SPEC-0125`) is merged; `V2.0.0` stays release history.
 - **M1 closure state (2026-12-16).** `SPEC-0126`, `SPEC-0127` and `SPEC-0128`
   are merged with E0/E1 evidence in `docs/evals/`; `ADR-0003` records the
   portable in-repo review boundary and defers any pdlc adapter. `SPEC-0129`
-  (TASK-153) is a draft E3 behavioral comparison; it has no approved paid-draw
-  budget, so M1 records the pending-budget limitation and makes no behavioral
-  rate, latency, cost or actual-agent-use claim. Running E3 requires a separate
-  budget approval and grooming/dispatch of SPEC-0129.
+  (TASK-153) was initially drafted with a pending-budget limitation, then
+  approved by the operator for 52 draws on `opencode-go/deepseek-v4.1-flash`
+  and merged with E3 results in `docs/evals/review-enforcement-behavior.md`.
+  Exact two-repetition screening outcomes: Arm A legacy snapshot had 4/20 false
+  approvals (22/26 final verdicts correct), Arm B enforced skill had 0/20 false
+  approvals, 26/26 correct verdicts and `GATE:` decisions, and both blocked
+  0/6 allow cases; one assertion prose limitation, one shell-`cat` skill-gate
+  miss, one internal retry, unknown USD cost and token/duration totals are
+  disclosed. No unsupported rate or generalization claim follows from this
+  screen.
 
 ## Provenance
 

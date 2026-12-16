@@ -1,10 +1,10 @@
 ---
 id: TASK-153
 title: 'review: compare current and enforced review behaviorally (E3, budget-gated)'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T01:18:00Z'
-updated_date: '2026-12-16T01:18:00Z'
+updated_date: '2026-12-16T13:16:00Z'
 labels:
   - v2
   - review
