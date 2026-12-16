@@ -235,3 +235,12 @@ No edit to `scripts/eval.mjs`, `evidence-contract.mjs`, `speccheck.mjs`,
   deny/incomplete; preserve all reasons.
 - Tests: `node --test scripts/lib/review-gate.test.mjs`, `spec-check`,
   `eval.mjs check --root skills`, `check-sensor-parity.mjs`.
+
+## Results
+
+Implemented and merged 2026-12-16. `scripts/lib/review-gate.mjs`,
+`scripts/lib/review-gate.test.mjs`, six frozen validators/gate tests, 13
+frozen E0 fixtures under `contracts/review/fixtures/` and
+`contracts/review/README.md`; local tests/gates passed and an independent
+review approved before merge. Downstream slices: SPEC-0127 collector,
+SPEC-0128 `review-code` integration/E1, and draft budget-gated SPEC-0129 for E3.

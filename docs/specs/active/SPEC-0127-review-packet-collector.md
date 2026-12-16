@@ -221,3 +221,14 @@ other helpers or `package.json`.
   receipts never reused; no review-code/pdlc/eval-harness/dependency edits.
 - Tests: `node --test scripts/lib/review-collector.test.mjs`, `spec-check`,
   `eval.mjs check --root skills`, `check-sensor-parity.mjs`.
+
+## Results
+
+Implemented and merged 2026-12-16. `scripts/lib/review-collector.mjs`,
+`scripts/review-packet.mjs` and `scripts/lib/review-collector.test.mjs` (8
+tests) collect valid read-only packets with exact subject/spec/AC digests,
+shell-free literal-argument checks, stdout/stderr/exit digests, ignored-artifact
+disclosure for creation and modification, explicit caller-supplied producer
+trust, fresh trusted receipt reuse and fail-closed subject-drift handling.
+Evidence is recorded in `docs/evals/review-packet-collector.md`; an independent
+review approved the follow-up fixes at `f00b01c` before merge.

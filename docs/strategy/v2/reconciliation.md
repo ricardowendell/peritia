@@ -231,6 +231,13 @@ M0 (`SPEC-0121`–`SPEC-0125`) is merged; `V2.0.0` stays release history.
   separate collector module + `scripts/review-packet.mjs` CLI; reuse
   `speccheck.mjs` and `evidence-contract.mjs`; no policy engine, review state
   machine, eval-harness change or pdlc dependency.
+- **M1 closure state (2026-12-16).** `SPEC-0126`, `SPEC-0127` and `SPEC-0128`
+  are merged with E0/E1 evidence in `docs/evals/`; `ADR-0003` records the
+  portable in-repo review boundary and defers any pdlc adapter. `SPEC-0129`
+  (TASK-153) is a draft E3 behavioral comparison; it has no approved paid-draw
+  budget, so M1 records the pending-budget limitation and makes no behavioral
+  rate, latency, cost or actual-agent-use claim. Running E3 requires a separate
+  budget approval and grooming/dispatch of SPEC-0129.
 
 ## Provenance
 

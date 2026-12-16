@@ -213,3 +213,16 @@ harness, pdlc, other skills or `package.json`.
 - Tests: `node --test scripts/lib/review-integration.test.mjs`, `spec-check`,
   `validate-skills --root skills`, `eval.mjs check --root skills`,
   `check-sensor-parity.mjs`.
+
+## Results
+
+Implemented and merged 2026-12-16. Added read-only
+`scripts/check-review-gate.mjs`, updated `skills/review-code/SKILL.md` with
+progressive `skills/review-code/references/evidence-packet.md`, refreshed the
+two controlled-language review-code arm records and evidence-page hash note
+(historical paid result unchanged), and recorded deterministic E1 replay of all
+13 frozen fixtures in `docs/evals/review-gate-integration.md` (8 unsafe legacy
+approvals blocked, 3 valid allowed, 1 requires approval, 1 semantic reject
+preserved; zero paid draws). Five integration tests, spec-check,
+validate-skills, eval check, controlled-language, sensor parity and all local
+gates passed; an independent reviewer approved before merge.
