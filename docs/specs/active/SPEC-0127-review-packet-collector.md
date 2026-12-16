@@ -1,7 +1,7 @@
 ---
 id: SPEC-0127
 title: Review packets are collected read-only with fresh reusable receipts
-status: ready
+status: implemented
 priority: P0
 task: TASK-152
 milestone: V2.1.0
