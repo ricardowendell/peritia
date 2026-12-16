@@ -186,6 +186,16 @@ function evaluatePytest({ command, exitCode, stdout, stderr }) {
       detail: "pytest summary missing; verdict unknown",
     })
   }
+  if (!/\d+ (?:passed|failed|skipped|errors?|xfailed|xpassed)/.test(summary)) {
+    return testRunObservation({
+      provider: "pytest",
+      command,
+      exitCode,
+      outcome: "invalid",
+      counts,
+      detail: "pytest summary is malformed; verdict invalid",
+    })
+  }
   if (exitCode === 1 || failed > 0 || errors > 0) {
     return testRunObservation({
       provider: "pytest",
@@ -286,7 +296,7 @@ export const KNOWLEDGE_TRIGGERS = Object.freeze({
     kind: "architecture_fitness",
     trigger: "explicit accepted dependency or layering rule",
     owner_hint: "accepted architecture constraint with a named owner",
-    suggested_skills: Object.freeze(["audit-code-quality", "record-decision"]),
+    suggested_skills: Object.freeze(["audit-code-quality", "audit-docs", "record-decision"]),
     mandatory: false,
     reason: "fitness checks execute accepted rules only; advisory size metrics stay non-blocking",
   }),
@@ -405,7 +415,7 @@ export function checkInvariant({ id, description, records, holds } = {}) {
   }
 }
 
-export function evaluateAdvisoryMetrics({ module, lines, advisory_limit = 200, cohesive } = {}) {
+export function evaluateAdvisoryMetrics({ module, lines, advisory_limit, cohesive } = {}) {
   if (typeof module !== "string" || !module.trim()) throw new Error("advisory metric needs a module name")
   if (!Number.isInteger(lines) || lines < 0) throw new Error("advisory metric lines must be a non-negative integer")
   if (!Number.isInteger(advisory_limit) || advisory_limit <= 0) throw new Error("advisory limit must be a positive integer")

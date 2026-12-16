@@ -91,7 +91,7 @@ triggers, all with `mandatory: false` and `suggested_skills` as labels only
 | `term-renamed`, `term-multiple-spellings` | `TRIGGER-DOMAIN-LANGUAGE` | existing glossary/language owner | `groom-backlog`, `record-decision` |
 | `invariant-crosses-states`, `invariant-violation` | `TRIGGER-ACCEPTED-INVARIANT` | existing domain/architecture owner and test | `review-code`, `record-decision` |
 | `consequential-decision` | `TRIGGER-CONSEQUENTIAL-ADR` | existing ADR convention | `record-decision`, `groom-backlog` |
-| `explicit-dependency-rule` | `TRIGGER-ARCHITECTURE-FITNESS` | accepted constraint with source | `audit-code-quality`, `record-decision` |
+| `explicit-dependency-rule` | `TRIGGER-ARCHITECTURE-FITNESS` | accepted constraint with source | `audit-code-quality`, `audit-docs`, `record-decision` |
 | `one-off-identifier` | none | — | — |
 
 The frozen six-signal fixture returns four ordered deduplicated triggers;
@@ -116,7 +116,7 @@ automatic policy change is produced.
 - `evaluateAdvisoryMetrics` for a cohesive healthy module of 240 lines over a
   200-line advisory limit returns `status: "advisory"`, `blocking: false`,
   reason advisory-only/never architectural failure; 120 lines returns `status:
-  "ok"`, `blocking: false`; invalid counts throw.
+  "ok"`, `blocking: false`; missing/nonpositive limits and invalid counts throw.
 
 `SKILL.md` adds the compact Operational foundations section pointing to the
 reference guide and obligations: record confirmed domain terms in the existing

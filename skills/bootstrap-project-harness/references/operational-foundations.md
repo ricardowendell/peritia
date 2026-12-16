@@ -35,7 +35,7 @@ and never a forced workflow:
 | `TRIGGER-DOMAIN-LANGUAGE` | operator-confirmed term, rename or multiple spellings | existing ubiquitous-language/glossary document | `groom-backlog`, `record-decision` |
 | `TRIGGER-ACCEPTED-INVARIANT` | rule that must hold across valid states or a known violation | existing domain/architecture doc and its test | `review-code`, `record-decision` |
 | `TRIGGER-CONSEQUENTIAL-ADR` | public-contract, boundary, dependency or reversibility decision with alternatives | existing ADR convention | `record-decision`, `groom-backlog` |
-| `TRIGGER-ARCHITECTURE-FITNESS` | explicit accepted dependency/layering rule | accepted constraint with a named source | `audit-code-quality`, `record-decision` |
+| `TRIGGER-ARCHITECTURE-FITNESS` | explicit accepted dependency/layering rule | accepted constraint with a named source | `audit-code-quality`, `audit-docs`, `record-decision` |
 
 `evaluateKnowledgeSignals` returns `mandatory: false` for every trigger and
 `triggers: []` for empty input or a one-off identifier. Record only confirmed

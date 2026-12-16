@@ -246,6 +246,16 @@ test("healthy cohesive module over advisory size is advisory and never blocking"
   assert.equal(nonCohesive.blocking, false)
   assert.throws(() => evaluateAdvisoryMetrics({ ...advisory, lines: -1 }), /non-negative integer/)
   assert.throws(() => evaluateAdvisoryMetrics({ ...advisory, advisory_limit: 0 }), /positive integer/)
+  assert.throws(() => evaluateAdvisoryMetrics({ ...advisory, advisory_limit: undefined }), /positive integer/)
+  const malformed = evaluateTestRun({
+    provider: "pytest",
+    command: "uv run pytest",
+    exitCode: 0,
+    stdout: "=== weird summary in 0.10s ===\n",
+    stderr: "",
+  })
+  assert.equal(malformed.outcome, "invalid")
+  assert.equal(malformed.passed, false)
 })
 
 test("module is pure and the operational reference and skill obligations exist", () => {
