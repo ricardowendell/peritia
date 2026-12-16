@@ -1,0 +1,267 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+
+import { observe, REQUIRED, OPTIONAL } from "./harness-state.mjs"
+import {
+  ACTIVITIES,
+  PLAN_SCHEMA_VERSION,
+  PLANNER,
+  planBootstrap,
+  renderBootstrapPlan,
+} from "./bootstrap-plan.mjs"
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO = resolve(HERE, "../../..")
+const FIXTURE_FILE = join(HERE, "fixtures", "plan-baseline.json")
+const fixtureDoc = JSON.parse(readFileSync(FIXTURE_FILE, "utf8"))
+const byId = new Map(fixtureDoc.fixtures.map((fixture) => [fixture.id, fixture]))
+
+function materialize(fixture, root = mkdtempSync(join(tmpdir(), "bootstrap-plan-"))) {
+  for (const [rel, content] of Object.entries(fixture.files)) {
+    const path = join(root, rel)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, content)
+  }
+  return root
+}
+
+function observed(fixture) {
+  const dir = materialize(fixture)
+  try {
+    return observe(dir)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function treeDigest(root) {
+  const rows = []
+  const walk = (dir, prefix = "") => {
+    for (const name of readdirSync(dir).sort()) {
+      const rel = prefix ? `${prefix}/${name}` : name
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) {
+        rows.push(`d ${rel}`)
+        walk(path, rel)
+      } else {
+        rows.push(`f ${rel} ${createHash("sha256").update(readFileSync(path)).digest("hex")}`)
+      }
+    }
+  }
+  walk(root)
+  return rows.join("\n")
+}
+
+function assertNoContent(value, where = "plan") {
+  if (!value || typeof value !== "object") return
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => assertNoContent(item, `${where}[${index}]`))
+    return
+  }
+  for (const [key, child] of Object.entries(value)) {
+    assert.notEqual(key, "content", `${where}.${key} must not carry inline content`)
+    assert.notEqual(key, "apply", `${where}.${key} must not carry apply authority`)
+    assertNoContent(child, `${where}.${key}`)
+  }
+}
+
+test("plan fixtures cover empty Python and existing non-default providers", () => {
+  assert.deepEqual(fixtureDoc.fixtures.map((fixture) => fixture.id), ["python-empty", "python-existing-tools"])
+  const empty = observed(byId.get("python-empty"))
+  assert.equal(empty.stack, "python")
+  assert.equal(empty.capabilities.find((capability) => capability.id === "manifest").status, "partial")
+  const existing = observed(byId.get("python-existing-tools"))
+  assert.equal(existing.capabilities.find((capability) => capability.id === "formatter").providers[0].id, "black")
+  assert.equal(existing.capabilities.find((capability) => capability.id === "test").providers[0].id, "pytest")
+})
+
+test("same empty Python stack yields materially different research and durable plans", () => {
+  const observation = observed(byId.get("python-empty"))
+  const research = planBootstrap(observation, { activity: "investigate_hypothesis" })
+  const durable = planBootstrap(observation, { activity: "implement_vertical_slice" })
+  assert.equal(research.schema_version, PLAN_SCHEMA_VERSION)
+  assert.deepEqual(research.producer, PLANNER)
+  assert.equal(research.scope, ".")
+  assert.equal(research.stack, "python")
+  assert.equal(research.input_observation_digest, durable.input_observation_digest)
+  assert.match(research.input_observation_digest, /^sha256:[a-f0-9]{64}$/)
+
+  assert.deepEqual(research.summary, { preserve: 1, add: 5, merge: 0, defer: 8, verify: 1, total: 15 })
+  assert.deepEqual(durable.summary, { preserve: 1, add: 7, merge: 1, defer: 4, verify: 2, total: 15 })
+  assert.deepEqual(
+    research.requirements.map((requirement) => requirement.capability),
+    ["manifest", "test", "verification-command", "secret-safety", "experiment-provenance"],
+  )
+  assert.deepEqual(
+    durable.requirements.map((requirement) => requirement.capability),
+    ["manifest", "test", "verification-command", "secret-safety", "product-purpose", "linter", "formatter", "typecheck", "docs-sensor"],
+  )
+  const researchDeferred = research.deferred.map((item) => item.capability)
+  const durableDeferred = durable.deferred.map((item) => item.capability)
+  for (const capability of ["linter", "formatter", "typecheck", "docs-sensor"]) {
+    assert.ok(researchDeferred.includes(capability), `research should defer ${capability}`)
+    assert.ok(!durableDeferred.includes(capability), `durable should not defer ${capability}`)
+  }
+  for (const capability of ["hooks", "ci", "full-product-docs", "architecture-docs"]) {
+    assert.ok(researchDeferred.includes(capability), `research should defer ${capability}`)
+    assert.ok(durableDeferred.includes(capability), `durable should defer ${capability}`)
+  }
+
+  const researchOps = Object.fromEntries(research.operations.map((operation) => [operation.id, operation]))
+  const durableOps = Object.fromEntries(durable.operations.map((operation) => [operation.id, operation]))
+  assert.ok(research.operations.some((operation) => operation.kind === "add" && operation.target === ".python-version" && operation.template === "skills/bootstrap-project-harness/templates/python/.python-version.template"))
+  assert.ok(research.operations.some((operation) => operation.kind === "add" && operation.target === "test/test_experiment.py" && operation.template === null))
+  assert.ok(research.operations.some((operation) => operation.kind === "add" && operation.target === "README.md" && operation.capability === "experiment-provenance"))
+  assert.ok(!research.operations.some((operation) => operation.target === "AGENTS.md"))
+  assert.ok(!research.operations.some((operation) => operation.kind === "merge"))
+
+  const merge = durable.operations.find((operation) => operation.kind === "merge" && operation.target === "pyproject.toml")
+  assert.ok(merge)
+  assert.equal(merge.template, "skills/bootstrap-project-harness/templates/python/pyproject.toml.template")
+  assert.deepEqual(merge.requirement_refs, ["REQ-LINTER", "REQ-FORMATTER", "REQ-TYPECHECK"])
+  assert.ok(durable.operations.some((operation) => operation.kind === "add" && operation.capability === "docs-sensor" && operation.target === "docs_check.py" && operation.template === "skills/bootstrap-project-harness/templates/python/docs_check.py"))
+  assert.ok(durable.operations.some((operation) => operation.kind === "add" && operation.capability === "product-purpose" && operation.target === "AGENTS.md" && operation.template === "skills/bootstrap-project-harness/templates/AGENTS.md.template"))
+  assert.ok(durable.operations.some((operation) => operation.kind === "add" && operation.target === "tests/test_smoke.py" && operation.template === null))
+
+  assert.deepEqual(research.verification.map((item) => item.command), ["just test"])
+  assert.deepEqual(durable.verification.map((item) => item.command), ["just test", "just check"])
+
+  for (const plan of [research, durable]) {
+    assertNoContent(plan)
+    assert.deepEqual(plan.summary, {
+      preserve: plan.operations.filter((operation) => operation.kind === "preserve").length,
+      add: plan.operations.filter((operation) => operation.kind === "add").length,
+      merge: plan.operations.filter((operation) => operation.kind === "merge").length,
+      defer: plan.operations.filter((operation) => operation.kind === "defer").length,
+      verify: plan.operations.filter((operation) => operation.kind === "verify").length,
+      total: plan.operations.length,
+    })
+    const ids = plan.operations.map((operation) => operation.id)
+    assert.deepEqual(ids, ids.slice().sort())
+    for (const [index, operation] of plan.operations.entries()) {
+      assert.equal(operation.id, `OP-${String(index + 1).padStart(2, "0")}`)
+      if (operation.template !== null) {
+        assert.ok(existsSync(join(REPO, operation.template)), `template must exist: ${operation.template}`)
+      }
+      for (const ref of operation.requirement_refs) {
+        assert.ok(plan.requirements.some((requirement) => requirement.id === ref), `unknown requirement ref ${ref}`)
+      }
+    }
+    for (const requirement of plan.requirements) {
+      for (const ref of requirement.operation_refs) assert.ok(operationExists(plan, ref), `unknown operation ${ref}`)
+    }
+    assert.deepEqual(
+      plan.deferred,
+      plan.operations
+        .filter((operation) => operation.kind === "defer")
+        .map((operation) => ({ operation_id: operation.id, capability: operation.capability, reason: operation.reason })),
+    )
+  }
+  assert.equal(ACTIVITIES.length, 2)
+  assert.ok(researchOps["OP-02"])
+  assert.ok(durableOps["OP-05"])
+})
+
+function operationExists(plan, id) {
+  return plan.operations.some((operation) => operation.id === id)
+}
+
+test("existing black and pytest providers are preserved without adding conflicting defaults", () => {
+  const observation = observed(byId.get("python-existing-tools"))
+  const durable = planBootstrap(observation, { activity: "implement_vertical_slice" })
+  assert.deepEqual(durable.summary, { preserve: 3, add: 5, merge: 0, defer: 6, verify: 1, total: 15 })
+  const preserves = durable.operations.filter((operation) => operation.kind === "preserve")
+  assert.deepEqual(preserves.map((operation) => `${operation.capability}:${operation.provider}`), [
+    "manifest:pyproject",
+    "test:pytest",
+    "formatter:black",
+  ])
+  assert.ok(preserves.every((operation) => operation.target === "pyproject.toml"))
+  const deferred = durable.deferred.map((item) => item.capability)
+  assert.ok(deferred.includes("linter"))
+  assert.ok(deferred.includes("typecheck"))
+  assert.ok(!durable.operations.some((operation) => ["add", "merge"].includes(operation.kind) && operation.target === "pyproject.toml"))
+  assert.ok(!durable.operations.some((operation) => operation.template === "skills/bootstrap-project-harness/templates/python/pyproject.toml.template"))
+  assert.deepEqual(durable.verification.map((item) => item.command), ["just test"])
+})
+
+test("plans and rendering are deterministic and pure: repeat/temp-root identical, no writes", () => {
+  const fixture = byId.get("python-empty")
+  const firstDir = materialize(fixture)
+  const secondDir = materialize(fixture)
+  try {
+    const observationA = observe(firstDir)
+    const observationB = observe(secondDir)
+    const beforeA = treeDigest(firstDir)
+    const beforeB = treeDigest(secondDir)
+    for (const activity of ACTIVITIES) {
+      const planA = planBootstrap(observationA, { activity })
+      const planB = planBootstrap(observationB, { activity })
+      const again = planBootstrap(observationA, { activity })
+      assert.deepEqual(planA, planB)
+      assert.deepEqual(planA, again)
+      assert.equal(JSON.stringify(planA), JSON.stringify(again))
+      assert.equal(renderBootstrapPlan(planA), renderBootstrapPlan(planB))
+      assert.equal(renderBootstrapPlan(planA), renderBootstrapPlan(again))
+      const rendered = renderBootstrapPlan(planA)
+      assert.match(rendered, new RegExp(`^Bootstrap plan v${PLAN_SCHEMA_VERSION} — ${activity}\\n`))
+      assert.match(rendered, /Scope: \. \(python\)/)
+      assert.match(rendered, /Operations \(/)
+      assert.match(rendered, /Deferred:/)
+      assert.match(rendered, /Verification:/)
+    }
+    assert.equal(treeDigest(firstDir), beforeA)
+    assert.equal(treeDigest(secondDir), beforeB)
+
+    const source = readFileSync(join(HERE, "bootstrap-plan.mjs"), "utf8")
+    assert.doesNotMatch(source, /writeFile|appendFile|rmSync|spawnSync|node:child_process|node:fs|node:http|node:https|fetch\(/)
+  } finally {
+    rmSync(firstDir, { recursive: true, force: true })
+    rmSync(secondDir, { recursive: true, force: true })
+  }
+})
+
+test("invalid activity, observation and stack fail closed; renderer rejects unversioned input", () => {
+  const observation = observed(byId.get("python-empty"))
+  assert.throws(() => planBootstrap(observation), /unknown activity/)
+  assert.throws(() => planBootstrap(observation, { activity: "deploy" }), /unknown activity/)
+  assert.throws(() => planBootstrap(null, { activity: "investigate_hypothesis" }), /schema_version 1\.0\.0/)
+  assert.throws(() => planBootstrap({ ...observation, readable: false }, { activity: "investigate_hypothesis" }), /not readable/)
+  assert.throws(() => planBootstrap({ ...observation, stack: "ts" }, { activity: "investigate_hypothesis" }), /unsupported stack/)
+  assert.throws(() => planBootstrap({ ...observation, stack: null }, { activity: "investigate_hypothesis" }), /unsupported stack/)
+  assert.throws(() => renderBootstrapPlan({}), /versioned plan/)
+})
+
+test("deterministic baseline comparison: full template set vs static minimal vs contextual plans", () => {
+  const fullSet = new Set([...REQUIRED.python, ...OPTIONAL.python])
+  const staticMinimal = {
+    files: ["pyproject.toml", ".python-version", ".gitignore", "justfile", "tests/test_smoke.py"],
+    capabilities: ["manifest", "test", "verification-command", "secret-safety"],
+    adaptiveToIntent: false,
+  }
+  const observation = observed(byId.get("python-empty"))
+  const research = planBootstrap(observation, { activity: "investigate_hypothesis" })
+  const durable = planBootstrap(observation, { activity: "implement_vertical_slice" })
+  const targets = (plan) => new Set(
+    plan.operations.filter((operation) => ["preserve", "add", "merge"].includes(operation.kind)).map((operation) => operation.target),
+  )
+  assert.equal(fullSet.size, 29)
+  assert.ok(fullSet.has("lefthook.yml"))
+  assert.ok(fullSet.has("docs/product/vision.md"))
+  assert.equal(staticMinimal.files.length, 5)
+  assert.equal(staticMinimal.capabilities.length, 4)
+  assert.equal(staticMinimal.adaptiveToIntent, false)
+  assert.equal(targets(research).size, 6)
+  assert.equal(targets(durable).size, 8)
+  assert.equal(research.summary.defer, 8)
+  assert.equal(durable.summary.defer, 4)
+  assert.ok(targets(research).has("README.md"))
+  assert.ok(!targets(research).has("AGENTS.md"))
+  assert.ok(targets(durable).has("AGENTS.md"))
+  assert.ok(targets(durable).has("docs_check.py"))
+})

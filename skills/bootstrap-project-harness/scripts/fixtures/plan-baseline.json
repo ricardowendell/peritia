@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "python-empty",
+      "intent": "empty Python stack with only a minimal project manifest",
+      "files": {
+        "pyproject.toml": "[project]\nname = \"experiment\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n"
+      }
+    },
+    {
+      "id": "python-existing-tools",
+      "intent": "Python stack with existing black formatter and pytest configuration",
+      "files": {
+        ".python-version": "3.13\n",
+        "pyproject.toml": "[project]\nname = \"existing\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n\n[tool.black]\nline-length = 100\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n"
+      }
+    }
+  ]
+}

@@ -204,3 +204,22 @@ harness, gate/collector, pdlc or historical/E3 evidence; no new dependency.
   controlled-language/eval harness/history; no paid draws.
 - Tests: bootstrap scripts tests, validate-skills, eval check, sensor parity,
   check-evidence, spec-check.
+
+## Results
+
+Implemented 2026-12-16 with no paid draws. Added pure
+`bootstrap-plan.mjs` (versioned deterministic `BootstrapChangePlan` JSON,
+explicit two-activity rule tables, preserve/add/merge/defer/verify operations,
+deferred/verification summaries, renderer; no I/O/write/apply/content/policy
+DSL/dependency), the compact `plan-baseline.json` fixtures and 6 planner tests.
+On the same `python-empty` observation, research vs durable produced materially
+different plans (5 vs 9 requirements; summaries `1/5/0/8/1` vs `1/7/1/4/2`;
+research defers lint/format/typecheck/docs-sensor/product/architecture while
+durable merges the pyproject template, adds docs sensor and AGENTS routing).
+`python-existing-tools` preserved manifest/pytest/black (`preserve 3`), added
+no conflicting pyproject template, and deferred missing linter/typecheck with a
+named reason. Deterministic full-template (29 paths) vs static minimal (5 files)
+vs contextual comparison and limitations are recorded in
+`docs/evals/bootstrap-plan.md`. All 55 bootstrap script tests, validate-skills,
+eval check, sensor parity, check-evidence and spec-check pass; only declared
+files changed with no SKILL.md/templates/controlled-language/history/E3 edits.
