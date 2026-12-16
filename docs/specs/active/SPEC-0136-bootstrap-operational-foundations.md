@@ -1,7 +1,7 @@
 ---
 id: SPEC-0136
 title: Operational foundations distinguish runner signals and trigger domain knowledge from explicit rules
-status: ready
+status: implemented
 priority: P1
 task: TASK-159
 milestone: V2.4.0
