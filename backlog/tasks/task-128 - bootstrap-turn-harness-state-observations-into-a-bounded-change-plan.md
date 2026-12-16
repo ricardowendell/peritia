@@ -1,10 +1,10 @@
 ---
 id: TASK-128
 title: 'bootstrap: turn harness-state observations into a bounded change plan'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-19T14:01:00Z'
-updated_date: '2026-12-16T20:32:00Z'
+updated_date: '2026-12-16T20:44:00Z'
 labels:
   - v2
   - pipeline
