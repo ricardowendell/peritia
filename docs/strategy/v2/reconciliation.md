@@ -282,6 +282,15 @@ readiness slice needs it. No tag/release is cut by this activation.
   `V0.14.0`, remove stale `depends_on: SPEC-0036`), B4 risk/readiness and B5
   provisioning wait for later horizons/specs; #35 Rust stays P2; TASK-127 and
   TASK-132/SPEC-0114 remain outside M2.
+- **First-slice closure (2026-12-16).** `SPEC-0131`/TASK-155 and
+  `SPEC-0132`/TASK-156 are merged with evidence in
+  `docs/evals/bootstrap-baseline.md` and `docs/evals/bootstrap-plan.md`:
+  frozen 10-case observation corpus + pure `observe`/`--json` (legacy facade
+  unchanged, no script/network/write, 49 tests), and deterministic plan-only
+  `BootstrapChangePlan`/renderer (research vs durable summaries `1/5/0/8/1`
+  vs `1/7/1/4/2`; existing black/pytest preserved; 55 tests). No paid draws,
+  no SKILL/template/history/E3 changes, no tag. B3/B4/B5 and #35 remain
+  deferred; TASK-128 keeps B5 apply/verify.
 
 ## Provenance
 

@@ -1,9 +1,10 @@
 ---
 id: TASK-156
 title: 'bootstrap: produce minimal activity-aware plan-only bootstrap plans'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T14:29:00Z'
+updated_date: '2026-12-16T14:49:00Z'
 labels:
   - v2
   - pipeline
