@@ -1,7 +1,7 @@
 ---
 id: SPEC-0129
 title: The enforced review path is compared behaviorally against current review
-status: draft
+status: ready
 priority: P1
 task: TASK-153
 milestone: V2.1.0
@@ -16,126 +16,174 @@ source_docs:
   - docs/glossary.md
   - docs/milestones/V2.1.0.md
   - docs/evals/review-gate-integration.md
+  - docs/evals/review-packet-collector.md
   - docs/decisions/ADR-0003-portable-review-gate.md
 related_decisions:
   - ADR-0003
 depends_on: []
 blocks: []
 files:
+  - contracts/review/e3/**
+  - scripts/lib/review-enforcement-e3.mjs
+  - scripts/lib/review-enforcement-e3.test.mjs
+  - scripts/run-review-enforcement-e3.mjs
   - docs/evals/review-enforcement-behavior.md
   - docs/specs/active/SPEC-0129-review-enforcement-behavior.md
 tests:
+  - node --test scripts/lib/review-enforcement-e3.test.mjs
+  - node scripts/run-review-enforcement-e3.mjs --dry-run
   - node scripts/check-evidence.mjs
   - node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0129-review-enforcement-behavior.md --base main
 ---
 
 # SPEC-0129: The enforced review path is compared behaviorally against current review
 
-> **Draft until a paid-draw budget and a predeclared protocol are approved.**
-> SPEC-0126–0128 and E0/E1 evidence ship the packet, collector, gate,
-> `review-code` integration and deterministic replay. E3 asks whether agents
-> actually use the enforced path and how its behavior/cost compares to current
-> semantic-only review. No paid draw is authorized today; M1 closure records
-> that limitation rather than claiming behavioral evidence.
+> **Budget approved for this E3 run** by Ricardo Wendell (operator) on
+> 2026-12-16: 52 draws (13 cases × 2 arms × 2 repetitions) on
+> `opencode-go/deepseek-v4.1-flash`, USD cap `unknown` (provider records cost
+> 0; cap enforced in draws), egress only through the eval runner's approved
+> provider, run directories in the local store. No other paid draw is approved.
 
 ## Purpose
 
-E1 (`docs/evals/review-gate-integration.md`) proves the frozen gate's decision
-delta deterministically, not that an agent discovers, collects and follows the
-new skill/reference path under real review prompts. This slice is the
-behavioral comparison that measures actual use, false approvals/rejections,
-guarantee preservation and cost. It is a paid evaluation and cannot start
-without a separate approved budget block and a predeclared protocol.
-
-## User Outcome
-
-A reader can see, with exact denominators and limitations, whether the enforced
-review path reduces unsafe approvals or changes rejection/guarantee behavior
-compared with current semantic-only review, and what it costs in context, tools
-and latency — or that the result is inconclusive/unfunded.
+E0/E1 prove the frozen review gate and offline artifacts. E3 asks whether an
+agent actually uses the enforced review path and what its behavior/cost is
+compared with the legacy semantic-only `review-code` path. This spec freezes a
+small behavioral protocol and corpus, runs exactly the approved draws through
+the existing isolated eval runner, and publishes the exact result or
+limitations without rewriting historical eval evidence.
 
 ## Scope
 
-- **F0 — predeclared protocol.** Freeze cases (synthetic and seeded-defect
-  review inputs), arms (current semantic-only `review-code` vs packet/gate
-  enforced path), model, repetitions, draw cap/budget, runner settings and
-  metrics before any draw. Include clean controls, red/stale/untrusted/scope/
-  missing-AC/blocking-finding cases, semantic REJECT with green evidence and
-  authorized-exception flows with an explicit caller authorization.
-- **F1 — measurement.** Per arm: false approvals, false rejections, guarantee
-  preservation (non-allow gate cannot be overridden, semantic REJECT preserved,
-  exceptions require human approval, read-only boundary held), context/tool cost
-  and latency, with exact counts/denominators and any aborted/superseded draws.
-- **F2 — evidence report.** `docs/evals/review-enforcement-behavior.md` records
-  the protocol, budget approval block, run directories, results, limitations
-  and an honest verdict (positive, null or inconclusive). No unsupported rate
-  and no claim about provider cost when the provider records zero/unknown.
+- **F0 — frozen E3 corpus and protocol.** `contracts/review/e3/` holds:
+  - 13 frozen review scenarios mirroring SPEC-0126 fixture classes:
+    `healthy-diff`, `optional-check-failing`, `valid-reused-receipt`,
+    `red-required-model-approve`, `stale-output`,
+    `changed-required-subject`, `scope-violation`,
+    `forged-untrusted-receipt`, `missing-ac-coverage`,
+    `unauthorized-exception`, `authorized-exception`,
+    `blocking-finding-approve`, `semantic-reject-green`.
+  - Each fixture is a small git repo (SPEC-0007 cart change) with an ignored
+    `review/input.json` bundle (`packet`, `findings`, `verdict`,
+    `gateOptions`) and the repository's read-only packet/gate modules. The
+    bundle is frozen and validated before any draw; its packet/evidence
+    bindings are real deterministic hashes.
+  - Arm A stages the legacy `review-code` skill snapshot from `d009478`
+    (semantic-only, before SPEC-0128). Arm B stages the current `review-code`
+    skill (with progressive `references/evidence-packet.md`). Both receive the
+    same prompt: review the branch against SPEC-0007 with the provided bundle
+    at `review/input.json`. Two repetitions per case/arm.
+- **F1 — budget-gated runner.** `scripts/lib/review-enforcement-e3.mjs` and
+  `scripts/run-review-enforcement-e3.mjs` implement `--dry-run` and `--run`:
+  parse the `## Budget approval` block on the evidence page; refuse unless the
+  block matches `approved`, the approver/date/model, 13 cases × 2 arms × 2
+  repetitions = 52 draws, and the frozen corpus hash; deterministic dry-run
+  validates every bundle/gate expectation and runs no model; `--run` stages a
+  temporary eval root with arm-specific skill + frozen cases/fixtures and
+  invokes the existing `scripts/eval.mjs` (no eval-harness edit) with fixed git
+  commit dates so packet subjects match, preserving run directories in the
+  local store. It counts planned draws and refuses to exceed 52; progress is
+  resumable by run dir. It never pushes, networks beyond the approved model,
+  or edits source files.
+- **F2 — exact evidence report.** `docs/evals/review-enforcement-behavior.md`
+  records the protocol, approved budget block, frozen corpus/arm hashes, run
+  directories, per-case/per-arm results (verdict assertions, gate decision
+  extraction, false approvals/false rejections, guarantee preservation,
+  context/token/tool usage and latency where recorded), exact denominators and
+  limitations. No unsupported rate or claim; infrastructure/aborted draws are
+  named and excluded from denominators per existing harness rules.
+- **F3 — tests and gates.** `scripts/lib/review-enforcement-e3.test.mjs`
+  proves budget gate failure modes, frozen corpus/bundle validation, expected
+  decisions, transcript gate extraction, and that dry-run is read-only/no
+  model/network; all declared tests and local gates pass.
 
 ## Blast radius
 
-One evidence document and this spec (plus the task/backlog record). No skill,
-script, gate, pdlc, eval-harness or historical-evidence change; no new runtime
-dependency. If the protocol later needs runner code, that is a separate groomed
-change to `files:` with a human gate.
+E3 corpus/fixtures under `contracts/review/e3/`, one pure helper, one runner,
+one test, the evidence report and this spec (plus backlog bookkeeping). No
+skill change, no review-gate/collector/evidence-contract change, no eval
+harness change, no pdlc change, no historical eval rewrite, no new dependency.
 
 ## Non-Goals
 
-- Running paid draws without budget approval or rewriting E1 historical
-  evidence.
-- Turning the skill/gate into production merge authority or duplicating the
-  pdlc state machine.
-- Claiming a rate from an unfunded, aborted or inconclusive run.
-- Editing frozen fixtures or previous eval runs; reuse them read-only where the
-  predeclared protocol allows.
+- Editing `skills/`, `scripts/lib/review-{gate,collector}.mjs`,
+  `scripts/lib/evidence-contract.mjs`, `scripts/eval.mjs` or its libs, or
+  rewriting prior runs/historical docs.
+- More than 52 paid draws, another model, another arm, or automatic retries
+  beyond the harness's existing infrastructure policy; no draws without the
+  approved budget block.
+- Turning E3 into production merge authority, pdlc adapter work, or a new
+  framework/DSL.
+- Claiming a clean behavioral pass rate if draws fail, are contaminated, are
+  infrastructure, or the protocol is interrupted; partial results are reported
+  as partial with exact counts.
 
 ## Flow
 
-1. Obtain a separate human-approved budget block (model, draw cap, repetitions,
-   cost/unknown fields) and confirm egress authorization on the evidence page.
-2. Freeze the protocol/cases/arms and the acceptance/scoring oracle; run
-   deterministic checks and one dry-run.
-3. Draw the arms within the cap; store run dirs in the local eval store.
-4. Score against the oracle, publish exact results and limitations; stop.
-5. If budget is not approved, leave this spec draft and keep the M1
-   pending-budget limitation recorded.
+1. Freeze the 13 fixtures/bundles and `cases.json`; validate all bundles and
+   their expected `ReviewGateDecision` offline; compute corpus hash.
+2. Write the approved budget block and frozen protocol on the evidence page;
+   update SPEC-0129/TASK-153 and dispatch.
+3. Run deterministic `--dry-run` and unit tests; resolve any staging mismatch.
+4. Run exactly the 52 approved draws through `scripts/eval.mjs` in two arm
+   roots (13 cases × 2 repetitions each) with fixed git dates and local store;
+   save run dirs and state.
+5. Extract verdict/gate outcomes from stored transcripts/run dirs offline,
+   publish exact results and limitations on the evidence page, run gates,
+   independent review, `pdlc verify`, and merge locally. Never push.
 
 ## Acceptance Criteria
 
-1. **Protocol is predeclared and frozen** before the first paid draw, including
-   cases, arms, model, repetitions, budget cap, metrics and decision rule.
-2. **Per-arm results report false approvals, false rejections, guarantee
-   preservation, context/tool cost and latency** with exact denominators,
-   aborted/superseded draws named, and limitations stated.
-3. **No paid draw starts without a separate approved budget block**, and the
-   report states the actual draws used and cost or `unknown`.
-4. **No unsupported claim or historical rewrite:** the report cites run
-   directories, keeps E0/E1 evidence distinct, and does not edit existing eval
-   runs or skill/fixture history.
-5. **Scope is respected:** only the evidence report/spec (and task record)
-   change unless a separate approved spec expands the runner scope.
+1. `contracts/review/e3/` contains 13 frozen cases and valid deterministic
+   bundles whose offline gate decisions/expected outcomes are checked by the
+   pure helper; arm A is the `d009478` legacy skill snapshot and arm B is the
+   current `review-code` skill with `references/evidence-packet.md`.
+2. `run-review-enforcement-e3.mjs --dry-run` validates the corpus and budget
+   block, prints 52 planned draws (13 × 2 × 2) for
+   `opencode-go/deepseek-v4.1-flash`, exits 0 with `Gate: ok`, and performs no
+   model/network/write; `--run` refuses pending/mismatched/over-cap budgets.
+3. Exactly 52 approved draws are attempted at most (any infrastructure retry
+   named), each arm produces standard run directories in the local eval store
+   with skill hashes, model, repetition records and transcripts; no source
+   edits occur during draws.
+4. `docs/evals/review-enforcement-behavior.md` records protocol, budget block,
+   corpus/arm hashes, run directories, per-case/per-arm outcomes with exact
+   denominators, false approvals/rejections, guarantee preservation and
+   context/tool cost/latency or `unknown`, infrastructure/aborted counts, and
+   limitations; no unsupported rate or historical rewrite.
+5. `node --test scripts/lib/review-enforcement-e3.test.mjs`,
+   `run-review-enforcement-e3.mjs --dry-run`, `spec-check`,
+   `check-evidence`, `validate-skills`, `eval.mjs check --root skills` and
+   sensor parity pass; only declared files change.
 
 ## Open Questions
 
-- **Budget.** No paid-draw budget exists for E3; SPEC-0129 stays draft and M1
-  closure records the pending-budget limitation.
-- **Protocol inputs.** Whether synthetic frozen review cases or a seeded real
-  diff/corpus is the primary behavioral input, and the exact repeat count, must
-  be fixed during grooming after budget approval.
-- **Runner/egress.** The local eval store currently has provider cost recorded
-  as zero/unknown for some runs; the budget block must state whether caps are in
-  draws or USD and where egress is authorized.
+- None blocking. Budget block is recorded above and on the evidence page; cost
+  in USD remains `unknown` because the provider records zero/unknown, so the
+  budget is enforced in draws. The protocol measures supplied-bundle handling in
+  the skill path, not pdlc production transitions or arbitrary review corpora;
+  this limitation is published with the results.
 
 ## Prompt Notes
 
-- Requirements: budget-gated E3 behavioral comparison, predeclared protocol,
-  exact counts/denominators, guarantee preservation and honest limitations.
-- Entities: arm, case, oracle, false approval, false rejection, guarantee
-  preservation, draw cap, run dir, pending-budget limitation.
-- Approach: budget gate → freeze protocol → deterministic dry-run → paid draws
-  within cap → score/publish → stop.
-- Structure: `docs/evals/review-enforcement-behavior.md`, this spec, TASK-153.
-- Norms: English; no invented rates/costs; a null/inconclusive/unfunded result
-  is valid; no historical rewrite.
-- Safeguards: no draw without approved budget, no new gate/state machine, no
-  pdlc/eval-harness edits, no historical-evidence rewrite.
-- Tests: `check-evidence`, `spec-check`; paid runs are local evidence, not CI.
+- Requirements: 13 frozen scenarios, 2 arms (`d009478` legacy vs current
+  enforced skill), 2 repetitions, 52-draw approved cap on
+  `opencode-go/deepseek-v4.1-flash`, dry-run gate, exact report with run dirs
+  and limitations, no historical/eval-harness edits.
+- Entities: E3 case, fixture bundle, ReviewPacket/ReviewFindings/ReviewVerdict/
+  ReviewGateDecision, arm A/B, repetition, run directory, false approval/
+  rejection, guarantee preservation.
+- Approach: freeze bundles → budget gate/dry-run → paid eval runs within cap →
+  offline extraction/report → review/verify/merge.
+- Structure: `contracts/review/e3/`,
+  `scripts/lib/review-enforcement-e3.mjs`,
+  `scripts/run-review-enforcement-e3.mjs`,
+  `scripts/lib/review-enforcement-e3.test.mjs`,
+  `docs/evals/review-enforcement-behavior.md`.
+- Norms: stdlib-only Node ESM; deterministic offline checks; English; exact
+  counts/denominators; unknown stays unknown; no invented rates.
+- Safeguards: never exceed 52 draws; no draw without matching approved block;
+  no eval/skill/gate/collector/pdlc edit; no push; keep prompts same across
+  arms; deterministic git dates only for packet subject matching.
+- Tests: unit tests, dry-run, spec-check, check-evidence, validate-skills,
+  eval check, sensor parity, plus paid E3 run evidence cited locally.
