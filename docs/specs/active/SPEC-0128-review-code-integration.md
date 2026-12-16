@@ -29,6 +29,8 @@ files:
   - scripts/lib/review-integration.test.mjs
   - skills/review-code/SKILL.md
   - skills/review-code/references/evidence-packet.md
+  - docs/analysis/controlled-language/arms/06-review-code-3.json
+  - docs/analysis/controlled-language/arms/07-review-code-4.json
   - docs/evals/review-gate-integration.md
   - docs/specs/active/SPEC-0128-review-code-integration.md
 tests:
@@ -100,6 +102,12 @@ explicitly advisory/incomplete rather than silently claimed as enforced.
     `VERDICT:` words remain valid.
   - No mandatory full scan/new tooling; progressive loading of
     `references/evidence-packet.md` only when packet/gate work applies.
+  - Because `review-code/SKILL.md` is a frozen controlled-language surface,
+    refresh the two controlled-language corpus records for review-code
+    (`06-review-code-3`, `07-review-code-4`) to the new surface hash and append
+    the new controlled packet/gate section to their B/C/D arms while preserving
+    all existing obligations/literals; `check-controlled-language` must report
+    12 cases / 0 findings.
 - **F2 — E1 replay/current-vs-enforced evidence.** Add
   `scripts/lib/review-integration.test.mjs` and
   `docs/evals/review-gate-integration.md`:
@@ -125,8 +133,9 @@ explicitly advisory/incomplete rather than silently claimed as enforced.
   adapter decision remains a separate ADR/task after this E1 evidence.
 
 **Blast radius.** One read-only CLI, one test, `review-code` skill + one new
-reference, one E1 evidence doc and this spec. No edit to existing contract
-helpers, eval harness, pdlc, other skills or `package.json`.
+reference, the two frozen controlled-language review-code arm records, one E1
+evidence doc and this spec. No edit to existing contract helpers, eval harness,
+pdlc, other skills or `package.json`.
 
 ## Non-Goals
 
@@ -168,10 +177,10 @@ helpers, eval harness, pdlc, other skills or `package.json`.
    exception and semantic-reject preservation, with zero paid draws and stated
    limitations.
 4. `node --test scripts/lib/review-integration.test.mjs`, `spec-check`,
-   `validate-skills`, `eval.mjs check --root skills` and sensor parity pass;
-   only files in this spec's scope change (existing contract helpers, skill
-   guardrails, eval harness, pdlc and package unchanged beyond the declared
-   skill integration).
+   `validate-skills`, `check-controlled-language`,
+   `eval.mjs check --root skills` and sensor parity pass; only files in this
+   spec's scope change (existing contract helpers, skill guardrails, eval
+   harness, pdlc and package unchanged beyond the declared skill integration).
 
 ## Open Questions
 
