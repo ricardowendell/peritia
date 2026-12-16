@@ -3,9 +3,10 @@ id: TASK-155
 title: >-
   bootstrap: characterize the baseline and expose a read-only capability
   inventory
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T14:29:00Z'
+updated_date: '2026-12-16T14:40:00Z'
 labels:
   - v2
   - pipeline
