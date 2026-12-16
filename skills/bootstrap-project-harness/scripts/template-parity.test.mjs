@@ -228,3 +228,53 @@ test("the rendered AGENTS.md states no lint limit of its own", () => {
   )
 })
 
+
+const ARCHITECTURE_TEMPLATE = join(TEMPLATES, "architecture.md.template")
+
+function architectureProblems(source) {
+  const problems = []
+  const headings = [...source.matchAll(/^## (.+)$/gm)].map((match) => match[1].trim())
+  const expected = ["Accepted constraints (binding)", "Recommendations (not binding)"]
+  if (JSON.stringify(headings) !== JSON.stringify(expected)) {
+    problems.push(`expected exactly the two rule sections, found ${JSON.stringify(headings)}`)
+  }
+  for (const threshold of ["warn 60", "warn 200", "error 4", "error 10", "Size Limits"]) {
+    if (source.includes(threshold)) problems.push(`restates a tool-owned threshold: ${threshold}`)
+  }
+  if (!/tool[\s>]+configuration/i.test(source)) problems.push("does not point at the tool configuration that owns thresholds")
+  if (!/becomes a constraint when/i.test(source)) problems.push("a recommendation lacks its promotion condition")
+  return problems
+}
+
+function loadedDocProblems(rendered) {
+  const problems = []
+  for (const path of [".opencode/opencode.json", "docs/architecture.md", "docs/principles/design.md"]) {
+    if (!rendered.includes(path)) problems.push(`missing loaded-document path ${path}`)
+  }
+  if (!/confirmed.*accepted|accepted.*confirmed/i.test(rendered)) {
+    problems.push("does not require confirmed or accepted rules in loaded documents")
+  }
+  if (!/hypothesis/i.test(rendered)) problems.push("does not keep hypothesis out of loaded documents")
+  if (!/tool configuration/i.test(rendered)) problems.push("does not point at tool configuration for numeric thresholds")
+  return problems
+}
+
+test("the architecture template has the two binding sections and no duplicated thresholds", () => {
+  const source = readFileSync(ARCHITECTURE_TEMPLATE, "utf8")
+  assert.deepEqual(architectureProblems(source), [])
+})
+
+test("a third section or a duplicated threshold in the architecture template is reported", () => {
+  const source = readFileSync(ARCHITECTURE_TEMPLATE, "utf8")
+  assert.ok(architectureProblems(`${source}\n## Extra Rules\n`).some((problem) => problem.includes("two rule sections")))
+  assert.ok(architectureProblems(`${source}\nwarn 60\n`).some((problem) => problem.includes("warn 60")))
+})
+
+test("the AGENTS template states the loaded-document rule and keeps only confirmed or accepted rules there", () => {
+  const source = readFileSync(AGENTS_TEMPLATE, "utf8")
+  assert.deepEqual(loadedDocProblems(source), [])
+  assert.ok(
+    loadedDocProblems(renderAgents(AGENTS_FIXTURE, source.replace(/confirmed[^.]*accepted/, "anything"))).length > 0,
+    "dropping the confirmed/accepted restriction must be reported",
+  )
+})

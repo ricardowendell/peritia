@@ -277,4 +277,27 @@ historical/E3 evidence, or any runtime dependency.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws. `SKILL.md` gained the incremental
+documentation mode (existing knowledge path/owner discovery and preservation,
+no canonical tree/leaf seeds/stubs, activity/risk triggers, minimal
+README/AGENTS from observed facts, loaded-document accepted/confirmed rule,
+tool-owned thresholds, no forced PDLC) while keeping full-bootstrap steps.
+`architecture.md.template` now has exactly the accepted-constraints and
+recommendations sections with no threshold table and a tool-config pointer;
+`AGENTS.md.template` names the two loaded documents and restricts them to
+confirmed/accepted rules; template-parity tests assert these invariants with
+mutation proofs. The pure `bootstrap-plan.mjs` plan gained a deterministic
+`knowledge` section (`existing_paths`, role `discovered` owners, fixed-order
+`artifacts[]` with preserve/add/not_needed rules, zero stubs, template path
+refs, renderer Knowledge/Stubs output) consuming optional `existingPaths` plus
+observation evidence; the frozen `plan-baseline.json` added
+`python-research-existing-docs` and `python-existing-docs` and 9 planner tests
+prove noncanonical owner preservation (`ARCHITECTURE.md`, `docs/adr`), no
+duplicate/tree/stub operations, intent-specific triggers, zero writes and B2
+summary stability. Controlled-language arm #10 was refreshed to the new source
+hash and 11 appended incremental-mode obligations/arms while the historical
+paid-screen result stayed intact; the current corpus `treeHash` is
+`c67f8b37…`. Deterministic evidence is `docs/evals/bootstrap-docs.md` (61
+bootstrap tests, 17+29 controlled-language tests, CLI 12 cases/0 findings,
+validate-skills, eval check, sensor parity, check-evidence and spec-check all
+green; no behavioral-rate claim).

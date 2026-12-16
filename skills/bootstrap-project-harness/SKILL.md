@@ -232,6 +232,11 @@ docs/
 `docs/WORKFLOW.md` is the developer entry point. `.opencode/opencode.json`
 (repo root) loads `architecture.md` and `principles/design.md` as instructions.
 
+**Full-bootstrap mode only.** The tree above is created in full-bootstrap mode. In
+incremental documentation mode (see below), do not create this tree or seed its
+leaf READMEs: discover existing knowledge paths and create only triggered
+artifacts.
+
 ### Technical steps
 
 1. Create the docs tree above (`mkdir -p …`), then seed the three leaf READMEs
@@ -301,7 +306,9 @@ docs/
 
 ### Product steps (16–19)
 
-Run these **after** the technical harness, and only with a human present.
+Run these **after** the technical harness, and only with a human present. In
+incremental documentation mode, skip the canonical writing and stub steps and
+follow the Incremental documentation mode section instead.
 
 16. **Detect existing docs.** If `docs/` already holds any non-empty `.md` (outside the skeleton just created), or the README has a product/about section: stop the product phase. Write no product content — do not add, move, rename, or delete any existing file. Record what you found as open questions in `AGENTS.md`, then stop with: _"Existing docs found — run `/process-inbox` to classify."_
 17. **Interview for gaps.** Bounded — one pass, ≤7 questions, each skippable. Ask
@@ -400,6 +407,25 @@ Per-stack linter limits, security commands, and language quick reference:
   ESLint + typescript-eslint, Vitest, Oxfmt, tsdown). Detection decides which
   one applies; the reference records why.
 - **Python (uv)** → `references/python.md`
+
+## Incremental documentation mode
+
+Use incremental documentation mode when the request names an activity-scoped
+plan, progressive docs or an increment. The rules below replace the canonical
+docs tree, Step 1 seeding and stub steps for that mode; full-bootstrap mode keeps
+the steps above.
+
+- The agent MUST discover existing knowledge paths and owners before writing any file.
+- The agent MUST preserve existing product, architecture, tracker, decision and configuration owners without moving or duplicating the existing files.
+- The agent MUST NOT create a canonical docs tree, seed leaf READMEs or write placeholder stubs in incremental documentation mode.
+- The agent MUST create only artifacts that the current activity or an applicable risk requires.
+- When the activity is investigate_hypothesis, the agent MUST keep experiment provenance in the existing or minimal `README.md`.
+- When the activity is investigate_hypothesis, the agent MUST NOT require `docs/pipeline.md`, `docs/WORKFLOW.md` or a PDLC directory tree.
+- When the activity is implement_vertical_slice, the agent MUST write a minimal `README.md` and a minimal `AGENTS.md` from observed commands and decisions.
+- The agent MUST write only accepted constraints into loaded documents.
+- The agent MUST write a hypothesis, candidate or preference as non-binding prose in an unloaded document.
+- The agent MUST point at the tool configuration that owns thresholds instead of restating numeric limits in loaded documents.
+- The agent MUST omit unanswered interview topics from created files and report those open questions instead of writing stub files.
 
 ## Common Mistakes
 

@@ -20,6 +20,10 @@ The manifests and the lockfile own the versions. Do not restate one here.
   enforces are the limits; this file states none of its own.
 - `docs/decisions/` — why a choice was made. Do not reverse one silently.
 
+## Loaded documents
+
+`.opencode/opencode.json` loads `docs/architecture.md` and `docs/principles/design.md` as instructions when this project ships that config. Only `confirmed` or `accepted` rules belong in a loaded document; a hypothesis, candidate or preference stays in a document that is not loaded (`docs/product/`, `docs/system/`). Numeric thresholds belong to the tool configuration that enforces them.
+
 ## Commands this project has
 
 Run them from the repository root with the package manager the project already

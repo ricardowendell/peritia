@@ -15,6 +15,38 @@
         ".python-version": "3.13\n",
         "pyproject.toml": "[project]\nname = \"existing\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n\n[tool.black]\nline-length = 100\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n"
       }
+    },
+    {
+      "id": "python-research-existing-docs",
+      "intent": "sparse Python research repo with an existing README and a noncanonical decision note",
+      "files": {
+        "pyproject.toml": "[project]\nname = \"experiment\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n",
+        "README.md": "# Experiment\n\nRun `just test`.\n",
+        "docs/adr/0001-scope.md": "# ADR-0001: Scope\n\nStatus: accepted\n"
+      }
+    },
+    {
+      "id": "python-existing-docs",
+      "intent": "mature Python repo with existing canonical and noncanonical product, architecture, ADR and tracker docs",
+      "files": {
+        ".python-version": "3.13\n",
+        "pyproject.toml": "[project]\nname = \"existing-docs\"\nversion = \"0.1.0\"\nrequires-python = \">=3.13\"\n\n[tool.ruff]\nline-length = 100\n\n[tool.mypy]\nstrict = true\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n",
+        ".gitignore": ".venv/\n",
+        "justfile": "test:\n\tpython -m pytest\n",
+        "docs_check.py": "\"\"\"docs sensor\"\"\"\n",
+        "README.md": "# Existing docs\n\nRun `just test`.\n",
+        "AGENTS.md": "# Existing docs\n\nRead `ARCHITECTURE.md` before changing code.\n",
+        "ARCHITECTURE.md": "# Architecture Rules\n\n## Accepted constraints (binding)\n\n- Keep the parser pure.\n",
+        "docs/adr/0001-use-stdlib.md": "# ADR-0001: Use the standard library\n\nStatus: accepted\n",
+        "docs/product/vision.md": "# Vision\n\nAudit local fixtures safely.\n",
+        "docs/backlog/now-next-later.md": "# Backlog\n\n- Publish the parser.\n",
+        "docs/inbox/2026-12-01-note.md": "# Note\n\nRaw capture.\n",
+        "docs/specs/SPEC-0001-parser.md": "# SPEC-0001: Parser\n",
+        "docs/prompts/SPEC-0001-parser.prompt.md": "# Prompt\n",
+        "docs/experience/README.md": "# Experience\n",
+        "docs/system/README.md": "# System\n",
+        "tests/test_parser.py": "def test_parser():\n    assert True\n"
+      }
     }
   ]
 }

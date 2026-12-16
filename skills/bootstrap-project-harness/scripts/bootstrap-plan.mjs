@@ -11,6 +11,96 @@ import { DEFAULT } from "./harness-state.mjs"
 export const PLAN_SCHEMA_VERSION = "1.0.0"
 export const PLANNER = Object.freeze({ name: "bootstrap-planner", version: "1.0.0" })
 export const ACTIVITIES = Object.freeze(["investigate_hypothesis", "implement_vertical_slice"])
+export const KNOWLEDGE_SCHEMA_VERSION = "1.0.0"
+export const KNOWLEDGE_ROLES = Object.freeze([
+  "readme",
+  "agents",
+  "architecture",
+  "decisions",
+  "product",
+  "backlog",
+  "inbox",
+  "specs",
+  "prompts",
+  "experience",
+  "system",
+  "config",
+])
+
+export const ARTIFACT_TRIGGERS = Object.freeze({
+  readme: {
+    path: "README.md",
+    required_for: ["investigate_hypothesis", "implement_vertical_slice"],
+    trigger: "experiment provenance or minimal product purpose",
+    reason: "minimal observed commands and provenance/purpose only",
+  },
+  agents: {
+    path: "AGENTS.md",
+    required_for: ["implement_vertical_slice"],
+    trigger: "minimal routing for a durable slice",
+    reason: "minimal observed commands and existing knowledge owners only",
+  },
+  architecture: {
+    path: "docs/architecture.md",
+    required_for: [],
+    trigger: "existing architecture owner or accepted constraint decision",
+    reason: "architecture rules wait for accepted constraints; no canonical tree is created automatically",
+  },
+  decisions: {
+    path: "docs/decisions",
+    required_for: [],
+    trigger: "existing ADR convention or accepted decision",
+    reason: "decisions are recorded when accepted; no placeholder ADR stub is created",
+  },
+  product: {
+    path: "docs/product",
+    required_for: [],
+    trigger: "existing product document or operator-decided content",
+    reason: "product facts are never invented; existing product paths are preserved",
+  },
+  backlog: {
+    path: "docs/backlog",
+    required_for: [],
+    trigger: "existing backlog tracker or operator-created item",
+    reason: "no forced PDLC; backlog stays on demand",
+  },
+  inbox: {
+    path: "docs/inbox",
+    required_for: [],
+    trigger: "existing inbox note or capture request",
+    reason: "no forced PDLC; inbox stays on demand",
+  },
+  specs: {
+    path: "docs/specs",
+    required_for: [],
+    trigger: "existing spec or explicit spec request",
+    reason: "no forced PDLC; specs stay on demand",
+  },
+  prompts: {
+    path: "docs/prompts",
+    required_for: [],
+    trigger: "existing prompt or explicit prompt request",
+    reason: "no forced PDLC; prompts stay on demand",
+  },
+  experience: {
+    path: "docs/experience",
+    required_for: [],
+    trigger: "existing journey document",
+    reason: "journey docs are created only when a real user journey exists",
+  },
+  system: {
+    path: "docs/system",
+    required_for: [],
+    trigger: "existing system description or accepted architecture owner",
+    reason: "system descriptions are created only when durable structure exists",
+  },
+  config: {
+    path: ".opencode/opencode.json",
+    required_for: [],
+    trigger: "existing host configuration",
+    reason: "existing configuration owner is preserved unchanged",
+  },
+})
 
 const TEMPLATES = Object.freeze({
   pyproject: "skills/bootstrap-project-harness/templates/python/pyproject.toml.template",
@@ -149,7 +239,132 @@ function preservesNonDefaultToolchain(observation) {
   return false
 }
 
-export function planBootstrap(observation, { activity } = {}) {
+function normalizeKnowledgePath(value) {
+  if (typeof value !== "string") throw new Error("existingPaths entries must be relative strings")
+  const original = value.trim()
+  if (!original) throw new Error("existingPaths entries must be relative strings")
+  if (/^([/\\]|[A-Za-z]:)/.test(original)) throw new Error(`existing path must stay inside scope: ${JSON.stringify(value)}`)
+  const cleaned = original.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "")
+  if (!cleaned || cleaned.split("/").includes("..")) {
+    throw new Error(`existing path must stay inside scope: ${JSON.stringify(value)}`)
+  }
+  return cleaned
+}
+
+function docFolderOwner(path, folder) {
+  const parts = path.split("/")
+  const index = parts.findIndex((part, at) => part.toLowerCase() === folder && at > 0 && parts[at - 1].toLowerCase() === "docs")
+  return index >= 0 ? parts.slice(0, index + 1).join("/") : null
+}
+
+function knowledgeRoleFor(path) {
+  if (/^readme\.md$/i.test(path)) return { role: "readme", owner: path }
+  if (/^agents\.md$/i.test(path)) return { role: "agents", owner: path }
+  if (/architecture\.md$/i.test(path)) return { role: "architecture", owner: path }
+  if (/(^|\/)(decisions|adr)\//i.test(path) || /(^|\/)ADR-\d+[^/]*\.md$/i.test(path)) {
+    const parts = path.split("/")
+    const index = parts.findIndex((part) => ["decisions", "adr"].includes(part.toLowerCase()))
+    return { role: "decisions", owner: index >= 0 ? parts.slice(0, index + 1).join("/") : path }
+  }
+  if (docFolderOwner(path, "product") || /^docs\/(vision|scope|language)\.md$/i.test(path)) {
+    return { role: "product", owner: docFolderOwner(path, "product") ?? path }
+  }
+  for (const role of ["backlog", "inbox", "specs", "prompts", "experience", "system"]) {
+    const owner = docFolderOwner(path, role)
+    if (owner) return { role, owner }
+  }
+  if (/^\.opencode\/opencode\.json$/i.test(path)) return { role: "config", owner: path }
+  return null
+}
+
+function observationPaths(observation) {
+  const paths = []
+  for (const capability of observation.capabilities ?? []) {
+    for (const provider of capability.providers ?? []) {
+      for (const evidence of provider.evidence ?? []) {
+        if (typeof evidence !== "string") continue
+        if (evidence.startsWith("path:") || evidence.startsWith("file:")) paths.push(evidence.slice(evidence.indexOf(":") + 1))
+      }
+    }
+  }
+  return paths
+}
+
+function knowledgeFor(observation, { activity, existingPaths }) {
+  const inputs = new Set()
+  if (existingPaths !== undefined) {
+    if (!Array.isArray(existingPaths)) throw new Error("existingPaths must be an array of relative paths")
+    for (const item of existingPaths) inputs.add(normalizeKnowledgePath(item))
+  }
+  for (const item of observationPaths(observation)) {
+    try {
+      inputs.add(normalizeKnowledgePath(item))
+    } catch {
+      // Observation evidence is already normalized by the observer; keep it out of the
+      // knowledge path table if an unrelated evidence token is malformed.
+    }
+  }
+  const existing = [...inputs].sort()
+  const owners = new Map()
+  for (const path of existing) {
+    const match = knowledgeRoleFor(path)
+    if (!match) continue
+    if (!owners.has(match.role)) owners.set(match.role, match.owner)
+  }
+  const discovered = KNOWLEDGE_ROLES.filter((role) => owners.has(role)).map((role) => ({
+    role,
+    path: owners.get(role),
+  }))
+  const roleTemplate = { readme: TEMPLATES.readme, agents: TEMPLATES.agents }
+  const artifacts = KNOWLEDGE_ROLES.map((role) => {
+    const trigger = ARTIFACT_TRIGGERS[role]
+    const owner = owners.get(role)
+    const required = trigger.required_for.includes(activity)
+    if (owner) {
+      return {
+        role,
+        path: owner,
+        owner_path: owner,
+        state: "preserve",
+        activity_required: required,
+        trigger: trigger.trigger,
+        template: null,
+        reason: `preserve existing ${role} owner at ${owner}; do not move, duplicate or overwrite existing knowledge`,
+      }
+    }
+    if (required) {
+      return {
+        role,
+        path: trigger.path,
+        owner_path: null,
+        state: "add",
+        activity_required: true,
+        trigger: trigger.trigger,
+        template: roleTemplate[role] ?? null,
+        reason: `add minimal ${role} from observed commands and decisions using the existing template`,
+      }
+    }
+    return {
+      role,
+      path: trigger.path,
+      owner_path: null,
+      state: "not_needed",
+      activity_required: false,
+      trigger: trigger.trigger,
+      template: null,
+      reason: trigger.reason,
+    }
+  })
+  return {
+    schema_version: KNOWLEDGE_SCHEMA_VERSION,
+    existing_paths: existing,
+    discovered,
+    artifacts,
+    stubs_created: [],
+  }
+}
+
+export function planBootstrap(observation, { activity, existingPaths } = {}) {
   if (!observation || typeof observation !== "object" || observation.schema_version !== "1.0.0") {
     throw new Error("planBootstrap requires a schema_version 1.0.0 RepositoryObservation")
   }
@@ -425,6 +640,8 @@ export function planBootstrap(observation, { activity } = {}) {
   const summary = { preserve: 0, add: 0, merge: 0, defer: 0, verify: 0, total: operations.length }
   for (const operation of operations) summary[operation.kind]++
 
+  const knowledge = knowledgeFor(observation, { activity, existingPaths })
+
   return {
     schema_version: PLAN_SCHEMA_VERSION,
     producer: { ...PLANNER },
@@ -436,6 +653,7 @@ export function planBootstrap(observation, { activity } = {}) {
     operations,
     deferred,
     verification,
+    knowledge,
     summary,
   }
 }
@@ -462,5 +680,10 @@ export function renderBootstrapPlan(plan) {
   for (const item of plan.verification) {
     lines.push(`- ${item.command} refs=${item.requirement_refs.join(",")} — ${item.purpose}`)
   }
+  lines.push("Knowledge:")
+  for (const artifact of plan.knowledge.artifacts) {
+    lines.push(`- ${artifact.state} ${artifact.role} ${artifact.owner_path ?? artifact.path ?? "(none)"} — ${artifact.reason}`)
+  }
+  lines.push(`Stubs created: ${plan.knowledge.stubs_created.length}`)
   return `${lines.join("\n")}\n`
 }

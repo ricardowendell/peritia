@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url"
 import { observe, REQUIRED, OPTIONAL } from "./harness-state.mjs"
 import {
   ACTIVITIES,
+  ARTIFACT_TRIGGERS,
+  KNOWLEDGE_ROLES,
+  KNOWLEDGE_SCHEMA_VERSION,
   PLAN_SCHEMA_VERSION,
   PLANNER,
   planBootstrap,
@@ -71,7 +74,12 @@ function assertNoContent(value, where = "plan") {
 }
 
 test("plan fixtures cover empty Python and existing non-default providers", () => {
-  assert.deepEqual(fixtureDoc.fixtures.map((fixture) => fixture.id), ["python-empty", "python-existing-tools"])
+  assert.deepEqual(fixtureDoc.fixtures.map((fixture) => fixture.id), [
+    "python-empty",
+    "python-existing-tools",
+    "python-research-existing-docs",
+    "python-existing-docs",
+  ])
   const empty = observed(byId.get("python-empty"))
   assert.equal(empty.stack, "python")
   assert.equal(empty.capabilities.find((capability) => capability.id === "manifest").status, "partial")
@@ -264,4 +272,126 @@ test("deterministic baseline comparison: full template set vs static minimal vs 
   assert.ok(!targets(research).has("AGENTS.md"))
   assert.ok(targets(durable).has("AGENTS.md"))
   assert.ok(targets(durable).has("docs_check.py"))
+})
+
+
+test("knowledge discovery preserves canonical and noncanonical owners and creates no docs tree or stubs", () => {
+  const fixture = byId.get("python-existing-docs")
+  const dir = materialize(fixture)
+  try {
+    const observation = observe(dir)
+    const before = treeDigest(dir)
+    const durable = planBootstrap(observation, {
+      activity: "implement_vertical_slice",
+      existingPaths: Object.keys(fixture.files),
+    })
+    assert.equal(treeDigest(dir), before)
+    assert.equal(durable.knowledge.schema_version, KNOWLEDGE_SCHEMA_VERSION)
+    assert.deepEqual(durable.knowledge.stubs_created, [])
+    assert.deepEqual(
+      durable.knowledge.artifacts.map((artifact) => artifact.role),
+      KNOWLEDGE_ROLES,
+    )
+    const artifact = Object.fromEntries(durable.knowledge.artifacts.map((item) => [item.role, item]))
+    for (const role of KNOWLEDGE_ROLES) {
+      const trigger = ARTIFACT_TRIGGERS[role]
+      assert.equal(artifact[role].trigger, trigger.trigger)
+      assert.equal(typeof artifact[role].reason, "string")
+      assert.ok(artifact[role].reason.length > 0)
+      assert.equal(artifact[role].activity_required, trigger.required_for.includes("implement_vertical_slice"))
+    }
+    assert.deepEqual(artifact.readme, {
+      ...artifact.readme,
+      state: "preserve",
+      path: "README.md",
+      owner_path: "README.md",
+      template: null,
+    })
+    assert.equal(artifact.agents.state, "preserve")
+    assert.equal(artifact.agents.owner_path, "AGENTS.md")
+    assert.equal(artifact.architecture.state, "preserve")
+    assert.equal(artifact.architecture.owner_path, "ARCHITECTURE.md")
+    assert.equal(artifact.decisions.state, "preserve")
+    assert.equal(artifact.decisions.owner_path, "docs/adr")
+    assert.equal(artifact.product.owner_path, "docs/product")
+    assert.equal(artifact.backlog.owner_path, "docs/backlog")
+    assert.equal(artifact.inbox.owner_path, "docs/inbox")
+    assert.equal(artifact.specs.owner_path, "docs/specs")
+    assert.equal(artifact.prompts.owner_path, "docs/prompts")
+    assert.equal(artifact.experience.owner_path, "docs/experience")
+    assert.equal(artifact.system.owner_path, "docs/system")
+    assert.equal(artifact.config.state, "not_needed")
+    assert.equal(artifact.config.owner_path, null)
+    assert.ok(durable.knowledge.discovered.some((item) => item.role === "architecture" && item.path === "ARCHITECTURE.md"))
+    assert.ok(durable.knowledge.discovered.some((item) => item.role === "decisions" && item.path === "docs/adr"))
+
+    // Existing knowledge satisfies the doc requirements; no add/merge targets any doc path.
+    assert.equal(durable.operations.filter((operation) => ["add", "merge"].includes(operation.kind)).length, 0)
+    assert.ok(durable.operations.filter((operation) => operation.kind === "preserve").length > 0)
+    for (const artifactItem of durable.knowledge.artifacts) {
+      if (artifactItem.owner_path === null) continue
+      assert.equal(artifactItem.state, "preserve")
+    }
+    assertNoContent(durable)
+    const rendered = renderBootstrapPlan(durable)
+    assert.match(rendered, /Knowledge:/)
+    assert.match(rendered, /- preserve architecture ARCHITECTURE\.md —/)
+    assert.match(rendered, /Stubs created: 0/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("research and durable triggers differ on existing README and noncanonical decisions without inventing docs", () => {
+  const fixture = byId.get("python-research-existing-docs")
+  const observation = observed(fixture)
+  const existingPaths = Object.keys(fixture.files)
+  const research = planBootstrap(observation, { activity: "investigate_hypothesis", existingPaths })
+  const durable = planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths })
+  const artifact = (plan) => Object.fromEntries(plan.knowledge.artifacts.map((item) => [item.role, item]))
+
+  const researchKnowledge = artifact(research)
+  assert.equal(researchKnowledge.readme.state, "preserve")
+  assert.equal(researchKnowledge.readme.activity_required, true)
+  assert.equal(researchKnowledge.agents.state, "not_needed")
+  assert.equal(researchKnowledge.decisions.state, "preserve")
+  assert.equal(researchKnowledge.decisions.owner_path, "docs/adr")
+  for (const role of ["architecture", "product", "backlog", "inbox", "specs", "prompts", "experience", "system", "config"]) {
+    assert.equal(researchKnowledge[role].state, "not_needed")
+    assert.equal(researchKnowledge[role].owner_path, null)
+  }
+  assert.ok(!research.operations.some((operation) => ["add", "merge"].includes(operation.kind) && ["README.md", "AGENTS.md"].includes(operation.target)))
+  assert.ok(!research.operations.some((operation) => /^docs\//.test(operation.target ?? "")))
+
+  const durableKnowledge = artifact(durable)
+  assert.equal(durableKnowledge.readme.state, "preserve")
+  assert.equal(durableKnowledge.agents.state, "add")
+  assert.equal(durableKnowledge.agents.path, "AGENTS.md")
+  assert.equal(durableKnowledge.agents.template, "skills/bootstrap-project-harness/templates/AGENTS.md.template")
+  assert.ok(durable.knowledge.artifacts.every((item) => item.template === null || existsSync(join(REPO, item.template))))
+  assert.ok(durable.operations.some((operation) => operation.kind === "add" && operation.target === "AGENTS.md"))
+  assert.ok(!durable.operations.some((operation) => operation.target === "docs/architecture.md" || operation.target === "docs/product/vision.md"))
+})
+
+test("observation-derived paths and explicit existingPaths merge deterministically; invalid paths fail closed", () => {
+  const fixture = byId.get("python-existing-docs")
+  const observation = observed(fixture)
+  const fromObservation = planBootstrap(observation, { activity: "implement_vertical_slice" })
+  const readme = fromObservation.knowledge.artifacts.find((item) => item.role === "readme")
+  const agents = fromObservation.knowledge.artifacts.find((item) => item.role === "agents")
+  assert.equal(readme.state, "preserve")
+  assert.equal(agents.state, "preserve")
+  assert.ok(fromObservation.knowledge.existing_paths.includes("README.md"))
+
+  const explicitA = planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: ["docs/adr/0001-a.md", "./ARCHITECTURE.md"] })
+  const explicitB = planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: ["./ARCHITECTURE.md", "docs/adr/0001-a.md"] })
+  assert.deepEqual(explicitA, explicitB)
+  assert.ok(explicitA.knowledge.discovered.some((item) => item.role === "architecture" && item.path === "ARCHITECTURE.md"))
+  assert.ok(explicitA.knowledge.discovered.some((item) => item.role === "decisions" && item.path === "docs/adr"))
+
+  for (const bad of ["/tmp/x.md", "../escape.md", "docs/../../escape.md"]) {
+    assert.throws(() => planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: [bad] }), /stay inside scope/)
+  }
+  assert.throws(() => planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: "README.md" }), /array of relative paths/)
+  assert.throws(() => planBootstrap(observation, { activity: "implement_vertical_slice", existingPaths: [""] }), /relative strings/)
 })
