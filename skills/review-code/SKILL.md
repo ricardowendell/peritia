@@ -150,3 +150,16 @@ gate for the `verify` stage (for example `pdlc_verify`), then human merge
 sign-off; `audit-docs` runs after merge.
 
 A stale spec is a grooming problem, not a code problem — say so in the verdict.
+
+## Evidence packet and gate
+
+When a fresh packet or gate applies, the agent MUST load `references/evidence-packet.md`.
+Before reading code, the agent MUST verify the packet digest and the current subject.
+When a packet is stale, mismatched, untrusted or incomplete, the agent MUST block approval.
+The agent MUST keep `ReviewFindings`, `ReviewVerdict` and `ReviewGateDecision` separate.
+The agent MUST report the gate line as `GATE:` allow, deny, incomplete or requires_approval.
+The agent MUST block green evidence on a semantic REJECT.
+The agent MUST NOT approve over a non-allow gate.
+The agent MUST NOT mint an exception. Only caller-supplied authorization yields requires_approval.
+When no fresh packet exists, the agent MUST label the legacy review advisory and report `GATE: incomplete`.
+The agent MUST remain read-only.
