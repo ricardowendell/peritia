@@ -1,0 +1,1598 @@
+{
+  "schema_version": "1.0.0",
+  "cases": [
+    {
+      "id": "empty",
+      "intent": "an empty directory with only a dotfile is empty",
+      "files": {
+        ".hidden": ""
+      },
+      "expect": {
+        "legacy": {
+          "state": "empty",
+          "code": 2,
+          "stack": null
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": null,
+          "markers": {
+            "ts": [],
+            "python": []
+          },
+          "ambiguity": {
+            "kind": "stack",
+            "markers": [],
+            "detail": "no stack markers"
+          },
+          "profile": null,
+          "capabilities": [],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": [
+            {
+              "code": "no_stack_markers",
+              "detail": "no stack markers"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "project-no-harness",
+      "intent": "source exists without AGENTS.md or harness files",
+      "files": {
+        "package.json": "{}",
+        "src/index.js": "export const x = 1\n"
+      },
+      "expect": {
+        "legacy": {
+          "state": "project-no-harness",
+          "code": 3,
+          "stack": "ts"
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "ts",
+          "markers": {
+            "ts": [
+              "package.json"
+            ],
+            "python": []
+          },
+          "ambiguity": null,
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm",
+            "workspaces": null
+          },
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "package.json",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:package.json"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": []
+        }
+      }
+    },
+    {
+      "id": "ts-complete",
+      "intent": "the default TS/Node harness is complete before any install",
+      "files": {
+        ".editorconfig": "",
+        ".github/workflows/ci.yml": "",
+        ".gitignore": "",
+        ".oxlintrc.json": "",
+        ".prettierrc": "",
+        "AGENTS.md": "# AGENTS\n",
+        "commitlint.config.cjs": "",
+        "docs-check.mjs": "console.log(\"ok\")\n",
+        "docs/decisions/.keep": "",
+        "docs/prompts/.keep": "",
+        "docs/specs/.keep": "",
+        "justfile": "check:\n    true\n",
+        "lefthook.yml": "",
+        "package.json": "{\n  \"name\": \"fixture\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"packageManager\": \"npm@11.12.1\",\n  \"scripts\": {\n    \"lint\": \"oxlint src test\",\n    \"format\": \"prettier --write .\",\n    \"format:check\": \"prettier --check .\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"node --test \\\"test/**/*.test.ts\\\"\",\n    \"docs:check\": \"node docs-check.mjs\"\n  },\n  \"devDependencies\": {\n    \"@types/node\": \"26.6.6\",\n    \"lefthook\": \"2.2.2\",\n    \"oxlint\": \"1.92.0\",\n    \"prettier\": \"3.9.10\",\n    \"typescript\": \"7.0.2\"\n  }\n}",
+        "README.md": "",
+        "spec-sha.mjs": "",
+        "tsconfig.json": ""
+      },
+      "expect": {
+        "legacy": {
+          "state": "complete",
+          "code": 0,
+          "stack": "ts",
+          "missing": [],
+          "competing": [],
+          "slots": {
+            "core": "template",
+            "manifest": "package.json",
+            "linter": "oxlint",
+            "formatter": "prettier",
+            "typecheck": "tsc",
+            "test": "node:test",
+            "hooks": "lefthook",
+            "ci": "github-actions",
+            "docs-sensor": "docs-check.mjs"
+          },
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm"
+          },
+          "smoke": {
+            "kind": "builtin",
+            "ok": true
+          }
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "ts",
+          "markers": {
+            "ts": [
+              "package.json",
+              "tsconfig.json"
+            ],
+            "python": []
+          },
+          "ambiguity": null,
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm",
+            "workspaces": null
+          },
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "template",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "path:.editorconfig",
+                    "path:.gitignore",
+                    "path:AGENTS.md",
+                    "path:README.md",
+                    "path:commitlint.config.cjs",
+                    "path:docs/decisions",
+                    "path:docs/prompts",
+                    "path:docs/specs",
+                    "path:justfile",
+                    "path:spec-sha.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "package.json",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:package.json"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "oxlint",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:oxlint",
+                    "file:.oxlintrc.json",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "prettier",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:prettier",
+                    "file:.prettierrc",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "tsc",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:typescript",
+                    "file:tsconfig.json",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "node:test",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "lefthook",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:lefthook.yml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "github-actions",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "config:github-actions"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "docs-check.mjs",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:docs-check.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": []
+        }
+      }
+    },
+    {
+      "id": "python-complete",
+      "intent": "the default Python harness is complete before any install",
+      "files": {
+        ".editorconfig": "",
+        ".gitignore": "",
+        ".python-version": "",
+        "AGENTS.md": "# AGENTS\n",
+        "docs_check.py": "print('ok')\n",
+        "docs/decisions/.keep": "",
+        "docs/prompts/.keep": "",
+        "docs/specs/.keep": "",
+        "justfile": "check:\n    true\n",
+        "lefthook.yml": "",
+        "pyproject.toml": "[project]\nname = \"fixture\"\n",
+        "README.md": "",
+        "spec_sha.py": "",
+        "uv.lock": ""
+      },
+      "expect": {
+        "legacy": {
+          "state": "complete",
+          "code": 0,
+          "stack": "python",
+          "missing": [],
+          "competing": [],
+          "slots": {
+            "core": "template",
+            "manifest": "pyproject",
+            "hooks": "lefthook",
+            "docs-sensor": "docs_check.py"
+          },
+          "smoke": {
+            "kind": "builtin",
+            "ok": true
+          }
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "python",
+          "markers": {
+            "ts": [],
+            "python": [
+              ".python-version",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "ambiguity": null,
+          "profile": null,
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "template",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "path:.editorconfig",
+                    "path:.gitignore",
+                    "path:AGENTS.md",
+                    "path:README.md",
+                    "path:docs/decisions",
+                    "path:docs/prompts",
+                    "path:docs/specs",
+                    "path:justfile",
+                    "path:spec_sha.py"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "pyproject",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:pyproject.toml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "lefthook",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:lefthook.yml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "docs_check.py",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:docs_check.py"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": []
+        }
+      }
+    },
+    {
+      "id": "ts-partial",
+      "intent": "a TS harness is missing its linter config",
+      "extends": "ts-complete",
+      "remove": [
+        ".oxlintrc.json"
+      ],
+      "files": {},
+      "expect": {
+        "legacy": {
+          "state": "partial",
+          "code": 1,
+          "stack": "ts",
+          "missing": [
+            ".oxlintrc.json"
+          ],
+          "competing": [],
+          "slots": {
+            "core": "template",
+            "manifest": "package.json",
+            "linter": "oxlint",
+            "formatter": "prettier",
+            "typecheck": "tsc",
+            "test": "node:test",
+            "hooks": "lefthook",
+            "ci": "github-actions",
+            "docs-sensor": "docs-check.mjs"
+          },
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm"
+          },
+          "smoke": {
+            "kind": "builtin",
+            "ok": true
+          }
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "ts",
+          "markers": {
+            "ts": [
+              "package.json",
+              "tsconfig.json"
+            ],
+            "python": []
+          },
+          "ambiguity": null,
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm",
+            "workspaces": null
+          },
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "template",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "path:.editorconfig",
+                    "path:.gitignore",
+                    "path:AGENTS.md",
+                    "path:README.md",
+                    "path:commitlint.config.cjs",
+                    "path:docs/decisions",
+                    "path:docs/prompts",
+                    "path:docs/specs",
+                    "path:justfile",
+                    "path:spec-sha.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "package.json",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:package.json"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "partial",
+              "providers": [
+                {
+                  "id": "oxlint",
+                  "observed": true,
+                  "configured": false,
+                  "evidence": [
+                    "dependency:oxlint",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "prettier",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:prettier",
+                    "file:.prettierrc",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "tsc",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:typescript",
+                    "file:tsconfig.json",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "node:test",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "lefthook",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:lefthook.yml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "github-actions",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "config:github-actions"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "docs-check.mjs",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:docs-check.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": []
+        }
+      }
+    },
+    {
+      "id": "competing-tools",
+      "intent": "a complete TS harness also carries unsupported tslint and yarn choices",
+      "extends": "ts-complete",
+      "files": {
+        "package.json": "{\n  \"name\": \"fixture\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"packageManager\": \"yarn@4.5.0\",\n  \"scripts\": {\n    \"lint\": \"oxlint src test\",\n    \"format\": \"prettier --write .\",\n    \"format:check\": \"prettier --check .\",\n    \"typecheck\": \"tsc --noEmit\",\n    \"test\": \"node --test \\\"test/**/*.test.ts\\\"\",\n    \"docs:check\": \"node docs-check.mjs\"\n  },\n  \"devDependencies\": {\n    \"@types/node\": \"26.6.6\",\n    \"lefthook\": \"2.2.2\",\n    \"oxlint\": \"1.92.0\",\n    \"prettier\": \"3.9.10\",\n    \"typescript\": \"7.0.2\"\n  }\n}",
+        "tslint.json": "{}\n",
+        "yarn.lock": ""
+      },
+      "expect": {
+        "legacy": {
+          "state": "partial",
+          "code": 1,
+          "stack": "ts",
+          "missing": [],
+          "competing": [
+            "tslint",
+            "yarn"
+          ],
+          "slots": {
+            "core": "template",
+            "manifest": "package.json",
+            "linter": "oxlint",
+            "formatter": "prettier",
+            "typecheck": "tsc",
+            "test": "node:test",
+            "hooks": "lefthook",
+            "ci": "github-actions",
+            "docs-sensor": "docs-check.mjs"
+          },
+          "profile": {
+            "runtime": "node",
+            "packageManager": "yarn"
+          },
+          "smoke": {
+            "kind": "builtin",
+            "ok": true
+          }
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "ts",
+          "markers": {
+            "ts": [
+              "package.json",
+              "tsconfig.json"
+            ],
+            "python": []
+          },
+          "ambiguity": null,
+          "profile": {
+            "runtime": "node",
+            "packageManager": "yarn",
+            "workspaces": null
+          },
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "template",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "path:.editorconfig",
+                    "path:.gitignore",
+                    "path:AGENTS.md",
+                    "path:README.md",
+                    "path:commitlint.config.cjs",
+                    "path:docs/decisions",
+                    "path:docs/prompts",
+                    "path:docs/specs",
+                    "path:justfile",
+                    "path:spec-sha.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "package.json",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:package.json"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "oxlint",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:oxlint",
+                    "file:.oxlintrc.json",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "prettier",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:prettier",
+                    "file:.prettierrc",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "tsc",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:typescript",
+                    "file:tsconfig.json",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "node:test",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "lefthook",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:lefthook.yml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "github-actions",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "config:github-actions"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "docs-check.mjs",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:docs-check.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [],
+          "unsupported": [
+            {
+              "id": "tslint",
+              "evidence": [
+                "file:tslint.json"
+              ]
+            },
+            {
+              "id": "yarn",
+              "evidence": [
+                "file:yarn.lock",
+                "package.json#packageManager"
+              ]
+            }
+          ],
+          "unknowns": []
+        }
+      }
+    },
+    {
+      "id": "conflicting-choices",
+      "intent": "two package-manager signals conflict in a TS harness",
+      "extends": "ts-complete",
+      "files": {
+        "pnpm-lock.yaml": "lockfileVersion: '9.0'\n"
+      },
+      "expect": {
+        "legacy": {
+          "state": "conflict",
+          "code": 5,
+          "stack": "ts",
+          "conflicts": [
+            "package manager: npm, pnpm"
+          ],
+          "slots": {
+            "core": "template",
+            "manifest": "package.json",
+            "linter": "oxlint",
+            "formatter": "prettier",
+            "typecheck": "tsc",
+            "test": "node:test",
+            "hooks": "lefthook",
+            "ci": "github-actions",
+            "docs-sensor": "docs-check.mjs"
+          },
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm"
+          },
+          "detail": "conflicting choices: package manager: npm, pnpm"
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "ts",
+          "markers": {
+            "ts": [
+              "package.json",
+              "pnpm-lock.yaml",
+              "tsconfig.json"
+            ],
+            "python": []
+          },
+          "ambiguity": null,
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm",
+            "workspaces": null
+          },
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "template",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "path:.editorconfig",
+                    "path:.gitignore",
+                    "path:AGENTS.md",
+                    "path:README.md",
+                    "path:commitlint.config.cjs",
+                    "path:docs/decisions",
+                    "path:docs/prompts",
+                    "path:docs/specs",
+                    "path:justfile",
+                    "path:spec-sha.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "package.json",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:package.json"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "oxlint",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:oxlint",
+                    "file:.oxlintrc.json",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "prettier",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:prettier",
+                    "file:.prettierrc",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "tsc",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "dependency:typescript",
+                    "file:tsconfig.json",
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "node:test",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "script:package.json#scripts"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "lefthook",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:lefthook.yml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "github-actions",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "config:github-actions"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "docs-check.mjs",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:docs-check.mjs"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [
+            "package manager: npm, pnpm"
+          ],
+          "unsupported": [],
+          "unknowns": []
+        }
+      }
+    },
+    {
+      "id": "ambiguous-stack",
+      "intent": "TS and Python stack markers coexist at the same scope",
+      "files": {
+        "package.json": "{}",
+        "pyproject.toml": "[project]\nname = \"fixture\"\n"
+      },
+      "expect": {
+        "legacy": {
+          "state": "ambiguous",
+          "code": 4,
+          "detail": "two stacks: package.json, pyproject.toml"
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": null,
+          "markers": {
+            "ts": [
+              "package.json"
+            ],
+            "python": [
+              "pyproject.toml"
+            ]
+          },
+          "ambiguity": {
+            "kind": "stack",
+            "markers": [
+              "package.json",
+              "pyproject.toml"
+            ],
+            "detail": "two stacks: package.json, pyproject.toml"
+          },
+          "profile": null,
+          "capabilities": [],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": [
+            {
+              "code": "ambiguous_stack",
+              "detail": "two stacks: package.json, pyproject.toml"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "existing-docs",
+      "intent": "existing product docs and package metadata exist without a harness",
+      "files": {
+        "docs/inbox/idea.md": "raw\n",
+        "docs/product/vision.md": "# Vision\nReal direction.\n",
+        "package.json": "{}",
+        "README.md": "# Fixture\n"
+      },
+      "expect": {
+        "legacy": {
+          "state": "project-no-harness",
+          "code": 3,
+          "stack": "ts"
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "ts",
+          "markers": {
+            "ts": [
+              "package.json"
+            ],
+            "python": []
+          },
+          "ambiguity": null,
+          "profile": {
+            "runtime": "node",
+            "packageManager": "npm",
+            "workspaces": null
+          },
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "partial",
+              "providers": [
+                {
+                  "id": "template",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "path:README.md"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "package.json",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:package.json"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": []
+        }
+      }
+    },
+    {
+      "id": "python-runtime-unavailable",
+      "intent": "Python harness files are complete while python3 is unavailable on PATH",
+      "extends": "python-complete",
+      "files": {},
+      "runtime_unavailable": [
+        "python3"
+      ],
+      "expect": {
+        "legacy": {
+          "state": "complete",
+          "code": 0,
+          "stack": "python",
+          "missing": [],
+          "competing": [],
+          "slots": {
+            "core": "template",
+            "manifest": "pyproject",
+            "hooks": "lefthook",
+            "docs-sensor": "docs_check.py"
+          },
+          "smoke": {
+            "kind": "builtin",
+            "ok": true
+          }
+        },
+        "observation": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "bootstrap-observer",
+            "version": "1.0.0"
+          },
+          "scope": ".",
+          "readable": true,
+          "stack": "python",
+          "markers": {
+            "ts": [],
+            "python": [
+              ".python-version",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "ambiguity": null,
+          "profile": null,
+          "capabilities": [
+            {
+              "id": "core",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "template",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "path:.editorconfig",
+                    "path:.gitignore",
+                    "path:AGENTS.md",
+                    "path:README.md",
+                    "path:docs/decisions",
+                    "path:docs/prompts",
+                    "path:docs/specs",
+                    "path:justfile",
+                    "path:spec_sha.py"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "manifest",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "pyproject",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:pyproject.toml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "linter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "formatter",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "typecheck",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "test",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "hooks",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "lefthook",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:lefthook.yml"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "ci",
+              "status": "absent",
+              "providers": [],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            },
+            {
+              "id": "docs-sensor",
+              "status": "present",
+              "providers": [
+                {
+                  "id": "docs_check.py",
+                  "observed": true,
+                  "configured": true,
+                  "evidence": [
+                    "file:docs_check.py"
+                  ]
+                }
+              ],
+              "verification": "unknown",
+              "enforcement": "unknown"
+            }
+          ],
+          "conflicts": [],
+          "unsupported": [],
+          "unknowns": []
+        }
+      }
+    }
+  ]
+}

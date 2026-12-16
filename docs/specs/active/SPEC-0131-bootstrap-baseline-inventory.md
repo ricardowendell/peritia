@@ -191,3 +191,19 @@ rewrite; no paid draws.
   SKILL.md/templates/eval harness/history; no paid draws.
 - Tests: bootstrap scripts tests, validate-skills, eval check, sensor parity,
   check-evidence, spec-check.
+
+## Results
+
+Implemented 2026-12-16 with no paid draws. Added the 10-case frozen
+`observation-baseline.json` (compact file maps + extends/remove + legacy and
+observation goldens), pure `observe(root,{scope})` plus `--json`/`--scope` CLI
+and plain-JS observation contract in `harness-state.mjs` while keeping legacy
+`stateOf`/text/exit/smoke unchanged; recorded baseline commit `a742e80`, tool
+versions, matrix, counts and known defects/unknowns in
+`docs/evals/bootstrap-baseline.md`. New observation tests cover goldens,
+determinism across temp roots, explicit ambiguity/conflicts/unsupported/
+unknowns, scope/exit behavior, no script execution/no tree mutation, and
+Python runtime-unavailable legacy/pure parity. All 49 bootstrap script tests,
+validate-skills, eval check, sensor parity, check-evidence and spec-check pass;
+only declared files changed and no SKILL.md/controlled-language/history/E3 files
+were touched.

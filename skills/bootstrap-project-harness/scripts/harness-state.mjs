@@ -20,7 +20,7 @@
 // clone has none, and completeness has to be decidable before one exists.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { join } from "node:path"
+import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 
@@ -311,13 +311,12 @@ const PYTHON_OWNERS = ["black", "flake8", "isort", "mypy", "pre-commit"]
 // monorepo gets the wrong harness. `package.json` is TypeScript/Node evidence
 // only; `bunfig.toml` and a `packageManager` naming Bun are profile signals, not
 // a second stack.
+const TS_MARKERS = ["package.json", "tsconfig.json", "bun.lock", "bun.lockb", "pnpm-lock.yaml", "package-lock.json"]
+const PYTHON_MARKERS = ["pyproject.toml", "requirements.txt", ".python-version", "uv.lock", "setup.py"]
+
 export function detectStack(dir) {
-  const tsMarkers = ["package.json", "tsconfig.json", "bun.lock", "bun.lockb", "pnpm-lock.yaml", "package-lock.json"].filter(
-    (f) => has(dir, f),
-  )
-  const pyMarkers = ["pyproject.toml", "requirements.txt", ".python-version", "uv.lock", "setup.py"].filter((f) =>
-    has(dir, f),
-  )
+  const tsMarkers = TS_MARKERS.filter((f) => has(dir, f))
+  const pyMarkers = PYTHON_MARKERS.filter((f) => has(dir, f))
 
   // Both stacks at once is the documented ambiguity: ask which directory rather
   // than pick.
@@ -590,9 +589,241 @@ export function stateOf(dir) {
   }
 }
 
-function main(argv) {
-  const dir = argv[2] ?? "."
-  const result = stateOf(dir)
+/* ------------------------------------------------------- observation --- */
+
+export const OBSERVATION_SCHEMA_VERSION = "1.0.0"
+export const OBSERVER = Object.freeze({ name: "bootstrap-observer", version: "1.0.0" })
+
+function stackMarkers(dir) {
+  return {
+    ts: TS_MARKERS.filter((f) => has(dir, f)).sort(),
+    python: PYTHON_MARKERS.filter((f) => has(dir, f)).sort(),
+  }
+}
+
+function emptyObservation(scope) {
+  return {
+    schema_version: OBSERVATION_SCHEMA_VERSION,
+    producer: { ...OBSERVER },
+    scope,
+    readable: true,
+    stack: null,
+    markers: { ts: [], python: [] },
+    ambiguity: null,
+    profile: null,
+    capabilities: [],
+    conflicts: [],
+    unsupported: [],
+    unknowns: [],
+  }
+}
+
+function unreadableObservation(scope, detail) {
+  return {
+    ...emptyObservation(scope),
+    readable: false,
+    ambiguity: { kind: "scope", markers: [], detail },
+    unknowns: [{ code: "unreadable_scope", detail }],
+  }
+}
+
+function observedProvider(dir, candidate, signals) {
+  const files = candidate.files ?? []
+  const filesMatched = files.filter((f) => has(dir, f))
+  const custom = Boolean(candidate.has?.(dir, signals))
+  const depsMatched = (candidate.deps ?? []).filter((d) => Object.hasOwn(signals.deps ?? {}, d))
+  const scriptsMatched = (candidate.scripts ?? []).some((re) => re.test(signals.scripts ?? ""))
+  const observed = filesMatched.length > 0 || custom || depsMatched.length > 0 || scriptsMatched
+  const evidence = []
+  for (const file of filesMatched) evidence.push(`file:${file}`)
+  if (custom) evidence.push(`config:${candidate.id}`)
+  for (const dep of depsMatched) evidence.push(`dependency:${dep}`)
+  if (scriptsMatched) evidence.push("script:package.json#scripts")
+  const missing = []
+  if (!custom && files.length > 0 && filesMatched.length === 0) missing.push(candidate.expected ?? files[0])
+  for (const file of candidate.requires ?? []) if (!has(dir, file)) missing.push(file)
+  const configured =
+    observed &&
+    missing.length === 0 &&
+    (custom || filesMatched.length > 0 || files.length === 0 || candidate.requiresConfig === false)
+  return {
+    observed,
+    provider: {
+      id: candidate.id,
+      observed,
+      configured,
+      evidence: [...new Set(evidence)].sort(),
+    },
+  }
+}
+
+function observeCoreSlot(dir, candidate) {
+  const installs = candidate.installs ?? []
+  const present = installs.filter((f) => has(dir, f)).sort()
+  const status = present.length === 0 ? "absent" : present.length === installs.length ? "present" : "partial"
+  return {
+    status,
+    providers:
+      present.length > 0
+        ? [{ id: candidate.id, observed: true, configured: true, evidence: present.map((f) => `path:${f}`) }]
+        : [],
+  }
+}
+
+function observeSlot(dir, slotId, slot, stack, signals) {
+  if (slot.perFile) {
+    const { status, providers } = observeCoreSlot(dir, slot.candidates[0])
+    return {
+      capability: { id: slotId, status, providers, verification: "unknown", enforcement: "unknown" },
+      conflict: null,
+    }
+  }
+  const providers = slot.candidates
+    .map((candidate) => observedProvider(dir, candidate, signals).provider)
+    .filter((provider) => provider.observed)
+  let status
+  let conflict = null
+  if (providers.length > 1) {
+    status = "conflict"
+    conflict = `${slotId}: ${providers.map((provider) => provider.id).join(", ")}`
+  } else if (providers.length === 1) {
+    status = providers[0].configured ? "present" : "partial"
+  } else {
+    status = "absent"
+  }
+  return {
+    capability: { id: slotId, status, providers, verification: "unknown", enforcement: "unknown" },
+    conflict,
+  }
+}
+
+function unsupportedEvidence(dir, stack, id) {
+  const found = []
+  if (stack === "ts") {
+    if (id === "tslint" && has(dir, "tslint.json")) found.push("file:tslint.json")
+    if (id === "husky") {
+      for (const file of [".husky", "husky.config.js", ".huskyrc"]) if (has(dir, file)) found.push(`path:${file}`)
+    }
+    if (id === "pre-commit" && has(dir, ".pre-commit-config.yaml")) found.push("file:.pre-commit-config.yaml")
+    if (id === "yarn") {
+      if (has(dir, "yarn.lock")) found.push("file:yarn.lock")
+      try {
+        const pkg = JSON.parse(read(dir, "package.json"))
+        if (/^yarn(@|$)/.test(String(pkg.packageManager ?? ""))) found.push("package.json#packageManager")
+      } catch {}
+    }
+  }
+  if (stack === "python") {
+    if (PYTHON_PACKAGE_MANAGERS.includes(id) && has(dir, id)) found.push(`file:${id}`)
+    if (id === "[tool.poetry]" && /^\[tool\.poetry\]/m.test(read(dir, "pyproject.toml"))) {
+      found.push("pyproject.toml#[tool.poetry]")
+    }
+    if (id === "setup.cfg" && has(dir, "setup.cfg")) found.push("file:setup.cfg")
+    if (PYTHON_OWNERS.includes(id)) {
+      if (new RegExp(`^\\s*${id}\\b`, "m").test(read(dir, "pyproject.toml"))) found.push(`pyproject.toml#${id}`)
+      if (has(dir, `.${id}-config`)) found.push(`file:.${id}-config`)
+    }
+  }
+  return [...new Set(found.length ? found : ["detector:competing"])].sort()
+}
+
+function unsupportedFor(dir, stack) {
+  return competingFor(dir, stack)
+    .map((id) => ({ id, evidence: unsupportedEvidence(dir, stack, id) }))
+    .sort((a, b) => a.id.localeCompare(b.id))
+}
+
+/**
+ * Pure read-only observation (B1). It reads files/manifests only: no repo
+ * scripts, installs, network or writes. Configured/observed is not verified or
+ * enforced; the legacy `stateOf` smoke contract stays separate.
+ */
+export function observe(root = ".", { scope = "." } = {}) {
+  const rootAbs = resolve(String(root ?? "."))
+  if (typeof scope !== "string" || !scope.trim() || isAbsolute(scope)) {
+    throw new Error("scope must be a relative path inside root")
+  }
+  const target = resolve(rootAbs, scope)
+  if (target !== rootAbs && !target.startsWith(rootAbs + sep)) {
+    throw new Error("scope escapes root")
+  }
+  const relScope = relative(rootAbs, target).split(sep).join("/") || "."
+  try {
+    if (!statSync(target).isDirectory()) return unreadableObservation(relScope, `${relScope} is not a directory`)
+  } catch {
+    return unreadableObservation(relScope, `cannot read ${relScope}`)
+  }
+
+  const observation = emptyObservation(relScope)
+  const markers = stackMarkers(target)
+  observation.markers = markers
+  if (markers.ts.length > 0 && markers.python.length > 0) {
+    const listed = [...markers.ts, ...markers.python]
+    const detail = `two stacks: ${listed.join(", ")}`
+    observation.ambiguity = { kind: "stack", markers: listed, detail }
+    observation.unknowns.push({ code: "ambiguous_stack", detail })
+    return observation
+  }
+  if (markers.ts.length === 0 && markers.python.length === 0) {
+    const detail = "no stack markers"
+    observation.ambiguity = { kind: "stack", markers: [], detail }
+    observation.unknowns.push({ code: "no_stack_markers", detail })
+    return observation
+  }
+
+  const stack = markers.ts.length > 0 ? "ts" : "python"
+  observation.stack = stack
+  const signals = stack === "ts" ? tsSignals(target) : { pkg: null, deps: {}, scripts: "" }
+  if (stack === "ts") {
+    const profile = detectProfile(target, signals)
+    observation.profile = {
+      runtime: profile.runtime,
+      packageManager: profile.packageManager,
+      workspaces: profile.workspaces ?? null,
+    }
+    observation.conflicts.push(...profile.conflicts)
+  }
+  for (const [slotId, slot] of Object.entries(SLOTS[stack])) {
+    const { capability, conflict } = observeSlot(target, slotId, slot, stack, signals)
+    observation.capabilities.push(capability)
+    if (conflict) observation.conflicts.push(conflict)
+  }
+  observation.conflicts = [...new Set(observation.conflicts)].sort()
+  observation.unsupported = unsupportedFor(target, stack)
+  return observation
+}
+
+/* ----------------------------------------------------------------- cli --- */
+
+const USAGE = `Usage: node scripts/harness-state.mjs [dir]
+       node scripts/harness-state.mjs --json [--scope <relative-dir>] [dir]
+
+Default mode keeps the legacy text output and exit codes. --json emits the pure
+read-only versioned RepositoryObservation and exits 0 readable, 64 unreadable.
+`
+
+function parseCli(argv) {
+  const opt = { dir: ".", json: false, scope: ".", help: false }
+  let positional = false
+  for (let i = 2; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg === "--json") opt.json = true
+    else if (arg === "--scope") {
+      const value = argv[++i]
+      if (value === undefined || value.startsWith("--")) throw new Error("--scope needs a value")
+      opt.scope = value
+    } else if (arg === "--help" || arg === "-h") opt.help = true
+    else if (arg.startsWith("--")) throw new Error(`unknown flag ${arg}`)
+    else if (positional) throw new Error(`unexpected argument ${arg}`)
+    else {
+      opt.dir = arg
+      positional = true
+    }
+  }
+  return opt
+}
+
+function printLegacy(result) {
   for (const m of result.missing ?? []) console.log(`missing: ${m}`)
   for (const c of result.competing ?? []) console.log(`competing: ${c}`)
   for (const c of result.conflicts ?? []) console.log(`conflict: ${c}`)
@@ -607,7 +838,36 @@ function main(argv) {
   if (result.state === "partial" && !result.missing.length && !result.competing.length && result.smoke?.ok === false) {
     console.log("note: every file is present; the smoke gate is what fails")
   }
-  return result.code
+}
+
+function main(argv) {
+  let opt
+  try {
+    opt = parseCli(argv)
+  } catch (error) {
+    console.error(error.message)
+    console.error(USAGE)
+    return 2
+  }
+  if (opt.help) {
+    console.log(USAGE)
+    return 0
+  }
+  if (!opt.json) {
+    const result = stateOf(opt.dir)
+    printLegacy(result)
+    return result.code
+  }
+  let result
+  try {
+    result = observe(opt.dir, { scope: opt.scope })
+  } catch (error) {
+    console.error(error.message)
+    console.error(USAGE)
+    return 2
+  }
+  console.log(JSON.stringify(result, null, 2))
+  return result.readable ? 0 : 64
 }
 
 const invoked = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
