@@ -55,3 +55,37 @@ The pure decision over a required-predicate list against **Evidence receipt**s,
 returning allow, deny, incomplete or requires_approval without granting
 authority beyond the caller's trust policy.
 _Avoid_: verdict, approval
+
+**AcceptanceCriterion**:
+A numbered condition in a spec's Acceptance Criteria that a **ReviewFinding** or
+**ReviewVerdict** must address; until REASONS adds stable identifiers its id is
+positional within one spec digest.
+_Avoid_: obligation, requirement (reserved for REASONS)
+
+**ReviewPacket**:
+The immutable review input binding one **Subject**, spec digest, declared
+scope, **AcceptanceCriterion** list, check requirements, **Evidence receipt**s
+and claimed exceptions; it contains no findings or verdict.
+_Avoid_: evidence packet, review bundle
+
+**ReviewFinding**:
+An interpreted review issue citing its **AcceptanceCriterion** or rule,
+location, evidence and action, with severity blocking, should-fix or nit.
+_Avoid_: comment, suggestion
+
+**ReviewVerdict**:
+The reviewer's semantic decision (APPROVE, REJECT or withheld) over a
+**ReviewPacket** and its **ReviewFinding**s; it is not authorization to merge.
+_Avoid_: approval, gate result
+
+**ReviewGateDecision**:
+The fail-closed policy result (allow, deny, incomplete or requires_approval)
+over a **ReviewPacket**, findings and verdict, independent of and never
+overridden by the semantic verdict.
+_Avoid_: verdict, merge approval
+
+**Review exception**:
+A narrow, explicitly authorized deviation from a required review condition;
+unauthorized or mismatched exceptions have no effect, and an authorized
+exception yields requires_approval rather than automatic allowance.
+_Avoid_: waiver, override

@@ -187,6 +187,51 @@ evidence are preserved. This section records the delta against the state at
    registry or new runtime. Legacy SPEC-0103/0114 stay parked; P0 work does not
    expand M0 to all capabilities.
 
+## M1 verified-review reconciliation (2026-12-16)
+
+M0 (`SPEC-0121`–`SPEC-0125`) is merged; `V2.0.0` stays release history.
+`V2.1.0` is the active verified-review horizon for issue #38 with capabilities
+`evidence` and `evals`; no new capability name is added.
+
+- **Glossary/domain.** `docs/glossary.md` now carries ReviewPacket,
+  ReviewFinding, ReviewVerdict, ReviewGateDecision, AcceptanceCriterion and
+  Review exception. `Obligation` stays reserved for #40/#39; M1 criteria are
+  positional `AC-1..n` bound to the spec digest and AC text digest.
+- **Sequence.** `SPEC-0126` (TASK-151, ready first slice) freezes the offline
+  artifacts and pure gate using `scripts/lib/evidence-contract.mjs`; `SPEC-0127`
+  adds the read-only collector (subject/working-tree digests, spec/scope/ACs,
+  declared check descriptors, embedded command receipts, exact fresh-reuse
+  binding, no TTL, subject-drift fail-closed); `SPEC-0128` (TASK-130) integrates
+  `review-code` and preserves the Markdown `VERDICT:` contract and read-only
+  boundary, with legacy fallback labeled advisory/incomplete; `SPEC-0129` is a
+  budget-gated E3 comparison draft. An ADR/task records the pdlc-adapter versus
+  in-repo decision after E1 evidence; pdlc is not a dependency.
+- **Artifacts.** `ReviewPacket` contains no findings/verdict; it binds explicit
+  base/head/working-tree/reviewed-subject digests, spec/scope/AC digests,
+  declared checks, embedded canonical EvidenceReceipts and claimed exceptions
+  (no signature/identity verification in M1; optional expiry checked only with a
+  caller-supplied `now`). `ReviewFindings` binds `packet_digest` and carries
+  blocking/should-fix/nit findings with criterion/rule/file/evidence/action plus
+  AC dispositions; `ReviewVerdict` binds packet/findings digests with semantic
+  APPROVE/REJECT/withheld and is not merge authority. Gate decision precedence:
+  deny on invalid/stale/untrusted evidence, required fail, scope violation,
+  blocking finding, semantic REJECT or unauthorized/mismatched exception;
+  incomplete on missing/unknown/error evidence, missing AC coverage or withheld
+  verdict; requires_approval for a matching caller-supplied authorized exception
+  or required approval; allow otherwise. All reasons are preserved.
+- **Scope/check boundaries.** Scope reuses `speccheck.mjs` `files:` semantics
+  (trailing `/` subtree; #32 stays separate). Collector runs only explicit check
+  descriptors (no shell interpolation, installs or network) and fails closed on
+  reviewed-subject drift while allowing/disclosing ignored temp artifacts.
+- **Reuse.** Evidence bases from #37 are accepted when fresh and trusted, always
+  labeled (`execution`, `replay`, `derived_grading`, never reported as new
+  execution); subject/policy/required-input/execution binding is exact, no TTL;
+  semantic REJECT blocks green evidence and model APPROVE never overrides gate.
+- **Reuse of code.** One pure `scripts/lib/review-gate.mjs` (M1a); M1b adds a
+  separate collector module + `scripts/review-packet.mjs` CLI; reuse
+  `speccheck.mjs` and `evidence-contract.mjs`; no policy engine, review state
+  machine, eval-harness change or pdlc dependency.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
@@ -199,3 +244,5 @@ evidence are preserved. This section records the delta against the state at
   `docs/milestones/README.md`.
 - First v2 spec: `docs/specs/active/SPEC-0121-shared-evidence-contract.md`
   (TASK-146, issue #37), authorized by `docs/milestones/V2.0.0.md`.
+- First M1 spec: `docs/specs/active/SPEC-0126-review-packet-gate.md`
+  (TASK-151, issue #38), authorized by `docs/milestones/V2.1.0.md`.

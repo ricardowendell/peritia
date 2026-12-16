@@ -4,14 +4,19 @@ title: 'review: assemble the evidence packet before the semantic verdict'
 status: To Do
 assignee: []
 created_date: '2026-11-19T14:01:00Z'
+updated_date: '2026-12-16T00:28:00Z'
 labels:
   - skills
   - evals
 dependencies:
   - TASK-129
+  - TASK-151
 references:
   - skills/review-code/SKILL.md
   - docs/inbox/2026-11-19-experimentos-priorizados-survey-bootstrap-review.md
+  - docs/strategy/v2/reconciliation.md
+  - docs/glossary.md
+  - docs/milestones/V2.1.0.md
 priority: medium
 ordinal: 130000
 ---
@@ -19,7 +24,7 @@ ordinal: 130000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Origin: docs/inbox/2026-11-19-experimentos-priorizados-survey-bootstrap-review.md (10:54, experiment 3). review-code already names scanners and checks; the opportunity is consistent execution and interpretation. A thin helper fixes the range and records the spec hash, discovers the project's existing checks, runs the installed ones with bounded execution, captures command, version, exit status, findings and failures, separates pre-existing from introduced findings where the tool supports it, and emits a compact packet. Semantic judgment stays with the reviewer: whether an acceptance criterion holds, whether a test proves the behaviour, whether a public contract broke. Proposed order survey, then bootstrap, then review is a preference, not a decided queue.
+M1 verified-review slice SPEC-0128 (issue #38): review-code consumes a fresh ReviewPacket and emits ReviewFindings and ReviewVerdict separately while preserving the existing Markdown APPROVE/REJECT/withheld contract, refusal conditions and read-only boundary. Legacy fallback without a packet/runtime is explicitly advisory/incomplete. Depends on SPEC-0126 (offline packet/gate contract) and SPEC-0127 (read-only collector); E3 behavioral comparison is separate SPEC-0129 under budget approval. Canonical packet/gate logic lives in scripts/lib/review-gate.mjs and the collector, not duplicated in the skill. Original task origin and acceptance criteria below are preserved.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
