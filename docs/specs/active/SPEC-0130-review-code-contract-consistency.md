@@ -1,7 +1,7 @@
 ---
 id: SPEC-0130
 title: review-code main skill text and guardrails match the evidence-packet contract
-status: ready
+status: implemented
 priority: P0
 task: TASK-154
 milestone: V2.1.0
