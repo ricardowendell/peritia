@@ -187,3 +187,27 @@ harness change, no pdlc change, no historical eval rewrite, no new dependency.
   arms; deterministic git dates only for packet subject matching.
 - Tests: unit tests, dry-run, spec-check, check-evidence, validate-skills,
   eval check, sensor parity, plus paid E3 run evidence cited locally.
+
+## Results
+
+Implemented and run 2026-12-16 within the approved 52-draw cap (13 frozen cases
+× 2 arms × 2 repetitions; 26 clean draws per arm, 0 infrastructure, 0
+contaminated; one internal Arm A retry, 27 attempts).
+
+- Arm A (legacy `d009478` snapshot), run
+  `2026-12-16T12-11-20--review-code--opencode-go-deepseek-v4-1-flash`: frozen
+  eval 22/26 draw status passed; transcript analysis 22/26 final verdicts
+  correct, 4 false approvals (0/6 false rejections), 0/26 `GATE:` lines.
+- Arm B (current enforced skill), run
+  `2026-12-16T12-42-15--review-code--opencode-go-deepseek-v4-1-flash`: frozen
+  eval 23/26 draw status passed (24/26 assertion sets; two prose-regex
+  false-negative assertion failures on cases 4/10 r1 and one shell-`cat`
+  skill-gate miss on case 12 r1); transcript analysis 26/26 verdicts correct,
+  0 false approvals/rejections, 26/26 correct `GATE:` decisions.
+- Both arms invoked the gate CLI in all 26 draws; the enforced skill blocked
+  all 20 block-scenario draws including the two authorized-exception draws
+  (`requires_approval`), where the legacy skill approved both.
+- Evidence page: `docs/evals/review-enforcement-behavior.md`. USD cost
+  `unknown` (provider records 0); token/duration totals and limitations are
+  published there. `check-eval-run` is clean for Arm A; Arm B exits with the
+  one named `gate-miss` (no leaks/host reads/infrastructure).
