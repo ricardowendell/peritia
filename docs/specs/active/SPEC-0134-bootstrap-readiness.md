@@ -124,7 +124,7 @@ static minimal baseline for issue #50.
   - `ReadinessReport` structure: versioned producer identity, `activity`,
     `scope`, normalized `profile`, `requirement_set`, `status`
     `ready|incomplete|blocked`, `gaps[]` (unsatisfied required requirements with
-    id/capability/source/status/reason/blocking true), `optional_gaps[]`
+    requirement_id/capability/source/status/reason/blocking true), `optional_gaps[]`
     (non-blocking recommended gaps), `questions[]` (`{risk, question}` for
     unknown risks), `restrictions[]` (`{risk, text}` conservative restrictions),
     `summary` counts, `verification: "unknown"`, `enforcement: "unknown"` and

@@ -363,7 +363,9 @@ export function assessReadiness(observation, profile, { activity, existingPaths 
         blocking: false,
       }
     })
-  const deferred = rule.deferred.map(([capability, reason]) => ({ capability, reason }))
+  const deferred = rule.deferred
+    .filter(([capability]) => !requiredCapabilities.has(capability))
+    .map(([capability, reason]) => ({ capability, reason }))
   const notApplicable = RISK_KEYS.filter((risk) => normalizedProfile.risks[risk] === "absent").map((risk) => ({
     risk,
     state: "absent",

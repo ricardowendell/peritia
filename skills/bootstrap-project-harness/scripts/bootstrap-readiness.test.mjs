@@ -344,7 +344,7 @@ test("existing binding policy is mandatory and providers are preserved in eviden
   const project = byId.get("sensitive-prototype")
   const observation = observed(project)
   const existingPaths = Object.keys(project.files)
-  const report = assessReadiness(observation, profileWith(ALL_ABSENT, { policy: ["hooks"] }), {
+  const report = assessReadiness(observation, profileWith(ALL_ABSENT, { policy: ["hooks", "linter"] }), {
     activity: "investigate_hypothesis",
     existingPaths,
   })
@@ -353,6 +353,11 @@ test("existing binding policy is mandatory and providers are preserved in eviden
   assert.ok(policyRequirement)
   assert.equal(policyRequirement.source, "existing-policy")
   assert.equal(policyRequirement.status, "absent")
+  const linterPolicy = report.requirement_set.required.find((item) => item.id === "REQ-POLICY-LINTER")
+  assert.ok(linterPolicy)
+  assert.equal(linterPolicy.source, "existing-policy")
+  assert.equal(linterPolicy.status, "present")
+  assert.equal(report.requirement_set.deferred.some((item) => item.capability === "linter"), false)
   assert.equal(report.optional_gaps.some((gap) => gap.capability === "hooks"), false)
   assert.ok(report.gaps.some((gap) => gap.capability === "hooks" && gap.source === "existing-policy"))
 
