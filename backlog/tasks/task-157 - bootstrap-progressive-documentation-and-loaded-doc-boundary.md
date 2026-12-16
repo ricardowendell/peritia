@@ -1,9 +1,10 @@
 ---
 id: TASK-157
 title: 'bootstrap: progressive documentation and loaded-doc boundary'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T19:33:00Z'
+updated_date: '2026-12-16T19:54:00Z'
 labels:
   - v2
   - pipeline
