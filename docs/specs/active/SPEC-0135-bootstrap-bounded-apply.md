@@ -1,7 +1,7 @@
 ---
 id: SPEC-0135
 title: Bounded provisioning prepares reviewed additive patches and applies only fresh authorized plans
-status: ready
+status: implemented
 priority: P1
 task: TASK-128
 milestone: V2.4.0
