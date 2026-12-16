@@ -1,9 +1,10 @@
 ---
 id: TASK-154
 title: 'review: align review-code skill output and guardrails with evidence packet'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T14:00:00Z'
+updated_date: '2026-12-16T14:06:00Z'
 labels:
   - v2
   - review

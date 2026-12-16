@@ -243,7 +243,10 @@ M0 (`SPEC-0121`–`SPEC-0125`) is merged; `V2.0.0` stays release history.
   0/6 allow cases; one assertion prose limitation, one shell-`cat` skill-gate
   miss, one internal retry, unknown USD cost and token/duration totals are
   disclosed. No unsupported rate or generalization claim follows from this
-  screen.
+  screen. `SPEC-0130` then aligned the `review-code` main skill text/output/
+  guardrails with the evidence-packet reference and refreshed the controlled-
+  language review-code surface (`4079443f39bd…`, 12 cases/0 findings) without
+  altering the historical screen or frozen E3 corpus/report.
 
 ## Provenance
 
