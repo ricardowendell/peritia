@@ -34,8 +34,10 @@ node scripts/check-sensor-parity.mjs
 - Descriptor validation rejects unknown fields (`shell`), absolute or escaping
   `cwd`, invalid timeout bounds, duplicate ids and invalid evidence bases.
 - Pass/fail/timeout commands become canonical `EvidenceReceipt`s with explicit
-  predicate outcomes (`pass`, `fail`, `error`) bound to the reviewed subject and
-  policy digest; collected packets pass `validatePacket`.
+  predicate outcomes (`pass`, `fail`, `error`), exit status, command identity
+  and stdout/stderr content digests bound to the reviewed subject and policy
+  digest; literal shell metacharacters are passed as arguments unchanged
+  (no shell), and collected packets pass `validatePacket`.
 - Fresh trusted existing receipts with matching predicate ids are reused
   without re-running the command; their evidence basis is preserved and
   disclosed (`reused_receipt`). Stale-subject and untrusted-producer receipts
@@ -48,6 +50,9 @@ node scripts/check-sensor-parity.mjs
 - Read-only checks leave tracked/untracked repository state unchanged; the CLI
   emits `{packet, collection:{status,reasons}, trusted_producers}` with exit 0
   complete, 1 incomplete (valid packet still emitted), 2 usage/read error.
+  Trusted producers are exactly the caller-supplied `--trusted-producer`
+  values (no implicit self-trust); pass `review-collector@1.0.0` to trust
+  collected command receipts.
 
 ## Limitations and unknowns
 

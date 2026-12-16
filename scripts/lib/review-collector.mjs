@@ -10,7 +10,7 @@ import { basename, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { spawnSync } from "node:child_process"
 import { EVIDENCE_BASES, validateReceipt } from "./evidence-contract.mjs"
 import { digestOf, validatePacket } from "./review-gate.mjs"
-import { parseFrontmatter, section } from "./evals/speccheck.mjs"
+import { asListForCorpus, parseFrontmatter, section } from "./evals/speccheck.mjs"
 
 export const COLLECTOR_VERSION = "1.0.0"
 export const PRODUCER = Object.freeze({ name: "review-collector", version: COLLECTOR_VERSION })
@@ -57,10 +57,28 @@ export function resolveCommit(repoRoot, ref) {
   return sha
 }
 
-function ignoredFiles(repoRoot) {
-  return splitNul(
-    git(repoRoot, ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"], { allowFailure: true }) ?? "",
+function ignoredSnapshot(repoRoot) {
+  const root = resolve(repoRoot)
+  const paths = splitNul(
+    git(root, ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"], { allowFailure: true }) ?? "",
   ).sort()
+  const snapshot = new Map()
+  for (const rel of paths) {
+    const abs = join(root, rel)
+    try {
+      const stat = lstatSync(abs)
+      if (stat.isSymbolicLink()) {
+        snapshot.set(rel, `symlink:${sha256Bytes(Buffer.from(readlinkSync(abs), "utf8"))}`)
+      } else if (stat.isFile()) {
+        snapshot.set(rel, `${stat.mode & 0o111 ? "exec" : "file"}:${sha256Bytes(readFileSync(abs))}`)
+      } else {
+        snapshot.set(rel, "other")
+      }
+    } catch {
+      snapshot.set(rel, "missing")
+    }
+  }
+  return snapshot
 }
 
 export function workingTreeDigest(repoRoot) {
@@ -120,7 +138,9 @@ export function parseSpec(repoRoot, specPath) {
   if (error) throw new Error(`spec frontmatter: ${error}`)
   const id = typeof data.id === "string" && data.id ? data.id : null
   if (!id) throw new Error(`spec ${specPath} has no id`)
-  const scope = Array.isArray(data.files) ? data.files.map(String).filter(Boolean) : []
+  const scope = asListForCorpus(data.files)
+    .map((item) => String(item).trim().replace(/^\.\//, ""))
+    .filter(Boolean)
   if (scope.length === 0) throw new Error(`spec ${id} declares no files: scope`)
   const acSection = section(body, "Acceptance Criteria")
   if (!acSection) throw new Error(`spec ${id} has no Acceptance Criteria section`)
@@ -223,7 +243,9 @@ export function reviewPolicyDigest(specDigest, checks) {
   return digestOf({ spec_digest: specDigest, checks: normalized })
 }
 
-function commandReceipt({ descriptor, repoLabel, reviewedSubject, policyDigest, createdAt, outcome, message }) {
+function commandReceipt({ descriptor, repoLabel, reviewedSubject, policyDigest, createdAt, outcome, message, exit = null, stdout = "", stderr = "" }) {
+  const stdoutDigest = sha256Bytes(Buffer.from(stdout, "utf8"))
+  const stderrDigest = sha256Bytes(Buffer.from(stderr, "utf8"))
   return {
     schema_version: "1.0.0",
     id: `receipt-check-${descriptor.id}`,
@@ -232,7 +254,9 @@ function commandReceipt({ descriptor, repoLabel, reviewedSubject, policyDigest, 
     subject: { repo: repoLabel, base: null, tree: reviewedSubject },
     inputs: [
       { ref: `command:${descriptor.id}`, digest: digestOf({ command: descriptor.command, args: descriptor.args, cwd: descriptor.cwd }) },
-      { ref: `output:${descriptor.id}`, digest: digestOf({ outcome, message }) },
+      { ref: `stdout:${descriptor.id}`, digest: stdoutDigest },
+      { ref: `stderr:${descriptor.id}`, digest: stderrDigest },
+      { ref: `result:${descriptor.id}`, digest: digestOf({ outcome, message, exit }) },
     ],
     policy_digest: policyDigest,
     execution_identity: {
@@ -368,7 +392,7 @@ export function collectReviewPacket({
 
   for (const descriptor of normalizedChecks) {
     if (reusedByCheck.has(descriptor.id)) continue
-    const ignoredBefore = ignoredFiles(root)
+    const ignoredBefore = ignoredSnapshot(root)
     const result = runDescriptor(root, descriptor)
     executedIds.add(descriptor.id)
     const afterWorkingTree = workingTreeDigest(root)
@@ -379,8 +403,9 @@ export function collectReviewPacket({
       workingTree: afterWorkingTree,
       files: afterFiles,
     })
-    const ignoredAfter = ignoredFiles(root)
-    const writtenIgnored = ignoredAfter.filter((path) => !ignoredBefore.includes(path))
+    const ignoredAfter = ignoredSnapshot(root)
+    const ignoredPaths = [...new Set([...ignoredBefore.keys(), ...ignoredAfter.keys()])].sort()
+    const writtenIgnored = ignoredPaths.filter((path) => ignoredBefore.get(path) !== ignoredAfter.get(path))
     if (writtenIgnored.length > 0) {
       reasons.push({
         code: "ignored_artifact_written",
@@ -404,6 +429,9 @@ export function collectReviewPacket({
           createdAt,
           outcome: "error",
           message: "subject_changed_during_check",
+          exit: null,
+          stdout: "",
+          stderr: "",
         }),
       )
       status = "incomplete"
@@ -418,6 +446,9 @@ export function collectReviewPacket({
         createdAt,
         outcome: result.outcome,
         message: result.message,
+        exit: result.exit,
+        stdout: result.stdout,
+        stderr: result.stderr,
       }),
     )
   }

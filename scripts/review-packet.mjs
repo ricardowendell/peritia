@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { collectReviewPacket, PRODUCER } from "./lib/review-collector.mjs"
+import { collectReviewPacket } from "./lib/review-collector.mjs"
 
 const USAGE = `Usage: node scripts/review-packet.mjs --repo <dir> --base <rev> --head <rev>
   --spec <repo-relative-path> --checks <descriptor-json>
@@ -53,7 +53,7 @@ function main(argv) {
   }
   const checks = readJson(options.checks)
   const existingReceipts = options.receipts.map(readJson)
-  const trusted = [...new Set([`${PRODUCER.name}@${PRODUCER.version}`, ...options.trustedProducers])]
+  const trusted = [...new Set(options.trustedProducers)]
   const createdAt = options.createdAt ?? new Date().toISOString()
   const result = collectReviewPacket({
     repoRoot: options.repo,

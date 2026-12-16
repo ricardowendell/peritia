@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
@@ -119,6 +120,14 @@ test("collector builds a deterministic valid packet with resolved subject/spec/A
     assert.equal(first.packet.evidence[0].subject.tree, reviewed)
     assert.deepEqual(first.trusted_producers, [PRODUCER])
     assert.equal(packetDigest(first.packet), packetDigest(second.packet))
+
+    writeFileSync(
+      join(fixture.repo, "docs/specs/SPEC-9002-scalar.md"),
+      "---\nid: SPEC-9002\nfiles: src/\n---\n\n## Acceptance Criteria\n\n- [ ] Scalar scope criterion\n",
+    )
+    const scalarSpec = parseSpec(fixture.repo, "docs/specs/SPEC-9002-scalar.md")
+    assert.deepEqual(scalarSpec.scope, ["src/"])
+    assert.equal(scalarSpec.criteria.length, 1)
   } finally {
     rmSync(fixture.temp, { recursive: true, force: true })
   }
@@ -151,13 +160,22 @@ test("descriptor validation rejects unknown fields, escapes, duplicates and inva
   assert.throws(() => normalizeCheckDescriptors([{ id: "x", command: "node", args: [], required: true, accepted_bases: ["forged"] }]), /accepted_bases/)
 })
 
-test("command failures and timeouts become explicit fail/error receipts", () => {
+test("command failures/timeouts and output digests are explicit; args pass without shell", () => {
   const fixture = makeRepo()
   try {
+    const literal = "literal;$(echo pwned) `tick` spaces"
     const checks = [
       nodeCheck("pass", "process.exit(0)"),
       nodeCheck("fail", "process.exit(3)"),
       nodeCheck("slow", "setTimeout(() => {}, 500)", { timeoutMs: 50, required: false }),
+      {
+        id: "no-shell",
+        command: process.execPath,
+        args: ["-e", "process.stdout.write(JSON.stringify(process.argv.slice(1)))", literal],
+        required: false,
+      },
+      nodeCheck("stdout-a", "process.stdout.write('alpha')", { required: false }),
+      nodeCheck("stdout-b", "process.stdout.write('beta')", { required: false }),
     ]
     const result = collectReviewPacket({
       repoRoot: fixture.repo,
@@ -175,8 +193,25 @@ test("command failures and timeouts become explicit fail/error receipts", () => 
         receipt.results.map((outcome) => [outcome.id, outcome.result]),
       ),
     )
-    assert.deepEqual(byPredicate, { pass: "pass", fail: "fail", slow: "error" })
+    assert.deepEqual(byPredicate, {
+      pass: "pass",
+      fail: "fail",
+      slow: "error",
+      "no-shell": "pass",
+      "stdout-a": "pass",
+      "stdout-b": "pass",
+    })
     assert.equal(validatePacket(result.packet).ok, true)
+    const noShell = result.packet.evidence.find((receipt) => receipt.id === "receipt-check-no-shell")
+    const stdoutInput = noShell.inputs.find((input) => input.ref === "stdout:no-shell")
+    const expectedStdout = `sha256:${createHash("sha256").update(JSON.stringify([literal])).digest("hex")}`
+    assert.equal(stdoutInput.digest, expectedStdout)
+    const stdoutA = result.packet.evidence.find((receipt) => receipt.id === "receipt-check-stdout-a")
+    const stdoutB = result.packet.evidence.find((receipt) => receipt.id === "receipt-check-stdout-b")
+    assert.notEqual(
+      stdoutA.inputs.find((input) => input.ref === "stdout:stdout-a").digest,
+      stdoutB.inputs.find((input) => input.ref === "stdout:stdout-b").digest,
+    )
   } finally {
     rmSync(fixture.temp, { recursive: true, force: true })
   }
@@ -235,6 +270,14 @@ test("fresh trusted receipts are reused without re-execution; stale/untrusted ar
     })
     assert.equal(stale.collection.status, "complete")
     assert.ok(stale.collection.reasons.some((reason) => reason.code === "stale_subject" && reason.receipt === receipt.id))
+    assert.ok(
+      stale.collection.reasons.some(
+        (reason) =>
+          reason.code === "ignored_artifact_written" &&
+          reason.predicate === "lint" &&
+          reason.files.includes("ignored/run-count"),
+      ),
+    )
     assert.equal(readFileSync(countFile, "utf8"), "xx")
 
     const untrusted = collectReviewPacket({
@@ -320,6 +363,7 @@ test("CLI emits the wrapper with exit codes and validates as a SPEC-0126 packet"
       "--head", fixture.head,
       "--spec", fixture.specPath,
       "--checks", checksFile,
+      "--trusted-producer", PRODUCER,
       "--created-at", CREATED,
       "--id", "review-cli-001",
       "--json",
@@ -331,6 +375,11 @@ test("CLI emits the wrapper with exit codes and validates as a SPEC-0126 packet"
     assert.equal(wrapper.packet.id, "review-cli-001")
     assert.equal(validatePacket(wrapper.packet).ok, true)
     assert.deepEqual(wrapper.trusted_producers, [PRODUCER])
+
+    const noTrustArgs = args.filter((arg, index) => arg !== "--trusted-producer" && args[index - 1] !== "--trusted-producer")
+    const noTrust = spawnSync(process.execPath, noTrustArgs, { encoding: "utf8" })
+    assert.equal(noTrust.status, 0, `${noTrust.stdout}\n${noTrust.stderr}`)
+    assert.deepEqual(JSON.parse(noTrust.stdout).trusted_producers, [])
 
     const missing = spawnSync(process.execPath, [CLI, "--repo", fixture.repo], { encoding: "utf8" })
     assert.equal(missing.status, 2)
