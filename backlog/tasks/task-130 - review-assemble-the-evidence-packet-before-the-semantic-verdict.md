@@ -4,13 +4,14 @@ title: 'review: assemble the evidence packet before the semantic verdict'
 status: To Do
 assignee: []
 created_date: '2026-11-19T14:01:00Z'
-updated_date: '2026-12-16T00:28:00Z'
+updated_date: '2026-12-16T01:01:00Z'
 labels:
   - skills
   - evals
 dependencies:
   - TASK-129
   - TASK-151
+  - TASK-152
 references:
   - skills/review-code/SKILL.md
   - docs/inbox/2026-11-19-experimentos-priorizados-survey-bootstrap-review.md

@@ -21,6 +21,7 @@ related_decisions: []
 depends_on: []
 blocks:
   - SPEC-0127-review-packet-collector
+  - SPEC-0128-review-code-integration
 files:
   - scripts/lib/review-gate.mjs
   - scripts/lib/review-gate.test.mjs

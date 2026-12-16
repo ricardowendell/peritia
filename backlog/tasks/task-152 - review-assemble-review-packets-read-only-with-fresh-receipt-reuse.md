@@ -1,9 +1,10 @@
 ---
 id: TASK-152
 title: 'review: assemble review packets read-only with fresh receipt reuse'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T00:49:00Z'
+updated_date: '2026-12-16T01:00:00Z'
 labels:
   - v2
   - evidence
