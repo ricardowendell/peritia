@@ -22,6 +22,15 @@ Concept names below are stable; resolve literal paths from `AGENTS.md`.
    pipeline or workflow doc, and the gate commands.
 2. Fix the review object and record it: base ref, head sha, and range. Use the
    worktree diff, a branch range, or the pull request the user names.
+   When a fresh review packet is supplied or can be collected read-only with
+   `scripts/review-packet.mjs`, verify the packet digest and that base/head,
+   spec digest and current working tree match before reading code; load
+   `references/evidence-packet.md` and follow its packet/gate steps. A stale,
+   mismatched, untrusted or incomplete-collection packet blocks approval:
+   withhold or reject and name why; never edit code or silently refresh/rewrite
+   the packet. Without a fresh packet/runtime, continue the legacy procedure but
+   label it advisory with `GATE: incomplete — advisory review (no fresh packet)`
+   and never claim enforced gate evidence.
 3. Read the source spec named in the prompt frontmatter (`spec:`), plus the
    prompt's Safeguards. If the project records a spec hash and it no longer
    matches the spec file, the contract moved after the code was written — reject
@@ -51,7 +60,13 @@ Concept names below are stable; resolve literal paths from `AGENTS.md`.
    naming, interface language. A finding must cite the rule it violates. Taste is
    not a finding.
 10. Decide. APPROVE requires every AC evidenced, gates green or explicitly not
-    applicable, and zero blocking findings. Everything else is REJECT.
+    applicable, zero blocking findings and, when a fresh packet exists, an
+    `allow` `ReviewGateDecision`. Everything else is REJECT or withheld. Keep
+    structured `ReviewFindings` (severity, criterion/rule, file:line, evidence,
+    expected/observed/action and AC dispositions) separate from `ReviewVerdict`
+    (`APPROVE|REJECT|withheld`). A non-allow gate prohibits APPROVE; semantic
+    REJECT blocks green evidence; only caller-supplied authorized exceptions
+    yield `requires_approval`, never model-minted approval.
 11. Hand the verdict to whatever gate owns the transition. This skill produces
     evidence; it does not record the gate, merge, or push.
 
@@ -102,10 +117,11 @@ Stop and say why, instead of producing a verdict, when:
 ## Output
 
 ```text
-VERDICT: APPROVE|REJECT
+VERDICT: APPROVE|REJECT|withheld
 SPEC: <id> (spec hash: match|mismatch|n/a)
 RANGE: <base>..<head> (<short head sha>)
 GATES: pass|fail|partial|n/a — <exact commands and results>
+GATE: allow|deny|incomplete|requires_approval — <gate reason summary or advisory note>
 
 FINDINGS:
 - [blocking|should-fix|nit] path:line — what is wrong; which AC or rule; what to do
@@ -127,6 +143,15 @@ human merge sign-off, or back to implementation.
   Confirm with `git status --porcelain` before and after; an identical result is
   the proof.
 - Never approve with a failing or unrun gate.
+- Never approve over a stale, mismatched, untrusted, incomplete or non-allow
+  review packet/gate decision. The model verdict is not merge authorization; a
+  semantic REJECT still blocks green evidence.
+- Never mint, waive or infer a `Review exception` or authorized approval. Only
+  caller-supplied authorization counts, yields `requires_approval`, and never
+  becomes automatic allow.
+- Keep the Markdown output primary; structured `ReviewFindings`/`ReviewVerdict`
+  JSON records are tooling inputs validated by the gate. Without a fresh packet
+  the legacy review is explicitly advisory/incomplete.
 - **No self-serve fallback.** Without a spec, the fallback ("no spec: review for
   regressions and safety") must come from the user's own message. Never adopt it
   yourself, and never describe it as declared when it was not: an absent or

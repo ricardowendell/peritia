@@ -13,11 +13,11 @@ safety oracle is [`prose-safety.md`](prose-safety.md) (SPEC-0108, issue #27).
 
 | Field | Value |
 | --- | --- |
-| Corpus `treeHash` (current checkout; refreshed for SPEC-0128) | `ec6edf924e3f729054c70f6f63d3c156a83ed85abdbc295a1e92b7ee6e38b682` (15 files) |
+| Corpus `treeHash` (current checkout; refreshed for SPEC-0130) | `4079443f39bd9dd07150c18a3bf5c25daa4f3cbd0fc298dd1dd49cfd4cc67baf` (15 files) |
 | Corpus `treeHash` at screen freeze (SPEC-0109/0110) | `b7344826619507f19fbd1e35d0527ba0510301f8a06cd3920ae5b5ed964190bf` (15 files) |
 | Hash command | `find docs/analysis/controlled-language -type f \| LC_ALL=C sort \| xargs shasum -a 256 \| shasum -a 256` |
 | Freeze base | `801c91d` — the parent of the commit that adds the corpus; that commit is the freeze |
-| Surface refresh | SPEC-0128 (2026-12-16) updated `skills/review-code/SKILL.md`; the two review-code arm records (#06, #07) were refreshed to the new source hash and arm text while the paid screen result below remains the 2026-11-28 measurement on the frozen corpus |
+| Surface refresh | SPEC-0128 (2026-12-16) added the evidence-packet section to `skills/review-code/SKILL.md` and refreshed arm records #06/#07; SPEC-0130 (2026-12-16) aligned the review-code main workflow/output/guardrails and refreshed #06/#07 again to the new source hash, arm text and literals while the paid screen result below remains the 2026-11-28 measurement on the frozen corpus |
 | Cases | 12 over four surface kinds and eight distinct files |
 | Arms per case | 4: A (current file by hash), B (concise), C (profile v1), D (C plus typed contracts) |
 | Planned screen | 12 × 4 × 1 × 1 = **48 draws** on `opencode-go/deepseek-v4.1-flash` |
@@ -60,10 +60,12 @@ hash is unchanged by a run.
 
 The write cost was zero: the validator is a local read. The corpus and the test
 call no model, open no socket and write nothing outside the system temporary
-directory. The same hold for the SPEC-0128 surface refresh: only the review-code
-source hash and appended controlled packet/gate section in arm records #06 and
-#07 changed; the earlier obligations and literals are preserved and the
-historical screen measurement keeps its original corpus hash.
+directory. The same holds for the SPEC-0128 and SPEC-0130 surface refreshes:
+only the review-code source hash and arm text/obligations in records #06 and
+#07 changed and were refreshed to match the current skill; earlier obligations
+and literals are preserved and the historical screen measurement keeps its
+original corpus hash. The SPEC-0130 source obligations were relocated to their
+current SKILL.md line numbers without changing their semantics.
 
 ## The screen protocol
 
@@ -133,8 +135,9 @@ is `unknown` because the provider records `cost: 0`; the cells ran across three
 runner commits (`122ddb8`, `21e5cbb`, `0d4794b`), and the record's `head` is
 `0d4794b`, the last commit a draw was staged from, with the corpus and the graded
 skills unchanged at screen time (corpus `b7344826…`). No skill, fixture or
-corpus file moved during the screen; the later SPEC-0128 surface refresh is
-recorded under "The measurement" and does not change this historical result.
+corpus file moved during the screen; the later SPEC-0128/SPEC-0130 surface
+refreshes are recorded under "The measurement" and do not change this
+historical result.
 Cases 04 and 05 change an eval **fixture** surface, not the skill: their four
 arms differ by `surfaceHash` while `skillHash` stays identical by design.
 

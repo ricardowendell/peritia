@@ -160,3 +160,19 @@ dependency.
   no eval-harness/gate/collector/pdlc changes; keep read-only reviewer boundary.
 - Tests: spec-check, check-controlled-language, controlled-language tests,
   review-integration, validate-skills, eval check, sensor parity, check-evidence.
+
+## Results
+
+Implemented 2026-12-16 with no paid draws. `skills/review-code/SKILL.md`
+workflow/output/guardrails now match `references/evidence-packet.md` (fresh
+packet verification and advisory no-packet fallback, separated
+`ReviewFindings`/`ReviewVerdict`/`ReviewGateDecision`, `withheld` and `GATE:`
+output lines, non-allow gate/semantic-REJECT/exception guardrails). Controlled-
+language arms #06/#07 were refreshed to source SHA `2a38690b…` with relocated
+source obligation lines and appended controlled output literals; current corpus
+hash `4079443f39bd…` is recorded on `docs/evals/controlled-language.md` while
+the historical screen freeze hash/result stays visible.
+`check-controlled-language` reports 12 cases/0 findings; controlled-language 17
+tests, screen tests 29, review-integration 5 tests, validate-skills, eval check,
+sensor parity, check-evidence and spec-check pass. E3 `contracts/review/e3/**`
+and `docs/evals/review-enforcement-behavior.md` were not touched.
