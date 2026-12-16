@@ -348,6 +348,40 @@ implied.
   cut. Issue #50 closed; B5 (`TASK-128`), B6 / #51, #35 and #40/M3 stay
   deferred for later horizons.
 
+## M2 completion — bounded provisioning and operational foundations (2026-12-16)
+
+`V2.3.0` closed B3/B4 and issue #50. `V2.4.0` is the active horizon that closes
+the remaining M2 portfolio issues #51 and #35 with capabilities `pipeline`,
+`evidence` and `evals`; no paid budget or tag is implied. M3 (`#40`, `#39`,
+`#32`), B7 (#52), EKC (#53–#55), data/M7–M8 and other portfolios wait for later
+horizons.
+
+- **Split #51 (`TASK-128`/`TASK-159`).** `SPEC-0135` (TASK-128) is B5 bounded
+  provisioning: plan preimage digests, exact path scope, prerequisites/effects,
+  explicit caller-supplied approval binding the plan digest/scope/freshness,
+  bounded additive file/key apply with atomic write, idempotent repeat, scoped
+  rollback and refusal of stale, unauthorized, conflict, symlink/path-traversal
+  plans. The existing B2–B4 planner remains write-free/content-free;
+  no installs, network or model self-approval. `SPEC-0136` (TASK-159) is B6
+  operational foundations: isolated test-runner positive/negative fixtures and
+  exit semantics (valid run, failing test, no tests, import/collection error),
+  minimal domain-language/invariant/ADR knowledge triggers and one explicit-rule
+  architecture fitness-function example reusing existing helpers without
+  mandatory external tools or speculative thresholds.
+- **Rust profile (#35).** `SPEC-0137` (TASK-160) adds Rust workspace and
+  single-crate detection/observation/planner/templates for `fmt --check`,
+  `clippy -D warnings`, tests and dependency policy while preserving existing
+  Rust toolchain/hook/config/CI choices and all TypeScript/Python behavior;
+  deterministic staged Rust fixture/eval case, no installs, no forced nightly,
+  no optional sensor required.
+- **Closure.** After the three slices merge, close #51 and #35 with evidence,
+  update the #83 M2 checkboxes, close the horizon, run preflight/lint/selftest,
+  push `main` and review open issues. Existing split issue text in #51 body and
+  local TASK-128 notes remain traceable; no historical evidence/ADR is edited.
+- **Method.** Reuse pure ESM `.mjs`, existing `tdd-signature`/evidence helpers,
+  template/parity fixtures and independent read-only reviewer gates. No new
+  runtime dependency, policy DSL, eval-harness change or paid draws.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents

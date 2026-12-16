@@ -154,3 +154,19 @@ names unmet mandatory safeguards, **Gap**s, unknown-risk questions or
 restrictions; ready requires every applicable required condition to be
 established and is neither execution nor merge authorization.
 _Avoid_: completeness score, pass, approval
+
+**Preimage**:
+The exact prior content digest of a target path or key that an operation
+requires before any bounded mutation; a mismatch refuses the plan as stale.
+_Avoid_: old version, snapshot
+
+**Approval**:
+Explicit caller-supplied authority identifying an exact plan digest, allowed
+scope and freshness; an assistant, model or inference never creates one.
+_Avoid_: consent, auto-approve
+
+**Apply receipt**:
+The recorded outcome of one authorized bounded apply: applied and skipped
+operations, postimage/path verification and any partial-failure state or scoped
+rollback, separate from approval and readiness.
+_Avoid_: success log, mutation record
