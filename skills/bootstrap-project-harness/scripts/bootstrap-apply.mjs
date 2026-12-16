@@ -567,7 +567,8 @@ export function applyBootstrapPlan(root, prepared, { approval, failAtOperationId
       activeIndex = null
     }
 
-    for (const index of applied) {
+    for (let index = 0; index < prepared.operations.length; index++) {
+      if (!["applied", "skipped"].includes(statuses[index])) continue
       const operation = prepared.operations[index]
       const digest = digestBuffer(readFileSync(join(rootAbs, operation.target)))
       if (digest !== operation.postimage_digest) {
@@ -639,7 +640,7 @@ export function renderApplyReceipt(receipt) {
     throw new Error("renderApplyReceipt requires a versioned apply receipt")
   }
   const lines = [
-    `Apply receipt v${receipt.schema_version} — ${receipt.status}${receipt.reason_code ? ` (${receipt.reason_code})` : ""}`,
+    `Apply receipt v${receipt.schema_version} — ${receipt.status}${receipt.reason_code ? ` (${receipt.reason_code})` : ""}${receipt.reason ? `: ${receipt.reason}` : ""}`,
     `Plan: ${receipt.plan_digest}`,
     `Prepared: ${receipt.prepared_digest}`,
     `Approval: authority=${receipt.approval.authority ?? "(none)"} approved_by=${receipt.approval.approved_by ?? "(none)"} scope=${receipt.approval.scope.join(",") || "(none)"}`,
@@ -654,7 +655,7 @@ export function renderApplyReceipt(receipt) {
   if (receipt.verification.length === 0) lines.push("- none")
   for (const item of receipt.verification) lines.push(`- ${item.command} — ${item.purpose}`)
   lines.push(
-    `Rollback: performed=${receipt.rollback.performed} removed=${receipt.rollback.removed.join(",") || "(none)"} restored=${receipt.rollback.restored.join(",") || "(none)"}`,
+    `Rollback: performed=${receipt.rollback.performed} removed=${receipt.rollback.removed.join(",") || "(none)"} restored=${receipt.rollback.restored.join(",") || "(none)"} directories_removed=${receipt.rollback.directories_removed.join(",") || "(none)"}`,
   )
   lines.push("External effects: none")
   return `${lines.join("\n")}\n`
