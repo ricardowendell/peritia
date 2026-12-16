@@ -129,3 +129,28 @@ Whether a specified **ProjectActivity**'s applicable required conditions are
 established by current **Observation** and evidence; it is not execution or
 merge authorization.
 _Avoid_: completeness, pass, approval
+
+**ProjectProfile**:
+The declared scope for planning and readiness: the immediate **ProjectActivity**,
+archetype and tri-state **Risk overlay** answers, plus any existing binding
+policy; missing risk answers are unknown, never absent.
+_Avoid_: project type, maturity level, template selection
+
+**Risk overlay**:
+An explicit `present`, `absent` or `unknown` condition (such as sensitive data,
+destructive operations or external consumers) that adds mandatory safeguards to
+applicable **Requirement**s at any phase; unknown never counts as absent.
+_Avoid_: risk score, severity, assumption
+
+**RequirementSet**:
+The resolved, activity-scoped **Requirement** list for a **ProjectProfile**,
+separating required, recommended, deferred and not-applicable items together
+with their source (base, activity, risk overlay or existing policy).
+_Avoid_: checklist, template inventory
+
+**ReadinessReport**:
+The activity-scoped result over a **RequirementSet** and current evidence that
+names unmet mandatory safeguards, **Gap**s, unknown-risk questions or
+restrictions; ready requires every applicable required condition to be
+established and is neither execution nor merge authorization.
+_Avoid_: completeness score, pass, approval

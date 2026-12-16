@@ -1,9 +1,10 @@
 ---
 id: TASK-133
 title: 'bootstrap: the loaded docs carry only what was decided'
-status: To Do
+status: Won't Do
 assignee: []
 created_date: '2026-11-19T18:18:00Z'
+updated_date: '2026-12-16T19:34:00Z'
 labels:
   - skills
 dependencies:
@@ -39,6 +40,14 @@ created: 2026-11-30T13:36:42.059Z
 ---
 
 Regroomed em 2026-11-30 para V0.14.0 (capabilities pipeline, evals). A SPEC-0103 esta ready; a SPEC-0102 (vocabulario de certeza) esta implementada, entao o depends_on foi removido para nao deixar dependencia dangling na fila.
+
+---
+
+created: 2026-12-16T19:34:06.533Z
+
+---
+
+Parked 2026-12-16 and folded into SPEC-0133 / TASK-157 under V2.3.0 (B3 progressive documentation). The loaded-document boundary stays in scope in SPEC-0133; paid screening is replaced by deterministic template/parity/controlled-language evidence unless a separate budget is approved. SPEC-0103 moved to docs/specs/ as a record.
 
 ---
 <!-- COMMENTS:END -->

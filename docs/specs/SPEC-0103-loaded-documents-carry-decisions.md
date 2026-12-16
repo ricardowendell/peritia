@@ -1,13 +1,13 @@
 ---
 id: SPEC-0103
 title: The loaded documents carry only what was decided
-status: ready
+status: draft
 priority: high
 task: TASK-133
 milestone: V0.14.0
 capabilities: [pipeline, evals]
 created_at: 2026-11-19
-updated_at: 2026-11-30
+updated_at: 2026-12-16
 source_docs:
   - backlog/tasks/task-133 - bootstrap-the-loaded-docs-carry-only-what-was-decided.md
   - docs/inbox/2026-11-19-bootstrap-aprender-antes-de-decidir.md
@@ -31,6 +31,13 @@ tests:
 ---
 
 # SPEC-0103: The loaded documents carry only what was decided
+
+> **Parked 2026-12-16 — folded into SPEC-0133 (B3 progressive documentation).**
+> This spec left `docs/specs/active/` as a record. Its loaded-document boundary
+> (accepted constraints versus recommendations, no threshold duplication, only
+> confirmed/accepted statements in loaded files, no paid screening in the new
+> slice) is carried into SPEC-0133 under the V2.3.0 horizon; `TASK-133` is
+> `Won't Do`. The historical text below is unchanged.
 
 > **Regroomed 2026-11-30 for V0.14.0.** `SPEC-0102` (the certainty vocabulary)
 > is implemented, so the `depends_on` is removed: a ready spec cannot depend on

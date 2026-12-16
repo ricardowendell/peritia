@@ -33,6 +33,7 @@ commit**; a tag alone advances nothing.
 | [`V2.0.0.md`](V2.0.0.md) | `Capability M0` (planning) | #37, #65, #36, #29, #56 | `evidence`, `evals`, `languages` | The first v2 evidence contract, model-free evaluation audit, Rust scan copy-root fix, offline decision extension and bounded language spike land without changing the frozen harness |
 | [`V2.1.0.md`](V2.1.0.md) | `Capability M1` (planning) | #38 | `evidence`, `evals` | A portable review packet and fail-closed review gate cannot be overridden by a model verdict, and review-code consumes the packet while preserving read-only review and the existing verdict contract |
 | [`V2.2.0.md`](V2.2.0.md) | `Capability M2` (planning) | #49 | `pipeline`, `evals` | A read-only bootstrap observation and plan-only vertical slice distinguish exploration from durable implementation on the same empty stack without writes, preserving legacy collector contracts and existing providers |
+| [`V2.3.0.md`](V2.3.0.md) | `Capability M2` (planning) | #50 | `pipeline`, `evidence`, `evals` | Progressive documentation discovers existing knowledge paths without mandatory stubs and tri-state risk overlays make bootstrap readiness activity-scoped and fail-closed, proven on four discriminating projects |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -45,8 +46,10 @@ their skills inside 1.0.0 (SPEC-0038/0116) and keep only parked measurement
 drafts (SPEC-0117/0118); `V0.14.0` (SPEC-0103/0114) is parked as legacy work.
 `V2.0.0` was the v2 evidence-foundations horizon (SPEC-0121–SPEC-0125 shipped
 and merged); `V2.1.0` was the verified-review horizon hosting SPEC-0126–SPEC-0130
-(#38, now closed); the active horizon is `V2.2.0`, the evolutionary-bootstrap
-first slice (#49: B0–B2). GitHub `Capability M0`–`M11` milestones are the
+(#38, now closed); `V2.2.0` was the evolutionary-bootstrap first slice (#49:
+B0–B2, SPEC-0131/SPEC-0132 shipped and merged); the active horizon is `V2.3.0`,
+the M2 continuation hosting B3 progressive documentation and B4 risk/readiness
+(#50). GitHub `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 

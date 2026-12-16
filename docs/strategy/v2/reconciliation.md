@@ -292,6 +292,50 @@ readiness slice needs it. No tag/release is cut by this activation.
   no SKILL/template/history/E3 changes, no tag. B3/B4/B5 and #35 remain
   deferred; TASK-128 keeps B5 apply/verify.
 
+## M2 continuation — progressive bootstrap and readiness (2026-12-16)
+
+`V2.2.0` closed the B0–B2 first slice (`SPEC-0131`, `SPEC-0132`) and remains
+history. `V2.3.0` is the active continuation horizon for portfolio M2 / issue
+#50, authorizing capabilities `pipeline`, `evidence` and `evals` (the `evidence`
+capability covers the profile/requirements/gap/readiness contracts and their
+fixtures). No tag or release is cut by this activation and no paid budget is
+implied.
+
+- **B3 progressive documentation (`SPEC-0133` / TASK-157).** Folds the parked
+  `SPEC-0103` loaded-doc boundary (accepted constraints versus recommendations,
+  thresholds owned by tool config, loaded documents carry only accepted or
+  confirmed statements, no hypothesis written into a loaded file) into the
+  broader B3 slice. In incremental mode the skill and planner discover existing
+  knowledge paths, preserve existing product/architecture/tracker/ADR/config
+  owners and create only triggered minimal `README.md`/`AGENTS.md` from observed
+  commands and decisions; there is no mandatory canonical docs tree, no empty
+  stub creation, no invented product direction and no forced PDLC. The pure
+  planner exposes deterministic knowledge/artifact-trigger facts; if `SKILL.md`
+  or templates move, the controlled-language case #10 record and corpus hash
+  note are refreshed without altering the historical paid-screen result.
+- **B4 risk overlays and readiness (`SPEC-0134` / TASK-158).** Adds a scoped
+  `ProjectProfile` with tri-state risk overlays (`sensitive_data`,
+  `destructive_operations`, `external_consumers`: `present|absent|unknown`),
+  activity-scoped `RequirementSet`, `Gap` and `ReadinessReport`. Missing or
+  unknown risk answers default to `unknown` and trigger a focused question or
+  conservative restriction; a missing mandatory safeguard for an applicable risk
+  blocks/incompletes the activity; optional gaps do not block unrelated work;
+  readiness is activity-specific and is not execution or merge authorization.
+  Existing providers and binding policy are preserved, and the planner emits
+  immediate safeguards for a sensitive high-risk prototype even in exploratory
+  research.
+- **Comparison and closure.** Frozen four-project corpus: empty Python research,
+  empty Python durable application, mature non-default toolchain and sensitive
+  high-risk prototype. Deterministic evidence compares current full bootstrap
+  (29 Python template targets), static minimal baseline and contextual plans
+  with exact counts, deferrals, unknown requirements and limitations; no paid
+  draws or behavioral-rate claims. After both specs merge, update the horizon
+  closure, run gates and close issue #50; #51 (B5–B6), #35, #40/M3 and other
+  portfolios remain open/deferred.
+- **Retired spec.** `SPEC-0103` left `docs/specs/active/` as a parked record
+  folded into `SPEC-0133`; `TASK-133` is `Won't Do` with the folding note, and
+  `SPEC-0036`/`SPEC-0038` keep their historical `blocks` links untouched.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
