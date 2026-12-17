@@ -1,7 +1,7 @@
 ---
 id: SPEC-0168
 title: Evolutionary gate lifecycle and dogfood proposal
-status: draft
+status: ready
 priority: high
 milestone: V2.17.0
 capabilities:

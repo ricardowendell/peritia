@@ -21,8 +21,9 @@ capture/handoff, minimal evaluation/promotion protocol and model-free discovery
 DX evaluation, the V2.13 pinned dependency-cruiser boundary gate, narrow
 pure-kernel parser extraction, V2.12 architecture baseline/ADR-0007 and bounded
 TypeScript pilot, evidence contracts, review gate, bootstrap, spec/decision
-contracts and CLI0–CLI4 read-only operations). `V2.16.0` closed on 2026-12-17
-and the next horizon awaits a human policy commit. The product
+contracts and CLI0–CLI4 read-only operations). `V2.16.0` closed on 2026-12-17;
+`V2.17.0` (verified engineering; SPEC-0166–SPEC-0168, model-free E1 walkthrough
+with live model screens budget-gated) is the active horizon. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

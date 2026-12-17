@@ -1,7 +1,7 @@
 ---
 id: SPEC-0166
 title: Reproducible ambiguous-feature engineering journey and outcome evidence
-status: draft
+status: ready
 priority: high
 milestone: V2.17.0
 capabilities:

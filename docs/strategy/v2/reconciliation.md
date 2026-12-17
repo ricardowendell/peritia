@@ -1009,3 +1009,42 @@ resolver/plan/read-only CLI delivered while apply/backup/rollback/full sync,
 remaining #69 profile/trait work and #70 stay open/conditional; #98/#99
 remainders stay open/budget-gated; no installer/registry/distribution/runtime
 dependency/global mutation/paid draw/tag.
+
+## V2.17.0 — Verified engineering (2026-12-17)
+
+Human policy activation after grilled verified-engineering planning: `V2.17.0`
+is active for #42/#52/#102 with capabilities `pipeline` and `evals`.
+`SPEC-0167`/TASK-189 updates `audit-code-quality` and `audit-docs` skill
+boundaries for read-only ArchitectureFacts/DebtRegister and
+DocumentationClaimSet/DriftReport with accepted-constraint provenance/scope/
+tool binding, exact actionable edge/rule or stale-claim findings, future-intent
+filtering, missing/stale/error unknown handling, facts vs judgment separation
+and no overall score; it freezes and executes a model-free pilot on the
+accepted dependency-cruiser `kernel-inward-only` invariant with healthy/
+violating/irrelevant-change probes plus stale-claim and false-positive future-
+doc cases, corrective recheck, detection timing/latency, false positives,
+evidence completeness/rework comparison vs review-only baseline and honest
+limitations; no new engine/schema/scanner or policy/config/CI change.
+`SPEC-0168`/TASK-190 updates `tighten-harness` skill/references with lifecycle
+states proposed/observing/advisory/enforced/retired, coherent attributable
+guarantee change sets (explicitly superseding literal one-ratchet wording),
+baseline comparability, positive/negative fixtures, false-positive/latency/cost
+data, risk override, mandatory-control preservation, separate explicit
+approval/proof for weakening/retirement, rollback/churn and no automatic policy
+mutation; records coupled-boundary vs independent-threshold and stale-baseline/
+unauthorized-diff/unrelated-change/bypassed-gate/concealed-failure rejection
+examples, safe retirement, and one real measured unapplied Peritia proposal
+with exact diff/rollback/lifecycle state; no policy/CI/config mutation.
+`SPEC-0166`/TASK-191 (depends on `SPEC-0167`) freezes the full ambiguous-feature
+journey (`find-blind-spots` -> `write-implementation-prompt` ->
+`implement-from-prompt`/receipt -> `review-code`) on a synthetic existing repo
+with quick-change ceremony control, matched baseline vs hybrid Peritia arms,
+optional guidance/check-feedback attribution, independent rubric/metrics,
+provenance/budget/unknown rules, E0-E4 claim boundaries and evaluation-protocol
+reuse; publishes a reproducible model-free E1 walkthrough/evidence and consumer
+guide updating use-case status with negative/inconclusive/unknown limits; live
+baseline-vs-Peritia model screens remain budget-gated. No new glossary terms are
+introduced; no new evaluation runner/schema/engine/runtime dependency, policy/
+CI/config mutation, paid draw or tag. `SPEC-0167` and `SPEC-0168` are
+independent; `SPEC-0166` depends on `SPEC-0167`. #70 stays conditional/later;
+#98/#99 remainders stay open/budget-gated.

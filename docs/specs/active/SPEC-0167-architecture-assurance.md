@@ -1,7 +1,7 @@
 ---
 id: SPEC-0167
 title: Bounded architecture and documentation assurance slice
-status: draft
+status: ready
 priority: high
 milestone: V2.17.0
 capabilities:
