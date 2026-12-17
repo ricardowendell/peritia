@@ -1,9 +1,10 @@
 ---
 id: TASK-190
 title: 'harness: define evolutionary gate lifecycle and dogfood one unapplied proposal'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T20:19:00Z'
+updated_date: '2026-12-17T20:57:00Z'
 labels:
   - v2
   - harness
@@ -29,7 +30,13 @@ Origin: #52 (P1 B7), agreed V2.17.0 verified-engineering slice. Update tighten-h
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 skills/tighten-harness/SKILL.md and references/gate-lifecycle.md define lifecycle, coherent guarantee change sets, comparability, fixtures/false-positive/latency evidence, risk override, mandatory-control preservation, separate weakening/retirement approval, rollback/churn and no automatic policy mutation; legacy one-ratchet wording is explicitly superseded.
-- [ ] #2 docs/analysis/gates/gate-evolution.md covers one-value vs coherent change set and independent threshold examples and rejection cases for stale baseline/unauthorized diff/unrelated changes/bypassed gate/concealed failures; docs/analysis/gates/peritia-proposal.md records one real Peritia dogfood proposal with exact proposed change/diff, measured baseline/headroom/latency/false-positive data, rollback and lifecycle state, explicitly not applied; evidence page records commands/results/limitations.
-- [ ] #3 Only skills/docs/evidence/spec change; no policy/CI/config mutation, new engine/validator/runtime dependency, automatic gate promotion, paid draw or tag; validate-skills, evidence audit, lib tests and spec-check pass.
+- [x] #1 skills/tighten-harness/SKILL.md and references/gate-lifecycle.md define lifecycle, coherent guarantee change sets, comparability, fixtures/false-positive/latency evidence, risk override, mandatory-control preservation, separate weakening/retirement approval, rollback/churn and no automatic policy mutation; legacy one-ratchet wording is explicitly superseded.
+- [x] #2 docs/analysis/gates/gate-evolution.md covers one-value vs coherent change set and independent threshold examples and rejection cases for stale baseline/unauthorized diff/unrelated changes/bypassed gate/concealed failures; docs/analysis/gates/peritia-proposal.md records one real Peritia dogfood proposal with exact proposed change/diff, measured baseline/headroom/latency/false-positive data, rollback and lifecycle state, explicitly not applied; evidence page records commands/results/limitations.
+- [x] #3 Only skills/docs/evidence/spec change; no policy/CI/config mutation, new engine/validator/runtime dependency, automatic gate promotion, paid draw or tag; validate-skills, evidence audit, lib tests and spec-check pass.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Delivered SPEC-0168 evolutionary gate lifecycle: lifecycle reference, protocol/examples/rejections, and measured unapplied Peritia check-staleness proposal; reviewer APPROVE.
+<!-- SECTION:FINAL_SUMMARY:END -->

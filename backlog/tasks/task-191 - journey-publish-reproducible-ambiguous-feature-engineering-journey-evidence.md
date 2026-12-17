@@ -1,9 +1,10 @@
 ---
 id: TASK-191
 title: 'journey: publish reproducible ambiguous-feature engineering journey evidence'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T20:19:00Z'
+updated_date: '2026-12-17T20:57:00Z'
 labels:
   - v2
   - evals
@@ -29,7 +30,13 @@ Origin: #102 (P1 M0 PRODUCT3), agreed V2.17.0 verified-engineering slice; depend
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/analysis/journeys/ambiguous-feature.md freezes the full ambiguous-feature journey/rubric, synthetic fixture, matched baseline vs hybrid arm definitions (optional guidance/check-feedback attribution), quick-change ceremony control, pinned provenance/budget/unknown policy, E0-E4 claim boundaries, per-dimension metrics and predeclared stop/promotion rules reusing evaluation-protocol; live model screens explicitly budget-gated.
-- [ ] #2 docs/evals/ambiguous-feature-journey.md and docs/guides/use-cases/verified-change.md publish a reproducible model-free walkthrough/inputs/commands/results/evidence links for the journey with E1 claim limits, quick-change control, negative/inconclusive findings and unknowns explicit; docs/guides/use-cases/README.md status updated; no aggregate superiority claim or paid draw.
-- [ ] #3 Only declared journey/evidence/guide/spec files change; no new runner/schema/evaluation system/runtime dependency, no live paid model arm, no policy change beyond horizon activation or tag; check-evidence, capability transparency, lib tests and spec-check pass.
+- [x] #1 docs/analysis/journeys/ambiguous-feature.md freezes the full ambiguous-feature journey/rubric, synthetic fixture, matched baseline vs hybrid arm definitions (optional guidance/check-feedback attribution), quick-change ceremony control, pinned provenance/budget/unknown policy, E0-E4 claim boundaries, per-dimension metrics and predeclared stop/promotion rules reusing evaluation-protocol; live model screens explicitly budget-gated.
+- [x] #2 docs/evals/ambiguous-feature-journey.md and docs/guides/use-cases/verified-change.md publish a reproducible model-free walkthrough/inputs/commands/results/evidence links for the journey with E1 claim limits, quick-change control, negative/inconclusive findings and unknowns explicit; docs/guides/use-cases/README.md status updated; no aggregate superiority claim or paid draw.
+- [x] #3 Only declared journey/evidence/guide/spec files change; no new runner/schema/evaluation system/runtime dependency, no live paid model arm, no policy change beyond horizon activation or tag; check-evidence, capability transparency, lib tests and spec-check pass.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Delivered SPEC-0166 reproducible ambiguous-feature journey protocol and model-free E1 walkthrough with byte-exact artifacts/use-case guide; reviewer APPROVE after appendix fix.
+<!-- SECTION:FINAL_SUMMARY:END -->
