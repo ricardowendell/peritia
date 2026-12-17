@@ -1,7 +1,7 @@
 ---
 id: SPEC-0139
 title: A spec contract and proportional readiness block unresolved questions without inventing domain
-status: ready
+status: implemented
 priority: high
 task: TASK-162
 milestone: V2.5.0
