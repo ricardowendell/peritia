@@ -425,14 +425,16 @@ spine. Current state:
   parity/purity/import-budget evidence
   ([`docs/evals/architecture-boundaries.md`](docs/evals/architecture-boundaries.md),
   [`docs/evals/architecture-kernel.md`](docs/evals/architecture-kernel.md)).
-- **Next progression (proposed, pending horizon activation):** developer
-  experience and intent capture (#97–#99 micro-decision discovery, proposal-only
-  handoff and model-free DX protocol), adoption/onboarding (#100 + #68 with the
-  static #101 transparency slice), capability discovery/contextual composition
-  (#101 + #69 + #89; #70 conditional), verified engineering (#102 + #42 + #52
-  with the minimal #65 protocol slice), and exploratory engineering (#92–#95).
-  Further architecture/kernel candidates (#91), deferred authority/apply (#88),
-  and a first data-engineering vertical (#72–#74) remain later candidates.
+- **Active horizon V2.14.0 — developer experience and intent capture:** micro-
+  decision-first discovery (#97), proposal-only capture/handoff (#98), minimal
+  shared evaluation/promotion protocol slice (#65 coordination), and model-free
+  discovery DX evaluation/dogfooding (#99) (SPEC-0157–SPEC-0160 ready).
+  Later progression: adoption/onboarding (#100 + #68 with the static #101
+  transparency slice), capability discovery/contextual composition (#101 + #69
+  + #89; #70 conditional), verified engineering (#102 + #42 + #52), and
+  exploratory engineering (#92–#95). Further architecture/kernel candidates
+  (#91), deferred authority/apply (#88), and a first data-engineering vertical
+  (#72–#74) remain later candidates.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

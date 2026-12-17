@@ -1,8 +1,13 @@
 ---
 id: SPEC-0160
 title: Model-free micro-decision discovery DX evaluation protocol and dogfooding
-status: draft
+status: ready
 priority: high
+milestone: V2.14.0
+capabilities:
+  - pipeline
+  - design
+  - evals
 task: TASK-182
 profile: feature
 created_at: 2026-12-17

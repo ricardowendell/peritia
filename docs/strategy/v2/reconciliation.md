@@ -834,3 +834,24 @@ four debt edges) remain future work. PR #96 remains draft for later docs
 rework; paid screening budget remains unused; no tag or push without human
 approval.
 
+## V2.14.0 — Developer experience and intent capture (2026-12-17)
+
+Human policy activation after the grilled progression and developer-experience
+design: `V2.14.0` is active for #97–#99 and #65 coordination with capabilities
+`pipeline`, `design` and `evals`. Terms **Micro-decision** and **Conversation
+frontier** are recorded in `docs/glossary.md`; progression labels remain
+roadmap/service labels. `SPEC-0157`/TASK-179 makes atomic micro-decisions with
+recommendation/trade-off/evidence pointers the default `find-blind-spots`
+interaction and adds six transcript examples, staged case 7/fixture 7 and
+evidence. `SPEC-0158`/TASK-180 (depends on `SPEC-0157`) adds the ephemeral
+Conversation frontier, compact proposal-only handoff and proposal-only
+canonical patches; persistent draft/apply stays open under #98/#88. `SPEC-0159`/
+TASK-181 adds the minimal canonical evaluation/promotion protocol slice while
+broader #65 remains open. `SPEC-0160`/TASK-182 (depends on `SPEC-0157` and
+`SPEC-0159`) defines the model-free discovery DX protocol and frozen task/
+rubric artifact mapped to the untouched 13-scenario corpus plus held-out
+variants, with transcript checks, maintainer dogfooding and rigorous
+limitations; live paid/human comparison stays separately budget-gated. The
+first horizon packages `SPEC-0157` → `SPEC-0158` → `SPEC-0159` → `SPEC-0160`
+in that dependency order. No paid draw or tag is authorized by this activation.
+

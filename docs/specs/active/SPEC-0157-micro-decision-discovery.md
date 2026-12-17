@@ -1,8 +1,13 @@
 ---
 id: SPEC-0157
 title: find-blind-spots defaults to concise micro-decision discovery
-status: draft
+status: ready
 priority: high
+milestone: V2.14.0
+capabilities:
+  - pipeline
+  - design
+  - evals
 task: TASK-179
 profile: feature
 created_at: 2026-12-17

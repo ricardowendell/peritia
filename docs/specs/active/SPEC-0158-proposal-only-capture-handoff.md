@@ -1,8 +1,13 @@
 ---
 id: SPEC-0158
 title: Capture micro-decision discovery decisions with a proposal-only handoff
-status: draft
+status: ready
 priority: medium
+milestone: V2.14.0
+capabilities:
+  - pipeline
+  - design
+  - evals
 task: TASK-180
 profile: feature
 created_at: 2026-12-17
