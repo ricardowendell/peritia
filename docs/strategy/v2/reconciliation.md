@@ -739,3 +739,46 @@ tag is authorized by this activation record beyond the confirmed H1 batch;
 gates on main: `pdlc groom` 39 specs consistent and `pdlc preflight` ready, and
 `pdlc plan` orders SPEC-0152 and SPEC-0154 in wave 1 and SPEC-0153 in wave 2
 (waiting for SPEC-0152).
+
+
+## V2.12 closure (2026-12-17)
+
+`SPEC-0152`/TASK-174 (#90 ARCH1 baseline) merged at `30bbba3` and
+`SPEC-0153`/TASK-175 + `SPEC-0154`/TASK-176 batch merged at `b47c7d6`
+(implementation `6b1f071`, fix `2978d2e`, tasks/metrics `dd408ef` and
+`a4b13fa`). `docs/evals/architecture-core.md` records the
+reproducible inventory/baseline (2,094 tracked files; 96 non-test modules/123
+relative edges/0 cycles; 34 non-test top-level scripts; 27 lib + 24 eval-lab
+modules; 7 skill-local helpers; gates/startup/dependency baseline and
+coupling/duplication notes). `docs/architecture.md` states the normative
+modular-monolith/pure-vs-effects/thin-CLI/export/dependency/portability rules
+and fitness invariants; `ADR-0007` records JS/JSDoc vs strict incremental
+TypeScript vs Rust, migration protocol, stop/rollback and portability
+boundary while preserving Node 24 ESM and SPEC-0125; `AGENTS.md` routes to the
+architecture doc. `SPEC-0153` adds strict `tsconfig.json` (NodeNext/ESM,
+strict, noEmit, verbatimModuleSyntax, noUncheckedIndexedAccess,
+exactOptionalPropertyTypes, erasableSyntaxOnly), pinned devDependencies
+(`typescript@7.0.2`, `@types/node@24.19.5`), `package-lock.json`,
+`"type": "module"`/`typecheck`, and the pure
+`src/capabilities/evidence/tdd-signature.ts` behind the thin
+`scripts/lib/tdd-signature.mjs` wrapper with old/new parity, clean-copy native
+Node 24 execution, positive/negative tsc, installed-skill copy check, Biome
+decision not to adopt and `docs/evals/architecture-tooling.md` measurements;
+no blanket conversion/runtime dependency/second runtime/policy change.
+`SPEC-0154` rewrites `README.md` around consumer outcomes with truthful
+delivered/planned status, corrects `python-luminary` coverage wording,
+manual install vs contextual activation (#68/#69/#89 not implemented), ADR-0001
+package identity and stale CLI claims against `docs/cli.md`, adds static
+`docs/capabilities.md` value sheets and updates `docs/README.md`/
+`docs/integrations/opencode.md`; no metadata engine/schema, code, policy or
+historical evidence rewrite. Reviewers: SPEC-0152 APPROVE (fix commit
+`30bbba3`), batch APPROVE (fix `2978d2e`). Gates on main: validate-skills 18
+clear; eval check 135 (133 runnable/2 manual/133 fixtures); 575 eval-lib, 319
+lib, 90 bootstrap tests; sensor parity 2/2; evidence audit 6 docs/0 errors/0
+warnings; spec-check contract holds (expected depends_on-asymmetric warning on
+SPEC-0154). #90 is closed with this evidence and #83 updated; the temporary
+`SPEC-0036` docs/README.md file-order edge is removed. V2.12.0 is closed; the
+next horizon awaits a human policy commit. #91, deferred #88 authority/apply,
+#65 comparison, #92–#95 and #72–#74 remain future work. Paid screening budget
+(cap 24 scored draws) remains unused; no tag and no push without human
+approval.

@@ -399,12 +399,13 @@ spine. Current state:
   read-only spec/implementation/decision/domain/bootstrap inspection),
   implementation contract/receipt, decision integrity/ADRs/glossary,
   DecisionFrontier/domain projection and published evidence pages.
-- **V2.12.0 (active H1 horizon):** reproducible architecture inventory and
-  normative rules (`docs/architecture.md`), `ADR-0007` (Node 24 ESM with
-  incremental strict TypeScript for new shared domain logic), the bounded
-  `tdd-signature` TypeScript pilot, and this consumer-oriented documentation
-  plus static [`docs/capabilities.md`](docs/capabilities.md). No blanket
-  migration or runtime change is part of it.
+- **Delivered in V2.12.0 (H1 horizon, closed 2026-12-17):** reproducible
+  architecture inventory and normative rules (`docs/architecture.md`),
+  `ADR-0007` (Node 24 ESM with incremental strict TypeScript for new shared
+  domain logic), the bounded `tdd-signature` TypeScript pilot, and this
+  consumer-oriented documentation plus static
+  [`docs/capabilities.md`](docs/capabilities.md). No blanket migration or
+  runtime dependency was added.
 - **Next candidates, not yet active:** architecture boundary/typecheck ratchets
   (#91), deferred authority/apply slice (#88), capability activation/profiles
   (#68/#69/#89), proportional exploratory contracts (#92–#95), and a first

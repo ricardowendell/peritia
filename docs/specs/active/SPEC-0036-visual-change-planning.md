@@ -16,8 +16,7 @@ source_docs:
   - docs/specs/SPEC-0034-iterative-corpus.md
   - docs/roadmap.md
 related_decisions: []
-depends_on:
-  - SPEC-0154-product-clarity-docs
+depends_on: []
 blocks:
   - SPEC-0103-loaded-documents-carry-decisions
 files:

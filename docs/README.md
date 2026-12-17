@@ -9,11 +9,12 @@ architecture. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.11.0` (evidence contracts, review gate, bootstrap, spec/decision
-contracts, CLI0–CLI3) plus the active `V2.12.0` H1 horizon (architecture
-baseline/adoption direction and product clarity). The local CLI is delivered
-through CLI3 read-only/evaluation operations; authority/apply operations and
-CLI4 profiles/activation remain deferred (#88/#89). `docs/roadmap.md` is the
+through `V2.12.0` (architecture baseline/ADR-0007 and the bounded TypeScript
+pilot, on top of evidence contracts, review gate, bootstrap, spec/decision
+contracts and CLI0–CLI3). `V2.12.0` closed on 2026-12-17 and the next horizon
+awaits a human policy commit. The local CLI is delivered through CLI3
+read-only/evaluation operations; authority/apply operations and CLI4
+profiles/activation remain deferred (#88/#89). `docs/roadmap.md` is the
 working plan, `docs/milestones/` is the horizon catalog and `docs/decisions/`
 holds accepted decisions.
 
