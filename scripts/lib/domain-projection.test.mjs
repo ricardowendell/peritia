@@ -100,7 +100,7 @@ test("the real accepted glossary projects terms only with provenance and no muta
     source: "docs/glossary.md",
   })
   assert.equal(result.ok, true, result.findings.map((f) => f.code).join(","))
-  assert.equal(result.projection.terms.length, 49)
+  assert.equal(result.projection.terms.length, 50)
   assert.ok(result.projection.terms.some((term) => term.name === "DecisionFrontier"))
   assert.equal(result.projection.consumer, "groom-backlog")
   assert.equal(result.projection.source_document, "docs/glossary.md")
@@ -154,7 +154,7 @@ test("the read-only CLI supports glossary and domain modes with 0/1/2 exits", ()
       { cwd: dir, encoding: "utf8" },
     )
     assert.equal(glossaryRun.status, 0, glossaryRun.stderr)
-    assert.equal(JSON.parse(glossaryRun.stdout).projection.terms.length, 49)
+    assert.equal(JSON.parse(glossaryRun.stdout).projection.terms.length, 50)
 
     const missing = spawnSync(process.execPath, [cli], { cwd: dir, encoding: "utf8" })
     assert.equal(missing.status, 2)

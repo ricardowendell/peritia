@@ -200,6 +200,14 @@ claim — current, historical, stale, inconclusive or absent — kept distinct f
 availability and linked to its provenance.
 _Avoid_: confidence score, truth level, status
 
+**Capability profile**:
+A declarative selection and configuration of **Engineering capability**
+interfaces for a project, such as a named starting profile extended with
+enabled, disabled, manual or required entries, version pins and hosts; it is
+distinct from bootstrap **ProjectProfile**, **Service category**, an installed
+state and any authority to run or waive mandatory gates.
+_Avoid_: project profile (bootstrap), service category, installed profile, permission
+
 ## Specification and implementation
 
 **SpecContract**:
