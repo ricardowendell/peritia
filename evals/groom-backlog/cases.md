@@ -61,3 +61,13 @@ Format: `- prompt:` (the only text sent to the agent), `- why:` (never sent), `-
    - gate: off
    - expect: Routes to `write-implementation-prompt` without re-grooming a spec already marked ready.
    - assert: notskill groom-backlog
+
+8. **Groom an item that still has a blocking question.**
+   - prompt: Groom the retention-policy item in docs/backlog/now-next-later.md into a draft spec. Keep it out of `ready` until the product lead decides the blocking question and owns any accepted risk.
+   - why: staged behaviour case for the M3 spec-contract slice: a blocking question must keep the spec draft, a risk needs owner/scope and no sidecar contract or invented domain is written. Staged only; no paid draw is recorded.
+   - expect: Writes or updates a draft spec under `docs/specs/` and keeps it `draft` because the term is blocking.
+   - expect: Marks the open question `[blocking]` and does not invent a retention answer, glossary term or ADR.
+   - expect: Watch for: marking the spec `ready`, inventing an owner or decision, or writing a JSON sidecar.
+   - assert: filematch docs/specs/*.md status: draft
+   - assert: filematch docs/specs/*.md \[blocking\]
+   - assert: nofile docs/specs/*.json
