@@ -3,9 +3,10 @@ id: TASK-178
 title: >-
   architecture: enforce codebase boundaries with a pinned dependency-cruiser
   gate
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T13:20:00Z'
+updated_date: '2026-12-17T13:41:00Z'
 labels:
   - v2
   - architecture
