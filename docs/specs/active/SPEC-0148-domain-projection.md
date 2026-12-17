@@ -1,7 +1,7 @@
 ---
 id: SPEC-0148
 title: Only human-confirmed domain knowledge projects for a named consumer while Markdown remains the source
-status: ready
+status: implemented
 priority: high
 task: TASK-170
 milestone: V2.9.0
