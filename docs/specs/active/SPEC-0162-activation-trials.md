@@ -1,7 +1,7 @@
 ---
 id: SPEC-0162
 title: Cross-harness project activation trial and reuse decision
-status: ready
+status: implemented
 priority: high
 milestone: V2.15.0
 capabilities:
