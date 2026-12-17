@@ -1,9 +1,10 @@
 ---
 id: TASK-180
 title: 'discovery: capture micro-decision decisions with a proposal-only handoff'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T16:12:00Z'
+updated_date: '2026-12-17T16:52:00Z'
 labels:
   - v2
   - discovery

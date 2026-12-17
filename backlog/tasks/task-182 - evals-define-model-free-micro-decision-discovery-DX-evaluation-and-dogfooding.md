@@ -1,9 +1,10 @@
 ---
 id: TASK-182
 title: 'evals: define model-free micro-decision discovery DX evaluation and dogfooding'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T16:13:00Z'
+updated_date: '2026-12-17T16:53:00Z'
 labels:
   - v2
   - evals
