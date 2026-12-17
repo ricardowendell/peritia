@@ -35,7 +35,8 @@ commit**; a tag alone advances nothing.
 | [`V2.2.0.md`](V2.2.0.md) | `Capability M2` (planning) | #49 | `pipeline`, `evals` | A read-only bootstrap observation and plan-only vertical slice distinguish exploration from durable implementation on the same empty stack without writes, preserving legacy collector contracts and existing providers |
 | [`V2.3.0.md`](V2.3.0.md) | `Capability M2` (planning) | #50 | `pipeline`, `evidence`, `evals` | Progressive documentation discovers existing knowledge paths without mandatory stubs and tri-state risk overlays make bootstrap readiness activity-scoped and fail-closed, proven on four discriminating projects |
 | [`V2.4.0.md`](V2.4.0.md) | `Capability M2` (planning) | #51, #35 | `pipeline`, `evidence`, `evals` | M2 completes with authorized bounded provisioning, operational test-runner/domain triggers and an optional Rust harness profile, refusing stale/unauthorized writes and preserving existing providers |
-| [`V2.5.0.md`](V2.5.0.md) | `Capability M3` (planning) | #40, #39, #32 | `pipeline`, `evidence`, `evals` | M3 verifies specification and implementation intent through proportional readiness, confirmed decisions and domain vocabulary, conserved obligations, exact scope and honest evidence-bound receipts without mandatory ceremony or new gates |
+| [`V2.5.0.md`](V2.5.0.md) | `Capability M3` (planning) | #40, #32 | `pipeline`, `evidence`, `evals` | M3 readiness baseline delivers exact file paths and a deterministic spec contract/proportional readiness report without mandatory ceremony or new gates; decision/implementation slices deferred |
+| [`V2.6.0.md`](V2.6.0.md) | `Capability M3` (planning) | #40, #65 coordination | `pipeline`, `design`, `evals` | Interactive engineering discovery evolves find-blind-spots with adaptive recommended questioning, progressive domain-modeling guidance and a model-free scripted/dogfooding protocol without new skills, persistence or paid draws |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -53,9 +54,10 @@ B0–B2, SPEC-0131/SPEC-0132 shipped and merged); `V2.3.0` hosted B3 progressive
 documentation and B4 risk/readiness (#50, SPEC-0133/SPEC-0134 shipped and
 merged); `V2.4.0` completed M2 with B5 bounded provisioning, B6 operational
 foundations and the optional Rust harness profile (#51, #35;
-SPEC-0135–SPEC-0137 shipped and merged); the active horizon is `V2.5.0`, the M3
-verified specification and implementation contracts hosting SPEC-0138–SPEC-0142
-(#40, #39, #32). GitHub `Capability M0`–`M11` milestones are the
+SPEC-0135–SPEC-0137 shipped and merged); `V2.5.0` was the M3 readiness baseline
+(#40, #32; SPEC-0138/SPEC-0139 shipped and merged) and the active horizon is
+`V2.6.0`, interactive engineering discovery hosting SPEC-0140–SPEC-0142 (#40,
+#65 coordination). GitHub `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 

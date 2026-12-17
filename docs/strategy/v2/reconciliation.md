@@ -440,6 +440,42 @@ and opt-in, and review-code/pdlc/frozen harness contracts remain unchanged.
   update #83, close the horizon, run preflight/lint/selftest, push only with
   explicit approval and review open issues. No tag is cut.
 
+### M3 re-scope — interactive discovery before further contracts (2026-12-16)
+
+After the readiness baseline (`SPEC-0138` exact paths and `SPEC-0139` spec
+contract/proportional readiness) merged under `V2.5.0`, a human re-scope keeps
+M3 under the existing portfolio/issues but separates conversation quality from
+further formalization.
+
+- **`V2.5.0` closed as the readiness baseline.** Its manifest/closure now claims
+  only `#32` and `#40A`; unstarted `TASK-163` (#40B decisions/domain),
+  `TASK-126` (#39A implementation contract/prompt) and `TASK-164` (#39B receipt)
+  remain To Do for later horizons. `#39` moves to a later verified-implementation
+  horizon; `#40` stays open for discovery and later formalization. Git history
+  preserves the original five-slice activation.
+- **`V2.6.0` active — Interactive engineering discovery** with capabilities
+  `pipeline`, `design`, `evals`. Three slices: `SPEC-0140`/TASK-165 freezes the
+  current `find-blind-spots` baseline, pins upstream `grill-with-docs` metadata
+  only if verifiable, defines guarantees/candidate thresholds marked unmeasured,
+  and adds the model-free `docs/analysis/discovery/` corpus with a pure
+  validator/read-only checker; `SPEC-0141`/TASK-166 evolves the skill (keep id
+  and adversarial triggers) with one material question per turn, recommended
+  answer/trade-off or open-ended question, repository grounding, proportional
+  stop, no silent consent, progressive domain-modeling reference and offer-only
+  `record-decision` handoff (no auto ADR/glossary writes; `record-decision`
+  and `groom-backlog` unchanged); `SPEC-0142`/TASK-167 records deterministic
+  scripted checks, one fresh human-reviewed Peritia dogfooding session (candidate
+  topic: persistent `DecisionFrontier`) and limitations/promotion status.
+- **Boundaries.** No persistent decision graph/persistence this horizon:
+  `DecisionFrontier` is the later full-graph term and `OpenQuestionSet` its
+  unresolved readiness view. The skill package stays portable Markdown; the
+  symbolic corpus/checker is a Peritia-side opt-in instrument outside skills and
+  the frozen single-prompt eval runner. No paid A/B/C runs, runner change,
+  external-repo dependency, new public domain skill, mandatory files or tag.
+  The planning conversation itself is not dogfooding evidence; a fresh session
+  after implementation will be used. `docs/roadmap.md` active-horizon drift was
+  corrected during this re-scope.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents

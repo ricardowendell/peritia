@@ -43,4 +43,12 @@ created: 2026-12-17T00:07:09.787Z
 V2.5.0 M3 reconciliation: this task owns SPEC-0141 (#39A) prompt Required/Suggested with origin, ready gate and unchanged spec hash/AC/review boundary. The reuse-default plus bounded-comparison criterion moved to TASK-164/SPEC-0142 (#39B) so prompt and receipt surfaces stay separately reviewable.
 
 ---
+
+created: 2026-12-17T00:40:41.357Z
+
+---
+
+V2.6.0 M3 re-scope (2026-12-16): deferred with #39 implementation-contract work to a later verified-implementation horizon; remains To Do. V2.5.0 closed as the #32/#40A readiness baseline.
+
+---
 <!-- COMMENTS:END -->

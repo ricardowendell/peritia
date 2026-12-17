@@ -7,8 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The pdlc active horizon is **V2.0.0** (evidence foundations, SPEC-0121 for #37).
-The legacy `V0.x` horizons are history: V0.12.0 and V0.13.0 shipped their skills
+The pdlc active horizon is **V2.6.0** (interactive engineering discovery; #40
+adaptive/domain work with #65 evaluation coordination). The `V2.5.0` M3 readiness
+baseline closed with SPEC-0138/SPEC-0139; the legacy `V0.x` horizons are history: V0.12.0 and V0.13.0 shipped their skills
 inside 1.0.0 and keep parked measurement drafts (SPEC-0117, SPEC-0118); the
 V0.14.0 specs SPEC-0103/0114 are parked until a future horizon activates them.
 1.0.0 itself shipped rust-luminary and experience-review as draft skills and
@@ -39,11 +40,17 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V0.13.0** (shipped in 1.0.0) | #34 | rust-luminary (SPEC-0116) shipped; measurement (SPEC-0118) remains |
 | **V0.14.0** (parked) | `TASK-133`, `TASK-132` | the bootstrap carries only what was decided, and every gate justifies its cost or is narrowed |
 | **V0.15.0** | #9, #25 | framing and executable divergence are adopted only if they beat the existing composition |
-| **V2.0.0** (active) | #37 → #38 | evidence vocabulary, portable contract and fixtures; the frozen harness stays untouched |
+| **V2.0.0** (shipped) | #37, #65, #36, #29, #56 | evidence vocabulary, portable contract, model-free economics audit, Rust scan fix and bounded language spike; frozen harness untouched |
+| **V2.1.0** (shipped) | #38 | portable review packet and fail-closed gate; review-code integration without schema change |
+| **V2.2.0** (shipped) | #49 | read-only bootstrap observation and plan-only vertical slice |
+| **V2.3.0** (shipped) | #50 | progressive documentation and risk-aware bootstrap readiness |
+| **V2.4.0** (shipped) | #51, #35 | M2 completion: bounded apply, operational foundations and Rust profile |
+| **V2.5.0** (closed) | #40, #32 | M3 readiness baseline: exact file scope and deterministic spec contract/readiness; later decision/implementation slices deferred |
+| **V2.6.0** (active) | #40, #65 coordination | interactive engineering discovery: adaptive find-blind-spots, progressive domain modeling and model-free scripted/dogfooding protocol |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.0.0`). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.6.0`). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -74,12 +81,13 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. **V2.0.0 is the active horizon**: it hosts
-`SPEC-0121` (the v2 evidence contract, #37). The legacy V0.14.0 specs
-`SPEC-0103` and `SPEC-0114` are parked with V0.12.0/V0.13.0's remaining
-measurement specs (SPEC-0117, SPEC-0118), which wait on budget/preview. V0.15.0
-waits on framing/divergence evidence; `SPEC-0077` still says the harness does
-not measure a visual case.
+benchmark remains unauthorized. **V2.6.0 is the active horizon** (interactive
+engineering discovery, SPEC-0140–SPEC-0142 for #40 with #65 coordination);
+`V2.5.0` closed the readiness baseline (SPEC-0138/SPEC-0139) and `V2.0.0`–`V2.4.0`
+shipped earlier v2 slices. The legacy V0.14.0 specs `SPEC-0103` and `SPEC-0114`
+are parked with V0.12.0/V0.13.0's remaining measurement specs (SPEC-0117,
+SPEC-0118), which wait on budget/preview. V0.15.0 waits on framing/divergence
+evidence; `SPEC-0077` still says the harness does not measure a visual case.
 
 Three open issues are already decided in the repo and close with the decision
 memo: #16, #17 and #19 are `do not add`, measured by the composition screens and

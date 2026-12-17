@@ -201,10 +201,12 @@ accepted-risk gaps; readiness is not execution, merge or semantic authority.
 _Avoid_: bootstrap ReadinessReport, completeness score, approval
 
 **OpenQuestionSet**:
-The recorded open questions and their blocking relation to readiness; an
-unresolved blocking question prevents `status: ready` while a non-blocking
-question or accepted risk remains visible.
-_Avoid_: backlog, assumptions list
+The recorded unresolved questions reported by spec readiness, with their
+blocking relation; it is a readiness view/subset, not a competing decision
+store. When a persistent `DecisionFrontier` exists later, this set is its
+unresolved projection. An unresolved blocking question prevents `status: ready`
+while a non-blocking question or accepted risk remains visible.
+_Avoid_: DecisionFrontier, backlog, assumptions list
 
 **Risk acceptance**:
 An explicit acceptance of an identified risk by a named human owner within a
@@ -216,6 +218,13 @@ A record of a human-made decision with its question, context, selected option,
 alternatives, trade-off and authority; it supersedes by new record rather than
 rewriting history and is not created for reversible local choices.
 _Avoid_: candidate, hypothesis, ADR (the Markdown artifact)
+
+**DecisionFrontier**:
+The fuller decision graph introduced only if persistence is justified: nodes
+with question, options, blocking/dependency edges, disposition, answer or
+evidence and human authority, including resolved, deferred and accepted-risk
+states; its unresolved projection is an **OpenQuestionSet**, not a second store.
+_Avoid_: open-questions file, mandatory per-conversation artifact
 
 **Candidate**:
 A proposed option or possible answer that has no decision authority until a

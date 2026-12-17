@@ -45,4 +45,12 @@ created: 2026-12-17T00:07:10.293Z
 V2.5.0 M3 reconciliation: receives the reuse-as-reasoned-default and bounded-comparison criterion split from TASK-126, together with implementation receipt/closeout and honest TDD/exception evidence for SPEC-0142 (#39B).
 
 ---
+
+created: 2026-12-17T00:40:41.417Z
+
+---
+
+V2.6.0 M3 re-scope (2026-12-16): deferred with #39 implementation receipt/closeout to a later verified-implementation horizon; remains To Do.
+
+---
 <!-- COMMENTS:END -->

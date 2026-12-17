@@ -34,3 +34,15 @@ Origin: issue #40 and V2.5.0 M3. DecisionRecord records accepted decisions only,
 - [ ] #3 Glossary terms require human confirmation and provenance; candidate terms never enter the accepted glossary.
 - [ ] #4 Trivial reversible choices require no ADR; fixtures/tests/evidence and staged eval case record results without paid draws.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-17T00:40:41.296Z
+
+---
+
+V2.6.0 M3 re-scope (2026-12-16): deferred with TASK-163 from V2.5.0 after the readiness baseline closed. Remains To Do for a later verified-specification/decision-formalization horizon; no work lost.
+
+---
+<!-- COMMENTS:END -->
