@@ -1,5 +1,7 @@
 # Service blueprint
 
+**Feedback loop:** observe real engineering journeys, identify friction, derive sanitized reproducible cases, compare alternatives and promote validated improvements. Start from the current agreed progression (adoption/onboarding #100 + #68 with static #101; then #101/#69/#89; #102/#42/#52; #92–#95); #97–#99 delivered model-free/proposal-only slices in V2.14.0, with #98 persistence/apply and #99 live comparison open/budget-gated. Preserve read-only and approval boundaries; no transcript collection or analytics platform is required for adoption.
+
 Status: target-state design for review, not validated customer research.
 See [vision](vision.md), [principles](principles.md), the canonical
 [capability value sheets](../capabilities.md) and the

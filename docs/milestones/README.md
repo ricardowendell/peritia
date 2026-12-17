@@ -1,5 +1,7 @@
 # Release horizons — manifest catalog
 
+**Planning emphasis (non-authorizing):** V2.14.0 delivered the micro-decision discovery, proposal-only handoff, minimal evaluation/promotion protocol and model-free DX protocol slice. The next agreed progression prioritizes adoption/onboarding (#100 + #68 with the static #101 transparency slice), then capability discovery/contextual composition (#101 + #69 + #89; #70 conditional), verified engineering (#102 + #42 + #52), and exploratory engineering (#92–#95); #98 persistence/apply remains open under #88 and #99 live comparison stays budget-gated. Retain the existing capability vocabulary and manifests; this is not a horizon activation or change to `docs/pipeline.md`.
+
 One manifest per release horizon. This directory is the `milestones.directory`
 declared in the frontmatter of [`docs/pipeline.md`](../pipeline.md), and this
 README is documentation: the resolver ignores `README.md`, so only `<id>.md`
