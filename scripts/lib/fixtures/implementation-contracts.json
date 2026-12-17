@@ -1,0 +1,266 @@
+{
+  "schema_version": "1.0.0",
+  "cases": [
+    {
+      "name": "valid",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: c61eac85ec14e2c5a6c4c4c086464c86ad7e1a3609093b9535a3f14fa0871cd2\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "stale-spec",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: 0000000000000000000000000000000000000000000000000000000000000000\ncontract_sha: c61eac85ec14e2c5a6c4c4c086464c86ad7e1a3609093b9535a3f14fa0871cd2\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "stale-spec"
+        ]
+      }
+    },
+    {
+      "name": "missing-read-dependency",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: c61eac85ec14e2c5a6c4c4c086464c86ad7e1a3609093b9535a3f14fa0871cd2\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": []
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-read-dependency"
+        ]
+      }
+    },
+    {
+      "name": "lost-must-not",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 32580a93678a5829ec207f8f13be3f19615db5e2deee239cfd60c85075c1d9a7\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-obligation"
+        ]
+      }
+    },
+    {
+      "name": "weakened-must",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 64762f1d47ac6659f0ed7f9f4eea0da3503edb18a74ef9cfa2aeb3aa250e5801\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] SHOULD preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "weakened-obligation"
+        ]
+      }
+    },
+    {
+      "name": "promoted-suggestion",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: afd5aacdc2b6a45750d422912ccf0688b21b2cad1d62efd7cfa98d50644f91a0\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [required] [OB-3] MUST include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "promoted-suggestion"
+        ]
+      }
+    },
+    {
+      "name": "out-of-scope-write",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: bbcbe24e38bc7090562d41240781cce2a42fd6837ac0644f25c7b5629f41957b\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/other.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "out-of-scope-write"
+        ]
+      }
+    },
+    {
+      "name": "directory-write",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 7a4aba0b39e28b916746eacec7ad575dcab1c243cd0800335f93b41c950357f2\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "directory-or-glob-scope"
+        ]
+      }
+    },
+    {
+      "name": "missing-ac-verification",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 4f16d7a671a574791f8b13ed30a4b6fc2c1fd166c022a03abc31b7b69a244330\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-ac-verification"
+        ]
+      }
+    },
+    {
+      "name": "valid-paraphrase",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 70035f55df827c3ed58c34dde4d081834ce9a82bd09024c673696616ac53dca1\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST leave existing output unchanged (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "authorized-alternative",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 77ece17b879763a3e402e8cb3d29fcedfa5642bbd306229d862059ebbff9dd74\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n- [suggested] Use an alternate helper layout (source: architecture preference)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "docs-only-exception",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 1463e003075e865182b290932d1ab0eb9378506c567a7b492a14bdab8c5a3126\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [
+        {
+          "kind": "documentation_only",
+          "authority": "human",
+          "approved_by": "maintainer",
+          "reason": "documentation only"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "codes": [
+          "exception-applied"
+        ]
+      }
+    },
+    {
+      "name": "unauthorized-exception",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 4f16d7a671a574791f8b13ed30a4b6fc2c1fd166c022a03abc31b7b69a244330\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [
+        {
+          "kind": "documentation_only",
+          "authority": "model",
+          "approved_by": "model",
+          "reason": "no"
+        }
+      ],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unauthorized-exception"
+        ]
+      }
+    },
+    {
+      "name": "contract-digest-mismatch",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\ncontract_sha: 0000000000000000000000000000000000000000000000000000000000000000\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "contract-digest-mismatch"
+        ]
+      }
+    },
+    {
+      "name": "missing-contract-sha",
+      "specText": "---\nid: SPEC-9100\ntitle: Demo feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9100: Demo feature\n\n## User Outcome\nThe output stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The output SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n3. Summary appears when requested.\n",
+      "promptText": "---\nspec: SPEC-9100\nspec_sha: faef343c8f89704e6adbb8729f2a725bca14c830d4d9fd8f8ca83b3ad9454e28\n---\n# Implementation Prompt: SPEC-9100 Demo\n\n## Source Spec\n- docs/specs/SPEC-9100-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve the existing output (source: SPEC-9100 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9100 Scope)\n- [suggested] [OB-3] SHOULD include a summary when requested (source: SPEC-9100 Scope)\n\n## Entities\n- [suggested] Feature context and summary (source: SPEC-9100 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9100 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9100 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9100 files)\n- [read] `src/shared.mjs` (source: SPEC-9100 existing helper)\n\n## Operations\n- [required] Add a failing test before the implementation (source: SPEC-9100 Flow)\n\n## Norms\n- [suggested] Follow the existing module style (source: SPEC-9100 Norms)\n\n## Safeguards\n- [required] Keep existing output and reads inside the root (source: SPEC-9100 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output (source: SPEC-9100 AC-1)\n- [required] [AC-2] Verify root boundary (source: SPEC-9100 AC-2)\n- [required] [AC-3] Verify summary (source: SPEC-9100 AC-3)\n",
+      "snapshot": {
+        "files": [
+          "src/shared.mjs"
+        ]
+      },
+      "exceptions": [],
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-contract-sha"
+        ]
+      }
+    }
+  ]
+}

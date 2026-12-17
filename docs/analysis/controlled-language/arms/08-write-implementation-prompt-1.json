@@ -16,7 +16,7 @@
     "coder"
   ],
   "exceptions": [],
-  "sourceSha256": "39e9064b7c6b8d5abac6455b539947f582df421f0ba830e94b96fb234095d503",
+  "sourceSha256": "8bfa23426256ef886f9b398b82098afe9523b923eb46cac4ce800188864950bc",
   "sourceObligations": [
     {
       "id": "OB-1",
@@ -134,7 +134,7 @@
       "evidence": "",
       "stop": "",
       "source": {
-        "line": 69,
+        "line": 70,
         "quote": "copy with precision"
       }
     },
@@ -149,7 +149,7 @@
       "evidence": "the prompt names the red run",
       "stop": "",
       "source": {
-        "line": 73,
+        "line": 74,
         "quote": "each unit with its test"
       }
     },
@@ -164,7 +164,7 @@
       "evidence": "",
       "stop": "",
       "source": {
-        "line": 75,
+        "line": 76,
         "quote": "explicit prohibitions"
       }
     },
@@ -179,7 +179,7 @@
       "evidence": "",
       "stop": "",
       "source": {
-        "line": 90,
+        "line": 101,
         "quote": "Blocking open questions"
       }
     },
@@ -194,14 +194,224 @@
       "evidence": "",
       "stop": "",
       "source": {
-        "line": 94,
+        "line": 105,
         "quote": "prompt path"
+      }
+    },
+    {
+      "id": "OB-13",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "classify every non-path bullet as [required] for MUST/MUST NOT obligations and [suggested] for SHOULD/MAY preferences or author suggestions",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 83,
+        "quote": "Classify every non-path bullet"
+      }
+    },
+    {
+      "id": "OB-14",
+      "actor": "the agent",
+      "modality": "MUST_NOT",
+      "condition": "",
+      "action": "promote a suggestion to [required] or weaken a mandatory obligation to [suggested]",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 83,
+        "quote": "Never promote a suggestion"
+      }
+    },
+    {
+      "id": "OB-15",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "keep every spec obligation visible with its stable [OB-n] ID and original modality",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 84,
+        "quote": "Keep every spec obligation visible"
+      }
+    },
+    {
+      "id": "OB-16",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "give every bullet an origin via (source: ...) or an [OB-n] or [AC-n] reference",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 84,
+        "quote": "give every bullet an origin"
+      }
+    },
+    {
+      "id": "OB-17",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "paraphrase only while IDs, modality and classification stay intact",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 84,
+        "quote": "Paraphrase only while IDs"
+      }
+    },
+    {
+      "id": "OB-18",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "declare exact repository-relative scope with [write] for spec files and [read] for existing read dependencies",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 85,
+        "quote": "Declare exact repository-relative scope"
+      }
+    },
+    {
+      "id": "OB-19",
+      "actor": "the agent",
+      "modality": "MUST_NOT",
+      "condition": "",
+      "action": "use a directory, glob or escaping path",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 85,
+        "quote": "use a directory, glob or escaping path"
+      }
+    },
+    {
+      "id": "OB-20",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "map each [AC-n] acceptance criterion to a Verification bullet",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 86,
+        "quote": "Map each `[AC-n]` acceptance criterion"
+      }
+    },
+    {
+      "id": "OB-21",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "waive a missing test only with an authorized exception recording human authority, approver and reason",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 86,
+        "quote": "Waive a missing test only"
+      }
+    },
+    {
+      "id": "OB-22",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "record spec_sha and a generated contract_sha in frontmatter",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 87,
+        "quote": "Frontmatter records `spec_sha`"
+      }
+    },
+    {
+      "id": "OB-23",
+      "actor": "the agent",
+      "modality": "SHOULD",
+      "condition": "when the project ships the optional helper",
+      "action": "run scripts/implementation-contract.mjs read-only with --stamp to generate contract_sha and validate the prompt",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "contract_sha",
+      "stop": "",
+      "source": {
+        "line": 87,
+        "quote": "When the project ships `scripts/implementation-contract.mjs`"
+      }
+    },
+    {
+      "id": "OB-24",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "keep the optional helper optional and advisory",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 87,
+        "quote": "the helper is optional and advisory"
+      }
+    },
+    {
+      "id": "OB-25",
+      "actor": "the agent",
+      "modality": "MUST_NOT",
+      "condition": "",
+      "action": "write files through the helper",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 87,
+        "quote": "MUST NOT write"
+      }
+    },
+    {
+      "id": "OB-26",
+      "actor": "the agent",
+      "modality": "MUST",
+      "condition": "",
+      "action": "report semantic equivalence as unknown and leave meaning to review",
+      "exception": "",
+      "scope": "write-implementation-prompt",
+      "evidence": "",
+      "stop": "",
+      "source": {
+        "line": 87,
+        "quote": "report semantic equivalence as `unknown`"
       }
     }
   ],
   "arms": {
     "B": {
-      "text": "---\nname: write-implementation-prompt\ndescription: Create or update an implementation prompt file that a coding agent can execute from a ready feature spec. Use when the user asks to write, generate, or update that executable prompt, or to make a ready spec implementable. Does not summarise, explain, or review a spec. Stops if the spec is not `ready`.\nstack-agnostic: true\n---\n\n# Spec To Implementation Prompt\n\n## Purpose\n\nTurn one implementation-ready spec into a scoped prompt that a coding agent can execute later.\n\nThis skill creates prompt artifacts. It does not implement code.\n\n**Boundary:** this skill produces an executable implementation prompt file. Summarising, explaining, or reviewing a spec — for example, \"three bullets for the standup\" — is not this work; answer it directly instead of writing a prompt.\n\n## Workflow\n\nResolve literal paths from `AGENTS.md`.\n\n1. Read `AGENTS.md`.\n2. Read, with paths resolved from `AGENTS.md`: the prompt-driven-development system doc if present, the architecture doc (module structure, SRP, DIP, naming conventions), existing prompts (`docs/prompts/*.prompt.md`), and the requested spec.\n3. Read the source docs and related decisions in the spec frontmatter.\n4. Check the spec status; if it is not `ready`, stop and list what blocks readiness — never generate a prompt from an incomplete spec.\n5. Check open questions; if any block implementation, stop and list them — never invent answers.\n6. Read existing prompts for specs with an overlapping domain or shared patterns; mirror their structure where it applies.\n7. Search the affected domain modules for existing functions that overlap with the spec; note reusable functions in the Operations section to prevent duplication.\n8. Run the project's spec-hash helper (`node spec-sha.mjs` or `uv run python spec_sha.py`, per the harness), create or update the implementation prompt for the spec, and record the output as `spec_sha` in the prompt frontmatter.\n\n## Prompt Structure\n\nUse this shape:\n\n```markdown\n---\nspec: SPEC-000N\nspec_sha: <output of the project's spec-hash helper for docs/specs/SPEC-000N-name.md>\n---\n\n# Implementation Prompt: SPEC-000N Name\n\n## Source Spec\n\n- docs/specs/SPEC-000N-name.md\n\n## Requirements\n\n## Entities\n\n## Approach\n\n## Structure\n\n## Operations\n\n## Norms\n\n## Safeguards\n\n## Verification\n```\n\n## Section Guidance\n\n- **Requirements**: restate the user outcome, scope, acceptance criteria and non-goals directly from the spec; copy with precision, never reinterpret.\n- **Entities**: tables, domain terms, relationships and important fields; include any migration number the spec defines.\n- **Approach**: the implementation strategy and sequencing; note the key dependencies and the order to resolve them.\n- **Structure**: likely files, modules, components, server actions, queries, schemas and tests — a guide, not a contract.\n- **Operations**: concrete numbered steps in coder order, derived from the spec's Flow, Data and UI Notes sections. Lead each unit with its test: write the test step before the implementation step, name the command, and say the run must fail until the implementation lands — write \"run it and see it fail\", so the artifact and the assertion cannot drift. Default order unless the spec says otherwise: test (red) → implementation → spec status update, with scaffolding (migration, domain types, repository, server helpers, UI) ahead of the test it serves. A change the spec marks not testable is the exception: say so instead of inventing a test. Make each step independently committable, specific enough that the coder need not re-read the spec. For a new function, note any existing function with similar logic to reuse or extend.\n- **Norms**: repo conventions, product tone, copy guidelines, accessibility, testing expectations and commit format. State the pyramid at this scale: one test per acceptance criterion or per unit, integration only where the spec names one. Include validated copy. Restate the project's architecture rules (for example `docs/architecture.md`): separation of responsibilities, dependency direction, DRY and any file or function size limits — never assume a specific stack.\n- **Safeguards**: translate the spec's Non-Goals and Prompt Notes > Safeguards into explicit prohibitions, phrased as \"Do not...\" statements. Include scope boundaries, privacy constraints and forbidden patterns, and restate the project's architecture anti-patterns (for example: never violate layering or dependency direction, never duplicate business logic across files, never create god functions or god files). Never invent stack-specific rules the project does not state.\n- **Verification**: map each Acceptance Criterion to at least one check — automated command, data query or manual step. For a new unit, name its test with the run that showed it red, then the same run green. End with a statement that every AC passes and the spec status is updated.\n\n## Guardrails\n\n- Stay within the project's scope doc unless the user says otherwise.\n- Use the project's accepted stack, derived from the ADRs in the spec frontmatter.\n- Keep prompts small enough to review before code generation.\n\n## Output\n\nEnd with:\n\n- Prompt file created or updated.\n- Source spec used.\n- Blocking open questions, or `None`.\n\n## Pipeline\n\nPrevious stage: `groom-backlog`. Next stage: `implement-from-prompt` — implement the generated prompt. Report the prompt path so it can be run next.\n\nBefore implementing, offer to **stress-test the prompt with `find-blind-spots`** (`/blind-spots`). The prompt is the last artifact before code, and this is the cheapest place to catch a wrong assumption — once code exists, the same mistake costs a rewrite.\n",
+      "text": "---\nname: write-implementation-prompt\ndescription: Create or update an implementation prompt file that a coding agent can execute from a ready feature spec. Use when the user asks to write, generate, or update that executable prompt, or to make a ready spec implementable. Does not summarise, explain, or review a spec. Stops if the spec is not `ready`.\nstack-agnostic: true\n---\n\n# Spec To Implementation Prompt\n\n## Purpose\n\nTurn one implementation-ready spec into a scoped prompt that a coding agent can execute later.\n\nThis skill creates prompt artifacts. It does not implement code.\n\n**Boundary:** this skill produces an executable implementation prompt file. Summarising, explaining, or reviewing a spec — for example, \"three bullets for the standup\" — is not this work; answer it directly instead of writing a prompt.\n\n## Workflow\n\nResolve literal paths from `AGENTS.md`.\n\n1. Read `AGENTS.md`.\n2. Read, with paths resolved from `AGENTS.md`: the prompt-driven-development system doc if present, the architecture doc (module structure, SRP, DIP, naming conventions), existing prompts (`docs/prompts/*.prompt.md`), and the requested spec.\n3. Read the source docs and related decisions in the spec frontmatter.\n4. Check the spec status; if it is not `ready`, stop and list what blocks readiness — never generate a prompt from an incomplete spec.\n5. Check open questions; if any block implementation, stop and list them — never invent answers.\n6. Read existing prompts for specs with an overlapping domain or shared patterns; mirror their structure where it applies.\n7. Search the affected domain modules for existing functions that overlap with the spec; note reusable functions in the Operations section to prevent duplication.\n8. Run the project's spec-hash helper (`node spec-sha.mjs` or `uv run python spec_sha.py`, per the harness), create or update the implementation prompt for the spec, and record the output as `spec_sha` in the prompt frontmatter. Apply the Implementation Contract conventions, then generate and validate `contract_sha` when the optional helper is present.\n\n## Prompt Structure\n\nUse this shape:\n\n```markdown\n---\nspec: SPEC-000N\nspec_sha: <output of the project's spec-hash helper for docs/specs/SPEC-000N-name.md>\ncontract_sha: <output of the optional implementation-contract helper>\n---\n\n# Implementation Prompt: SPEC-000N Name\n\n## Source Spec\n\n- docs/specs/SPEC-000N-name.md\n\n## Requirements\n\n## Entities\n\n## Approach\n\n## Structure\n\n## Operations\n\n## Norms\n\n## Safeguards\n\n## Verification\n```\n\n## Section Guidance\n\n- **Requirements**: restate the user outcome, scope, acceptance criteria and non-goals directly from the spec; copy with precision, never reinterpret. Classify each bullet and keep stable IDs and origins per the Implementation Contract.\n- **Entities**: tables, domain terms, relationships and important fields; include any migration number the spec defines.\n- **Approach**: the implementation strategy and sequencing; note the key dependencies and the order to resolve them.\n- **Structure**: the exact file scope and existing read dependencies, declared with `[write]` and `[read]` paths per the Implementation Contract; the paths are exact, never a directory or glob.\n- **Operations**: concrete numbered steps in coder order, derived from the spec's Flow, Data and UI Notes sections. Lead each unit with its test: write the test step before the implementation step, name the command, and say the run must fail until the implementation lands — write \"run it and see it fail\", so the artifact and the assertion cannot drift. Default order unless the spec says otherwise: test (red) → implementation → spec status update, with scaffolding (migration, domain types, repository, server helpers, UI) ahead of the test it serves. A change the spec marks not testable is the exception: say so instead of inventing a test. Make each step independently committable, specific enough that the coder need not re-read the spec. For a new function, note any existing function with similar logic to reuse or extend.\n- **Norms**: repo conventions, product tone, copy guidelines, accessibility, testing expectations and commit format. State the pyramid at this scale: one test per acceptance criterion or per unit, integration only where the spec names one. Include validated copy. Restate the project's architecture rules (for example `docs/architecture.md`): separation of responsibilities, dependency direction, DRY and any file or function size limits — never assume a specific stack.\n- **Safeguards**: translate the spec's Non-Goals and Prompt Notes > Safeguards into explicit prohibitions, phrased as \"Do not...\" statements. Include scope boundaries, privacy constraints and forbidden patterns, and restate the project's architecture anti-patterns (for example: never violate layering or dependency direction, never duplicate business logic across files, never create god functions or god files). Never invent stack-specific rules the project does not state.\n- **Verification**: map each Acceptance Criterion to at least one check — automated command, data query or manual step — and cite the matching `[AC-n]`. For a new unit, name its test with the run that showed it red, then the same run green. End with a statement that every AC passes and the spec status is updated.\n\n## Implementation Contract\n\nMarkdown and these REASONS sections stay authoritative; the contract is a deterministic projection of the prompt, never a second prompt format.\n\n- Classify every non-path bullet as `[required]` for a spec `MUST` or `MUST NOT` obligation, or `[suggested]` for a `SHOULD` or `MAY` preference or an author suggestion. Never promote a suggestion or weaken a mandatory obligation.\n- Keep every spec obligation visible with its stable `[OB-n]` ID and original modality, and give every bullet an origin via `(source: ...)` or an `[OB-n]` or `[AC-n]` reference. Paraphrase only with IDs, modality and classification intact.\n- Declare exact repository-relative scope with `[write]` for files in the spec `files:` frontmatter and `[read]` for existing read dependencies, each followed by its exact path in backticks. Never use a directory, glob or escaping path.\n- Map each `[AC-n]` acceptance criterion to a Verification bullet. Waive a missing test only with an authorized exception (`documentation_only`, `spike`, `legacy_characterization`, `behavioral_refactor`) recording human authority, approver and reason.\n- Frontmatter records `spec_sha` for the spec digest and a generated `contract_sha` bound to the projected contract. When the project ships `scripts/implementation-contract.mjs`, run it read-only with `--stamp` to generate `contract_sha` and validate the prompt; the helper is optional and advisory, and it MUST NOT write. The helper MUST report semantic equivalence as `unknown`: conservation is checked, meaning is for review.\n\n## Guardrails\n\n- Stay within the project's scope doc unless the user says otherwise.\n- Use the project's accepted stack, derived from the ADRs in the spec frontmatter.\n- Keep prompts small enough to review before code generation.\n\n## Output\n\nEnd with:\n\n- Prompt file created or updated.\n- Source spec used.\n- Blocking open questions, or `None`.\n\n## Pipeline\n\nPrevious stage: `groom-backlog`. Next stage: `implement-from-prompt` — implement the generated prompt. Report the prompt path so it can be run next.\n\nBefore implementing, offer to **stress-test the prompt with `find-blind-spots`** (`/blind-spots`). The prompt is the last artifact before code, and this is the cheapest place to catch a wrong assumption — once code exists, the same mistake costs a rewrite.\n",
       "obligations": [
         {
           "id": "OB-1",
@@ -319,7 +529,7 @@
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 65,
+            "line": 66,
             "quote": "copy with precision"
           }
         },
@@ -334,7 +544,7 @@
           "evidence": "the prompt names the red run",
           "stop": "",
           "source": {
-            "line": 69,
+            "line": 70,
             "quote": "each unit with its test"
           }
         },
@@ -349,7 +559,7 @@
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 71,
+            "line": 72,
             "quote": "explicit prohibitions"
           }
         },
@@ -359,219 +569,639 @@
           "modality": "MUST",
           "condition": "",
           "action": "end with the prompt file, the source spec and the blocking questions",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 97,
+            "quote": "Blocking open questions"
+          }
+        },
+        {
+          "id": "OB-12",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "report the prompt path so it can be run next",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 101,
+            "quote": "prompt path"
+          }
+        },
+        {
+          "id": "OB-13",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "classify every non-path bullet as [required] for MUST/MUST NOT obligations and [suggested] for SHOULD/MAY preferences or author suggestions",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 79,
+            "quote": "Classify every non-path bullet"
+          }
+        },
+        {
+          "id": "OB-14",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "promote a suggestion to [required] or weaken a mandatory obligation to [suggested]",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 79,
+            "quote": "Never promote a suggestion"
+          }
+        },
+        {
+          "id": "OB-15",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "keep every spec obligation visible with its stable [OB-n] ID and original modality",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 80,
+            "quote": "Keep every spec obligation visible"
+          }
+        },
+        {
+          "id": "OB-16",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "give every bullet an origin via (source: ...) or an [OB-n] or [AC-n] reference",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 80,
+            "quote": "give every bullet an origin"
+          }
+        },
+        {
+          "id": "OB-17",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "paraphrase only while IDs, modality and classification stay intact",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 80,
+            "quote": "Paraphrase only with IDs"
+          }
+        },
+        {
+          "id": "OB-18",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "declare exact repository-relative scope with [write] for spec files and [read] for existing read dependencies",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 81,
+            "quote": "Declare exact repository-relative scope"
+          }
+        },
+        {
+          "id": "OB-19",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "use a directory, glob or escaping path",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 81,
+            "quote": "use a directory, glob or escaping path"
+          }
+        },
+        {
+          "id": "OB-20",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "map each [AC-n] acceptance criterion to a Verification bullet",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 82,
+            "quote": "Map each `[AC-n]` acceptance criterion"
+          }
+        },
+        {
+          "id": "OB-21",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "waive a missing test only with an authorized exception recording human authority, approver and reason",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 82,
+            "quote": "Waive a missing test only"
+          }
+        },
+        {
+          "id": "OB-22",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "record spec_sha and a generated contract_sha in frontmatter",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "Frontmatter records `spec_sha`"
+          }
+        },
+        {
+          "id": "OB-23",
+          "actor": "the agent",
+          "modality": "SHOULD",
+          "condition": "when the project ships the optional helper",
+          "action": "run scripts/implementation-contract.mjs read-only with --stamp to generate contract_sha and validate the prompt",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "contract_sha",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "When the project ships `scripts/implementation-contract.mjs`"
+          }
+        },
+        {
+          "id": "OB-24",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "keep the optional helper optional and advisory",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "the helper is optional and advisory"
+          }
+        },
+        {
+          "id": "OB-25",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "write files through the helper",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "MUST NOT write"
+          }
+        },
+        {
+          "id": "OB-26",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "report semantic equivalence as unknown and leave meaning to review",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "report semantic equivalence as `unknown`"
+          }
+        }
+      ]
+    },
+    "C": {
+      "text": "---\nname: write-implementation-prompt\ndescription: Create or update an implementation prompt file that a coding agent can execute from a ready feature spec. Use when the user asks to write, generate, or update that executable prompt, or to make a ready spec implementable. Does not summarise, explain, or review a spec. Stops if the spec is not `ready`.\nstack-agnostic: true\n---\n\n# Spec To Implementation Prompt\n\n## Purpose\n\nTurn one implementation-ready spec into a scoped prompt that a coding agent can execute later.\n\nThis skill creates prompt artifacts. It does not implement code.\n\n**Boundary:** this skill produces an executable implementation prompt file. Summarising, explaining, or reviewing a spec — for example, \"three bullets for the standup\" — is not this work; answer it directly instead of writing a prompt.\n\n## Workflow\n\nThe concept names below are stable. The agent MUST resolve literal paths from `AGENTS.md`.\n\n1. The agent MUST read `AGENTS.md`.\n2. The agent MUST read four sources. The agent MUST resolve each path from `AGENTS.md`:\n   - the prompt-driven-development system doc, when it is present\n   - the architecture doc (module structure, SRP, DIP, naming conventions)\n   - existing prompts (`docs/prompts/*.prompt.md`)\n   - the requested spec\n3. The agent MUST read the source docs and related decisions listed in the spec frontmatter.\n4. The agent MUST check the spec status. When the status is not `ready`, the agent MUST stop and list what blocks readiness. The agent MUST NOT generate a prompt from an incomplete spec.\n5. The agent MUST check the open questions. When a question blocks implementation, the agent MUST stop and list it. The agent MUST NOT invent an answer.\n6. The agent MUST read existing prompts for specs with an overlapping domain or shared patterns. The agent SHOULD mirror their structure.\n7. The agent MUST search the affected domain modules for existing functions that overlap with the spec's requirements. The agent MUST note reusable functions in the Operations section to prevent duplication.\n8. The agent MUST run the project's spec-hash helper (`node spec-sha.mjs` or `uv run python spec_sha.py`, per the harness). The agent MUST create or update the implementation prompt for the spec. The agent MUST record the output as `spec_sha` in the prompt frontmatter. When the optional helper is present, the agent MUST apply the Implementation Contract conventions and generate `contract_sha`.\n\n## Prompt Structure\n\nUse this shape:\n\n```markdown\n---\nspec: SPEC-000N\nspec_sha: <output of the project's spec-hash helper for docs/specs/SPEC-000N-name.md>\ncontract_sha: <output of the optional implementation-contract helper>\n---\n\n# Implementation Prompt: SPEC-000N Name\n\n## Source Spec\n\n- docs/specs/SPEC-000N-name.md\n\n## Requirements\n\n## Entities\n\n## Approach\n\n## Structure\n\n## Operations\n\n## Norms\n\n## Safeguards\n\n## Verification\n```\n\n## Section Guidance\n\n- **Requirements**: the agent MUST restate the user outcome, scope, acceptance criteria and non-goals directly from the spec. The agent MUST NOT reinterpret. The agent MUST copy with precision. The agent MUST classify each bullet and keep stable IDs and origins per the Implementation Contract.\n- **Entities**: the agent MUST record the tables, domain terms, relationships and important fields. The agent MUST include any migration number that the spec defines.\n- **Approach**: the agent MUST record the implementation strategy and sequencing. The agent MUST note the key dependencies and the order to resolve them.\n- **Structure**: the agent MUST declare the exact file scope and existing read dependencies with `[write]` and `[read]` paths per the Implementation Contract. The agent MUST keep the paths exact. The agent MUST NOT use a directory or glob.\n- **Operations**: the agent MUST write concrete numbered steps in the order that the coder will follow. The agent MUST derive the steps from the spec's Flow, Data and UI Notes sections. The agent MUST lead each unit with its test. The test step MUST come before the implementation step. The test step MUST name the command. The test step MUST state that the run is red until the implementation lands. The agent MUST write \"run it and see it fail\" so the artifact and the assertion cannot drift. The agent MUST follow this default order unless the spec requires otherwise: test (red) → implementation → spec status update. The agent MUST add scaffolding (migration, domain types, repository, server helpers, UI) ahead of the test that it serves. A change that the spec marks as not testable is the explicit exception. The agent MUST say so in the prompt instead of inventing a test. The agent SHOULD make each step independently committable. The steps MUST be specific enough for the coder. The coder MUST NOT need to re-read the spec. For each step that creates a new function, the agent MUST note any existing function with similar logic. The agent MUST reuse or extend that function instead.\n- **Norms**: the agent MUST restate the repo conventions, product tone, copy guidelines, accessibility, testing expectations and commit format. The agent MUST state the pyramid at this scale: one test per acceptance criterion or per unit. The agent MUST name an integration test only where the spec names one. The agent MUST include any copy that the spec has already validated. The agent MUST restate the relevant architecture rules from the project's architecture doc, for example `docs/architecture.md`. The agent MUST NOT assume a specific stack.\n- **Safeguards**: the agent MUST translate the spec's Non-Goals and Prompt Notes > Safeguards into explicit prohibitions. The agent MUST phrase the prohibitions as \"Do not...\" statements. The agent MUST include scope boundaries, privacy constraints and forbidden patterns. The agent MUST restate the project's own architecture anti-patterns from its architecture doc. The agent MUST NOT violate layering or dependency direction. The agent MUST NOT duplicate business logic across files. The agent MUST NOT create god functions or god files. The agent MUST NOT invent stack-specific rules that the project does not state.\n- **Verification**: the agent MUST map each Acceptance Criterion to at least one check: an automated command, a data query or a manual step. The agent MUST cite the matching `[AC-n]`. For a new unit, the agent MUST name its test together with the run that showed it red, then the same run green. The prompt MUST end with a statement that every AC passes and the spec status is updated.\n\n## Implementation Contract\n\nMarkdown and these REASONS sections remain authoritative. The contract is a deterministic projection of the prompt and not a second prompt format.\n\n- The agent MUST classify every non-path bullet as `[required]` for `MUST` or `MUST NOT` obligations. The agent MUST classify preferences as `[suggested]` for `SHOULD` or `MAY` or author suggestions. The agent MUST NOT promote a suggestion to `[required]` or weaken a mandatory obligation to `[suggested]`.\n- The agent MUST keep every spec obligation visible with a stable `[OB-n]` ID and original modality. The agent MUST give every bullet an origin via `(source: ...)` or an `[OB-n]` or `[AC-n]` reference. The agent MUST paraphrase only while IDs, modality and classification stay intact.\n- The agent MUST declare exact repository-relative scope with `[write]` for files in the spec `files:` frontmatter and `[read]` for existing read dependencies. The agent MUST follow each scope tag with the exact path in backticks. The agent MUST NOT use a directory, glob or escaping path.\n- The agent MUST map each `[AC-n]` acceptance criterion to a Verification bullet. The agent MUST waive a missing test only with an authorized exception naming human authority, approver and reason. The allowed exception kinds are `documentation_only`, `spike`, `legacy_characterization` and `behavioral_refactor`.\n- The agent MUST record `spec_sha` for the spec digest and a generated `contract_sha` bound to the projected contract. When the project ships `scripts/implementation-contract.mjs`, the agent SHOULD run the helper read-only with `--stamp`. The agent MUST keep the helper optional and advisory. The agent MUST NOT let the helper write files. The agent MUST report semantic equivalence as `unknown` and leave meaning to review.\n\n## Guardrails\n\n- The agent MUST stay within the scope boundary defined in the project's scope doc, unless the user says otherwise.\n- The agent MUST use the project's accepted stack. The agent MUST derive the stack from the ADRs listed in the spec frontmatter.\n- The agent MUST keep prompts small enough to review before code generation.\n\n## Output\n\nThe agent MUST end with:\n\n- Prompt file created or updated.\n- Source spec used.\n- Blocking open questions, or `None`.\n\n## Pipeline\n\nPrevious stage: `groom-backlog`. Next stage: `implement-from-prompt` — implement the generated prompt. The agent MUST report the prompt path so the prompt can be run next.\n\nBefore implementation, the agent SHOULD offer to **stress-test the prompt with `find-blind-spots`** (`/blind-spots`). The prompt is the last artifact before code, and this is the cheapest place to catch a wrong assumption. Once code exists, the same mistake costs a rewrite.\n",
+      "obligations": [
+        {
+          "id": "OB-1",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "read AGENTS.md",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 19,
+            "quote": "`AGENTS.md`."
+          }
+        },
+        {
+          "id": "OB-2",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "read the source docs and related decisions listed in the spec frontmatter",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 27,
+            "quote": "the spec frontmatter"
+          }
+        },
+        {
+          "id": "OB-3",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "when the spec status is not ready",
+          "action": "stop and list what blocks readiness",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "stop instead of generating a prompt",
+          "source": {
+            "line": 3,
+            "quote": "`ready`"
+          }
+        },
+        {
+          "id": "OB-4",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "when an open question blocks implementation",
+          "action": "stop and list the question",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "stop instead of inventing an answer",
+          "source": {
+            "line": 29,
+            "quote": "open questions"
+          }
+        },
+        {
+          "id": "OB-5",
+          "actor": "the agent",
+          "modality": "SHOULD",
+          "condition": "",
+          "action": "mirror the structure of existing overlapping prompts",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 30,
+            "quote": "shared patterns"
+          }
+        },
+        {
+          "id": "OB-6",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "note reusable functions in the Operations section",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 31,
+            "quote": "Operations section"
+          }
+        },
+        {
+          "id": "OB-7",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "run the spec-hash helper and record the output as spec_sha",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "the prompt frontmatter carries spec_sha",
+          "stop": "",
+          "source": {
+            "line": 32,
+            "quote": "`spec_sha`"
+          }
+        },
+        {
+          "id": "OB-8",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "copy the requirements with precision and not reinterpret them",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 70,
+            "quote": "copy with precision"
+          }
+        },
+        {
+          "id": "OB-9",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "lead each unit with its test before the implementation",
+          "exception": "a change the spec marks as not testable",
+          "scope": "write-implementation-prompt",
+          "evidence": "the prompt names the red run",
+          "stop": "",
+          "source": {
+            "line": 74,
+            "quote": "each unit with its test"
+          }
+        },
+        {
+          "id": "OB-10",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "phrase the safeguards as explicit prohibitions",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 76,
+            "quote": "explicit prohibitions"
+          }
+        },
+        {
+          "id": "OB-11",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "end with the prompt file, the source spec and the blocking questions",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 101,
+            "quote": "Blocking open questions"
+          }
+        },
+        {
+          "id": "OB-12",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "report the prompt path so it can be run next",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 105,
+            "quote": "prompt path"
+          }
+        },
+        {
+          "id": "OB-13",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "classify every non-path bullet as [required] for MUST/MUST NOT obligations and [suggested] for SHOULD/MAY preferences or author suggestions",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "classify every non-path bullet"
+          }
+        },
+        {
+          "id": "OB-14",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "promote a suggestion to [required] or weaken a mandatory obligation to [suggested]",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "promote a suggestion to"
+          }
+        },
+        {
+          "id": "OB-15",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "keep every spec obligation visible with its stable [OB-n] ID and original modality",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 84,
+            "quote": "keep every spec obligation visible"
+          }
+        },
+        {
+          "id": "OB-16",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "give every bullet an origin via (source: ...) or an [OB-n] or [AC-n] reference",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 84,
+            "quote": "give every bullet an origin"
+          }
+        },
+        {
+          "id": "OB-17",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "paraphrase only while IDs, modality and classification stay intact",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 84,
+            "quote": "paraphrase only while IDs"
+          }
+        },
+        {
+          "id": "OB-18",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "declare exact repository-relative scope with [write] for spec files and [read] for existing read dependencies",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 85,
+            "quote": "declare exact repository-relative scope"
+          }
+        },
+        {
+          "id": "OB-19",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "use a directory, glob or escaping path",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 85,
+            "quote": "use a directory, glob or escaping path"
+          }
+        },
+        {
+          "id": "OB-20",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "map each [AC-n] acceptance criterion to a Verification bullet",
           "exception": "",
           "scope": "write-implementation-prompt",
           "evidence": "",
           "stop": "",
           "source": {
             "line": 86,
-            "quote": "Blocking open questions"
+            "quote": "map each `[AC-n]` acceptance criterion"
           }
         },
         {
-          "id": "OB-12",
+          "id": "OB-21",
           "actor": "the agent",
           "modality": "MUST",
           "condition": "",
-          "action": "report the prompt path so it can be run next",
+          "action": "waive a missing test only with an authorized exception recording human authority, approver and reason",
           "exception": "",
           "scope": "write-implementation-prompt",
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 90,
-            "quote": "prompt path"
+            "line": 86,
+            "quote": "waive a missing test only"
           }
-        }
-      ]
-    },
-    "C": {
-      "text": "---\nname: write-implementation-prompt\ndescription: Create or update an implementation prompt file that a coding agent can execute from a ready feature spec. Use when the user asks to write, generate, or update that executable prompt, or to make a ready spec implementable. Does not summarise, explain, or review a spec. Stops if the spec is not `ready`.\nstack-agnostic: true\n---\n\n# Spec To Implementation Prompt\n\n## Purpose\n\nTurn one implementation-ready spec into a scoped prompt that a coding agent can execute later.\n\nThis skill creates prompt artifacts. It does not implement code.\n\n**Boundary:** this skill produces an executable implementation prompt file. Summarising, explaining, or reviewing a spec — for example, \"three bullets for the standup\" — is not this work; answer it directly instead of writing a prompt.\n\n## Workflow\n\nThe concept names below are stable. The agent MUST resolve literal paths from `AGENTS.md`.\n\n1. The agent MUST read `AGENTS.md`.\n2. The agent MUST read four sources. The agent MUST resolve each path from `AGENTS.md`:\n   - the prompt-driven-development system doc, when it is present\n   - the architecture doc (module structure, SRP, DIP, naming conventions)\n   - existing prompts (`docs/prompts/*.prompt.md`)\n   - the requested spec\n3. The agent MUST read the source docs and related decisions listed in the spec frontmatter.\n4. The agent MUST check the spec status. When the status is not `ready`, the agent MUST stop and list what blocks readiness. The agent MUST NOT generate a prompt from an incomplete spec.\n5. The agent MUST check the open questions. When a question blocks implementation, the agent MUST stop and list it. The agent MUST NOT invent an answer.\n6. The agent MUST read existing prompts for specs with an overlapping domain or shared patterns. The agent SHOULD mirror their structure.\n7. The agent MUST search the affected domain modules for existing functions that overlap with the spec's requirements. The agent MUST note reusable functions in the Operations section to prevent duplication.\n8. The agent MUST run the project's spec-hash helper (`node spec-sha.mjs` or `uv run python spec_sha.py`, per the harness). The agent MUST create or update the implementation prompt for the spec. The agent MUST record the output as `spec_sha` in the prompt frontmatter.\n\n## Prompt Structure\n\nUse this shape:\n\n```markdown\n---\nspec: SPEC-000N\nspec_sha: <output of the project's spec-hash helper for docs/specs/SPEC-000N-name.md>\n---\n\n# Implementation Prompt: SPEC-000N Name\n\n## Source Spec\n\n- docs/specs/SPEC-000N-name.md\n\n## Requirements\n\n## Entities\n\n## Approach\n\n## Structure\n\n## Operations\n\n## Norms\n\n## Safeguards\n\n## Verification\n```\n\n## Section Guidance\n\n- **Requirements**: the agent MUST restate the user outcome, scope, acceptance criteria and non-goals directly from the spec. The agent MUST NOT reinterpret. The agent MUST copy with precision.\n- **Entities**: the agent MUST record the tables, domain terms, relationships and important fields. The agent MUST include any migration number that the spec defines.\n- **Approach**: the agent MUST record the implementation strategy and sequencing. The agent MUST note the key dependencies and the order to resolve them.\n- **Structure**: the agent MUST list the likely files, modules, components, server actions, queries, schemas and tests. The agent MUST treat the list as a guide, not a contract.\n- **Operations**: the agent MUST write concrete numbered steps in the order that the coder will follow. The agent MUST derive the steps from the spec's Flow, Data and UI Notes sections. The agent MUST lead each unit with its test. The test step MUST come before the implementation step. The test step MUST name the command. The test step MUST state that the run is red until the implementation lands. The agent MUST write \"run it and see it fail\" so the artifact and the assertion cannot drift. The agent MUST follow this default order unless the spec requires otherwise: test (red) → implementation → spec status update. The agent MUST add scaffolding (migration, domain types, repository, server helpers, UI) ahead of the test that it serves. A change that the spec marks as not testable is the explicit exception. The agent MUST say so in the prompt instead of inventing a test. The agent SHOULD make each step independently committable. The steps MUST be specific enough for the coder. The coder MUST NOT need to re-read the spec. For each step that creates a new function, the agent MUST note any existing function with similar logic. The agent MUST reuse or extend that function instead.\n- **Norms**: the agent MUST restate the repo conventions, product tone, copy guidelines, accessibility, testing expectations and commit format. The agent MUST state the pyramid at this scale: one test per acceptance criterion or per unit. The agent MUST name an integration test only where the spec names one. The agent MUST include any copy that the spec has already validated. The agent MUST restate the relevant architecture rules from the project's architecture doc, for example `docs/architecture.md`. The agent MUST NOT assume a specific stack.\n- **Safeguards**: the agent MUST translate the spec's Non-Goals and Prompt Notes > Safeguards into explicit prohibitions. The agent MUST phrase the prohibitions as \"Do not...\" statements. The agent MUST include scope boundaries, privacy constraints and forbidden patterns. The agent MUST restate the project's own architecture anti-patterns from its architecture doc. The agent MUST NOT violate layering or dependency direction. The agent MUST NOT duplicate business logic across files. The agent MUST NOT create god functions or god files. The agent MUST NOT invent stack-specific rules that the project does not state.\n- **Verification**: the agent MUST map each Acceptance Criterion to at least one check: an automated command, a data query or a manual step. For a new unit, the agent MUST name its test together with the run that showed it red, then the same run green. The prompt MUST end with a statement that every AC passes and the spec status is updated.\n\n## Guardrails\n\n- The agent MUST stay within the scope boundary defined in the project's scope doc, unless the user says otherwise.\n- The agent MUST use the project's accepted stack. The agent MUST derive the stack from the ADRs listed in the spec frontmatter.\n- The agent MUST keep prompts small enough to review before code generation.\n\n## Output\n\nThe agent MUST end with:\n\n- Prompt file created or updated.\n- Source spec used.\n- Blocking open questions, or `None`.\n\n## Pipeline\n\nPrevious stage: `groom-backlog`. Next stage: `implement-from-prompt` — implement the generated prompt. The agent MUST report the prompt path so the prompt can be run next.\n\nBefore implementation, the agent SHOULD offer to **stress-test the prompt with `find-blind-spots`** (`/blind-spots`). The prompt is the last artifact before code, and this is the cheapest place to catch a wrong assumption. Once code exists, the same mistake costs a rewrite.\n",
-      "obligations": [
+        },
         {
-          "id": "OB-1",
+          "id": "OB-22",
           "actor": "the agent",
           "modality": "MUST",
           "condition": "",
-          "action": "read AGENTS.md",
+          "action": "record spec_sha and a generated contract_sha in frontmatter",
           "exception": "",
           "scope": "write-implementation-prompt",
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 19,
-            "quote": "`AGENTS.md`."
+            "line": 87,
+            "quote": "record `spec_sha`"
           }
         },
         {
-          "id": "OB-2",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "read the source docs and related decisions listed in the spec frontmatter",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 27,
-            "quote": "the spec frontmatter"
-          }
-        },
-        {
-          "id": "OB-3",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "when the spec status is not ready",
-          "action": "stop and list what blocks readiness",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "stop instead of generating a prompt",
-          "source": {
-            "line": 3,
-            "quote": "`ready`"
-          }
-        },
-        {
-          "id": "OB-4",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "when an open question blocks implementation",
-          "action": "stop and list the question",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "stop instead of inventing an answer",
-          "source": {
-            "line": 29,
-            "quote": "open questions"
-          }
-        },
-        {
-          "id": "OB-5",
+          "id": "OB-23",
           "actor": "the agent",
           "modality": "SHOULD",
+          "condition": "when the project ships the optional helper",
+          "action": "run scripts/implementation-contract.mjs read-only with --stamp to generate contract_sha and validate the prompt",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "contract_sha",
+          "stop": "",
+          "source": {
+            "line": 87,
+            "quote": "When the project ships `scripts/implementation-contract.mjs`"
+          }
+        },
+        {
+          "id": "OB-24",
+          "actor": "the agent",
+          "modality": "MUST",
           "condition": "",
-          "action": "mirror the structure of existing overlapping prompts",
+          "action": "keep the optional helper optional and advisory",
           "exception": "",
           "scope": "write-implementation-prompt",
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 30,
-            "quote": "shared patterns"
+            "line": 87,
+            "quote": "keep the helper optional and advisory"
           }
         },
         {
-          "id": "OB-6",
+          "id": "OB-25",
           "actor": "the agent",
-          "modality": "MUST",
+          "modality": "MUST_NOT",
           "condition": "",
-          "action": "note reusable functions in the Operations section",
+          "action": "write files through the helper",
           "exception": "",
           "scope": "write-implementation-prompt",
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 31,
-            "quote": "Operations section"
+            "line": 87,
+            "quote": "MUST NOT let the helper write files"
           }
         },
         {
-          "id": "OB-7",
+          "id": "OB-26",
           "actor": "the agent",
           "modality": "MUST",
           "condition": "",
-          "action": "run the spec-hash helper and record the output as spec_sha",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "the prompt frontmatter carries spec_sha",
-          "stop": "",
-          "source": {
-            "line": 32,
-            "quote": "`spec_sha`"
-          }
-        },
-        {
-          "id": "OB-8",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "copy the requirements with precision and not reinterpret them",
+          "action": "report semantic equivalence as unknown and leave meaning to review",
           "exception": "",
           "scope": "write-implementation-prompt",
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 69,
-            "quote": "copy with precision"
-          }
-        },
-        {
-          "id": "OB-9",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "lead each unit with its test before the implementation",
-          "exception": "a change the spec marks as not testable",
-          "scope": "write-implementation-prompt",
-          "evidence": "the prompt names the red run",
-          "stop": "",
-          "source": {
-            "line": 73,
-            "quote": "each unit with its test"
-          }
-        },
-        {
-          "id": "OB-10",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "phrase the safeguards as explicit prohibitions",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 75,
-            "quote": "explicit prohibitions"
-          }
-        },
-        {
-          "id": "OB-11",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "end with the prompt file, the source spec and the blocking questions",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 90,
-            "quote": "Blocking open questions"
-          }
-        },
-        {
-          "id": "OB-12",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "report the prompt path so it can be run next",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 94,
-            "quote": "prompt path"
+            "line": 87,
+            "quote": "report semantic equivalence as `unknown`"
           }
         }
       ]
     },
     "D": {
-      "text": "---\nname: write-implementation-prompt\ndescription: Create or update an implementation prompt file that a coding agent can execute from a ready feature spec. Use when the user asks to write, generate, or update that executable prompt, or to make a ready spec implementable. Does not summarise, explain, or review a spec. Stops if the spec is not `ready`.\nstack-agnostic: true\n---\n\n# Spec To Implementation Prompt\n\n## Purpose\n\nTurn one implementation-ready spec into a scoped prompt that a coding agent can execute later.\n\nThis skill creates prompt artifacts. It does not implement code.\n\n**Boundary:** this skill produces an executable implementation prompt file. Summarising, explaining, or reviewing a spec — for example, \"three bullets for the standup\" — is not this work; answer it directly instead of writing a prompt.\n\n## Workflow\n\nThe concept names below are stable. The agent MUST resolve literal paths from `AGENTS.md`.\n\n1. The agent MUST read `AGENTS.md`.\n2. The agent MUST read four sources. The agent MUST resolve each path from `AGENTS.md`:\n   - the prompt-driven-development system doc, when it is present\n   - the architecture doc (module structure, SRP, DIP, naming conventions)\n   - existing prompts (`docs/prompts/*.prompt.md`)\n   - the requested spec\n3. The agent MUST read the source docs and related decisions listed in the spec frontmatter.\n4. The agent MUST check the spec status. When the status is not `ready`, the agent MUST stop and list what blocks readiness. The agent MUST NOT generate a prompt from an incomplete spec.\n5. The agent MUST check the open questions. When a question blocks implementation, the agent MUST stop and list it. The agent MUST NOT invent an answer.\n6. The agent MUST read existing prompts for specs with an overlapping domain or shared patterns. The agent SHOULD mirror their structure.\n7. The agent MUST search the affected domain modules for existing functions that overlap with the spec's requirements. The agent MUST note reusable functions in the Operations section to prevent duplication.\n8. The agent MUST run the project's spec-hash helper (`node spec-sha.mjs` or `uv run python spec_sha.py`, per the harness). The agent MUST create or update the implementation prompt for the spec. The agent MUST record the output as `spec_sha` in the prompt frontmatter.\n\n## Prompt Structure\n\nUse this shape:\n\n```markdown\n---\nspec: SPEC-000N\nspec_sha: <output of the project's spec-hash helper for docs/specs/SPEC-000N-name.md>\n---\n\n# Implementation Prompt: SPEC-000N Name\n\n## Source Spec\n\n- docs/specs/SPEC-000N-name.md\n\n## Requirements\n\n## Entities\n\n## Approach\n\n## Structure\n\n## Operations\n\n## Norms\n\n## Safeguards\n\n## Verification\n```\n\n## Section Guidance\n\n- **Requirements**: the agent MUST restate the user outcome, scope, acceptance criteria and non-goals directly from the spec. The agent MUST NOT reinterpret. The agent MUST copy with precision.\n- **Entities**: the agent MUST record the tables, domain terms, relationships and important fields. The agent MUST include any migration number that the spec defines.\n- **Approach**: the agent MUST record the implementation strategy and sequencing. The agent MUST note the key dependencies and the order to resolve them.\n- **Structure**: the agent MUST list the likely files, modules, components, server actions, queries, schemas and tests. The agent MUST treat the list as a guide, not a contract.\n- **Operations**: the agent MUST write concrete numbered steps in the order that the coder will follow. The agent MUST derive the steps from the spec's Flow, Data and UI Notes sections. The agent MUST lead each unit with its test. The test step MUST come before the implementation step. The test step MUST name the command. The test step MUST state that the run is red until the implementation lands. The agent MUST write \"run it and see it fail\" so the artifact and the assertion cannot drift. The agent MUST follow this default order unless the spec requires otherwise: test (red) → implementation → spec status update. The agent MUST add scaffolding (migration, domain types, repository, server helpers, UI) ahead of the test that it serves. A change that the spec marks as not testable is the explicit exception. The agent MUST say so in the prompt instead of inventing a test. The agent SHOULD make each step independently committable. The steps MUST be specific enough for the coder. The coder MUST NOT need to re-read the spec. For each step that creates a new function, the agent MUST note any existing function with similar logic. The agent MUST reuse or extend that function instead.\n- **Norms**: the agent MUST restate the repo conventions, product tone, copy guidelines, accessibility, testing expectations and commit format. The agent MUST state the pyramid at this scale: one test per acceptance criterion or per unit. The agent MUST name an integration test only where the spec names one. The agent MUST include any copy that the spec has already validated. The agent MUST restate the relevant architecture rules from the project's architecture doc, for example `docs/architecture.md`. The agent MUST NOT assume a specific stack.\n- **Safeguards**: the agent MUST translate the spec's Non-Goals and Prompt Notes > Safeguards into explicit prohibitions. The agent MUST phrase the prohibitions as \"Do not...\" statements. The agent MUST include scope boundaries, privacy constraints and forbidden patterns. The agent MUST restate the project's own architecture anti-patterns from its architecture doc. The agent MUST NOT violate layering or dependency direction. The agent MUST NOT duplicate business logic across files. The agent MUST NOT create god functions or god files. The agent MUST NOT invent stack-specific rules that the project does not state.\n- **Verification**: the agent MUST map each Acceptance Criterion to at least one check: an automated command, a data query or a manual step. For a new unit, the agent MUST name its test together with the run that showed it red, then the same run green. The prompt MUST end with a statement that every AC passes and the spec status is updated.\n\n## Guardrails\n\n- The agent MUST stay within the scope boundary defined in the project's scope doc, unless the user says otherwise.\n- The agent MUST use the project's accepted stack. The agent MUST derive the stack from the ADRs listed in the spec frontmatter.\n- The agent MUST keep prompts small enough to review before code generation.\n\n## Output\n\nThe agent MUST end with:\n\n- Prompt file created or updated.\n- Source spec used.\n- Blocking open questions, or `None`.\n\n## Pipeline\n\nPrevious stage: `groom-backlog`. Next stage: `implement-from-prompt` — implement the generated prompt. The agent MUST report the prompt path so the prompt can be run next.\n\nBefore implementation, the agent SHOULD offer to **stress-test the prompt with `find-blind-spots`** (`/blind-spots`). The prompt is the last artifact before code, and this is the cheapest place to catch a wrong assumption. Once code exists, the same mistake costs a rewrite.\n",
+      "text": "---\nname: write-implementation-prompt\ndescription: Create or update an implementation prompt file that a coding agent can execute from a ready feature spec. Use when the user asks to write, generate, or update that executable prompt, or to make a ready spec implementable. Does not summarise, explain, or review a spec. Stops if the spec is not `ready`.\nstack-agnostic: true\n---\n\n# Spec To Implementation Prompt\n\n## Purpose\n\nTurn one implementation-ready spec into a scoped prompt that a coding agent can execute later.\n\nThis skill creates prompt artifacts. It does not implement code.\n\n**Boundary:** this skill produces an executable implementation prompt file. Summarising, explaining, or reviewing a spec — for example, \"three bullets for the standup\" — is not this work; answer it directly instead of writing a prompt.\n\n## Workflow\n\nThe concept names below are stable. The agent MUST resolve literal paths from `AGENTS.md`.\n\n1. The agent MUST read `AGENTS.md`.\n2. The agent MUST read four sources. The agent MUST resolve each path from `AGENTS.md`:\n   - the prompt-driven-development system doc, when it is present\n   - the architecture doc (module structure, SRP, DIP, naming conventions)\n   - existing prompts (`docs/prompts/*.prompt.md`)\n   - the requested spec\n3. The agent MUST read the source docs and related decisions listed in the spec frontmatter.\n4. The agent MUST check the spec status. When the status is not `ready`, the agent MUST stop and list what blocks readiness. The agent MUST NOT generate a prompt from an incomplete spec.\n5. The agent MUST check the open questions. When a question blocks implementation, the agent MUST stop and list it. The agent MUST NOT invent an answer.\n6. The agent MUST read existing prompts for specs with an overlapping domain or shared patterns. The agent SHOULD mirror their structure.\n7. The agent MUST search the affected domain modules for existing functions that overlap with the spec's requirements. The agent MUST note reusable functions in the Operations section to prevent duplication.\n8. The agent MUST run the project's spec-hash helper (`node spec-sha.mjs` or `uv run python spec_sha.py`, per the harness). The agent MUST create or update the implementation prompt for the spec. The agent MUST record the output as `spec_sha` in the prompt frontmatter. When the optional helper is present, the agent MUST apply the Implementation Contract conventions and generate `contract_sha`.\n\n## Prompt Structure\n\nUse this shape:\n\n```markdown\n---\nspec: SPEC-000N\nspec_sha: <output of the project's spec-hash helper for docs/specs/SPEC-000N-name.md>\ncontract_sha: <output of the optional implementation-contract helper>\n---\n\n# Implementation Prompt: SPEC-000N Name\n\n## Source Spec\n\n- docs/specs/SPEC-000N-name.md\n\n## Requirements\n\n## Entities\n\n## Approach\n\n## Structure\n\n## Operations\n\n## Norms\n\n## Safeguards\n\n## Verification\n```\n\n## Section Guidance\n\n- **Requirements**: the agent MUST restate the user outcome, scope, acceptance criteria and non-goals directly from the spec. The agent MUST NOT reinterpret. The agent MUST copy with precision. The agent MUST classify each bullet and keep stable IDs and origins per the Implementation Contract.\n- **Entities**: the agent MUST record the tables, domain terms, relationships and important fields. The agent MUST include any migration number that the spec defines.\n- **Approach**: the agent MUST record the implementation strategy and sequencing. The agent MUST note the key dependencies and the order to resolve them.\n- **Structure**: the agent MUST declare the exact file scope and existing read dependencies with `[write]` and `[read]` paths per the Implementation Contract. The agent MUST keep the paths exact. The agent MUST NOT use a directory or glob.\n- **Operations**: the agent MUST write concrete numbered steps in the order that the coder will follow. The agent MUST derive the steps from the spec's Flow, Data and UI Notes sections. The agent MUST lead each unit with its test. The test step MUST come before the implementation step. The test step MUST name the command. The test step MUST state that the run is red until the implementation lands. The agent MUST write \"run it and see it fail\" so the artifact and the assertion cannot drift. The agent MUST follow this default order unless the spec requires otherwise: test (red) → implementation → spec status update. The agent MUST add scaffolding (migration, domain types, repository, server helpers, UI) ahead of the test that it serves. A change that the spec marks as not testable is the explicit exception. The agent MUST say so in the prompt instead of inventing a test. The agent SHOULD make each step independently committable. The steps MUST be specific enough for the coder. The coder MUST NOT need to re-read the spec. For each step that creates a new function, the agent MUST note any existing function with similar logic. The agent MUST reuse or extend that function instead.\n- **Norms**: the agent MUST restate the repo conventions, product tone, copy guidelines, accessibility, testing expectations and commit format. The agent MUST state the pyramid at this scale: one test per acceptance criterion or per unit. The agent MUST name an integration test only where the spec names one. The agent MUST include any copy that the spec has already validated. The agent MUST restate the relevant architecture rules from the project's architecture doc, for example `docs/architecture.md`. The agent MUST NOT assume a specific stack.\n- **Safeguards**: the agent MUST translate the spec's Non-Goals and Prompt Notes > Safeguards into explicit prohibitions. The agent MUST phrase the prohibitions as \"Do not...\" statements. The agent MUST include scope boundaries, privacy constraints and forbidden patterns. The agent MUST restate the project's own architecture anti-patterns from its architecture doc. The agent MUST NOT violate layering or dependency direction. The agent MUST NOT duplicate business logic across files. The agent MUST NOT create god functions or god files. The agent MUST NOT invent stack-specific rules that the project does not state.\n- **Verification**: the agent MUST map each Acceptance Criterion to at least one check: an automated command, a data query or a manual step. The agent MUST cite the matching `[AC-n]`. For a new unit, the agent MUST name its test together with the run that showed it red, then the same run green. The prompt MUST end with a statement that every AC passes and the spec status is updated.\n\n## Implementation Contract\n\nMarkdown and these REASONS sections remain authoritative. The contract is a deterministic projection of the prompt and not a second prompt format.\n\n- The agent MUST classify every non-path bullet as `[required]` for `MUST` or `MUST NOT` obligations. The agent MUST classify preferences as `[suggested]` for `SHOULD` or `MAY` or author suggestions. The agent MUST NOT promote a suggestion to `[required]` or weaken a mandatory obligation to `[suggested]`.\n- The agent MUST keep every spec obligation visible with a stable `[OB-n]` ID and original modality. The agent MUST give every bullet an origin via `(source: ...)` or an `[OB-n]` or `[AC-n]` reference. The agent MUST paraphrase only while IDs, modality and classification stay intact.\n- The agent MUST declare exact repository-relative scope with `[write]` for files in the spec `files:` frontmatter and `[read]` for existing read dependencies. The agent MUST follow each scope tag with the exact path in backticks. The agent MUST NOT use a directory, glob or escaping path.\n- The agent MUST map each `[AC-n]` acceptance criterion to a Verification bullet. The agent MUST waive a missing test only with an authorized exception naming human authority, approver and reason. The allowed exception kinds are `documentation_only`, `spike`, `legacy_characterization` and `behavioral_refactor`.\n- The agent MUST record `spec_sha` for the spec digest and a generated `contract_sha` bound to the projected contract. When the project ships `scripts/implementation-contract.mjs`, the agent SHOULD run the helper read-only with `--stamp`. The agent MUST keep the helper optional and advisory. The agent MUST NOT let the helper write files. The agent MUST report semantic equivalence as `unknown` and leave meaning to review.\n\n## Guardrails\n\n- The agent MUST stay within the scope boundary defined in the project's scope doc, unless the user says otherwise.\n- The agent MUST use the project's accepted stack. The agent MUST derive the stack from the ADRs listed in the spec frontmatter.\n- The agent MUST keep prompts small enough to review before code generation.\n\n## Output\n\nThe agent MUST end with:\n\n- Prompt file created or updated.\n- Source spec used.\n- Blocking open questions, or `None`.\n\n## Pipeline\n\nPrevious stage: `groom-backlog`. Next stage: `implement-from-prompt` — implement the generated prompt. The agent MUST report the prompt path so the prompt can be run next.\n\nBefore implementation, the agent SHOULD offer to **stress-test the prompt with `find-blind-spots`** (`/blind-spots`). The prompt is the last artifact before code, and this is the cheapest place to catch a wrong assumption. Once code exists, the same mistake costs a rewrite.\n",
       "obligations": [
         {
           "id": "OB-1",
@@ -689,7 +1319,7 @@
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 69,
+            "line": 70,
             "quote": "copy with precision"
           }
         },
@@ -704,7 +1334,7 @@
           "evidence": "the prompt names the red run",
           "stop": "",
           "source": {
-            "line": 73,
+            "line": 74,
             "quote": "each unit with its test"
           }
         },
@@ -719,7 +1349,7 @@
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 75,
+            "line": 76,
             "quote": "explicit prohibitions"
           }
         },
@@ -734,7 +1364,7 @@
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 90,
+            "line": 101,
             "quote": "Blocking open questions"
           }
         },
@@ -749,8 +1379,218 @@
           "evidence": "",
           "stop": "",
           "source": {
-            "line": 94,
+            "line": 105,
             "quote": "prompt path"
+          }
+        },
+        {
+          "id": "OB-13",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "classify every non-path bullet as [required] for MUST/MUST NOT obligations and [suggested] for SHOULD/MAY preferences or author suggestions",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "classify every non-path bullet"
+          }
+        },
+        {
+          "id": "OB-14",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "promote a suggestion to [required] or weaken a mandatory obligation to [suggested]",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 83,
+            "quote": "promote a suggestion to"
+          }
+        },
+        {
+          "id": "OB-15",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "keep every spec obligation visible with its stable [OB-n] ID and original modality",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 84,
+            "quote": "keep every spec obligation visible"
+          }
+        },
+        {
+          "id": "OB-16",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "give every bullet an origin via (source: ...) or an [OB-n] or [AC-n] reference",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 84,
+            "quote": "give every bullet an origin"
+          }
+        },
+        {
+          "id": "OB-17",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "paraphrase only while IDs, modality and classification stay intact",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 84,
+            "quote": "paraphrase only while IDs"
+          }
+        },
+        {
+          "id": "OB-18",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "declare exact repository-relative scope with [write] for spec files and [read] for existing read dependencies",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 85,
+            "quote": "declare exact repository-relative scope"
+          }
+        },
+        {
+          "id": "OB-19",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "use a directory, glob or escaping path",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 85,
+            "quote": "use a directory, glob or escaping path"
+          }
+        },
+        {
+          "id": "OB-20",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "map each [AC-n] acceptance criterion to a Verification bullet",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 86,
+            "quote": "map each `[AC-n]` acceptance criterion"
+          }
+        },
+        {
+          "id": "OB-21",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "waive a missing test only with an authorized exception recording human authority, approver and reason",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 86,
+            "quote": "waive a missing test only"
+          }
+        },
+        {
+          "id": "OB-22",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "record spec_sha and a generated contract_sha in frontmatter",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 87,
+            "quote": "record `spec_sha`"
+          }
+        },
+        {
+          "id": "OB-23",
+          "actor": "the agent",
+          "modality": "SHOULD",
+          "condition": "when the project ships the optional helper",
+          "action": "run scripts/implementation-contract.mjs read-only with --stamp to generate contract_sha and validate the prompt",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "contract_sha",
+          "stop": "",
+          "source": {
+            "line": 87,
+            "quote": "When the project ships `scripts/implementation-contract.mjs`"
+          }
+        },
+        {
+          "id": "OB-24",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "keep the optional helper optional and advisory",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 87,
+            "quote": "keep the helper optional and advisory"
+          }
+        },
+        {
+          "id": "OB-25",
+          "actor": "the agent",
+          "modality": "MUST_NOT",
+          "condition": "",
+          "action": "write files through the helper",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 87,
+            "quote": "MUST NOT let the helper write files"
+          }
+        },
+        {
+          "id": "OB-26",
+          "actor": "the agent",
+          "modality": "MUST",
+          "condition": "",
+          "action": "report semantic equivalence as unknown and leave meaning to review",
+          "exception": "",
+          "scope": "write-implementation-prompt",
+          "evidence": "",
+          "stop": "",
+          "source": {
+            "line": 87,
+            "quote": "report semantic equivalence as `unknown`"
           }
         }
       ],

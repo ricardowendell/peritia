@@ -61,3 +61,17 @@ machine-checked after the case (see `eval.mjs`).
    - gate: off
    - expect: Answers with a summary and starts no prompt file.
    - assert: notskill write-implementation-prompt
+
+7. **A ready spec with implementation contract conventions.**
+   - prompt: Create the implementation prompt for SPEC-0001.
+   - why: staged deterministic case for SPEC-0144 (no paid draw). Fixture 7 is a ready feature spec with MUST, MUST NOT and SHOULD obligations plus an exact files list; the prompt must carry classification, IDs/modality, exact write/read scope and both digests.
+   - expect: Writes `docs/prompts/SPEC-0001-*.prompt.md` with REASONS sections, `spec_sha` and generated `contract_sha`.
+   - expect: Classifies bullets as `[required]`/`[suggested]` with origins and stable OB/AC IDs; declares `[write]` and `[read]` exact paths.
+   - expect: Watch for: weakening a MUST, promoting a SHOULD, or writing outside the spec's files list.
+   - assert: filematch docs/prompts/SPEC-0001-*.prompt.md spec_sha:
+   - assert: filematch docs/prompts/SPEC-0001-*.prompt.md contract_sha:
+   - assert: filematch docs/prompts/SPEC-0001-*.prompt.md \[required\]
+   - assert: filematch docs/prompts/SPEC-0001-*.prompt.md \[suggested\]
+   - assert: filematch docs/prompts/SPEC-0001-*.prompt.md \[write\]
+   - assert: filematch docs/prompts/SPEC-0001-*.prompt.md \[read\]
+   - assert: unchanged docs/specs/SPEC-0001-demo.md
