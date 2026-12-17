@@ -1,7 +1,7 @@
 ---
 id: SPEC-0159
 title: Shared minimal evaluation and promotion protocol slice
-status: ready
+status: implemented
 priority: high
 milestone: V2.14.0
 capabilities:
@@ -191,3 +191,28 @@ None.
 - Tests: `node scripts/check-evidence.mjs`, eval-lib and lib suites, sensor
   parity, spec-check; link/cross-reference inspection; confirm only declared
   docs/spec files changed.
+
+## Results
+
+Implemented 2026-12-17 without changing the runner, schemas, historical
+evidence, policies or active horizon.
+
+- `docs/evals/evaluation-protocol.md` records the canonical minimal shared
+  protocol: E0–E4 layers and claim boundaries; matched arms/provenance/
+  execution-grading identity/oracle/held-out/isolation/contamination/unknown
+  telemetry; screening (1–4 draws) versus evidence (at least five clean draws
+  per arm) and unresolved/negative/inconclusive/stale retention; predeclared
+  practical criteria and critical-regression guards with per-case/Pareto
+  comparison, human promotion/policy authority and retain/iterate/stop rules;
+  consumer guidance for #99/#102/#95; and the broader #65 remainder explicitly
+  left open. It links existing authorities (`coverage.md`,
+  `evaluation-economics.md`, `discriminating-cases.md`, discovery
+  `protocol.md`, product value/evidence) without duplicating their inventories.
+- `docs/product/value-and-evidence.md` links the protocol from Promotion
+  without duplicating its text or changing proposed-baseline status.
+- Gates: `node scripts/check-evidence.mjs` 6 documents/0 errors/0 warnings;
+  `node --test scripts/lib/evals/*.test.mjs` 575 pass; `node --test
+  scripts/lib/*.test.mjs` 327 pass; `node scripts/check-sensor-parity.mjs` 2/2
+  fixtures; `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0159-evaluation-protocol-promotion-slice.md` contract
+  holds. Only declared files changed; no paid/model/network draw or tag.
