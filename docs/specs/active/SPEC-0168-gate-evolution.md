@@ -1,7 +1,7 @@
 ---
 id: SPEC-0168
 title: Evolutionary gate lifecycle and dogfood proposal
-status: ready
+status: implemented
 priority: high
 milestone: V2.17.0
 capabilities:
@@ -204,4 +204,47 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented 2026-12-17 as a skills/docs/evidence-only slice; no policy, CI
+workflow, hook, package script, boundary config, source or undeclared skill was
+edited, and no automatic promotion/weakening/retirement, new engine/validator,
+runtime dependency, model/network call, paid draw or tag occurred.
+
+- `skills/tighten-harness/SKILL.md` and
+  `skills/tighten-harness/references/gate-lifecycle.md` define lifecycle states
+  (`proposed` → `observing`/`advisory` → `enforced` → `retired`), honest
+  transitions, operations (observe/advisory/strengthen/introduce/replace/
+  consolidate/retire/rebalance), comparable baseline/headroom, positive and
+  negative fixtures, false-positive/latency/cost evidence, bounded risk
+  override with named authority, mandatory-control preservation, rollback/churn,
+  incident/observed-friction discovery, separate explicit approval + proof for
+  weakening/retirement, no automatic policy mutation, and the coherent
+  attributable guarantee change set that explicitly supersedes the literal
+  "one ratchet per pass" wording. Existing read-only/config-only/approval and
+  silence-is-not-consent guardrails are preserved.
+- `docs/analysis/gates/gate-evolution.md` freezes the decision model with a
+  coupled boundary-policy example (config/predicate + wiring + evidence) and an
+  independent threshold example, stale-baseline/unauthorized-diff/
+  unrelated-change/bypassed-gate/concealed-failure rejections, and safe
+  retirement/override rules; policy/CI edits remain human gates and were not
+  performed.
+- `docs/analysis/gates/peritia-proposal.md` records one measured, explicitly
+  **unapplied** `proposed` Peritia candidate: wiring the already-tracked
+  top-level `scripts/check-staleness.test.mjs` (7 tests, 7 pass, 0 fail,
+  median 0.59 s wall, 0 churn/no repo writes, no store dependence) into
+  `selftest`/hook/CI and command lists, with exact 6-file diff, expected cost,
+  bounded-override rules and rollback. Rejected alternatives retain baseline:
+  `check-staleness --check` is red (84 cited/72 stale/3 uncited, exit 1);
+  description budget max is 483/500 chars (headroom 17) with `--max-desc 450`
+  warning 2 but exiting 0.
+- `docs/evals/gate-evolution.md` records exact baseline/probe commands and
+  results, the fixture acceptance/rejection matrix (existing model-free tests
+  and a temporary-root safe-retirement proof), the one-value vs coherent
+  comparison, the unapplied proposal outcome, measured-vs-proposed distinctions
+  and limitations/unknowns.
+- Gates: `node scripts/validate-skills.mjs --root skills` (18 SKILL.md, all
+  clear, exit 0); `node scripts/check-evidence.mjs` (6 documents, 0 errors,
+  0 warnings, exit 0); `node --test scripts/lib/*.test.mjs` (370 pass, 0 fail,
+  exit 0); `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0168-gate-evolution.md --base HEAD~1` (contract holds,
+  exit 0). Temporary probes were removed and only the six declared files
+  changed.
