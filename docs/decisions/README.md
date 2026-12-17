@@ -17,3 +17,4 @@ considered (when given) and Consequences.
 | [ADR-0004](ADR-0004-bootstrap-observation-plan-boundary.md) | Accepted | Read-only bootstrap observation and plan-only boundary preserve legacy collector behavior |
 | [ADR-0005](ADR-0005-spec-contracts-are-provenance-bound-projections.md) | Accepted | Specification and implementation contracts are deterministic projections of Markdown intent |
 | [ADR-0006](ADR-0006-decision-frontier-persistence.md) | Accepted | Persist a DecisionFrontier only when a session contains consequential unresolved decisions or needs to be resumed; not every conversation. |
+| [ADR-0007](ADR-0007-modular-node-typescript-core.md) | Accepted | Keep the modular Node 24 ESM core and adopt strict incremental TypeScript for new shared domain logic, with one bounded migration pilot |

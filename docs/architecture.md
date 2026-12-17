@@ -1,0 +1,177 @@
+# Peritia architecture
+
+Status: normative for code organization in this repository, recorded by
+`SPEC-0152` for `V2.12.0` (#90 ARCH1). [`docs/pipeline.md`](pipeline.md) remains
+the process policy; [`docs/decisions/`](decisions/README.md) remains the record
+of accepted decisions; `AGENTS.md` is the routing contract. This document says
+where code belongs, which direction dependencies may point and where purity and
+authority boundaries sit. It is a rule set for new and migrated code, not a
+plan to reorganize the tree in one step.
+
+## Context
+
+Peritia combines a portable skill library, deterministic helpers and
+contracts, a local CLI, a repository bootstrap and an evaluation lab in one
+Node 24 ESM package. The baseline in
+[`docs/evals/architecture-core.md`](evals/architecture-core.md) records the
+current layout, consumers, effects and the places where these concerns already
+meet. The bounded language spike (`SPEC-0125`) retained `.mjs` for the
+evaluator boundary and did not adopt a runtime; [`ADR-0007`](decisions/ADR-0007-modular-node-typescript-core.md)
+keeps Node 24 ESM and adopts strict incremental TypeScript only for new shared
+domain logic, behind evidence.
+
+## Rules
+
+### 1. One Node 24 ESM package, modular monolith
+
+- Keep one repository, one `package.json` (identity `agent-skills`, private,
+  `1.0.0` per `ADR-0001`) and the Node 24 ESM runtime. Do not add npm
+  workspaces, a monorepo, a second runtime, a bundler or a published registry
+  package without a new human decision record.
+- Organize code by capability and responsibility. Do not create folders or
+  packages for generic file types.
+- The evaluation lab (`scripts/lib/evals/`, `evals/`, run artifacts and
+  behavior-comparison tools) is not a dependency of the portable runtime
+  modules. New shared domain code must not import the evaluation runner, and
+  existing cross-imports named in the baseline are debt to remove when a real
+  migration touches them.
+
+### 2. Domain-oriented boundaries, no generic kernel
+
+- A new shared module needs a real consumer and reuse. Do not create a generic
+  kernel, plugin system, policy DSL, rule engine or framework in anticipation
+  of future uses.
+- Keep capability logic close to the capability that owns it. Shared contract
+  primitives exist only when at least two concrete consumers need the same
+  behavior and the boundary is named in a decision or spec.
+- The target layout direction is `src/capabilities/<capability>/` for migrated
+  shared domain logic, `src/adapters/` for shared effect adapters only when
+  reuse justifies them and `src/cli/` only if wrapper logic outgrows static
+  dispatch. This is a direction for bounded migrations, not a requirement to
+  move existing `scripts/` or skill-local helpers.
+
+### 3. Pure domain versus explicit effects
+
+- Pure domain functions receive facts and policy and return decisions. They do
+  no filesystem, process, git, network, clock, randomness or model access.
+  Deterministic hashing of caller-supplied data (`node:crypto` digests) is
+  allowed; it must not read a clock or environment.
+- Effects live in explicit adapters and entry points: `bin/peritia.mjs`,
+  top-level `scripts/*.mjs` CLIs, skill-local command entry points, the
+  review collector, the eval runner/agent adapters and model/embedding
+  clients. A pure module may be imported by an effectful entry point, never
+  the reverse.
+- Keep authority caller-supplied. Validators and projections report readiness,
+  findings or gate decisions from explicit inputs; they do not write state,
+  flip statuses, infer approval, or turn `unknown` into `pass`/`0`.
+
+### 4. Thin CLI
+
+- `bin/peritia.mjs` is a thin adapter: static dispatch, wrapper-owned help and
+  usage errors, and unchanged argv/stdout/stderr/exit/signal forwarding. It
+  contains no business rules, no shell, no flag rewriting and no JSON envelope.
+  Wrapper errors exit 2 without starting a child.
+- New CLI operations map to an existing or newly declared script/module whose
+  contract is tested directly. If dispatch/help grows too large, extract a
+  table or helper only with behavior-parity evidence; do not create a generic
+  CLI framework.
+- Legacy `scripts/*.mjs` entry points remain authoritative until a bounded
+  migration replaces them behind a thin compatibility wrapper.
+
+### 5. Explicit public interfaces and dependency direction
+
+- Every library module exposes named exports and documents its public
+  functions; consumers import the library, not another entry point's internal
+  helpers. Entry-point scripts own argv parsing, I/O and exit codes.
+- Dependency direction is: CLI/entry points -> capability/domain modules ->
+  shared contract modules. A domain module must not import an entry point, a
+  skill-local implementation detail or the evaluation lab. Pure modules must
+  not pull in effectful modules.
+- Skill-local helpers under `skills/*/scripts/` are portable skill files. They
+  must not import repository-only paths (`scripts/`, `bin/`, `docs/`) or assume
+  the repository root as cwd; if a skill needs shared behavior, either keep the
+  helper self-contained or add an explicit adapter/packaging decision. The
+  baseline's `implementation-receipt.mjs` -> skill-local
+  `bootstrap-operational.mjs` import is a known violation to remove, not a
+  pattern to copy.
+
+### 6. Shared contracts only with real consumers
+
+- Keep Markdown/specs and existing contract artifacts authoritative; contracts
+  are deterministic projections. No second authored representation, sidecar
+  schema or duplicated validator per capability.
+- Reuse an existing contract vocabulary (`evidence-contract.mjs`,
+  `review-gate.mjs`, `spec-contract.mjs`, `implementation-contract.mjs`) when it
+  fits. Extend it only with a concrete consumer and compatibility tests; do not
+  create a parallel evidence/readiness/review format.
+- Historical evidence, specs, ADRs and run records are provenance. Do not
+  rewrite them to fit a refactor; supersede decisions with a new ADR instead.
+
+### 7. Portability and installed-skill boundary
+
+- A skill directory is the distributed unit: `SKILL.md`, optional
+  `references/` and optional `scripts/` helpers. A skill must keep working
+  when its directory is symlinked or copied by itself, without the Peritia
+  checkout.
+- Repository-side helpers (`bin/`, `scripts/`) are available to maintainers and
+  repo-local workflows; they are optional for portable skills. Skills may
+  detect and use optional helpers when present, but must keep their documented
+  procedure when absent.
+- Installation stays ordinary file/symlink wiring as documented in
+  [`docs/integrations/opencode.md`](integrations/opencode.md). Contextual
+  activation/profiles remain future work (#68/#69/#89); do not make runtime
+  behavior depend on a global install or `$HOME` layout without explicit
+  documented fallback.
+
+### 8. Read-only and authority boundaries
+
+- Declared read-only operations perform no writes and no model/network calls.
+  Paid/model operations are explicit and isolated; tests use stubs or fixtures,
+  never real providers.
+- Wrappers and helpers add no trust, approval, merge or policy authority.
+  Gate and review results remain assessments over caller-supplied trust and
+  authorization inputs.
+
+## Architecture fitness invariants
+
+These are the invariants future changes should preserve. The baseline records
+which already hold, which have known exceptions and which await enforcement
+tooling in a later horizon (#91); nothing here creates a new gate.
+
+| Invariant | Observable rule | Baseline status (SPEC-0152) |
+| --- | --- | --- |
+| Pure domain has no ambient effects | Pure modules import no `fs`, process, network, clock or model APIs | Holds for the pure contract modules; enforce with fixtures when #91 lands |
+| Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt: `spec-contract`, `implementation-contract`, `implementation-receipt`, `review-collector`, `domain-projection` import `evals/speccheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` |
+| Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
+| CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding | Holds; static dispatch over existing scripts |
+| Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests; keep testing on new commands |
+| Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds by convention for wrapped helpers; no generic schema check yet |
+| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Holds today: zero runtime/dev dependencies; SPEC-0153 adds pinned dev tooling only if the pilot passes |
+| No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules) |
+
+## Change checklist
+
+- Put new pure logic in a capability-named module with named exports and a
+  focused test file; keep argv/I/O in the entry point.
+- Check dependency direction before importing: no pure module importing an
+  effect module, no domain module importing the eval lab or skill internals, no
+  skill helper importing repository paths.
+- Keep CLI changes model-free thin forwarding; prove parity and read-only
+  behavior when touching `bin/peritia.mjs`.
+- Prefer a bounded migration behind a legacy `.mjs` wrapper over a big-bang
+  move. Follow the migration protocol in `ADR-0007` and record old/new
+  behavior in evidence.
+- Do not add a generic abstraction, schema, framework or dependency without a
+  concrete consumer, measured justification and an accepted decision record.
+- Preserve historical evidence and update docs that describe a changed status.
+
+## Related records
+
+- [`ADR-0001`](decisions/ADR-0001-peritia-identity.md) — package and repository
+  identity.
+- [`ADR-0002`](decisions/ADR-0002-shared-evidence-kernel.md) — shared evidence
+  vocabulary.
+- [`ADR-0007`](decisions/ADR-0007-modular-node-typescript-core.md) — Node 24
+  ESM, incremental strict TypeScript, alternatives and migration protocol.
+- [`docs/evals/architecture-core.md`](evals/architecture-core.md) —
+  reproducible inventory and baseline behind this document.

@@ -1,7 +1,7 @@
 ---
 id: SPEC-0152
 title: Peritia records a reproducible modular-core inventory, architecture decision and migration protocol
-status: ready
+status: implemented
 priority: high
 task: TASK-174
 milestone: V2.12.0
@@ -171,3 +171,49 @@ None.
 - Tests: spec-check on this spec, validate-skills, eval check, sensor parity,
   check-evidence, plus explicit baseline command outputs recorded in the
   evidence doc.
+
+## Results
+
+Implemented 2026-12-17 in the `pdlc/SPEC-0152-architecture-core-baseline`
+worktree without runtime/code migration, new dependencies/tooling, policy or
+paid/model/network action.
+
+- `docs/evals/architecture-core.md` records the reproducible inventory and
+  measured baseline at base `bcbe15c` on macOS/Node `v24.22.3`: tracked-file
+  distribution (2,094 files), CLI dispatch mapping, all 34 non-test top-level
+  scripts (29 CLI0 inventory + 5 later helpers), 27 `scripts/lib` non-test
+  modules, 24 eval-lab modules, 7 skill-local helpers, tests/46 templates,
+  contracts/fixtures, install paths and consumers, import-graph scan (96
+  non-test modules, 123 relative edges, 0 cycles), coupling/duplication
+  candidates (repeat digest/canonical helpers, eval-lab `speccheck.mjs`
+  cross-imports, one skill-local reverse import), baseline durations
+  (validate 0.32 s; eval check 5.92 s; 575 eval-lib tests 3.96 s; 319 lib
+  tests 36.20 s; 90 bootstrap tests 1.94 s; sensor parity 0.41 s; evidence
+  audit 0.17 s), CLI startup samples (min/median/max `--version`
+  43.5/46.0/207.4 ms vs `node -e ''` 41.3/42.6/55.2 ms), zero npm
+  dependencies and representative outputs/exits, plus limitations/unknowns.
+- `docs/architecture.md` states the normative modular-monolith, domain/pure-vs-
+  effects, thin-CLI, explicit-public-export, dependency-direction,
+  no-generic-kernel/plugin/npm-workspace, contract-reuse, portability and
+  read-only/authority rules, the architecture fitness invariants with current
+  baseline status and the change checklist. `AGENTS.md` now routes to it
+  without duplicating policy.
+- `docs/decisions/ADR-0007-modular-node-typescript-core.md` records the
+  accepted human decision (JS/JSDoc status quo vs strict incremental TypeScript
+  on Node 24 ESM vs Rust alternatives, trade-offs, capability-oriented target
+  direction, migration protocol, stop/rollback criteria and portability/
+  distribution boundary), preserves Node 24 ESM and the `SPEC-0125` `.mjs`
+  evaluator decision, and identifies `scripts/lib/tdd-signature.mjs` ->
+  `src/capabilities/evidence/tdd-signature.ts` behind a legacy wrapper as the
+  first bounded typed vertical-slice candidate (required evidence: native
+  Node 24 execution, strict `tsc --noEmit` positive/negative probe, old/new
+  parity, clean-checkout/installed-skill and cost evidence; owned by
+  `SPEC-0153`). `docs/decisions/README.md` indexes it append-only.
+- Gates observed: `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0152-architecture-core-baseline.md` exit 0 (contract holds), `node scripts/validate-skills.mjs --root
+  skills` exit 0 (18 SKILL.md, all clear), `node scripts/eval.mjs check --root
+  skills` exit 0 (135 cases: 133 runnable/2 manual, 133 fixtures, no
+  findings), `node scripts/check-sensor-parity.mjs` exit 0 (2/2) and
+  `node scripts/check-evidence.mjs` exit 0 (6 documents, 0 errors, 0 warnings).
+  Only the six declared files changed; no runtime/code, dependency/tooling,
+  policy, historical-evidence, paid draw or tag change.

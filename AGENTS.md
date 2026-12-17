@@ -11,6 +11,7 @@ says where the rules live and how work is done here; it does not repeat them.
   for it; it changes only through a human gate.
 - `CONTRIBUTING.md` — how to contribute, how to measure, how to edit the backlog.
 - `docs/README.md` — the map of the documentation and the evidence.
+- `docs/architecture.md` — the normative architecture rules for code layout, dependencies, purity and CLI boundaries.
 - `docs/decisions/` — accepted decisions, including the Peritia identity transition.
 - `docs/strategy/v2/` — proposed V2 strategy references and reconciliation (not
   approved backlog; latest GitHub issue refinements take precedence).
