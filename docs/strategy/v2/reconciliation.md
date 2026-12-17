@@ -782,3 +782,26 @@ next horizon awaits a human policy commit. #91, deferred #88 authority/apply,
 #65 comparison, #92–#95 and #72–#74 remain future work. Paid screening budget
 (cap 24 scored draws) remains unused; no tag and no push without human
 approval.
+
+## V2.13.0 — Narrow kernel and architecture boundary gate (2026-12-17)
+
+Human policy activation after the grilled kernel design: `V2.13.0` is active
+for #90/#91 with capabilities `pipeline` and `evals`. `ADR-0008` (committed in
+`df3fff8`) adopts a narrow pure `src/kernel/` layer, qualifies `ADR-0007`'s
+generic-kernel prohibition, records admission/dependency/language/budget rules
+and selects a pinned `dependency-cruiser` boundary gate with explicit
+per-edge debt exceptions. `SPEC-0155`/TASK-178 adds the gate infrastructure:
+pinned devDependency, `.dependency-cruiser.mjs` rules (kernel purity/inward,
+no cycles, domain→eval-lab and skill boundaries, 9 existing debt exceptions
+with removal notes), `.gitignore` `node_modules/`, `boundaries` script and
+approved `lint`/CI/pre-commit wiring with self-contained `npm ci`; selftest
+remains dependency-free. `SPEC-0156`/TASK-177 depends on `SPEC-0155` and
+extracts `parseFrontmatter`/`section`/`asListForCorpus` into strict pure
+`src/kernel/contracts/markdown.ts` behind the `speccheck.mjs` re-export,
+switching five domain consumers, removing five exceptions (leaving four debt
+edges), and recording parity/purity/tsc/import-budget evidence (≤50 ms median)
+without behavior change or other migration. The `lint` policy gate now runs
+`validate-skills` followed by `npm ci --ignore-scripts --no-audit --no-fund
+--silent && npm run --silent boundaries`. PR #96 remains draft for later
+product-docs rework; no paid draws or tag are authorized by this activation.
+

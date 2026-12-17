@@ -7,13 +7,13 @@ trees_dir: .lane/trees
 state_dir: .pdlc
 run_records_dir: runs
 agents_dir: .opencode/agents
-lint: node scripts/validate-skills.mjs --root skills
+lint: node scripts/validate-skills.mjs --root skills && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run --silent boundaries
 selftest: node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs && node scripts/check-evidence.mjs
 pdlc_version: ">=1.9.0"
 milestones:
   version: 1
   directory: docs/milestones
-  active: V2.12.0
+  active: V2.13.0
   require_explicit_ready: true
 ---
 
@@ -42,7 +42,7 @@ declares `task:`, `files:`, `milestone:` and `capabilities:`.
 ## Release horizons
 
 The `milestones:` block in the frontmatter activates one horizon at a time
-(today `V2.12.0`); the catalog, the capabilities and the runbook are in
+(today `V2.13.0`); the catalog, the capabilities and the runbook are in
 `docs/milestones/README.md`. A `ready` spec declares the `milestone:` and
 `capabilities:` of the active horizon. `plan` shows a future horizon without
 scheduling it; `dispatch`, `resume` and `verify` refuse any spec outside the
