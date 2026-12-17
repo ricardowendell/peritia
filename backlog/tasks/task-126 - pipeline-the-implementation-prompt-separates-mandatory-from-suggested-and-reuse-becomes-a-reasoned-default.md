@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-19T14:01:00Z'
+updated_date: '2026-12-17T00:07:00Z'
 labels:
   - skills
 dependencies: []
@@ -13,6 +14,8 @@ references:
   - skills/write-implementation-prompt/SKILL.md
   - skills/implement-from-prompt/SKILL.md
   - docs/inbox/2026-11-19-experimentos-para-resolver-incerteza.md
+  - docs/milestones/V2.5.0.md
+  - https://github.com/ricardowendell/peritia/issues/39
 priority: medium
 ordinal: 126000
 ---
@@ -26,7 +29,18 @@ Origin: docs/inbox/2026-11-19-experimentos-para-resolver-incerteza.md (09:50). w
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The prompt distinguishes Required from Suggested and names the origin of each constraint.
-- [ ] #2 A prompt is still generated only from a `ready` spec; an unresolved item blocks generation and names the return to groom.
-- [ ] #3 implement-from-prompt treats reuse as a reasoned default and permits a bounded comparison against a named follow-up change.
-- [ ] #4 Spec hashing, acceptance-criteria handling and the review boundary are unchanged.
+- [ ] #2 A prompt is still generated only from a ready spec; an unresolved item blocks generation and names the return to groom.
+- [ ] #3 Spec hashing, acceptance-criteria handling and the review boundary are unchanged.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-17T00:07:09.787Z
+
+---
+
+V2.5.0 M3 reconciliation: this task owns SPEC-0141 (#39A) prompt Required/Suggested with origin, ready gate and unchanged spec hash/AC/review boundary. The reuse-default plus bounded-comparison criterion moved to TASK-164/SPEC-0142 (#39B) so prompt and receipt surfaces stay separately reviewable.
+
+---
+<!-- COMMENTS:END -->

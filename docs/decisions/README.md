@@ -15,3 +15,4 @@ considered (when given) and Consequences.
 | [ADR-0002](ADR-0002-shared-evidence-kernel.md) | Accepted | Shared evidence kernel vocabulary with separate execution and grading identity |
 | [ADR-0003](ADR-0003-portable-review-gate.md) | Accepted | Portable review artifacts and a model-independent fail-closed review gate |
 | [ADR-0004](ADR-0004-bootstrap-observation-plan-boundary.md) | Accepted | Read-only bootstrap observation and plan-only boundary preserve legacy collector behavior |
+| [ADR-0005](ADR-0005-spec-contracts-are-provenance-bound-projections.md) | Accepted | Specification and implementation contracts are deterministic projections of Markdown intent |

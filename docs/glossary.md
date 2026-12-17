@@ -170,3 +170,85 @@ The recorded outcome of one authorized bounded apply: applied and skipped
 operations, postimage/path verification and any partial-failure state or scoped
 rollback, separate from approval and readiness.
 _Avoid_: success log, mutation record
+
+## Specification and implementation
+
+**SpecContract**:
+A deterministic projection of the existing spec Markdown and frontmatter that
+names the spec digest, outcome, scope, acceptance criteria, **Obligation**s,
+open questions, accepted risks and applicable task profile; Markdown remains the
+authoritative source and no sidecar is required.
+_Avoid_: spec JSON, policy DSL, duplicated spec
+
+**Obligation**:
+A normative requirement, prohibition or constraint in a spec with a stable ID,
+closed modality (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), source
+provenance, authority and applicability, linked to acceptance criteria or
+verification; it is distinct from a suggested approach.
+_Avoid_: requirement (bootstrap), task, preference
+
+**Task profile**:
+The optional declared proportionality category
+(`trivial`, `bug`, `feature`, `refactor`, `spike`, `data-migration`) selecting
+which spec dimensions apply; absence means the minimal standard core and never
+creates empty mandatory sections.
+_Avoid_: project type, size estimate, ceremony level
+
+**SpecReadinessReport**:
+The deterministic result over a **SpecContract** naming blocking questions,
+missing mandatory obligations, unverifiable criteria, unknown applicability and
+accepted-risk gaps; readiness is not execution, merge or semantic authority.
+_Avoid_: bootstrap ReadinessReport, completeness score, approval
+
+**OpenQuestionSet**:
+The recorded open questions and their blocking relation to readiness; an
+unresolved blocking question prevents `status: ready` while a non-blocking
+question or accepted risk remains visible.
+_Avoid_: backlog, assumptions list
+
+**Risk acceptance**:
+An explicit acceptance of an identified risk by a named human owner within a
+declared scope; missing owner, scope or authority leaves the risk unresolved.
+_Avoid_: tolerance, known issue (unless explicitly owned)
+
+**DecisionRecord**:
+A record of a human-made decision with its question, context, selected option,
+alternatives, trade-off and authority; it supersedes by new record rather than
+rewriting history and is not created for reversible local choices.
+_Avoid_: candidate, hypothesis, ADR (the Markdown artifact)
+
+**Candidate**:
+A proposed option or possible answer that has no decision authority until a
+human accepts it; candidates may appear in specs or open questions but not as
+accepted decisions or glossary terms.
+_Avoid_: decision, requirement
+
+**Hypothesis**:
+A falsifiable statement that is not yet confirmed and authorizes no mandatory
+obligation or decision until confirmed; hypotheses stay visible as hypotheses.
+_Avoid_: assumption, fact, decision
+
+**Glossary term**:
+An accepted domain term with confirmed provenance and meaning in the glossary;
+candidate vocabulary stays in working artifacts and never enters the accepted
+glossary without human confirmation.
+_Avoid_: dictionary, invented domain, assumption
+
+**Exact path scope**:
+A `files:` entry is one exact repo-relative file path; directories and glob
+patterns must be enumerated to match the literal diff scope.
+_Avoid_: subtree, glob, directory declaration
+
+**ImplementationContract**:
+A deterministic projection of a ready **SpecContract** and implementation
+prompt binding spec and contract digests, stable obligation IDs and modality,
+read dependencies, exact write scope, ordered steps, verification and authorized
+exceptions; suggestions stay separate from mandatory work.
+_Avoid_: second spec, sidecar prompt, hidden design authority
+
+**Implementation receipt**:
+An evidence-bound record of an implemented change naming spec, prompt, contract
+and subject digests, exact changed files, trusted test/verification outcomes,
+chronology where recorded and any authorized exception; fabricated or unknown
+claims do not pass, and TDD chronology is evidence rather than a quality claim.
+_Avoid_: apply receipt, self-asserted success, quality score

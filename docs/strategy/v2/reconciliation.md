@@ -395,6 +395,51 @@ horizons.
   #51 and #35 closed; M2 complete. M3 `#40 → #39 → #32`, B7 #52, EKC #53–#55,
   data/M7–M8 and other portfolios stay deferred for later horizons.
 
+## M3 — verified specification and implementation contracts (2026-12-16)
+
+`V2.4.0` closed M2 (issues #51 and #35). `V2.5.0` is the active horizon for
+portfolio M3 (#40, #39, #32) with capabilities `pipeline`, `evidence` and
+`evals`; no paid budget or tag is implied. ADR-0005 records the boundary:
+existing Markdown/frontmatter stays authoritative, contracts are deterministic
+projections with stable IDs bound to the spec digest, helpers stay standalone
+and opt-in, and review-code/pdlc/frozen harness contracts remain unchanged.
+
+- **Task reconciliation.** `TASK-126` belongs to #39's prompt-contract slice
+  (`SPEC-0141`); its reuse-default criterion moves with `TASK-164`
+  (`SPEC-0142`) and is recorded in the task comment. TASK-124/125 are delivered
+  bootstrap prior art; #9 stays deferred to M6. #61/#62 remain closed duplicates;
+  the #39 ↔ #32 cycle is split by defining exact-path scope in the contract and
+  enforcing it locally in #32.
+- **Order and slices.** `SPEC-0138` (#32 / TASK-161) tightens `spec-check` and
+  CONTRIBUTING to exact file paths and enumerates active specs that still use
+  globs. `SPEC-0139` (#40A / TASK-162) adds SpecContract/SpecReadinessReport and
+  updates groom-backlog/find-blind-spots with proportional optional profiles,
+  blocking questions and accepted-risk owner/scope. `SPEC-0140` (#40B /
+  TASK-163) records accepted decisions, ADR supersession/index atomicity and
+  confirmed-only glossary evolution. `SPEC-0141` (#39A / TASK-126) adds the
+  implementation contract/prompt split with Required/Suggested origin, REASONS
+  conservation, exact scope and `contract_sha`. `SPEC-0142` (#39B / TASK-164)
+  binds implementation receipts to trusted evidence, rejects fabrication and
+  supports characterization/spike/documentation/refactor exceptions and the
+  reuse-default comparison.
+- **Domain decisions.** Spec readiness is `SpecReadinessReport` (bootstrap keeps
+  `ReadinessReport`/`Requirement`); `Obligation` is REASONS/spec intent;
+  `DecisionRecord` covers accepted human decisions only while candidates and
+  hypotheses stay in `OpenQuestionSet`/working text; `docs/glossary.md` accepts
+  confirmed terms only. Semantic authority is the existing human-owned
+  `status: ready` gate plus caller-supplied authority for decisions/glossary;
+  helpers never infer or flip status. The optional profile values are
+  `trivial|bug|feature|refactor|spike|data-migration` with no prose inference.
+- **Dogfooding and limits.** After each relevant slice merges, the new skills
+  and read-only helpers are exercised on real M3/next specs, prompts and diffs
+  (readiness before ready, prompt contract for S5, retrospective S5 receipt and
+  next-slice live pilot; no manufactured ADRs). Validators stay advisory/opt-in,
+  no retroactive gate, no historical rewrite, no paid A–E or overhead draws;
+  staged eval cases only.
+- **Closure.** After all five slices merge, close #32/#40/#39 with evidence,
+  update #83, close the horizon, run preflight/lint/selftest, push only with
+  explicit approval and review open issues. No tag is cut.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
