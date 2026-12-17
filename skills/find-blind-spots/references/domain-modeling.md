@@ -15,6 +15,9 @@ process. Preserve existing terms and owners.
 
 ## Sharpen language
 
+- Treat a terminology or rule clarification as a **Micro-decision**: one term
+  or meaning per turn, with a recommended canonical meaning and its trade-off
+  or evidence pointer; acceptance binds only the exact term/context presented.
 - Notice when a term is overloaded, vague or used differently by different
   people/modules. Ask one focused question: "Does **account** mean the billing
   customer or the login identity here?"

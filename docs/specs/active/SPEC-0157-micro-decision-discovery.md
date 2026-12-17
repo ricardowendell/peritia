@@ -1,7 +1,7 @@
 ---
 id: SPEC-0157
 title: find-blind-spots defaults to concise micro-decision discovery
-status: ready
+status: implemented
 priority: high
 milestone: V2.14.0
 capabilities:
@@ -243,3 +243,34 @@ None.
 - Tests: validate-skills, eval check/coverage, discovery-protocol corpus and
   tests, eval/lib tests, sensor parity, evidence audit, spec-check; manual
   transcript/check review against each acceptance criterion.
+
+## Results
+
+Implemented 2026-12-17 without a paid/model run, new skill/runtime/plugin,
+schema/runner rewrite, canonical write or change to frozen historical
+protocol/corpus.
+
+- `skills/find-blind-spots/SKILL.md` (105 lines; SHA-256 `2e759cf7…`) keeps the
+  id, trigger description and `stack-agnostic: true` while making
+  micro-decision-first behavior the default: repository grounding, one atomic
+  proposition per turn, recommendation/trade-off/evidence pointer, 40–80 word
+  design target (usability proxy), frontier ranking without numeric engine,
+  progressive domain modeling, shortcut/consent semantics, low-risk direct
+  path, exit blocker/next-activity summary and ready-to-explore vs
+  ready-to-implement distinction. `references/question-graph.md` now records
+  the ephemeral Conversation frontier and `y`/`n`/`why`/`evidence`/`skip`/
+  `defer`/`back`/`status`/`done` consent/reopen semantics;
+  `references/domain-modeling.md` frames terminology as micro-decisions.
+- `docs/evals/micro-decision-discovery.md` records pinned inputs, exact
+  commands/results, six labeled concise recommendation-led transcripts
+  (architecture, domain ambiguity, failure mode, correction, low-risk direct
+  work, prototype with defer/done), first-use author dogfooding notes and
+  limitations; no paid/model or usability claim is made. Staged case 7 and
+  fixture 7 were added with existing eval machinery; coverage is now 136 cases
+  (134 runnable, 2 manual, 134 fixtures; find-blind-spots 7/2/0 trees 4–7).
+  Frozen `docs/analysis/discovery/scenarios.json` remains 13 scenarios.
+- Gates: validate-skills 18 SKILL.md all clear; eval check 136 cases no
+  findings; discovery protocol checker 13 scenarios ok and 13 tests pass; 327
+  lib tests and 575 eval-lib tests pass; sensor parity 2/2; evidence audit 6
+  docs/0 errors/0 warnings; spec-check contract holds. Only declared files
+  changed; no new dependency/runtime/paid draw/tag.

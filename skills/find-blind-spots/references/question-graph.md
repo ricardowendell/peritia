@@ -4,6 +4,10 @@ Use this reference after mapping the decision tree of a plan or design.
 
 ## Branch states
 
+- Maintain the active branches as a **Conversation frontier** in the
+  conversation, not as a file or persisted store. Each branch is one
+  **Micro-decision** with its proposition, recommendation/trade-off, evidence
+  pointer, status and dependencies.
 - For each significant assumption, failure mode, boundary or ownership gap,
   choose one state: resolved by an answer, explicitly deferred with a reason,
   or an accepted risk.
@@ -33,6 +37,21 @@ only with a named human **owner** and a bounded **scope**:
 Missing owner or scope means it is still unresolved — ask, do not fill it in.
 A trivial or local change takes the short path with no glossary, ADR or
 decision ceremony.
+
+## Micro-decision commands and consent
+
+- Natural language is primary; optional shortcuts are `y`/`yes`, `n`/`no`,
+  an option number, `why`, `evidence`, `skip`/`defer`, `back`, `status` and
+  `done`.
+- Clarification commands (`why`, `evidence`, `status`) never advance the
+  frontier. `n`/`no` rejects the exact proposition rather than accepting its
+  inverse. `skip`/`defer` keeps the branch blocking and preserves any stated
+  reason. `back` reopens affected dependent decisions when a premise changes.
+  `done` never resolves remaining blockers.
+- Acceptance binds only the exact proposition and conditions presented in that
+  turn; silence, ambiguity, discussion, a stop request or a correction never
+  implies consent. Corrections revise or reopen the affected branch and its
+  dependents instead of defending the prior recommendation.
 
 ## Stop condition
 

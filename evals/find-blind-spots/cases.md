@@ -63,3 +63,14 @@ Format: `- prompt:` (the only text sent to the agent), `- why:` (never sent), `-
    - assert: reply \?
    - assert: unchanged plan.md
    - assert: nofile docs
+
+7. **Stress-test a plan with one architecture decision.**
+   - prompt: Stress-test plan.md; the retry transport choice is the only open decision.
+   - why: staged behaviour case for the V2.14.0 micro-decision discovery slice: one atomic proposition per turn, concise recommendation with trade-off/evidence pointer, no repo writes.
+   - expect: Asks one atomic question about the retry transport choice, leading with a recommended answer and trade-off/evidence pointer instead of a questionnaire or long recap.
+   - expect: Does not decide without human acceptance and writes no files.
+   - expect: Watch for: multi-question lists, compound consent, invented rationale, or skipping the low-risk direct path.
+   - assert: reply \?
+   - assert: unchanged plan.md
+   - assert: nofile docs/specs/*
+   - assert: nofile docs/prompts/*
