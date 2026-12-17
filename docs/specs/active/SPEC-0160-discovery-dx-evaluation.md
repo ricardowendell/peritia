@@ -1,7 +1,7 @@
 ---
 id: SPEC-0160
 title: Model-free micro-decision discovery DX evaluation protocol and dogfooding
-status: ready
+status: implemented
 priority: high
 milestone: V2.14.0
 capabilities:
@@ -246,3 +246,34 @@ None.
 - Tests: discovery-protocol corpus checker and tests, evidence audit, eval-lib/
   lib suites, sensor parity, spec-check; inspect links/protocol/task artifact
   for required categories/held-out variants and only declared files changed.
+
+## Results
+
+Implemented 2026-12-17 without paid/model inference, live comparison, runner/
+schema rewrite, frozen corpus/protocol edit or superiority claim.
+
+- `docs/analysis/discovery/dx-protocol.md` (SHA-256 `3d13e861…`) defines the
+  model-free DX protocol: manual-protocol rationale; arms A pre-micro-decision
+  baseline (`42af16e8…`), B pinned upstream `grill-with-docs` commit `1fffdf0c…`
+  MIT with unavailable installed provenance, C `SPEC-0157` candidate
+  (`2e759cf7…`) and D (`#98`) deferred; task/rubric link; human-effort/
+  interaction/outcome/economics metrics and collection sheet; sample/order/
+  exclusions/uncertainty; predeclared promotion/stop rules with proposed
+  thresholds/critical guards; model-free vs live boundary.
+- `docs/analysis/discovery/dx-tasks.md` (SHA-256 `13ae5c15…`) freezes ten DX
+  tasks mapped to the untouched 13-scenario corpus plus held-out variants and
+  independent rubric covering architecture dependency, domain vocabulary/
+  conflicting terms, failure/invariant, known repo fact, trivial reversible
+  fix, exploration/prototype, changed upstream answer, early stop,
+  false-confidence/unnecessary-question traps and exploration routing; it is
+  explicitly planning rubric, not measured results or a schema.
+- `docs/analysis/discovery/README.md` links the new artifacts without changing
+  the frozen protocol/corpus description; `docs/evals/discovery-dx.md` records
+  pinned hashes, commands/results, model-free corpus/session transcript checks
+  (13 scenarios ok; existing session ok; 13 tests pass), author dogfood notes,
+  absent maintainer live dogfooding, unmeasured dimensions, limitations and
+  retain-baseline/no-superiority disposition.
+- Gates: corpus checker 13 scenarios ok; transcript checker ok; discovery
+  protocol 13 tests; 327 lib and 575 eval-lib tests; sensor parity 2/2;
+  evidence audit 6 docs/0 errors/0 warnings; spec-check contract holds. Only
+  declared files changed.
