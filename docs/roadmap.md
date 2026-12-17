@@ -7,8 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The latest pdlc horizon **V2.17.0** (verified engineering; #42/#52/#102, model-free
-E1 walkthrough with live screens budget-gated) is closed; the next horizon awaits a human policy commit.
+The active pdlc horizon is **V2.18.0** (exploratory engineering; #92–#94, #95 deferred,
+model-free with live/paid screens budget-gated). `V2.17.0` (verified engineering; #42/#52/#102,
+model-free E1 walkthrough with live screens budget-gated) is closed.
 `V2.16.0` (capability discovery and contextual
 composition; #69/#89/#101, prioritizing hosts OpenCode -> GitHub Copilot CLI ->
 Claude, plan-only) is closed. `V2.15.0` (adoption, onboarding and static capability
@@ -48,7 +49,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.17.0 closed, 2026-12-17)
+## Consumer-value progression (V2.18.0 active, 2026-12-17)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -86,7 +87,12 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
    `SPEC-0167`); live baseline-vs-Peritia model screens stay budget-gated.
 5. **Exploratory engineering — #92–#95.** #92 aligns exploration routing with
    #97 vocabulary; #93/#94/#95 follow their dependencies (#65 protocol, #25,
-   #52) and explicit budget/consumer evidence.
+   #52) and explicit budget/consumer evidence. The active `V2.18.0` packages
+   `SPEC-0169` (#92 routing), then `SPEC-0170` (#93 experiment contract/pure
+   verifier) and `SPEC-0171` (#94 disposition/promotion protocol) in parallel;
+   #95 live/comparative evaluation remains deferred until #92–#94 are delivered
+   and an authorized consumer/budget exists. Model-free only; no new skill,
+   runner, duplicate store or paid draw.
 
 These groupings are proposed prioritization, not dispatch permission; horizons
 activate only through the policy block in `docs/pipeline.md`.
@@ -128,9 +134,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 
 | **V2.17.0** (closed) | #42, #52, #102, #65 coordination | verified engineering: bounded architecture/documentation assurance using existing audit skills and dependency-cruiser gate, evolutionary gate lifecycle with an unapplied Peritia proposal, and frozen ambiguous-feature journey protocol plus model-free E1 walkthrough; live model screens budget-gated (SPEC-0166–SPEC-0168 shipped; #42 broader/EKC, #52 applied evolution and #102 live outcome screens remain open) |
 
+| **V2.18.0** (active) | #92, #93, #94, #95 deferred | exploratory engineering: minimal exploratory activity contracts/adaptive routing, portable experiment contract with pure model-free structural verifier, and explicit exploration disposition/promotion protocol; no new skill/runner/duplicate store/runtime dependency/live paid screen/policy mutation/tag (SPEC-0169–SPEC-0171; #95 deferred) |
+
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.17.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.18.0`, active). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -161,8 +169,9 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.17.0` closed verified engineering (SPEC-0166–SPEC-0168/#42/#52/#102) and the
-next horizon awaits a human policy commit; `V2.16.0` closed capability discovery and contextual composition
+benchmark remains unauthorized. `V2.18.0` is active for exploratory engineering (SPEC-0169–SPEC-0171/#92–#94;
+#95 deferred); `V2.17.0` closed verified engineering
+(SPEC-0166–SPEC-0168/#42/#52/#102); `V2.16.0` closed capability discovery and contextual composition
 (SPEC-0164–SPEC-0165/#69/#89/#101); `V2.15.0` closed the adoption/onboarding and
 static capability transparency horizon (SPEC-0161–SPEC-0163/#100/#68/#101
 static); `V2.14.0` closed the developer experience and

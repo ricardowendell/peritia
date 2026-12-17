@@ -1,7 +1,7 @@
 ---
 id: SPEC-0170
 title: Portable experiment contract and model-free integrity verifier
-status: draft
+status: ready
 priority: high
 milestone: V2.18.0
 capabilities:

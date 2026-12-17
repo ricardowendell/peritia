@@ -480,10 +480,15 @@ spine. Current state:
   walkthrough/consumer guide (#102; live baseline-vs-Peritia screens remain
   budget-gated). Broader #42 EKC, #52 applied gate evolution and #102 live
   outcome screens remain open.
-- **Next progression (pending horizon activation):** exploratory engineering
-  (#92–#95). Further architecture/kernel candidates (#91), deferred
-  authority/apply (#88), remaining #69/#89 apply/sync, #70 native adapters and a
-  first data-engineering vertical (#72–#74) remain later candidates.
+- **Active horizon V2.18.0 (exploratory engineering):** `SPEC-0169`/TASK-192
+  exploratory activity contracts and adaptive routing (#92), `SPEC-0170`/TASK-193
+  portable experiment contract and model-free structural verifier (#93), and
+  `SPEC-0171`/TASK-194 exploration disposition and explicit promotion protocol
+  (#94), all model-free with no new skill/runner/duplicate store/live paid
+  screen. `#95` remains deferred pending authorized consumer/budget. Further
+  architecture/kernel candidates (#91), deferred authority/apply (#88),
+  remaining #69/#89 apply/sync, #70 native adapters and a first data-engineering
+  vertical (#72–#74) remain later candidates.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

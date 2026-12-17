@@ -1,6 +1,6 @@
 # Release horizons — manifest catalog
 
-**Planning emphasis (non-authorizing):** `V2.17.0` (verified engineering) is closed: `SPEC-0167` bounded architecture/documentation assurance slice, `SPEC-0168` evolutionary gate lifecycle plus measured unapplied Peritia proposal, and `SPEC-0166` reproducible ambiguous-feature journey protocol + model-free E1 walkthrough shipped. Broader #42 EKC #53/#54, #52 applied gate evolution/consumer evidence and #102 live baseline-vs-Peritia outcome screens remain open/budget-gated; apply/installer/registry/distribution, #70 native adapters and remaining #69/#89 work stay conditional/later; #98/#99 remainders stay open/budget-gated. The next agreed progression is exploratory engineering (#92–#95), activating only through the `docs/pipeline.md` policy block and a human commit.
+**Planning emphasis (non-authorizing):** `V2.18.0` is the active exploratory-engineering horizon: `SPEC-0169` activity contracts/adaptive routing (#92), `SPEC-0170` portable experiment contract + pure model-free verifier (#93), and `SPEC-0171` exploration disposition/promotion protocol (#94), with capabilities `pipeline` and `evals`. #95 remains deferred until #92–#94 are delivered and an authorized consumer/budget exists; #42/#52/#102 remainders, apply/installer/registry/distribution, #70 and remaining #69/#89 work stay open/conditional; #98/#99 remainders stay open/budget-gated. Retain canonical vocabulary/manifests; only the `docs/pipeline.md` policy block activates the horizon.
 
 One manifest per release horizon. This directory is the `milestones.directory`
 declared in the frontmatter of [`docs/pipeline.md`](../pipeline.md), and this
@@ -50,6 +50,7 @@ commit**; a tag alone advances nothing.
 | [`V2.15.0.md`](V2.15.0.md) | `Capability M5`, `M0` (planning) | #100, #68, #101 (static), #69/#89 coordination | `pipeline`, `evals` | Peritia makes capability availability/evidence maturity explicit and checkable, trials manual/Skillshare/Vercel Skills cross-harness activation before build, and measures existing-repo onboarding with `find-blind-spots` across OpenCode -> GitHub Copilot CLI -> Claude, without a new installer/resolver/CLI/runtime dependency, paid eval draws or a tag (SPEC-0161–SPEC-0163 shipped; #68 trial chose manual baseline; #100 delivered; #101 static delivered, resolver/CLI stage remains open under #69/#89; #98/#99 remainders open) |
 | [`V2.16.0.md`](V2.16.0.md) | `Capability M5` (planning) | #69, #89, #101, #68/#100 evidence | `pipeline`, `evals` | Peritia defines a declarative Capability profile model and deterministic pure resolver with explicit native priority-host project roots and distinct installed/enabled/discoverable/ready/required states, then exposes read-only capability discovery/doctor and activation plan through thin CLI4 commands with truthful static availability claims, without apply/installer/registry/runtime dependency, global mutation, paid draws or a tag (SPEC-0164–SPEC-0165 shipped; #101 static/read-only discovery delivered, #69/#89 apply/sync and remaining profile work open) |
 | [`V2.17.0.md`](V2.17.0.md) | `Capability M0`, `M6`, `M9`, `M11` (planning) | #42, #52, #102, #65 coordination | `pipeline`, `evals` | Peritia bounds architecture/documentation assurance using existing audits and the dependency-cruiser gate, defines evolutionary gate lifecycle with an unapplied Peritia proposal, and publishes a frozen ambiguous-feature journey protocol plus model-free E1 walkthrough; live model screens budget-gated, no new engine/schema/runner/runtime dependency, policy/CI mutation, paid draw or tag (SPEC-0166–SPEC-0168 shipped; #42/#52/#102 remainders open) |
+| [`V2.18.0.md`](V2.18.0.md) | `Capability M6` (planning) | #92, #93, #94, #95 deferred | `pipeline`, `evals` | Peritia makes exploratory engineering first-class through minimal activity contracts/adaptive routing, a portable experiment contract with pure model-free structural verifier, and explicit disposition/promotion protocol; no new skill/runner/duplicate store/runtime dependency/live paid screen/policy mutation/tag (#95 deferred; SPEC-0169–SPEC-0171 active) |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -88,9 +89,8 @@ developer-experience and intent-capture horizon (SPEC-0157–SPEC-0160,
 and is closed; `V2.15.0` was the adoption, onboarding and static capability-transparency
 horizon (SPEC-0161–SPEC-0163, #100/#68/#101 static, priority hosts OpenCode ->
 GitHub Copilot CLI -> Claude) with capabilities `pipeline` and `evals`, and is
-closed; `V2.17.0` was the verified-engineering horizon (SPEC-0166–SPEC-0168,
-#42/#52/#102) with capabilities `pipeline` and `evals`, and is closed; the next
-horizon awaits a human policy commit. GitHub
+closed; `V2.18.0` is the active exploratory-engineering horizon (SPEC-0169–SPEC-0171,
+#92–#94, #95 deferred) with capabilities `pipeline` and `evals`. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).

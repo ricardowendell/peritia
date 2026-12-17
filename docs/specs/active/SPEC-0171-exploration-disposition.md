@@ -1,7 +1,7 @@
 ---
 id: SPEC-0171
 title: Exploration artifact disposition and explicit promotion protocol
-status: draft
+status: ready
 priority: high
 milestone: V2.18.0
 capabilities:

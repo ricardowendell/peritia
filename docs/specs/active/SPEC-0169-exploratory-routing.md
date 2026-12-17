@@ -1,7 +1,7 @@
 ---
 id: SPEC-0169
 title: Exploratory activity contracts and adaptive routing
-status: draft
+status: ready
 priority: high
 milestone: V2.18.0
 capabilities:

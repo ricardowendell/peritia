@@ -1081,3 +1081,33 @@ and #102 live model outcome screens remain open/budget-gated; #70 and remaining
 #69/#89 apply/sync stay conditional/later; #98/#99 remainders open; no new
 engine/scanner/validator/runtime dependency/policy/CI/config mutation/paid draw/
 tag.
+
+## V2.18.0 — Exploratory engineering (2026-12-17)
+
+Human policy activation after grilled exploratory-engineering planning:
+`V2.18.0` is active for #92/#93/#94 with capabilities `pipeline` and `evals`;
+#95 is deferred until #92–#94 are delivered and an authorized consumer/budget
+exists. Glossary terms **Exploratory activity** and **Exploration disposition**
+are recorded; much existing `ProjectActivity`/`Hypothesis`/`Risk overlay` terms
+remain distinct. `SPEC-0169`/TASK-192 defines minimal exploratory activity
+contracts/adaptive routing using existing capabilities only (prototype/PoC/
+spike/experiment/durable/sensitive cases, independent activity/durability/risk/
+evidence rigor, optional L0–L3 depth, no mandatory stages/scaffolding, explicit
+unknowns/stop/safety rules, readiness-to-explore vs readiness-to-ship) plus
+routing examples/negative fixtures and model-free direct/current/adaptive
+comparison evidence; no new skill/code. `SPEC-0170`/TASK-193 (depends on
+`SPEC-0169`) adds a portable Markdown brief + smallest versioned structured
+experiment contract, a pure strict TypeScript structural verifier and thin
+read-only `scripts/experiment-contract.mjs` (0/1/2 exits, no writes/execution/
+model/network), fixtures/tests for valid/inconclusive/invalid and malformed/
+stale/changed-oracle/unequal-input/post-hoc/missing/aborted/fabricated cases,
+and a reproduced local comparison/overhead evidence without scientific-validity
+claims or a generic runner/duplicate store. `SPEC-0171`/TASK-194 (depends on
+`SPEC-0169`) defines discard/iterate/retain-evidence/promote with scope/owner/
+rationale/provenance/authority, reuses #39 receipts/#52 gate lifecycle and the
+existing spec workflow, requires explicit promotion authorization/durable
+readiness/rewrite path and approved-path-only cleanup, preserves rejected
+findings and records model-free fixtures/rejection cases/durable-gate proof
+without duplicate lifecycle store or executable engine. No new skill/runner/
+runtime dependency/live paid screen/policy/CI/config mutation or tag; #95 live/
+comparative evaluation remains budget-gated.
