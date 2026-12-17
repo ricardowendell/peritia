@@ -57,9 +57,12 @@ low-risk change into a ceremony.
 
 ## State, consent and challenge
 
-- Each branch is one **Micro-decision** in an ephemeral conversation frontier:
-  keep its proposition, recommendation/trade-off, evidence pointer, status,
-  dependencies and any accepted conditions. An option under discussion is a
+- Each branch is one **Micro-decision** in an ephemeral **Conversation
+  frontier**: keep its exact proposition, identity, evidence provenance,
+  recommendation/trade-off, status, dependencies, accepted/corrected
+  conditions and rationale authority (agent-proposed vs user-authored). Load
+  `references/capture-handoff.md` when preserving or handing off decisions;
+  the frontier stays in the conversation, never in a persisted draft file. An option under discussion is a
   **candidate**, an uncertain statement is a **hypothesis**, and only explicit
   human acceptance of a presented proposition with its trade-off is a
   **decision**. Silence, ambiguity, discussion, a correction or a request to
@@ -76,17 +79,23 @@ low-risk change into a ceremony.
 
 - Stop when every material branch is resolved or explicitly deferred with a
   reason, remaining risks are accepted with owner/scope, or the low-risk path
-  applies. If the user stops early, leave blocking questions open. End with
-  material unresolved blockers, deferred items, solid accepted decisions and
-  the recommended next activity; distinguish **ready to explore** from **ready
-  to implement**.
+  applies. If the user stops early, leave blocking questions open. Produce a
+  compact handoff listing accepted material decisions (with exact conditions
+  and provenance), confirmed domain terms, unresolved blockers, deferred items/
+  accepted risks and the recommended next activity. Avoid duplicate ADRs for
+  routine choices; distinguish **ready to explore** from **ready to
+  implement**.
 - When a real human decision with a trade-off is accepted, offer to record it
   through the existing `record-decision` skill (or the user's existing decision
   process). Do not write an ADR, update the glossary or invent rationale
   yourself; do not suggest a record for candidates, hypotheses, reversible
   local choices or trivial changes. Confirmed terms belong in the project's
   existing glossary/domain owner only after explicit confirmation and
-  provenance.
+  provenance. If the user asks to persist or apply decisions, propose an exact
+  scoped patch to the existing spec/glossary/ADR destination; canonical
+  mutation needs separate explicit authorization and the approved transaction
+  semantics. While the apply path is deferred (#88), stay proposal-only and
+  never bypass it; default, decline and stop write nothing.
 - When a spec/plan records questions, use `[blocking]`/`[non-blocking]`,
   `(depends on Q-n)` and `## Accepted Risks` with human `owner:` and bounded
   `scope:`; keep cycles/unknown dependencies/missing owners unresolved and
@@ -103,3 +112,6 @@ low-risk change into a ceremony.
 - `references/question-graph.md` — conversation frontier, branch states,
   micro-decision commands/consent, stop condition, accepted risks and
   decision-recording handoff.
+- `references/capture-handoff.md` — read-only capture of the ephemeral
+  Conversation frontier, compact natural-stop handoff, mapping to existing
+  REASONS/readiness/domain destinations and proposal-only persistence rules.

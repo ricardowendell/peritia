@@ -91,3 +91,12 @@ helper, check the markers and owners manually and label the result advisory.
 - Loading `domain-modeling.md` guides terminology, concrete examples,
   invariants, bounded contexts and code/docs cross-checks; it does not create a
   mandatory glossary, context map or domain-modeling skill.
+- At a natural stop use the compact handoff in `capture-handoff.md`
+  (accepted material decisions with exact conditions/provenance, confirmed
+  terms, unresolved blockers, deferred items/accepted risks, recommended next
+  activity; ready-to-explore vs ready-to-implement). The handoff and working
+  **Conversation frontier** stay read-only and in-conversation. Persistence
+  requests are proposal-only exact patches to existing spec/glossary/ADR
+  destinations; canonical mutation needs separate explicit authorization and
+  existing `record-decision`/approved transaction semantics, with no bypass of
+  #88 and no writes on default/decline/stop.

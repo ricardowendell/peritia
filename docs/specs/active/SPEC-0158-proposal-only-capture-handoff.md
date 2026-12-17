@@ -1,7 +1,7 @@
 ---
 id: SPEC-0158
 title: Capture micro-decision discovery decisions with a proposal-only handoff
-status: ready
+status: implemented
 priority: medium
 milestone: V2.14.0
 capabilities:
@@ -240,3 +240,38 @@ None.
   decision-integrity, domain-projection, eval/lib suites, sensor parity,
   evidence audit, spec-check; manual mapping of every capture/handoff/
   proposal-only/no-write criterion.
+
+## Results
+
+Implemented 2026-12-17 on the `SPEC-0157` baseline without persistent draft
+files, canonical writes, apply authority, session database/workflow engine,
+parallel knowledge model, schema/runner rewrite or change to existing
+decision/domain skills or frozen evidence.
+
+- `skills/find-blind-spots/SKILL.md` (117 lines; SHA-256 `22834bb1…`) and new
+  `references/capture-handoff.md` (74 lines) document the ephemeral
+  **Conversation frontier**, exact **Micro-decision** preservation (proposition,
+  identity, provenance, recommendation/trade-off, acceptance/corrections/
+  conditions, status, dependencies and rationale authority), reject/defer/
+  reconsider/back/stop semantics, dependent reopening, candidate/hypothesis
+  exclusion and no invented rationale/owner; `references/question-graph.md`
+  (102 lines) links the capture/handoff reference and proposal-only patch
+  rules. The compact natural-stop handoff lists accepted material decisions,
+  confirmed terms, unresolved blockers, deferred/accepted risks and recommended
+  next activity without duplicate ADRs, mapping through existing REASONS/
+  readiness/domain projections; ready-to-explore vs ready-to-implement stays
+  distinct.
+- Persistence requests stay proposal-only exact scoped patches to existing
+  spec/glossary/ADR destinations requiring separate explicit authorization and
+  existing `record-decision`/approved transaction semantics; #88 deferral is
+  not bypassed and default/decline/stop write nothing. `SPEC-0146`–`SPEC-0148`
+  and `ADR-0006` semantics and fixtures remain intact.
+- Staged case 8/fixture 8 (`evals/find-blind-spots/cases.md`,
+  `fixtures/8/{AGENTS.md,plan.md}`) and `docs/evals/discovery-capture-handoff.md`
+  record exact commands/results, behavior mapping and limitations; coverage is
+  now 137 cases (135 runnable, 2 manual, 135 fixtures; find-blind-spots 8/2/0
+  trees 4–8). Gates: validate-skills 18 clear; eval check 137 no findings;
+  discovery protocol 13 scenarios ok and 13 tests pass; decision-integrity/
+  domain-projection 13 tests pass; 327 lib and 575 eval-lib tests pass; sensor
+  parity 2/2; evidence audit 6 docs/0 errors/0 warnings; spec-check contract
+  holds. Only declared files changed.
