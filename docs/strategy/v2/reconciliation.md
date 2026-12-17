@@ -522,6 +522,22 @@ slices.
   before/after benchmark claim, paid eval, skill edit, registry release or tag
   is implied.
 
+## V2.7 closure (2026-12-16)
+
+`SPEC-0143`/TASK-168 (#85 CLI0) is merged: `docs/cli.md` inventories 29
+non-test top-level scripts (9 public, 10 maintainer, 10 experiment) with
+callers/flags/IO/exit/side-effects/root/model-network notes, the CLI contract,
+root semantics and CLI0→CLI1–CLI4 migration map; `bin/peritia.mjs` static
+dispatch forwards `eval list`, `eval check` and `skill lint --root <path>`
+without shell, with model-free help/version, preserved stdio/exits/signals and
+local package bin/engines mapping; 9 parity/contract tests and evidence
+`docs/evals/cli-foundation.md` with honest startup samples pass. Gates: 277 lib,
+575 eval-lib, 90 bootstrap tests; validate-skills clear; eval check 130 clean;
+sensor parity 2/2; spec-check ok. No legacy script/gate/skill/paid/registry/
+policy change or tag. `V2.7.0` is closed and remains policy-active until the
+next human horizon commit; CLI1–CLI4 (#86–#89) and deferred M3/M5 work wait for
+later horizons.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents

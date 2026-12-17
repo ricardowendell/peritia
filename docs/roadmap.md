@@ -8,7 +8,8 @@ releases themselves are the record of what shipped.
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
 The pdlc active horizon is **V2.7.0** (composable CLI foundation; #85 CLI0, M5
-portfolio). `V2.6.0` interactive discovery was closed and `V2.5.0` closed the M3
+portfolio), now closed and remaining policy-active until the next human horizon
+commit. `V2.6.0` interactive discovery was closed and `V2.5.0` closed the M3
 readiness baseline; the legacy `V0.x` horizons are history: V0.12.0 and V0.13.0 shipped their skills
 inside 1.0.0 and keep parked measurement drafts (SPEC-0117, SPEC-0118); the
 V0.14.0 specs SPEC-0103/0114 are parked until a future horizon activates them.
@@ -47,7 +48,7 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V2.4.0** (shipped) | #51, #35 | M2 completion: bounded apply, operational foundations and Rust profile |
 | **V2.5.0** (closed) | #40, #32 | M3 readiness baseline: exact file scope and deterministic spec contract/readiness; later decision/implementation slices deferred |
 | **V2.6.0** (closed) | #40, #65 coordination | interactive engineering discovery: adaptive find-blind-spots, progressive domain modeling and model-free scripted/dogfooding protocol (SPEC-0140–SPEC-0142 shipped) |
-| **V2.7.0** (active) | #85 | composable CLI foundation: local dependency-free `peritia` entry point for eval list/check and skill lint with argv forwarding, parity and documented inventory/migration; no registry/runtime/gate change |
+| **V2.7.0** (closed; policy-active) | #85 | composable CLI foundation: local dependency-free `peritia` entry point for eval list/check and skill lint with argv forwarding, parity and documented inventory/migration (SPEC-0143 shipped; next horizon awaits human policy commit) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
@@ -82,8 +83,9 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. **V2.7.0 is the active horizon** (composable CLI
-foundation, SPEC-0143/#85 CLI0); `V2.6.0` closed interactive discovery
+benchmark remains unauthorized. **V2.7.0 is closed and remains the
+policy-active horizon** (composable CLI foundation, SPEC-0143/#85 CLI0; next
+horizon awaits a human policy commit); `V2.6.0` closed interactive discovery
 (SPEC-0140–SPEC-0142), `V2.5.0` closed the readiness baseline
 (SPEC-0138/SPEC-0139) and `V2.0.0`–`V2.4.0` shipped earlier v2 slices. The
 legacy V0.14.0 specs `SPEC-0103` and `SPEC-0114`

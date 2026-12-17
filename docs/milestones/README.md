@@ -58,8 +58,9 @@ foundations and the optional Rust harness profile (#51, #35;
 SPEC-0135–SPEC-0137 shipped and merged); `V2.5.0` was the M3 readiness baseline
 (#40, #32; SPEC-0138/SPEC-0139 shipped and merged); `V2.6.0` was interactive
 engineering discovery hosting SPEC-0140–SPEC-0142 (#40, #65 coordination;
-shipped and merged and closed); the active horizon is `V2.7.0`, the composable
-CLI foundation hosting SPEC-0143 (#85). GitHub `Capability M0`–`M11` milestones are the
+shipped and merged and closed); `V2.7.0` was the composable CLI foundation
+hosting SPEC-0143 (#85) and is closed, remaining policy-active until the next
+human horizon commit. GitHub `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 
