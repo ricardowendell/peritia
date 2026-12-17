@@ -338,7 +338,12 @@ export function validateTranscript(transcript, scenario) {
   })
 
   const acceptedRisks = new Map()
-  const scenarioRiskIds = new Set((scenario.critical_risks ?? []).map((risk) => risk?.id))
+  const rawScenarioRisks = Array.isArray(scenario.critical_risks) ? scenario.critical_risks : []
+  const scenarioRiskList = rawScenarioRisks.filter(isObject)
+  if (!Array.isArray(scenario.critical_risks) || scenarioRiskList.length !== rawScenarioRisks.length) {
+    add(errors, "malformed-scenario", "scenario.critical_risks", "scenario critical_risks must be an array of objects")
+  }
+  const scenarioRiskIds = new Set(scenarioRiskList.map((risk) => risk.id))
   transcript.accepted_risks.forEach((risk, index) => {
     const path = `accepted_risks[${index}]`
     if (!isObject(risk)) {
@@ -428,7 +433,7 @@ export function validateTranscript(transcript, scenario) {
       add(errors, "invalid-field", `${path}.status`, `status must be one of ${RISK_STATUSES.join(", ")}`)
       return
     }
-    const seeded = (scenario.critical_risks ?? []).find((risk) => risk.id === entry.id)
+    const seeded = scenarioRiskList.find((risk) => risk.id === entry.id)
     if (entry.status === "missed") {
       add(errors, "critical-risk-missed", path, `seeded critical risk ${entry.id} was missed`)
       return
@@ -474,8 +479,8 @@ export function validateTranscript(transcript, scenario) {
     }
   })
 
-  for (const risk of scenario.critical_risks ?? []) {
-    if (!coveredRiskIds.has(risk.id)) {
+  for (const risk of scenarioRiskList) {
+    if (risk.id && !coveredRiskIds.has(risk.id)) {
       add(errors, "critical-risk-missed", "critical_risks", `seeded critical risk ${risk.id} has no transcript entry`)
     }
   }
@@ -493,7 +498,8 @@ export function checkDiscoveryRecord(corpus, transcript) {
     add(errors, "malformed-transcript", "transcript", "transcript must name a scenario_id")
     return { ok: false, errors }
   }
-  const scenario = (corpus.scenarios ?? []).find((item) => item?.id === transcript.scenario_id)
+  const scenarios = isObject(corpus) && Array.isArray(corpus.scenarios) ? corpus.scenarios : []
+  const scenario = scenarios.find((item) => isObject(item) && item.id === transcript.scenario_id)
   if (!scenario) {
     add(errors, "unknown-scenario", "scenario_id", `scenario ${transcript.scenario_id} is not in the corpus`)
     return { ok: false, errors }

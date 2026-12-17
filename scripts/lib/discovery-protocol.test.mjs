@@ -331,6 +331,22 @@ test("blocking question list integrity and scenario mismatches fail deterministi
   assert.ok(codes(mismatched.errors).includes("unknown-scenario"))
 })
 
+test("malformed corpus or scenario shapes return findings instead of throwing", () => {
+  const transcript = validAmbiguousTranscript()
+  for (const badCorpus of [null, { schema_version: "1.0.0", scenarios: "oops" }]) {
+    const result = checkDiscoveryRecord(badCorpus, transcript)
+    assert.equal(result.ok, false)
+    assert.ok(result.errors.length > 0)
+    assert.ok(result.errors.every((error) => typeof error.code === "string"))
+  }
+  const badScenario = validateTranscript(transcript, { id: "ambiguous-feature", critical_risks: [null] })
+  assert.equal(badScenario.ok, false)
+  assert.ok(codes(badScenario.errors).includes("malformed-scenario"))
+  const nullRisks = validateTranscript(transcript, { id: "ambiguous-feature", critical_risks: null })
+  assert.equal(nullRisks.ok, false)
+  assert.ok(codes(nullRisks.errors).includes("malformed-scenario"))
+})
+
 test("the CLI validates corpus and transcripts read-only with 0/1/2 exits", () => {
   const dir = mkdtempSync(join(tmpdir(), "discovery-protocol-"))
   try {
@@ -355,6 +371,16 @@ test("the CLI validates corpus and transcripts read-only with 0/1/2 exits", () =
     const badRun = spawnSync(process.execPath, [cli, "--transcript", badPath], { cwd: root, encoding: "utf8" })
     assert.equal(badRun.status, 1)
     assert.match(badRun.stdout, /inferred-consent/)
+
+    const badCorpusPath = join(dir, "bad-corpus.json")
+    writeFileSync(badCorpusPath, JSON.stringify({ schema_version: "1.0.0", scenarios: "oops" }))
+    const malformedRun = spawnSync(
+      process.execPath,
+      [cli, "--corpus", badCorpusPath, "--transcript", goodPath],
+      { cwd: root, encoding: "utf8" },
+    )
+    assert.equal(malformedRun.status, 1)
+    assert.match(malformedRun.stdout, /missing-scenarios/)
 
     const missing = spawnSync(process.execPath, [cli, "--transcript", join(dir, "absent.json")], {
       cwd: root,

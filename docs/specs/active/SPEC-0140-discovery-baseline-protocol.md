@@ -172,11 +172,12 @@ Added `scenarios.json` (12 scenarios with seeded critical risks, scripted turns,
 expected stop/guarantees), pure `scripts/lib/discovery-protocol.mjs`
 (`validateScenarioCorpus`, `validateTranscript`, `checkDiscoveryRecord` with
 structured human authority/no-silent-consent/blocker-preservation/accepted-risk-
-owner-scope/critical-risk-coverage findings), read-only CLI
-`scripts/check-discovery-protocol.mjs` (default corpus, repeatable
-`--transcript`, `--json`, 0/1/2 exits, no writes), 11 tests covering valid and
-invalid branches plus CLI read-only/exit behavior, and evidence
-`docs/evals/discovery-protocol.md`. Gates: 11 new tests, 266 lib tests, 575
-eval-lib tests, corpus CLI ok 12 scenarios, validate-skills clear, eval check
-129 clean, sensor parity 2/2, spec-check ok. No eval-runner, pdlc, review or
+owner-scope/critical-risk-coverage findings and malformed-shape errors instead
+of throws), read-only CLI `scripts/check-discovery-protocol.mjs` (default
+corpus, repeatable `--transcript`, `--json`, 0/1/2 exits, no writes), 12 tests
+covering valid/invalid branches, malformed shapes and CLI read-only/exit
+behavior, and evidence `docs/evals/discovery-protocol.md` with the scenario
+table. Gates: 12 new tests, 267 lib tests, 575 eval-lib tests, corpus CLI ok 12
+scenarios, validate-skills clear, eval check 129 clean, sensor parity 2/2,
+spec-check ok. No eval-runner, pdlc, review or
 skill edit; no model/paid/external-repo run.
