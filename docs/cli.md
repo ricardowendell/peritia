@@ -209,18 +209,20 @@ CLI3 read-only spec/implementation/bootstrap operations (no model or writes):
 ```sh
 node bin/peritia.mjs spec check --spec docs/specs/active/SPEC-0151-cli-spec-bootstrap-operations.md
 node bin/peritia.mjs spec contract --spec docs/specs/active/SPEC-0151-cli-spec-bootstrap-operations.md --json
-node bin/peritia.mjs spec frontier --frontier docs/decisions/frontier.json --json
+node bin/peritia.mjs spec frontier --frontier <frontier.json> --json
 node bin/peritia.mjs spec project --glossary docs/glossary.md --consumer groom-backlog --confirmed-by "Peritia project glossary" --source docs/glossary.md --json
 node bin/peritia.mjs implementation contract --spec <spec.md> --prompt <prompt.md> --root . --json
 node bin/peritia.mjs implementation receipt --receipt <receipt.json> --context <context.json> --json
 node bin/peritia.mjs bootstrap state --json --scope . .
-node bin/peritia.mjs bootstrap rust --json .
-node bin/peritia.mjs bootstrap rust --plan .
+node bin/peritia.mjs bootstrap rust --json <crate-dir>
+node bin/peritia.mjs bootstrap rust --plan <crate-dir>
 ```
 
-`spec check` must run from inside the repository's git cwd; `bootstrap state`
+`spec check` must run from inside the repository's git cwd; `spec frontier`
+requires an existing narrow `DecisionFrontier` JSON file; `bootstrap state`
 accepts only the pure `--json` observation interface (missing `--json` exits 2
-without a child).
+without a child); `bootstrap rust` examples require a Rust crate directory with
+`Cargo.toml`.
 
 ## Legacy entry-point inventory (29 non-test top-level scripts at CLI0)
 

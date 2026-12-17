@@ -301,11 +301,14 @@ authority/apply behavior or any paid/model draw.
   Node imports/no write/model/network/shell behavior.
 - `scripts/lib/cli.test.mjs` now has 19 tests (14 prior CLI0/CLI1 + 3 CLI2 + 2
   CLI3): exact legacy parity over spec-contract/spec-check/frontier/domain,
-  implementation-contract (`--stamp` no-write)/receipt fixtures, blocked/
-  unknown/stale/invalid exits, bootstrap state `--json`/`--scope`/exit-64 and
-  missing-`--json` rejection, bootstrap rust default/`--json`/`--plan`/exit-64,
-  paths with spaces/outside repo where allowed, unchanged read-only targets,
-  help/version and source scan; all existing tests remain green.
+  implementation-contract (`--stamp` no-write)/receipt fixtures (valid, stale,
+  missing dependency, unauthorized exception, lost obligation, fabricated/
+  missing/invalid/unverified evidence), blocked/unknown/malformed spec cases,
+  frontier unresolved-blocker readiness bridge, bootstrap state
+  `--json`/`--scope`/exit-64 and missing-`--json` rejection, bootstrap rust
+  default/`--json`/`--plan`/exit-64, paths with spaces/outside repo where
+  allowed, unchanged read-only targets, help/version and source scan; all
+  existing tests remain green.
 - `docs/evals/cli-spec-bootstrap.md` records pinned inputs, exact commands and
   results, fixture decision table, consumer dogfooding and deferred-scope
   limitations.

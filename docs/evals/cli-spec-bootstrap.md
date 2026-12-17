@@ -56,21 +56,28 @@ legacy script, and snapshot target/input trees before and after.
 - **`spec check`:** clean draft spec (exit 0), directory-scope violation (exit
   1), missing option/file (exit 2) and invocation from outside a git repository
   (legacy git-root error exit 2) matched; spec files unchanged.
-- **`spec contract`:** ready and blocked fixtures (`blocking-question-ready-claim`
-  projected readiness `blocked`) matched in text/JSON with exit 0; missing spec
-  exit 2 matched.
-- **`spec frontier`:** `valid-open` frontier (exit 0, with and without `--spec`)
-  and `persistence-not-warranted` (exit 1) matched; no inputs mutated.
+- **`spec contract`:** ready, blocked (`blocking-question-ready-claim`) and
+  unknown-dependency (`unknown-question-dependency`) fixtures matched in
+  text/JSON with exit 0; blocked/unknown readiness stayed data; missing spec and
+  malformed no-frontmatter temp spec matched exit 2.
+- **`spec frontier`:** `valid-open` frontier (exit 0) and
+  `persistence-not-warranted` (exit 1) matched; the
+  `blocks-matching-spec` readiness fixture with a matching SPEC-9100 spec file
+  exercised the unresolved-blocker bridge in text/JSON (exit 0, blocked
+  readiness, `frontier_blockers ["Q-1"]`) with exact legacy parity; no inputs
+  mutated.
 - **`spec project`:** `valid-full` domain (exit 0), `candidate-item` (exit 1),
   and the real accepted `docs/glossary.md` projection (exit 0, 43 terms, 0
   candidates) matched; Markdown sources unchanged.
-- **`implementation contract`:** fixture pairs `valid` (exit 0), `stale-spec`
-  and `missing-read-dependency` (exit 1), JSON/text parity, read-dependency root
-  unchanged; `--stamp` output matched, included `contract_sha`, and left the
-  prompt/spec files unchanged (stdout-only).
+- **`implementation contract`:** fixture pairs `valid` (exit 0), `stale-spec`,
+  `missing-read-dependency`, `unauthorized-exception` and `lost-must-not`
+  (exit 1), JSON/text parity, read-dependency root unchanged; `--stamp` output
+  matched, included `contract_sha`, and left the prompt/spec files unchanged
+  (stdout-only).
 - **`implementation receipt`:** `valid-red-green` (exit 0) and
-  `self-asserted-success` (exit 1) JSON/text parity, files unchanged; broken
-  JSON exit 2 matched.
+  `self-asserted-success`, `missing-test-evidence`, `invalid-evidence`,
+  `unverified-read-dependency` (exit 1) JSON/text parity, files unchanged;
+  broken JSON exit 2 matched.
 - **`bootstrap state --json`:** readable repo observation, `--scope sub`,
   missing scope (exit 64) and missing root (exit 64) matched; bad forwarded flag
   exit 2 matched; missing `--json` produced wrapper exit 2, empty stdout,

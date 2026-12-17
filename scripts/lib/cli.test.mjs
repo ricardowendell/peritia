@@ -801,7 +801,11 @@ test("CLI3 read-only spec and implementation operations match legacy fixtures an
     const specFixtures = JSON.parse(readFileSync(join(fixtureDir, "spec-contracts.json"), "utf8"))
     const specByName = new Map(specFixtures.cases.map((item) => [item.name, item]))
     const specPaths = {}
-    for (const [label, name] of [["ready", "ready-feature"], ["blocked", "blocking-question-ready-claim"]]) {
+    for (const [label, name] of [
+      ["ready", "ready-feature"],
+      ["blocked", "blocking-question-ready-claim"],
+      ["unknown", "unknown-question-dependency"],
+    ]) {
       const item = specByName.get(name)
       const file = join(base, `spec ${label}.md`)
       writeFileSync(file, item.text)
@@ -818,10 +822,21 @@ test("CLI3 read-only spec and implementation operations match legacy fixtures an
     }
     const blocked = runCli(["spec", "contract", "--spec", specPaths.blocked, "--json"], { cwd: base })
     assert.equal(JSON.parse(blocked.stdout).readiness.status, "blocked")
+    const unknown = runCli(["spec", "contract", "--spec", specPaths.unknown, "--json"], { cwd: base })
+    assert.equal(JSON.parse(unknown.stdout).readiness.status, "blocked")
+    assert.ok(
+      JSON.parse(unknown.stdout).readiness.findings.some((finding) => finding.code === "question-dependency-unknown"),
+    )
     const missingContract = run(specContractScript, ["--spec", join(base, "missing.md")], { cwd: base })
     const wrapperContract = runCli(["spec", "contract", "--spec", join(base, "missing.md")], { cwd: base })
     assertParity(wrapperContract, missingContract, "spec contract missing")
     assert.equal(wrapperContract.status, 2)
+    const malformedContract = join(base, "malformed contract.md")
+    writeFileSync(malformedContract, "# no frontmatter here\n")
+    const malformedDirect = run(specContractScript, ["--spec", malformedContract], { cwd: base })
+    const malformedWrapper = runCli(["spec", "contract", "--spec", malformedContract], { cwd: base })
+    assertParity(malformedWrapper, malformedDirect, "spec contract malformed")
+    assert.equal(malformedWrapper.status, 2)
 
     const cleanSpec = join(base, "spec clean.md")
     const badSpec = join(base, "spec bad.md")
@@ -866,7 +881,6 @@ test("CLI3 read-only spec and implementation operations match legacy fixtures an
     writeFileSync(invalidFrontierPath, JSON.stringify(invalidFrontier.frontier, null, 2))
     for (const [file, expected, extra] of [
       [frontierPath, 0, ["--json"]],
-      [frontierPath, 0, ["--json", "--spec", cleanSpec]],
       [invalidFrontierPath, 1, ["--json"]],
     ]) {
       const args = ["--frontier", file, ...extra]
@@ -874,6 +888,28 @@ test("CLI3 read-only spec and implementation operations match legacy fixtures an
       const wrapper = runCli(["spec", "frontier", ...args], { cwd: base })
       assertParity(wrapper, direct, "spec frontier")
       assert.equal(wrapper.status, expected)
+    }
+    const blockingCase = frontierFixtures.readiness_cases.find((item) => item.name === "blocks-matching-spec")
+    const blockingFrontierPath = join(base, "blocking frontier.json")
+    const blockingSpec = join(base, "spec blocking.md")
+    writeFileSync(blockingFrontierPath, JSON.stringify(blockingCase.frontier, null, 2))
+    writeFileSync(
+      blockingSpec,
+      "---\nid: SPEC-9100\ntitle: Demo\nstatus: ready\nprofile: feature\nfiles:\n  - src/demo.mjs\n---\n# SPEC-9100: Demo\n\n## User Outcome\nDemo works.\n\n## Scope\n- The demo MUST stay small.\n\n## Acceptance Criteria\n1. Demo is small.\n",
+    )
+    for (const extra of [["--json"], []]) {
+      const args = ["--frontier", blockingFrontierPath, "--spec", blockingSpec, ...extra]
+      const direct = run(decisionFrontierScript, args, { cwd: base })
+      const wrapper = runCli(["spec", "frontier", ...args], { cwd: base })
+      assertParity(wrapper, direct, `spec frontier readiness ${extra.join(" ")}`)
+      assert.equal(wrapper.status, 0)
+      if (extra.includes("--json")) {
+        const report = JSON.parse(wrapper.stdout)
+        assert.equal(report.readiness.status, "blocked")
+        assert.deepEqual(report.readiness.frontier_blockers, ["Q-1"])
+      } else {
+        assert.match(wrapper.stdout, /readiness: blocked/)
+      }
     }
 
     const domainFixtures = JSON.parse(readFileSync(join(fixtureDir, "domain-projections.json"), "utf8"))
@@ -918,7 +954,7 @@ test("CLI3 read-only spec and implementation operations match legacy fixtures an
 
     const contractFixtures = JSON.parse(readFileSync(join(fixtureDir, "implementation-contracts.json"), "utf8"))
     const contractByName = new Map(contractFixtures.cases.map((item) => [item.name, item]))
-    for (const name of ["valid", "stale-spec", "missing-read-dependency"]) {
+    for (const name of ["valid", "stale-spec", "missing-read-dependency", "unauthorized-exception", "lost-must-not"]) {
       const item = contractByName.get(name)
       const root = join(base, `contract read root ${name}`)
       mkdirSync(root, { recursive: true })
@@ -964,7 +1000,13 @@ test("CLI3 read-only spec and implementation operations match legacy fixtures an
 
     const receiptFixtures = JSON.parse(readFileSync(join(fixtureDir, "implementation-receipts.json"), "utf8"))
     const receiptByName = new Map(receiptFixtures.cases.map((item) => [item.name, item]))
-    for (const [name, expected] of [["valid-red-green", 0], ["self-asserted-success", 1]]) {
+    for (const [name, expected] of [
+      ["valid-red-green", 0],
+      ["self-asserted-success", 1],
+      ["missing-test-evidence", 1],
+      ["invalid-evidence", 1],
+      ["unverified-read-dependency", 1],
+    ]) {
       const item = receiptByName.get(name)
       const dir = join(base, `receipt ${name}`)
       mkdirSync(dir, { recursive: true })
