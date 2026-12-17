@@ -41,10 +41,14 @@ env -i PATH="$ISOLATED_PATH" HOME="$CASE/home" \
   TMPDIR="$CASE/tmp" DO_NOT_TRACK=1 DISABLE_TELEMETRY=1 NO_COLOR=1 LC_ALL=C
 ```
 
-`ISOLATED_PATH` resolved the installed binaries directly (Node 24.22.3,
-Claude, OpenCode) because mise shims fail when `HOME` is isolated (observed
-`mise ERROR ... not a valid shim` / config-not-trusted for the shim path); this
-is a harness environment detail, not a Peritia requirement. OpenCode received
+**PATH deviation, stated explicitly:** the frozen protocol example line wrote
+`env -i PATH="$PATH" ...`; actual execution used
+`env -i PATH="$ISOLATED_PATH" ...`. `ISOLATED_PATH` resolved the installed
+binaries directly (Node 24.22.3, Claude, OpenCode, Copilot) because mise shims
+fail when `HOME` is isolated (observed `mise ERROR ... not a valid shim` /
+config-not-trusted for the shim path) — this is a harness environment detail,
+not a Peritia requirement. The protocol carries the same post-freeze execution
+note explicitly; the frozen line was not silently rewritten. OpenCode received
 only a copied `auth.json` and a minimal isolated `opencode.json`; Copilot used
 isolated `COPILOT_HOME`/`COPILOT_CACHE_HOME`; Claude received only a copied
 `~/.claude.json` (no skill roots). Skill roots in the isolated cases started
@@ -93,32 +97,47 @@ split); active operator time is the sum of deterministic journey steps.
 | Claude Code | baseline | **unavailable** (auth preflight; no model call) | not exercised | 317 ms (activation only) | 317 ms | N/A (no model) | 4 | **not reached / unmeasured** (live session unavailable) | N/A | startup debug `Loaded 0` before → `Loaded 1 unique skills (user: 1)` after | preserved | LINK_OK, GONE, debug count back to `Loaded 0`, root empty |
 | Claude Code | candidate | **unavailable** (auth preflight; no model call) | not exercised | 281 ms (activation only) | 281 ms | N/A (no model) | 8 | **not reached / unmeasured** (live session unavailable) | N/A | startup debug `Loaded 0` → `Loaded 1 unique skills (user: 1)` | preserved | same |
 
-Step detail (all commands ran from the isolated fixture project):
+Step detail — **cwd used by the runner**:
+
+- Host invocations and all activation/journey shell steps (host version
+  checks, destination guards, `mkdir -p`, `ln -s`, source `test`, post-link
+  verification) ran with the **isolated fixture project** as cwd (`$CASE/project`).
+- The candidate's two CLI commands (`node bin/peritia.mjs skill lint --root
+  "$SRC/skills"` and `node bin/peritia.mjs eval list --root "$SRC/skills"
+  --json`) ran with the **Peritia checkout** as cwd (`$PERITIA`) because they
+  used the relative `bin/peritia.mjs` entry point; their `--root` was
+  absolute. (The corrected guide uses absolute `"$SRC/bin/peritia.mjs"` so it
+  also works from an existing repository cwd.)
+- Model-free discovery probes ran with the isolated fixture project as cwd.
 
 - **Baseline (4):** `opencode/copilot/claude --version`; destination guard
   (`[ -e "$DEST" ] || [ -L "$DEST" ]` → `DEST_FREE`); `mkdir -p "$(dirname
-  "$DEST")"`; `ln -s "$SRC/skills/find-blind-spots" "$DEST"`.
+  "$DEST")"`; `ln -s "$SRC/skills/find-blind-spots" "$DEST"` (fixture cwd).
 - **Candidate (8):** host version; `node bin/peritia.mjs skill lint --root
-  "$SRC/skills"` (`Scanned 18 SKILL.md across 1 roots. All clear.`, exit 0);
-  `node bin/peritia.mjs eval list --root "$SRC/skills" --json` (exit 0;
-  `find-blind-spots` has 8 cases; stderr warnings about bootstrap fixture
-  targets are non-fatal); `test -d "$SRC/skills/find-blind-spots" && test -f
+  "$SRC/skills"` (`Scanned 18 SKILL.md across 1 roots. All clear.`, exit 0,
+  checkout cwd); `node bin/peritia.mjs eval list --root "$SRC/skills" --json`
+  (exit 0; `find-blind-spots` has 8 cases; stderr warnings about bootstrap
+  fixture targets are non-fatal; checkout cwd); then, from the fixture cwd,
+  `test -d "$SRC/skills/find-blind-spots" && test -f
   "$SRC/skills/find-blind-spots/SKILL.md"` (`SOURCE_OK`); destination guard;
   `mkdir -p`; `ln -s`; `test -L "$DEST" && test "$(readlink "$DEST")" = "$SRC/skills/find-blind-spots"
   && test -f "$DEST/SKILL.md"` (`VERIFY_OK`). All candidate checklist exits 0.
 
-Live invocation commands (bounded, non-interactive):
+Live invocation commands (bounded, non-interactive, all from the isolated
+fixture project cwd):
 
 - **OpenCode:** `opencode run --standalone --format json --model
-  opencode-go/deepseek-v4.1-flash --auto "<frozen prompt>"` with isolated
-  XDG roots/copied auth and minimal config. Output JSONL recorded 5/6 model
-  steps for baseline/candidate, provider `cost: 0` each, tool calls limited to
-  `skill`, read-only `read`/`glob`/`shell` (`ls`, `git status`, `git log`) and
-  the baseline's `question` tool; no file-writing tools.
+  opencode-go/deepseek-v4.1-flash --auto "<frozen prompt>"` from
+  `$CASE/project`, with isolated XDG roots/copied auth and minimal config.
+  Output JSONL recorded 5/6 model steps for baseline/candidate, provider
+  `cost: 0` each, tool calls limited to `skill`, read-only
+  `read`/`glob`/`shell` (`ls`, `git status`, `git log`) and the baseline's
+  `question` tool; no file-writing tools.
 - **GitHub Copilot CLI:** `copilot -p "<frozen prompt>" --allow-all-tools
   --deny-tool=write --output-format json --no-auto-update --max-ai-credits 30
-  --model auto` with isolated `COPILOT_HOME`/`COPILOT_CACHE_HOME` and
-  ephemeral `COPILOT_GITHUB_TOKEN` from `gh auth token` (env only, never
+  --model auto` from `$CASE/project`, with isolated
+  `COPILOT_HOME`/`COPILOT_CACHE_HOME` and ephemeral
+  `COPILOT_GITHUB_TOKEN` from `gh auth token` (env only, never
   written/printed). JSON result `exitCode: 0`, `codeChanges.linesAdded: 0`,
   `linesRemoved: 0`, `filesModified: []`; tools: `skill`, `glob`, `rg`, `view`.
 - **Claude Code:** live command not run (`claude auth status` →

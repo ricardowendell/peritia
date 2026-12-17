@@ -11,8 +11,12 @@ Clone the checkout and name it below:
 
 ```sh
 git clone https://github.com/ricardowendell/peritia.git ~/src/peritia
-SRC=~/src/peritia
+SRC="${SRC:-$HOME/src/peritia}"
 ```
+
+Every shell block below sets `SRC` (and `DEST` where needed) with a default, so
+it can be pasted into a fresh shell from an existing repository; set `SRC` to
+your checkout path if it differs.
 
 ## Priority hosts
 
@@ -37,11 +41,16 @@ Before linking, confirm the canonical checkout is ready and the skill is
 available:
 
 ```sh
-node bin/peritia.mjs skill lint --root "$SRC/skills"
-node bin/peritia.mjs eval list --root "$SRC/skills" --json | grep -q '"skill": "find-blind-spots"'
+SRC="${SRC:-$HOME/src/peritia}"
+node "$SRC/bin/peritia.mjs" skill lint --root "$SRC/skills"
+node "$SRC/bin/peritia.mjs" eval list --root "$SRC/skills" --json | grep -q '"skill": "find-blind-spots"'
 test -d "$SRC/skills/find-blind-spots" && test -f "$SRC/skills/find-blind-spots/SKILL.md"
 command -v opencode && opencode --version   # or copilot / claude for that host
 ```
+
+These commands use the absolute checkout entry point and absolute `--root`, so
+they work from an existing repository directory. Run them from `$SRC` or any
+directory; the lint/eval targets are explicit.
 
 `skill lint` validates every `SKILL.md` in the checkout (18 at the measured
 commit). `eval list --json` lists skills with eval cases (`find-blind-spots` has
@@ -56,9 +65,11 @@ Choose the destination for your host. Pick one line (the comments are not
 commands):
 
 ```sh
-DEST=~/.config/opencode/skills/find-blind-spots   # OpenCode (with XDG_CONFIG_HOME: $XDG_CONFIG_HOME/opencode/skills/find-blind-spots)
-# DEST=~/.agents/skills/find-blind-spots          # GitHub Copilot CLI
-# DEST=~/.claude/skills/find-blind-spots          # Claude Code
+SRC="${SRC:-$HOME/src/peritia}"
+DEST="${DEST:-$HOME/.config/opencode/skills/find-blind-spots}"   # OpenCode (with XDG_CONFIG_HOME: $XDG_CONFIG_HOME/opencode/skills/find-blind-spots)
+# Or choose one host destination explicitly:
+# DEST="$HOME/.agents/skills/find-blind-spots"                 # GitHub Copilot CLI
+# DEST="$HOME/.claude/skills/find-blind-spots"                 # Claude Code
 ```
 
 Inspect the destination before creating anything. A guard is important because
@@ -66,6 +77,8 @@ Inspect the destination before creating anything. A guard is important because
 instead of failing:
 
 ```sh
+SRC="${SRC:-$HOME/src/peritia}"
+DEST="${DEST:-$HOME/.config/opencode/skills/find-blind-spots}"
 if [ -e "$DEST" ] || [ -L "$DEST" ]; then
   echo "Exists: $DEST -> $(readlink "$DEST" 2>/dev/null || echo 'not a symlink')"
   echo "Inspect it and stop; do not overwrite an existing directory or unrelated link."
@@ -78,6 +91,8 @@ fi
 Then verify the link and target:
 
 ```sh
+SRC="${SRC:-$HOME/src/peritia}"
+DEST="${DEST:-$HOME/.config/opencode/skills/find-blind-spots}"
 test -L "$DEST" && test "$(readlink "$DEST")" = "$SRC/skills/find-blind-spots" && test -f "$DEST/SKILL.md"
 ```
 
@@ -131,6 +146,8 @@ git status --short   # must stay clean; no product writes
 Uninstall only the symlink you created, after checking its target:
 
 ```sh
+SRC="${SRC:-$HOME/src/peritia}"
+DEST="${DEST:-$HOME/.config/opencode/skills/find-blind-spots}"
 if [ -L "$DEST" ] && [ "$(readlink "$DEST")" = "$SRC/skills/find-blind-spots" ]; then
   rm "$DEST"
 else
@@ -146,8 +163,10 @@ is empty.
 Upgrade the checkout in place; the symlink updates with it:
 
 ```sh
+SRC="${SRC:-$HOME/src/peritia}"
+DEST="${DEST:-$HOME/.config/opencode/skills/find-blind-spots}"
 git -C "$SRC" pull --ff-only
-node bin/peritia.mjs skill lint --root "$SRC/skills"
+node "$SRC/bin/peritia.mjs" skill lint --root "$SRC/skills"
 readlink "$DEST"   # still points to $SRC/skills/find-blind-spots
 ```
 
@@ -159,12 +178,14 @@ stays intact, and rollback removing it; a live network `git pull` was not run.
 
 ## Deterministic CLI
 
-Node 24+ is required. From the checkout, run:
+Node 24+ is required. From any directory (using the absolute checkout entry
+point and explicit root), run:
 
 ```sh
-node bin/peritia.mjs --help
-node bin/peritia.mjs eval list --root skills
-node bin/peritia.mjs skill lint --root skills
+SRC="${SRC:-$HOME/src/peritia}"
+node "$SRC/bin/peritia.mjs" --help
+node "$SRC/bin/peritia.mjs" eval list --root "$SRC/skills"
+node "$SRC/bin/peritia.mjs" skill lint --root "$SRC/skills"
 ```
 
 These are model-free. Read the [CLI reference](../cli.md) for path semantics,

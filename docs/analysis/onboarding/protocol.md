@@ -301,7 +301,7 @@ mkdir -p "$CASE/home" "$CASE/xdg/config" "$CASE/xdg/data" \
   "$CASE/xdg/state" "$CASE/xdg/cache" "$CASE/tmp" "$CASE/cache"
 ```
 
-Environment for every case command:
+Environment for every case command (frozen line):
 
 ```sh
 env -i PATH="$PATH" HOME="$CASE/home" \
@@ -310,6 +310,15 @@ env -i PATH="$PATH" HOME="$CASE/home" \
   TMPDIR="$CASE/tmp" DO_NOT_TRACK=1 DISABLE_TELEMETRY=1 NO_COLOR=1 \
   LC_ALL=C
 ```
+
+**Post-freeze execution note (added 2026-12-17 after execution; frozen line
+above kept unchanged):** the frozen example above wrote `PATH="$PATH"`, but
+actual case execution used `PATH="$ISOLATED_PATH"` where `ISOLATED_PATH`
+resolved the installed Node/OpenCode/Copilot/Claude binaries directly, because
+mise shims failed under the isolated `HOME` (`mise ERROR ... not a valid shim`
+/ config-not-trusted). No other environment variable or protocol step changed.
+This deviation is recorded explicitly here and in the evidence page rather than
+presenting the executed environment as identical to the frozen line.
 
 No command runs with the real `HOME`/XDG roots. The operator's real
 `~/.config/opencode/skills`, `~/.config/opencode/opencode.json`,

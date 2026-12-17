@@ -252,3 +252,5 @@ Gates run in the worktree before commit:
 `node scripts/validate-skills.mjs --root skills && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run --silent boundaries` → 18 skills all clear, boundaries clean (exit 0);
 `selftest` (`eval check` 137 cases/135 runnable, lib/evals + lib + bootstrap tests, sensor parity 2/2, `check-evidence` 6 documents 0 errors 0 warnings) → exit 0.
 `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0163-onboarding-journey.md --base HEAD~1` and the listed `check-evidence`/`node --test scripts/lib/*.test.mjs` were verified after the local commit. No real global roots were mutated; all temporary fixtures/cases were removed; no push performed.
+
+Reviewer follow-up (2026-12-17): the guide's checklist/upgrade/CLI commands now use absolute `"$SRC/bin/peritia.mjs"` with `SRC` defined in every copy-paste block so they work from an existing repository cwd; the evidence distinguishes fixture-project cwd (host/journey steps) from Peritia-checkout cwd (candidate lint/eval commands); and the protocol/evidence record the post-freeze `PATH="$PATH"` vs executed `PATH="$ISOLATED_PATH"` deviation explicitly.
