@@ -2,6 +2,7 @@
   "name": "agent-skills",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Composable engineering capabilities for AI agents. Combining skills, deterministic tools, symbolic contracts and empirical verification across the product engineering lifecycle.",
   "license": "MIT",
   "homepage": "https://github.com/ricardowendell/peritia",
@@ -17,6 +18,11 @@
   },
   "scripts": {
     "lint": "node scripts/validate-skills.mjs --root skills",
-    "selftest": "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs"
+    "selftest": "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.0.2"
   }
 }

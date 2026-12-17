@@ -1,7 +1,7 @@
 ---
 id: SPEC-0153
 title: A bounded Node 24 TypeScript tooling probe dogfoods the migration protocol on tdd-signature
-status: ready
+status: implemented
 priority: high
 task: TASK-175
 milestone: V2.12.0
@@ -162,3 +162,46 @@ None.
 - Tests: existing `tdd-signature`/`implementation-receipt` tests,
   `check-tdd-signature` CLI, validate-skills, eval check, spec-check, sensor
   parity, plus exact Node 24/tsc/parity measurements in evidence.
+
+## Results
+
+Implemented 2026-12-17 in the batch worktree for SPEC-0153 + SPEC-0154 without a
+blanket `.mjs` conversion, runtime dependency, second runtime/bundler, second
+evidence engine, policy/gate change, paid draw or release tag.
+
+- `tsconfig.json` enables strict NodeNext/ESM typechecking with no emit:
+  `strict`, `noEmit`, `module`/`moduleResolution: NodeNext`, `target: ES2024`,
+  `verbatimModuleSyntax`, `noUncheckedIndexedAccess`,
+  `exactOptionalPropertyTypes`, `erasableSyntaxOnly`,
+  `allowImportingTsExtensions`, `noImplicitOverride`,
+  `noFallthroughCasesInSwitch` and `forceConsistentCasingInFileNames`, scoped
+  to `src/**/*.ts`. `package.json` keeps identity `agent-skills`/`1.0.0`/
+  `private: true` and legacy `lint`/`selftest` scripts, adds `"type": "module"`
+  (required for strict NodeNext/verbatim ESM and to remove the Node
+  typeless-package warning), pinned devDependencies `typescript: 7.0.2` and
+  `@types/node: 24.19.5`, a `typecheck` script and `package-lock.json`
+  (lockfileVersion 3; zero runtime dependencies).
+- `src/capabilities/evidence/tdd-signature.ts` ports the pure
+  `SIGNATURE_VERSION`, `classifyPath`, `parseEvents` and `signature` behavior
+  with only `node:crypto` (no fs/process/network/clock/model).
+  `scripts/lib/tdd-signature.mjs` is now a thin re-export wrapper so existing
+  callers (`implementation-receipt.mjs`, `check-tdd-signature.mjs` and tests)
+  work unchanged. Old/new parity matched across 17 comparisons/10 transcript
+  scenarios and a synthetic CLI run-dir check; 11 tdd-signature tests and 7
+  implementation-receipt tests pass unchanged; the old module output digest was
+  `89df6ca523f988ed66781b8ffd1aaa3915b3a147e9f30759385f10d5dfb83f03`.
+- Node 24 native execution works from a clean copy without `node_modules`
+  (`native-ts 016465e7d7743734 0`), `tsc --noEmit` exits 0 (0.72 s worktree /
+  0.70 s clean copy) and fails on the documented temporary invalid-contract
+  probe with `TS2322`; installed-skill copy of bootstrap/rust helpers ran
+  without repository imports or errors; full model-free gates stayed green
+  (18 SKILL.md clear, eval check 135 cases/133 runnable/2 manual/133 fixtures,
+  575 eval-lib, 319 lib, 90 bootstrap, sensor parity 2/2, evidence audit 6
+  docs/0 errors/0 warnings). Biome 2.6.11 check was evaluated and not adopted
+  because its default style conflicts with repo formatting; no Biome dependency
+  or legacy reformat was added.
+- `docs/evals/architecture-tooling.md` records exact commands/results, clean
+  checkout and installed-skill context, measurements versus the SPEC-0152
+  baseline (dependency count, tsc/import/test costs), Biome decision,
+  migration-protocol observations, rollback/stop status and limitations. Only
+  the declared files changed; no policy/paid/tag change.

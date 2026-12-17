@@ -1,16 +1,28 @@
 # Peritia documentation
 
-This tree records changes to Peritia's skills, contracts and eval harness.
-It is not the product-doc tree that `/bootstrap` creates in a consuming project:
-there is no `product/`, `principles/`, `experience/`, `system/`,
-`architecture.md` or `WORKFLOW.md` here, because this repo has no product to
-document. The specs below describe edits to `skills/`, `scripts/` and the
-templates.
+This tree records changes to Peritia's capabilities, contracts, CLI and eval
+harness. It is not the product-doc tree that `/bootstrap` creates in a
+consuming project: there is no `product/`, `principles/`, `experience/`,
+`system/` or `WORKFLOW.md` here. `architecture.md` in this tree documents
+Peritia's own code architecture; it is not a consuming project's product
+architecture. The specs below describe edits to `skills/`, `scripts/`,
+`bin/`, `src/` and the templates.
+
+Current state: the repository ships 18 skills and the delivered V2 slices
+through `V2.11.0` (evidence contracts, review gate, bootstrap, spec/decision
+contracts, CLI0–CLI3) plus the active `V2.12.0` H1 horizon (architecture
+baseline/adoption direction and product clarity). The local CLI is delivered
+through CLI3 read-only/evaluation operations; authority/apply operations and
+CLI4 profiles/activation remain deferred (#88/#89). `docs/roadmap.md` is the
+working plan, `docs/milestones/` is the horizon catalog and `docs/decisions/`
+holds accepted decisions.
 
 ## Map
 
 | Path | Holds |
 | --- | --- |
+| `architecture.md` | normative architecture rules for this repository's code (modular monolith, purity/effects, thin CLI, dependency direction, portability) |
+| `capabilities.md` | static capability value sheets: problem, when to use, neural judgment, symbolic constraints, verification, result, limitations and evidence links |
 | `roadmap.md` | the release order and its claims; not a policy |
 | `decisions/` | ADRs for material project and architecture decisions (`docs/decisions/README.md`) |
 | `strategy/v2/` | proposed V2 strategy references, index and reconciliation against roadmap #83; not approved policy |
@@ -20,11 +32,11 @@ templates.
 | `specs/active/` | the pdlc work queue; `plan`, `prompt`, `verify` and `merge` read here |
 | `analysis/` | the instruments: the data-pipeline defect and contract corpus, the frozen prose corpus the semantic-preservation oracle reads, and the controlled-language arm corpus the #26 screen consumes |
 | `prompts/` | implementation prompts generated from `ready` specs |
-| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md` and the `provider-aborts.md` audit |
+| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and the V2 evidence pages (`architecture-core.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`) |
 | `../evals/` | the case corpus: `evals/<id>/cases.md` and `evals/<id>/fixtures/<n>/`, beside the skill roots and never staged |
-| `cli.md` | local composable Peritia CLI contract, entry-point inventory and migration map |
+| `cli.md` | local composable Peritia CLI contract (CLI0–CLI3), entry-point inventory, paid/read-only boundaries and migration map |
 | `../scripts/eval.mjs` | the one eval CLI: `list`, `check`, `run`, `compare`, `inspect` |
-| `integrations/` | how each agent host is wired; `opencode.md` is this kit's canonical-vs-link map |
+| `integrations/` | how each agent host is wired; `opencode.md` is this kit's canonical-vs-link map and `datacontract.md` records the measured companion |
 | `../runs/` | pdlc run records, one per verified cycle |
 
 `evals/coverage.md` is the inventory: cases per skill, how each is staged, and
@@ -51,13 +63,19 @@ move to `specs/` as the durable record, untouched by the cycle.
 
 ## Where to start
 
-1. [`README.md`](../README.md) — what the skills are and how they are evaluated.
-2. [`CONTRIBUTING.md`](../CONTRIBUTING.md) — adding a skill or a case, and how to
+1. [`README.md`](../README.md) — what Peritia provides, how to try it, the
+   capability map, evidence and limitations.
+2. [`capabilities.md`](capabilities.md) — the value sheet for each core
+   capability, with evidence links and limits.
+3. [`cli.md`](cli.md) — the local CLI contract and boundaries.
+4. [`CONTRIBUTING.md`](../CONTRIBUTING.md) — adding a skill or a case, and how to
    measure it.
-3. [`evals/coverage.md`](evals/coverage.md) — which cases exist and which have
+5. [`evals/coverage.md`](evals/coverage.md) — which cases exist and which have
    evidence.
-4. [`evals/review-code-matrix.md`](evals/review-code-matrix.md),
+6. [`evals/review-code-matrix.md`](evals/review-code-matrix.md),
    [`evals/implement-from-prompt-matrix.md`](evals/implement-from-prompt-matrix.md),
    [`evals/write-implementation-prompt-matrix.md`](evals/write-implementation-prompt-matrix.md)
    and [`evals/pipeline-bookends-matrix.md`](evals/pipeline-bookends-matrix.md)
    — the published matrices.
+7. [`architecture.md`](architecture.md) — how this repository's code is
+   organized and which dependency/purity rules apply.

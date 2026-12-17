@@ -1,7 +1,7 @@
 ---
 id: SPEC-0154
 title: The README and capability value sheets state the delivered Peritia outcomes without historical drift
-status: ready
+status: implemented
 priority: high
 task: TASK-176
 milestone: V2.12.0
@@ -165,3 +165,48 @@ None.
   specs/evidence; no paid/model/network action, new engine or unmeasured claim.
 - Tests: spec-check on this spec, validate-skills, eval check, sensor parity,
   plus inspection/grep/link/claim checks recorded in Results.
+
+## Results
+
+Implemented 2026-12-17 in the batch worktree for SPEC-0153 + SPEC-0154, docs-only
+and without code/runtime/policy/historical-evidence change, paid draw or tag.
+
+- `README.md` rewritten around the consumer path: Why Peritia? → Try it in 5
+  minutes → Use cases → Capabilities → Evidence → How it works → Integration →
+  Limitations → Roadmap → Contributing, with the secondary identity phrase
+  kept, graduated adoption/outcome framing first, neuro-symbolic composition
+  explained after the value sections, and delivered vs planned capabilities
+  stated truthfully (CLI0–CLI3 read-only/evaluation delivered, authority/apply
+  and profiles deferred; drafts and limits named). It retains the `Assertions`
+  heading expected by `CONTRIBUTING.md` and documents the local CLI contract,
+  evidence levels, companion skills, package identity and limits.
+- Concrete drift fixed: `python-luminary` now reports 7 authored cases with
+  partial evidence (including the #10 separator and #9 regression) instead of
+  the stale unmeasured wording; installation is described as the current manual
+  global symlink route with contextual activation/profiles explicitly planned
+  under #68/#69/#89 and not implemented; package identity
+  (`agent-skills`/`1.0.0`/`private: true`) is explained as the deliberate
+  ADR-0001 compatibility state with no published package; stale "V2 not
+  implemented/new CLI proposed" text is replaced with the delivered CLI0–CLI3
+  surface and deferred authority/apply (#88) and profiles (#89), consistent
+  with `docs/cli.md`. `docs/README.md` and `docs/integrations/opencode.md`
+  carry the matching truth fixes (repo architecture vs product docs, manual
+  install vs contextual activation, repo-local `.opencode/opencode.json`).
+- `docs/capabilities.md` adds static, grounded value sheets for Engineering
+  Discovery, Intent Preservation (verified specification and implementation),
+  Continuous Engineering Assurance (verified review and audits), Engineering
+  Expertise (Luminaries), and Bootstrap/harness plus Local CLI/evaluation as
+  supporting capabilities, each with problem, when to use, neural judgment,
+  symbolic constraints, deterministic verification, result, limitations and
+  links to existing specs/ADRs/evidence. No metadata schema/generator or new
+  benchmark/superiority claim was added.
+- Verification: all relative links in the changed docs resolve; claims checked
+  by inspection/grep against `docs/evals/coverage.md`, `docs/cli.md`,
+  `docs/roadmap.md`, `docs/milestones/README.md` and ADR-0001; model-free gates
+  pass (spec-check on this spec, validate-skills 18 clear, eval check 135 cases/
+  133 runnable/2 manual/133 fixtures, 575 eval-lib, 319 lib, 90 bootstrap,
+  sensor parity 2/2, evidence audit 6 docs/0 errors/0 warnings). Only the
+  declared files changed; historical specs/evals/run records, measured results
+  and policy remain untouched. Issue #44 metadata drift (title says M6/P0 while
+  body says M5/P1) is noted for tracker bookkeeping outside this docs slice and
+  was not edited here.
