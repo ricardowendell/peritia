@@ -3,9 +3,10 @@ id: TASK-168
 title: >-
   cli: establish a composable local Peritia CLI for eval list/check and skill
   lint
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-17T01:24:00Z'
+updated_date: '2026-12-17T01:26:00Z'
 labels:
   - v2
   - pipeline

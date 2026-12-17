@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "external_run_id": "edfa0fc4-3d94-4465-8cbe-259d15548eda",
+  "slug": "SPEC-0143-composable-cli-foundation",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-17T01:26:01.331Z",
+      "ended_at": "2026-12-17T01:26:02.427Z",
+      "duration_ms": 1096,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "2d21b433c4de7a1e83049e7be3f69e2c211c4fd3f39d23a21ebd39d85c8a4f76",
+        "head_sha": "0aed690b59b2ea0c1e35adb542991f2e4c09a10c",
+        "policy_hash": "9e85cacc374b126acf8a9ad8bd996c087e3b6643f2a90518cee6ce121618c975"
+      }
+    }
+  ]
+}
