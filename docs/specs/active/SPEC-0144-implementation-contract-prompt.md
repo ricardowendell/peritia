@@ -1,7 +1,7 @@
 ---
 id: SPEC-0144
 title: Implementation contracts preserve REASONS obligations and exact scope in implementation prompts
-status: ready
+status: implemented
 priority: high
 task: TASK-126
 milestone: V2.8.0
