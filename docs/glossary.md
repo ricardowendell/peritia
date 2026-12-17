@@ -208,6 +208,23 @@ distinct from bootstrap **ProjectProfile**, **Service category**, an installed
 state and any authority to run or waive mandatory gates.
 _Avoid_: project profile (bootstrap), service category, installed profile, permission
 
+**Exploratory activity**:
+An activity such as prototype (value/usability), PoC (feasibility), spike
+(uncertainty), experiment (hypothesis) or durable work (reliable delivery),
+where activity, durability, risk and evidence rigor are independent dimensions
+and mixed activities are allowed; it is distinct from bootstrap
+**ProjectActivity** and is not a mandatory stage or profile, and safety or
+authorization are never waived because work is disposable.
+_Avoid_: lifecycle phase, mandatory stage, disposable exemption
+
+**Exploration disposition**:
+The explicit outcome of exploratory work — discard, iterate, retain evidence
+or promote — with scope, owner, rationale/provenance and applicable authority;
+promotion requires explicit authorization and durable readiness, preserves
+rejected findings and never happens automatically or turns artifacts into
+production assets.
+_Avoid_: automatic promotion, merge approval, cleanup permission
+
 ## Specification and implementation
 
 **SpecContract**:
