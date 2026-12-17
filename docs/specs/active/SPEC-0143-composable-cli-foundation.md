@@ -1,7 +1,7 @@
 ---
 id: SPEC-0143
 title: A local composable Peritia CLI exposes eval list/check and skill lint without changing legacy scripts
-status: ready
+status: implemented
 priority: high
 task: TASK-168
 milestone: V2.7.0
