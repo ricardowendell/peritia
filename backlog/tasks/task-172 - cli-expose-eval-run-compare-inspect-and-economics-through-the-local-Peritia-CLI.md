@@ -3,9 +3,10 @@ id: TASK-172
 title: >-
   cli: expose eval run, compare, inspect and economics through the local Peritia
   CLI
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T08:19:00Z'
+updated_date: '2026-12-17T09:02:00Z'
 labels:
   - v2
   - pipeline
