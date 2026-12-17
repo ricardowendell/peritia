@@ -441,11 +441,16 @@ spine. Current state:
   shared evaluation/promotion protocol slice (#65 coordination), and model-free
   discovery DX evaluation/dogfooding (#99; live comparison budget-gated)
   (SPEC-0157–SPEC-0160 shipped).
-- **Active horizon V2.15.0 (adoption, onboarding and static transparency):**
-  `SPEC-0161`/TASK-184 static #101 capability transparency, `SPEC-0162`/TASK-185
-  #68 cross-harness activation trial and `SPEC-0163`/TASK-186 #100 existing-repo
-  onboarding journey (depends on `SPEC-0162`), prioritizing hosts OpenCode ->
-  GitHub Copilot CLI -> Claude. After this horizon: capability
+- **Delivered in V2.15.0 (horizon closed 2026-12-17):** adoption, onboarding
+  and static capability transparency — per-Engineering-capability claim tables
+  with availability vs evidence maturity and a model-free claim/inventory check
+  (#101 static), three-fixture activation trial comparing manual symlinks,
+  Skillshare and Vercel Skills across priority hosts (decision: retain manual
+  baseline; #68), and measured existing-repo `find-blind-spots` onboarding with
+  updated getting-started guide across OpenCode -> GitHub Copilot CLI -> Claude
+  with bounded live sessions and honest limitations (#100; SPEC-0161–SPEC-0163
+  shipped).
+- **Next progression (pending horizon activation):** capability
   discovery/contextual composition (#101 full + #69 + #89; #70 conditional),
   verified engineering (#102 + #42 + #52), and exploratory engineering
   (#92–#95). Further architecture/kernel candidates (#91), deferred

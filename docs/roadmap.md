@@ -7,9 +7,10 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The active pdlc horizon is **V2.15.0** (adoption, onboarding and static
-capability transparency; #100/#68/#101 static), prioritizing hosts OpenCode ->
-GitHub Copilot CLI -> Claude. `V2.14.0` (developer experience and intent capture;
+The latest pdlc horizon **V2.15.0** (adoption, onboarding and static capability
+transparency; #100/#68/#101 static, priority hosts OpenCode -> GitHub Copilot
+CLI -> Claude) is closed; the next horizon awaits a human policy commit.
+`V2.14.0` (developer experience and intent capture;
 #97–#99/#65 coordination) is closed. `V2.13.0` (narrow kernel and architecture boundary gate; #90/#91) is
 closed; `V2.12.0`
 (product clarity and technical foundations; H1,
@@ -45,7 +46,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.15.0 active, 2026-12-17)
+## Consumer-value progression (V2.15.0 closed, 2026-12-17)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -60,10 +61,10 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
 2. **Adoption and onboarding — #100 + #68**, with the static half of #101
    (availability vs evidence maturity, canonical value-sheet/map links, claim
    checks) alongside; contextual profiles/activation remain dependent on the
-   #68 trial evidence. The active `V2.15.0` packages `SPEC-0161` (#101 static)
-   and `SPEC-0162` (#68 trial) in parallel, then `SPEC-0163` (#100 onboarding,
-   depends on `SPEC-0162`), prioritizing OpenCode -> GitHub Copilot CLI ->
-   Claude.
+   #68 trial evidence. `V2.15.0` (closed 2026-12-17) packaged `SPEC-0161`
+   (#101 static), `SPEC-0162` (#68 trial, decision: retain manual symlink) and
+   `SPEC-0163` (#100 onboarding, depends on `SPEC-0162`), prioritizing OpenCode
+   -> GitHub Copilot CLI -> Claude.
 3. **Capability discovery and contextual composition — #101 + #69 + #89.**
    #69 resolver follows #68 evidence; #89 targets the selected backend and #69
    resolver, with #70 native adapters conditional/later; no profile is built
@@ -111,11 +112,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V2.12.0** (closed) | #90, #83 | product clarity and technical foundations (H1): reproducible modular-core inventory/normative architecture/ADR-0007/migration protocol, bounded Node 24 native strict TypeScript tooling probe on `tdd-signature`, and consumer-oriented README/static capability value sheets with documentation drift fixes (SPEC-0152–SPEC-0154 shipped; #90 closed) |
 | **V2.13.0** (closed) | #90, #91 | narrow pure kernel and architecture boundary gate: pinned dependency-cruiser invariants with explicit baseline exceptions and lint/CI/hook wiring, then neutral Markdown/frontmatter parser extraction into `src/kernel/contracts` behind a legacy wrapper with parity, purity and import-budget evidence (SPEC-0155–SPEC-0156 shipped; #91 groundwork delivered) |
 | **V2.14.0** (closed) | #97, #98, #99, #65 coordination | developer experience and intent capture: micro-decision-first find-blind-spots, proposal-only capture/handoff, minimal shared evaluation/promotion protocol slice and model-free discovery DX evaluation protocol/rubric/dogfooding (SPEC-0157–SPEC-0160 shipped; #97/#99 model-free and #65 slice delivered; #98 persistence/#99 live comparison/#65 remainder open) |
-| **V2.15.0** (active) | #100, #68, #101 (static), #69/#89 coordination | adoption/onboarding and static capability transparency: per-Engineering-capability claim fields with availability vs evidence maturity and a claim check, cross-harness activation trials (manual/Skillshare/Vercel Skills) on OpenCode -> GitHub Copilot CLI -> Claude, and measured existing-repo onboarding with `find-blind-spots` (SPEC-0161–SPEC-0163; no installer/resolver/CLI/runtime/paid eval draw/tag) |
+| **V2.15.0** (closed) | #100, #68, #101 (static), #69/#89 coordination | adoption/onboarding and static capability transparency: per-Engineering-capability claim fields with availability vs evidence maturity and a claim check, cross-harness activation trials (manual/Skillshare/Vercel Skills) on OpenCode -> GitHub Copilot CLI -> Claude, and measured existing-repo onboarding with `find-blind-spots` (SPEC-0161–SPEC-0163 shipped; #68 trial chose manual baseline, #100 delivered, #101 static delivered with resolver/CLI stage open under #69/#89) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.15.0`, active). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.15.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -146,8 +147,9 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.15.0` is active for adoption/onboarding and static capability transparency
-(SPEC-0161–SPEC-0163/#100/#68/#101 static); `V2.14.0` closed the developer experience and
+benchmark remains unauthorized. `V2.15.0` closed the adoption/onboarding and static capability transparency
+horizon (SPEC-0161–SPEC-0163/#100/#68/#101 static) and the next horizon awaits
+a human policy commit; `V2.14.0` closed the developer experience and
 intent capture horizon (SPEC-0157–SPEC-0160/#97–#99/#65 coordination); `V2.13.0`
 closed the narrow kernel and architecture boundary gate
 (SPEC-0155–SPEC-0156/#90/#91); `V2.12.0` closed product clarity and technical

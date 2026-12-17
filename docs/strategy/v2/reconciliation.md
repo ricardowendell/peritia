@@ -915,3 +915,38 @@ installer, doctor CLI, registry, new runtime or tag. `SPEC-0161` and
 `SPEC-0162` are independent; `SPEC-0163` follows `SPEC-0162`. #69/#89 follow
 #68 evidence, #70 stays conditional/later, #98 persistence/apply remains open
 under #88 and #99 live comparison remains budget-gated.
+
+Delivered and closed (2026-12-17): `SPEC-0161`/TASK-184 (commit `44fbc2d`)
+adds per-Engineering-capability consumer claim tables (interfaces,
+prerequisites, outcome, effect/authority, recovery, availability, evidence
+maturity+provenance) plus an all-18-skill coverage map, updates the
+service-category map and README host priority order OpenCode -> GitHub Copilot
+CLI -> Claude, and adds the model-free `check-capability-transparency` CLI/pure
+rules, 8 tests and four-need selection evidence (including unsupported language
+and planned-only resolver refusal); reviewer APPROVE. `SPEC-0162`/TASK-185
+(commit `54f953a`, merge `35cc452`) froze and executed the isolated three-fixture
+activation trial comparing manual symlinks, Skillshare v0.38.6 (verified tarball
+sha256) and Vercel skills@1.11.0 across OpenCode v2.6.1, GitHub Copilot CLI
+1.0.114 and Claude Code 2.1.339 (Pi optional discovery; Codex absent), with
+before/after protected-root proof, no global mutation and ephemeral cleanup;
+decision retained the manual baseline because Skillshare lacks project-mode
+backup/restore and disabled/duplicate non-leak and Vercel Skills lacks dry-run/
+backup/rollback/disable and overwrote a tracked project skill; #69/#89 inputs
+recorded; reviewer APPROVE. `SPEC-0163`/TASK-186 (commits `bdfbf12`/`aa06ef5`;
+depends on `SPEC-0162`) froze protocol and recorded existing-repo
+`find-blind-spots` onboarding on a synthetic fixture with 4 live sessions
+(OpenCode/Copilot baseline+candidate, exit 0, useful micro-decision, no writes;
+2 Copilot pre-session flag rejections retained as recovery) within the
+predeclared 6-session/150 s/US$1.50 cap, Claude live unavailable while
+model-free discovery/rollback passed, protected roots identical, rollback/
+simulated upgrade verified, existing-command checklist assessed as sufficient
+with later doctor justified as #69/#89 input, and updated getting-started guide
+with copy-paste absolute `$SRC` paths; reviewer initial APPROVE with medium
+guide-cwd finding, fix `aa06ef5`, re-review APPROVE. Gates on main:
+validate-skills 18 clear; eval check 137 cases; capability transparency 6 docs
+ok + 8 tests; 335 lib, 575 eval-lib, 90 bootstrap tests; sensor parity 2/2;
+evidence audit 6 docs/0 errors/0 warnings; boundaries 104 modules/309
+dependencies/0; typecheck pass; spec-check contracts hold. V2.15.0 is closed;
+#68 and #100 delivered, #101 remains open for its resolver/CLI stage under
+#69/#89; #98/#99 remainders stay open/budget-gated; no installer, resolver,
+CLI doctor, registry, runtime dependency, paid eval draw, global mutation or tag.
