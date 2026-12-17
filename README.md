@@ -472,17 +472,18 @@ spine. Current state:
   with truthful static availability claims (#89; #101 read-only discovery).
   Apply/sync, installer, registry and distribution remain planned; #70 remains
   conditional/later.
-- **Active horizon V2.17.0 (verified engineering):** `SPEC-0167`/TASK-189
+- **Delivered in V2.17.0 (horizon closed 2026-12-17):** verified engineering —
   bounded architecture/documentation assurance slice using existing audit
-  skills and the dependency-cruiser gate (#42), `SPEC-0168`/TASK-190
-  evolutionary gate lifecycle and unapplied Peritia proposal (#52), and
-  `SPEC-0166`/TASK-191 reproducible ambiguous-feature model-free E1 journey
-  walkthrough after `SPEC-0167` (#102). Live baseline-vs-Peritia model screens
-  remain budget-gated; no new engine/schema/runner/runtime dependency,
-  policy/CI mutation or paid draw. After this horizon: exploratory engineering
+  skills and dependency-cruiser `kernel-inward-only` binding (#42), evolutionary
+  gate lifecycle with a measured unapplied Peritia proposal (#52), and frozen
+  ambiguous-feature journey protocol plus reproducible model-free E1
+  walkthrough/consumer guide (#102; live baseline-vs-Peritia screens remain
+  budget-gated). Broader #42 EKC, #52 applied gate evolution and #102 live
+  outcome screens remain open.
+- **Next progression (pending horizon activation):** exploratory engineering
   (#92–#95). Further architecture/kernel candidates (#91), deferred
-  authority/apply (#88), remaining #69/#89 apply/sync and a first
-  data-engineering vertical (#72–#74) remain later candidates.
+  authority/apply (#88), remaining #69/#89 apply/sync, #70 native adapters and a
+  first data-engineering vertical (#72–#74) remain later candidates.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

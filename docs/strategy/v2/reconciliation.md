@@ -1048,3 +1048,36 @@ introduced; no new evaluation runner/schema/engine/runtime dependency, policy/
 CI/config mutation, paid draw or tag. `SPEC-0167` and `SPEC-0168` are
 independent; `SPEC-0166` depends on `SPEC-0167`. #70 stays conditional/later;
 #98/#99 remainders stay open/budget-gated.
+
+Delivered and closed (2026-12-17): `SPEC-0167`/TASK-189 (commit `d41a65e`)
+bounded architecture/documentation assurance: audit-code-quality and audit-docs
+skill boundaries for read-only ArchitectureFacts/DebtRegister and
+DocumentationClaimSet/DriftReport, provenance/scope/tool binding, future-intent
+filtering, unknown handling and no score; frozen protocol and executed
+model-free pilot on accepted dependency-cruiser `kernel-inward-only`
+(healthy 110/327 baseline median 0.44s; violating probe exact edge/rule +
+corrective recheck/cleanup; irrelevant probes no finding; stale-claim/future-
+intent/true-claim cases; review-only values honestly unknown); no engine/schema/
+policy/config/code change; reviewer APPROVE. `SPEC-0168`/TASK-190 (commit
+`98a1b89`, merge `bef0c87`) updated tighten-harness lifecycle reference/guardrails
+and recorded gate-evolution protocol/examples/rejections plus one measured
+unapplied Peritia proposal (wire scripts/check-staleness.test.mjs into selftest/
+hook/CI/docs; ~0.59s median, 7 pass; exact diff/rollback/lifecycle state) and
+evidence; no policy/CI/config mutation; reviewer APPROVE. `SPEC-0166`/TASK-191
+(commits `5307f03`/`ba9f9d5`, merge `6904ccf`; depends on `SPEC-0167`) froze the
+full ambiguous-feature journey protocol/rubric/fixture/quick-change control/
+matched baseline-hybrid arms/E0-E4 limits/metrics/promotion-stop reusing the
+evaluation protocol with live screens budget-gated; executed a reproducible
+model-free E0/E1 walkthrough on a synthetic existing repo (blocked->ready
+readiness, implementation contract, red->green tests, receipt, review packet/
+gate allow+deny, quick-change control 0.11s, cleanup) with byte-exact transient
+prompt/test appendix and honest negative/inconclusive/unknown limits; published
+use-case guide/status; reviewer APPROVE after appendix fix. Gates on main:
+validate-skills 18 clear; eval check 137 cases; capability transparency 6 docs
+ok; 370 lib, 575 eval-lib, 90 bootstrap tests; parity 2/2; evidence 6/0/0;
+boundaries 110 modules/327 deps/0; typecheck; spec-check. V2.17.0 is closed;
+#42 broader assurance/EKC #53/#54, #52 applied gate evolution/consumer evidence
+and #102 live model outcome screens remain open/budget-gated; #70 and remaining
+#69/#89 apply/sync stay conditional/later; #98/#99 remainders open; no new
+engine/scanner/validator/runtime dependency/policy/CI/config mutation/paid draw/
+tag.
