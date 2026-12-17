@@ -260,7 +260,7 @@ CLI3.
 
 **Deterministic verification.** Bootstrap tests (90 across the skill), fixture
 corpora for observation/readiness/plan/apply/operational/Rust, template parity
-tests, and `scripts/bootstrap-rust.mjs --plan` / `harness-state.mjs --json`
+tests, and `skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs --plan` / `skills/bootstrap-project-harness/scripts/harness-state.mjs --json`
 read-only CLIs. `applyBootstrapPlan` requires explicit caller approval matching
 the prepared plan, scope and fresh preimages; it never installs or uses the
 network/model.
