@@ -118,7 +118,7 @@ real `contracts/review/fixtures` parity/dogfooding and one consumer example.
 ## Acceptance Criteria
 
 1. `docs/cli.md` records CLI1 status, the four wrapped legacy scripts with verified inputs/contracts/root/stdin-stdout semantics, trust boundaries, the assessment-vs-explicit-gate distinction, updated commands/help/consumer example and the post-CLI0 helper note, making no new schema/flag/trust claim.
-2. `bin/peritia.mjs` dispatches the four review/evidence commands by static table/argv forwarding with no shell/flag rewriting/JSON wrapping, wrapper-owned model-free help for root/nouns/verbs, preserved stdio/exits/signals and exit 2 wrapper errors without starting a child; source still has no write/model/network/shell behavior and only the four existing imports.
+2. `bin/peritia.mjs` dispatches the four review/evidence commands by static table/argv forwarding with no shell/flag rewriting/JSON wrapping, wrapper-owned model-free help for root/nouns/verbs, preserved stdio/exits/signals, wrapper exit 2 for unsupported nouns/verbs without starting a child, and legacy exit 2/stderr parity for forwarded unknown options; source still has no write/model/network/shell behavior and only the four existing imports.
 3. `scripts/lib/cli.test.mjs` proves exact legacy parity across the real review fixtures, malformed/missing/unknown inputs, paths with spaces/outside repo, review-packet temp-git parity, check-eval-run temp-run parity, check-evidence temp-store parity, read-only target trees, help/version and source scan; all existing CLI0 tests remain green.
 4. Evidence `docs/evals/cli-evidence-review.md` records exact commands/results, fixture decisions, consumer example, real fixture/local payload dogfooding and limitations; all listed gates pass with only declared files changed and no legacy/policy/schema/paid change or tag.
 
@@ -139,4 +139,29 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-17 with no new schema, review engine, policy, trust grant,
+dependency, legacy script/fixture change, paid draw or tag. Updated
+`docs/cli.md` to CLI1: four wrapped legacy scripts with verified file/JSON
+contracts and no invented stdin/JSON protocol, static dispatch/help commands,
+root/stdio semantics, trust boundaries (review packet legacy check descriptors,
+review gate caller-supplied trusted producers/authorized exceptions, wrapper
+adds no trust/approval/merge), explicit assessment-vs-gate distinction, consumer
+examples and a post-CLI0 five-helper note. Extended `bin/peritia.mjs` with
+static dispatch for `review packet`, `review gate`, `evidence run` and
+`evidence audit` plus wrapper-owned model-free help; argv forwarded unchanged
+without shell/flag rewriting/JSON wrapper with inherited stdio and preserved
+exits/signals; imports remain `node:child_process`, `node:fs`, `node:path`,
+`node:url`; source scan confirms no writes/model/network/shell. Extended
+`scripts/lib/cli.test.mjs` with 5 CLI1 tests: exact legacy parity on all 13 real
+review fixtures and text mode, malformed/missing/unknown-option exit-2 parity
+and paths with spaces/outside repo, review-packet parity on a temp git repo
+with fixed `--created-at`/`--id` and unchanged repo status, evidence run/audit
+parity across clean/finding/unreadable runs and temp store, and local
+packet/findings/verdict payload dogfooding; all 9 CLI0 tests remain green.
+Added evidence `docs/evals/cli-evidence-review.md` with pinned inputs, exact
+commands, fixture decision table, consumer examples and limitations.
+Dogfooding exercised the wrapper against all real `contracts/review/fixtures`
+and a real local packet/findings/verdict payload (`allow`). Gates in the
+worktree: 14 CLI tests, 314 lib, 575 eval-lib, 46 controlled-language tests;
+validate-skills clear; eval check 135/133/2/133 no findings; sensor parity 2/2;
+spec-check ok (depends_on asymmetry warning only).

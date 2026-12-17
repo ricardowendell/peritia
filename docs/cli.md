@@ -1,8 +1,9 @@
 # Peritia CLI
 
-Status: **CLI0** (`V2.7.0`, issue #85). One local, dependency-free entry point
-forwarding the smallest model-free operations to the existing scripts. The
-legacy `scripts/*.mjs` entry points remain authoritative and unchanged.
+Status: **CLI1** (`V2.10.0`, issue #86) after CLI0 (`V2.7.0`, issue #85). One
+local, dependency-free entry point forwarding the smallest model-free
+operations to the existing scripts. The legacy `scripts/*.mjs` entry points
+remain authoritative and unchanged.
 
 ## Runtime and entry point
 
@@ -16,16 +17,23 @@ legacy `scripts/*.mjs` entry points remain authoritative and unchanged.
   - `peritia --version`, `-v` (reads local `package.json` version)
   - `peritia eval --help`, `peritia eval list --help`, `peritia eval check --help`
   - `peritia skill --help`, `peritia skill lint --help`
+  - `peritia review --help`, `peritia review packet --help`, `peritia review gate --help`
+  - `peritia evidence --help`, `peritia evidence run --help`, `peritia evidence audit --help`
 
 ## CLI contract
 
 - **Shape:** noun + verb (`peritia <noun> <verb> ...`), dispatched by a small
-  static table. Only the CLI0 commands below are dispatched; unsupported nouns,
-  verbs and options fail with exit 2 on stderr without starting a child.
-- **Forwarding:** argv arrays are passed to `process.execPath` with
-  `scripts/eval.mjs` or `scripts/validate-skills.mjs`; no shell, no string
-  interpolation, no flag rewriting. Child stdout/stderr are inherited unchanged;
-  child exit codes are preserved; a child signal is re-raised on the wrapper.
+  static table. Only the CLI0 and CLI1 commands below are dispatched;
+  unsupported nouns and verbs fail with wrapper exit 2 on stderr without
+  starting a child. Unknown options are forwarded to the legacy script, which
+  validates them and preserves its exit 2/stderr (except `skill lint`, whose
+  `--root` validation stays wrapper-owned).
+- **Forwarding:** argv arrays are passed to `process.execPath` with the existing
+  scripts (`eval.mjs`, `validate-skills.mjs`, `review-packet.mjs`,
+  `check-review-gate.mjs`, `check-eval-run.mjs`, `check-evidence.mjs`); no
+  shell, no string interpolation, no flag rewriting, no JSON wrapper. Child
+  stdout/stderr are inherited unchanged; child exit codes are preserved; a
+  child signal is re-raised on the wrapper.
 - **Output:** help/version and successful child output go to stdout; wrapper
   diagnostics go to stderr. No banner, ANSI, prompt or extra JSON wrapper; no
   fake JSON on operations without a verified machine contract.
@@ -35,8 +43,16 @@ legacy `scripts/*.mjs` entry points remain authoritative and unchanged.
   `skill lint` requires exactly `--root <path>` and forwards it to
   `validate-skills.mjs`. Use absolute paths when invoking from outside the
   repository.
-- **Read-only/model-free:** `eval list`, `eval check` and `skill lint` never
-  call a model or network. Paid/model eval operations are not exposed in CLI0.
+- **Read-only/model-free:** `eval list`, `eval check`, `skill lint`, `review
+  gate`, `evidence run` and `evidence audit` never call a model or network.
+  `review packet` follows the legacy collector: it reads git/spec/receipt files
+  and runs the caller-supplied check descriptors; the wrapper adds no trust,
+  filesystem or network behavior. Paid/model eval operations are not exposed.
+- **Verified contracts, no invented protocol:** CLI1 forwards the existing
+  file/path/JSON arguments of the four legacy scripts (ReviewPacket/Findings/
+  Verdict JSON and gate options; eval-run directories; evidence docs and store)
+  with inherited stdio; no new stdin or JSON schema is added. `--json` is
+  forwarded only where the legacy script supports it.
 
 ### CLI0 commands
 
@@ -45,6 +61,21 @@ legacy `scripts/*.mjs` entry points remain authoritative and unchanged.
 | `peritia eval list [skill]` | `scripts/eval.mjs list [...]` | accepts existing flags `--root <path>`, `--case <n>`, `--tag <list>`, `--level <level>`, `--json`; legacy validation/exit codes preserved |
 | `peritia eval check [skill]` | `scripts/eval.mjs check [...]` | accepts existing flags `--root <path>`, `--case <n>`, `--tag <list>`, `--json`; parses/validates/dry-stages fixtures, no model |
 | `peritia skill lint --root <path>` | `scripts/validate-skills.mjs --root <path>` | requires `--root`; rejects unknown/duplicate options at the wrapper (exit 2); paths with spaces stay one argv element |
+
+### CLI1 commands
+
+| Command | Forwards to | Boundary and notes |
+| --- | --- | --- |
+| `peritia review packet [options]` | `scripts/review-packet.mjs [...]` | evidence collection only, not a gate or merge approval; forwards `--repo`, `--base`, `--head`, `--spec`, `--checks`, `--receipt`, `--trusted-producer`, `--created-at`, `--id`, `--json`; caller-supplied check descriptors are handled by the legacy collector and the wrapper adds no trust |
+| `peritia review gate [options]` | `scripts/check-review-gate.mjs [...]` | **explicit fail-closed gate**: computes the pure `ReviewGateDecision` (`allow`, `deny`, `incomplete`, `requires_approval`) from `--input <fixture>` or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`; trust only from caller options; exit 0 for any valid gate result, 2 for usage/read/JSON errors; a decision is policy data, not semantic approval or merge authorization |
+| `peritia evidence run <run-dir>...` | `scripts/check-eval-run.mjs [...]` | **read-only assessment** of eval run directories (leaks, contamination, lost gate, provenance, aborted/incomplete runs); not a gate or permission; exits 0/1/2 preserved |
+| `peritia evidence audit [options]` | `scripts/check-evidence.mjs [...]` | **read-only assessment** of evidence citations in coverage/matrix docs and the local store; `--store`, `--strict`, `--json`; not a gate or permission; exits 0/1/2 preserved |
+
+**Assessment vs explicit gate.** `review packet` only collects evidence;
+`evidence run` and `evidence audit` report read-only findings/assessments and
+never authorize anything; only `review gate` computes the explicit fail-closed
+gate decision, and still only over caller-supplied trust/exceptions. None of
+the commands grants merge authority, changes policy or invents trust.
 
 ### Consumer example
 
@@ -64,9 +95,27 @@ node /path/to/peritia/bin/peritia.mjs eval check --root /path/to/peritia/skills
 node /path/to/peritia/bin/peritia.mjs skill lint --root /path/to/peritia/skills
 ```
 
-## Legacy entry-point inventory (29 non-test top-level scripts)
+CLI1 evidence/review operations over verified local fixtures and docs:
 
-Recorded before adding the wrapper; all rows remain unchanged. `check-staleness.test.mjs`
+```sh
+node bin/peritia.mjs review gate --input contracts/review/fixtures/healthy-diff.json --json
+node bin/peritia.mjs evidence audit --json
+```
+
+`review gate` on the healthy fixture prints `"decision": "allow"`; on
+`red-required-model-approve.json` it prints `"decision": "deny"`. Both outputs
+are the unchanged legacy `ReviewGateDecision` JSON.
+
+## Legacy entry-point inventory (29 non-test top-level scripts at CLI0)
+
+Recorded before adding the CLI0 wrapper; all rows remain unchanged. After CLI0,
+five model-free public helpers were added by V2.8/V2.9 and are **not** wrapped
+by CLI1 (no duplicate command): `implementation-contract.mjs` (read-only prompt
+contract validator), `implementation-receipt.mjs` (read-only receipt
+validator), `decision-frontier.mjs` (read-only frontier/readiness validator),
+`domain-projection.mjs` (read-only confirmed-domain projector) and
+`adr-transaction.mjs` (dry-run by default; `--apply` writes ADR/index
+transactionally with rollback). `check-staleness.test.mjs`
 is the one top-level `*.test.mjs` and is a node:test file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;
 **maintainer** = repository publication/CI/inventory/analysis helper;
@@ -111,8 +160,8 @@ dispatch, help/version, root validation for `skill lint` and child lifecycle.
 
 | Slice | Issue | Status | Command surface | Existing scripts |
 | --- | --- | --- | --- | --- |
-| CLI0 | #85 | **this slice** | `peritia eval list`, `peritia eval check`, `peritia skill lint --root <path>` | `eval.mjs` list/check, `validate-skills.mjs` |
-| CLI1 | #86 | later, own spec | evidence/review validate/collect/gate with verified JSON | `check-review-gate`, `review-packet`, `check-eval-run`, `check-evidence` |
+| CLI0 | #85 | shipped in `V2.7.0` | `peritia eval list`, `peritia eval check`, `peritia skill lint --root <path>` | `eval.mjs` list/check, `validate-skills.mjs` |
+| CLI1 | #86 | shipped in `V2.10.0` (this slice) | `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit` with verified file/JSON contracts | `review-packet`, `check-review-gate`, `check-eval-run`, `check-evidence` |
 | CLI2 | #87 | later, own spec | full eval run/compare/inspect + model-free analysis/economics | `eval.mjs` paid ops, `audit-eval-economics`, related model-free tools |
 | CLI3 | #88 | later, own spec | spec/bootstrap read-only assessment then plan/apply only with authority | `spec-check`, `spec-contract`, bootstrap observe/plan/apply contracts (#39/#40/#52) |
 | CLI4 | #89 | later, own spec | capability profiles/activation after #68–#71 evidence | distribution/activation backend only when selected |
