@@ -855,3 +855,33 @@ limitations; live paid/human comparison stays separately budget-gated. The
 first horizon packages `SPEC-0157` → `SPEC-0158` → `SPEC-0159` → `SPEC-0160`
 in that dependency order. No paid draw or tag is authorized by this activation.
 
+Delivered and closed: `SPEC-0157` (commit `a2b6a5b`; task/metrics `2490897`)
+makes micro-decision-first behavior the default `find-blind-spots` contract
+(atomic propositions, recommendation/trade-off/evidence pointers, 40–80 word
+proxy target, shortcut/consent semantics, low-risk direct path, progressive
+domain modeling), adds six transcript examples, staged case 7/fixture 7 and
+`docs/evals/micro-decision-discovery.md`; reviewer APPROVE. `SPEC-0159`
+(commits `460ae04`/`1d2859b`, merge `6a82889`; task/metrics `2490897`) adds the
+canonical minimal `docs/evals/evaluation-protocol.md` (E0–E4 claim boundaries,
+screening vs ≥5 clean draws, matched arms/provenance/oracles/isolation/
+denied-draw rules, predeclared promotion/stop with per-case/Pareto and human
+authority) and links it from the product value/evidence model; reviewer
+initial REJECT fixed denied-draw and SPEC-0047 #19 exception wording then
+APPROVE; broader #65 remains open. `SPEC-0158` (commit `e91e3e5`; task/metrics
+`d742e6b`) documents the ephemeral Conversation frontier, exact Micro-decision
+capture/compact natural-stop handoff and proposal-only persistence with #88
+not bypassed, adds `references/capture-handoff.md`, staged case 8/fixture 8
+and `docs/evals/discovery-capture-handoff.md`; reviewer APPROVE; #98
+persistence/apply remains open. `SPEC-0160` (commit `602138b`, merge
+`678f36e`; task/metrics `d742e6b`) freezes `dx-protocol.md` and `dx-tasks.md`
+(arms A/B/C/D, pinned upstream `1fffdf0c…`, metrics/data sheet, manual
+model-free protocol, promotion/stop, 10 tasks/rubric + held-out variants mapped
+to the untouched 13 scenarios) and records model-free checks, honest dogfood/
+limitations and retain-baseline/no-superiority in `docs/evals/discovery-dx.md`;
+reviewer APPROVE; live comparison stays budget-gated. Gates on main:
+validate-skills 18 clear; eval check 137 cases (135 runnable/2 manual/135
+fixtures); discovery protocol 13 scenarios ok + 13 tests; 327 lib, 575
+eval-lib, 90 bootstrap tests; sensor parity 2/2; evidence audit 6 docs/0
+errors/0 warnings; boundaries 102 modules/304 dependencies/0; typecheck pass;
+spec-check contracts hold. V2.14.0 is closed; no paid draw, schema/runner
+rewrite or tag; the next progression awaits a separate human policy commit.

@@ -12,11 +12,13 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.13.0` (pinned dependency-cruiser boundary gate, narrow pure-kernel
-Markdown/frontmatter parser extraction, and the V2.12 architecture baseline/
-ADR-0007 and bounded TypeScript pilot, on top of evidence contracts, review
-gate, bootstrap, spec/decision contracts and CLI0–CLI3). `V2.13.0` closed on
-2026-12-17 and the next horizon awaits a human policy commit. The product
+through `V2.14.0` (micro-decision-first discovery, proposal-only capture/
+handoff, minimal shared evaluation/promotion protocol and model-free discovery
+DX evaluation, on top of the V2.13 pinned dependency-cruiser boundary gate,
+narrow pure-kernel parser extraction, V2.12 architecture baseline/ADR-0007 and
+bounded TypeScript pilot, evidence contracts, review gate, bootstrap,
+spec/decision contracts and CLI0–CLI3). `V2.14.0` closed on 2026-12-17 and the
+next horizon awaits a human policy commit. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

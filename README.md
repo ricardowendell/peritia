@@ -197,8 +197,8 @@ node scripts/check-sensor-parity.mjs              # JS/Python docs sensor parity
 node scripts/check-evidence.mjs                   # cited evidence docs exist and match the store
 ```
 
-Current inventory: **18 skills**, **135 eval cases** (133 runnable, 2 manual;
-133 staged fixtures), and **17 case-bearing skills** in the coverage table.
+Current inventory: **18 skills**, **137 eval cases** (135 runnable, 2 manual;
+135 staged fixtures), and **17 case-bearing skills** in the coverage table.
 The behavioral harness is deliberately frozen: new assertions are not added
 without evidence, and paid/model runs stay local and explicit.
 
@@ -425,16 +425,19 @@ spine. Current state:
   parity/purity/import-budget evidence
   ([`docs/evals/architecture-boundaries.md`](docs/evals/architecture-boundaries.md),
   [`docs/evals/architecture-kernel.md`](docs/evals/architecture-kernel.md)).
-- **Active horizon V2.14.0 — developer experience and intent capture:** micro-
-  decision-first discovery (#97), proposal-only capture/handoff (#98), minimal
+- **Delivered in V2.14.0 (horizon closed 2026-12-17):** developer experience
+  and intent capture — micro-decision-first discovery (#97), proposal-only
+  capture/handoff with persistence/apply still open under #98/#88, minimal
   shared evaluation/promotion protocol slice (#65 coordination), and model-free
-  discovery DX evaluation/dogfooding (#99) (SPEC-0157–SPEC-0160 ready).
-  Later progression: adoption/onboarding (#100 + #68 with the static #101
-  transparency slice), capability discovery/contextual composition (#101 + #69
-  + #89; #70 conditional), verified engineering (#102 + #42 + #52), and
-  exploratory engineering (#92–#95). Further architecture/kernel candidates
-  (#91), deferred authority/apply (#88), and a first data-engineering vertical
-  (#72–#74) remain later candidates.
+  discovery DX evaluation/dogfooding (#99; live comparison budget-gated)
+  (SPEC-0157–SPEC-0160 shipped).
+- **Next progression (pending horizon activation):** adoption/onboarding
+  (#100 + #68 with the static #101 transparency slice), capability
+  discovery/contextual composition (#101 + #69 + #89; #70 conditional),
+  verified engineering (#102 + #42 + #52), and exploratory engineering
+  (#92–#95). Further architecture/kernel candidates (#91), deferred
+  authority/apply (#88), and a first data-engineering vertical (#72–#74)
+  remain later candidates.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
