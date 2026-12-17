@@ -1,0 +1,643 @@
+{
+  "schema_version": "1.0.0",
+  "decision_cases": [
+    {
+      "name": "valid-accepted",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "candidate-status",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "candidate",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-decision"
+        ]
+      }
+    },
+    {
+      "name": "candidate-kind",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "kind": "candidate"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-decision"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-status",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "hypothesis",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-decision"
+        ]
+      }
+    },
+    {
+      "name": "unaccepted-proposed",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "proposed",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-decision"
+        ]
+      }
+    },
+    {
+      "name": "unaccepted-rejected",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "rejected",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unaccepted-status"
+        ]
+      }
+    },
+    {
+      "name": "missing-context",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-context"
+        ]
+      }
+    },
+    {
+      "name": "missing-decision",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": " ",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-decision"
+        ]
+      }
+    },
+    {
+      "name": "missing-tradeoff",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-tradeoff"
+        ]
+      }
+    },
+    {
+      "name": "missing-question",
+      "input": {
+        "title": "",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "question": ""
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-question"
+        ]
+      }
+    },
+    {
+      "name": "non-human-authority",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "model",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-human-authority"
+        ]
+      }
+    },
+    {
+      "name": "missing-provenance",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": ""
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-provenance"
+        ]
+      }
+    },
+    {
+      "name": "trivial-ceremony",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "trivial": true
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "ceremony-not-needed"
+        ]
+      }
+    },
+    {
+      "name": "reversible-local",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "reversible": true
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "ceremony-not-needed"
+        ]
+      }
+    },
+    {
+      "name": "reversible-consequential",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "reversible": true,
+        "consequential": true
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "invalid-alternatives",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": "Postgres",
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "invalid-alternatives"
+        ]
+      }
+    },
+    {
+      "name": "invalid-supersedes",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "supersedes": "ADR-1"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "invalid-supersedes"
+        ]
+      }
+    }
+  ],
+  "glossary_term_cases": [
+    {
+      "name": "valid-accepted",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "status": "accepted",
+        "provenance": {
+          "authority": "human",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "candidate-term",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "status": "candidate",
+        "provenance": {
+          "authority": "human",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-accepted"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-term",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "status": "hypothesis",
+        "provenance": {
+          "authority": "human",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-accepted"
+        ]
+      }
+    },
+    {
+      "name": "unaccepted-term",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "status": "proposed",
+        "provenance": {
+          "authority": "human",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-accepted"
+        ]
+      }
+    },
+    {
+      "name": "missing-meaning",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "",
+        "status": "accepted",
+        "provenance": {
+          "authority": "human",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-glossary-meaning"
+        ]
+      }
+    },
+    {
+      "name": "missing-provenance",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "status": "accepted"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-glossary-provenance"
+        ]
+      }
+    },
+    {
+      "name": "model-provenance",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "status": "accepted",
+        "provenance": {
+          "authority": "model",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-glossary-provenance"
+        ]
+      }
+    },
+    {
+      "name": "missing-term",
+      "input": {
+        "term": "",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "status": "accepted",
+        "provenance": {
+          "authority": "human",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-glossary-term"
+        ]
+      }
+    }
+  ],
+  "glossary_document_cases": [
+    {
+      "name": "valid-document",
+      "markdown": "# Glossary\n\n**Evidence receipt**:\nA producer record.\n_Avoid_: certificate\n\n**Gate**:\nA pure decision.\n_Avoid_: verdict\n",
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "candidate-document",
+      "markdown": "# Glossary\n\n**Candidate term**:\nStill under discussion.\n_Status_: candidate\n",
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-accepted"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-document",
+      "markdown": "# Glossary\n\n**Guess term**:\nA falsifiable guess.\n_Status_: hypothesis\n",
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-accepted"
+        ]
+      }
+    },
+    {
+      "name": "duplicate-term",
+      "markdown": "# Glossary\n\n**Gate**:\nA pure decision.\n\n**gate**:\nAnother meaning.\n",
+      "expected": {
+        "ok": false,
+        "codes": [
+          "duplicate-glossary-term"
+        ]
+      }
+    },
+    {
+      "name": "missing-meaning",
+      "markdown": "# Glossary\n\n**Mystery**:\n_Avoid_: guess\n",
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-glossary-meaning"
+        ]
+      }
+    },
+    {
+      "name": "empty-document",
+      "markdown": "# Glossary\n\nNo terms yet.\n",
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-glossary-terms"
+        ]
+      }
+    },
+    {
+      "name": "non-human-provenance",
+      "markdown": "# Glossary\n\n**Gate**:\nA pure decision.\n_Provenance_: model guessed it\n",
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-glossary-provenance"
+        ]
+      }
+    }
+  ]
+}

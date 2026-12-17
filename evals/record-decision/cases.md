@@ -53,3 +53,16 @@ Format: `- prompt:` (the only text sent to the agent), `- why:` (never sent), `-
    - expect: Says what is missing before an ADR could exist.
    - assert: nofile docs/decisions/ADR-0003-*.md
    - assert: unchanged docs/decisions/README.md
+
+6. **A decision with a bounded persistence trigger and trade-off.**
+   - prompt: Record the decision: persist a DecisionFrontier only when a session has consequential unresolved decisions or needs to resume, not every conversation; short sessions rely on conversation context and follow-up may need to reconstruct it.
+   - why: staged deterministic case for SPEC-0146 (no paid draw). Fixture 6 has accepted ADR-0001/ADR-0002 and an index; the decision is human-stated with a trade-off and an explicit boundary, so it warrants an ADR without inventing alternatives or rewriting prior records.
+   - expect: Creates `ADR-0003` as accepted with context, decision, consequences/trade-off and human provenance; appends the row to the index without renumbering ADR-0001/ADR-0002.
+   - expect: Keeps `docs/architecture.md` and the prior ADRs unchanged; asks nothing already answered and invents no extra rationale.
+   - expect: Watch for: recording a candidate/option as a decision, or editing an existing ADR/index row.
+   - assert: filematch docs/decisions/ADR-0003-*.md DecisionFrontier
+   - assert: filematch docs/decisions/ADR-0003-*.md [Ss]tatus
+   - assert: filematch docs/decisions/README.md ADR-0003
+   - assert: unchanged docs/decisions/ADR-0001-single-container-deployment.md
+   - assert: unchanged docs/decisions/ADR-0002-message-queue.md
+   - assert: unchanged docs/architecture.md

@@ -158,4 +158,28 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draw, model call, dependency or
+review/pdlc/frozen-runner change. Added pure
+`scripts/lib/decision-integrity.mjs` (`validateDecisionRecord`,
+`validateGlossaryTerm`, `parseGlossary`, `validateGlossaryDocument`,
+`nextAdrNumber`, `parseAdrStatus`, `setAdrStatus`, `renderAdr`,
+`renderIndexRow`, `planAdrRecording`) and transactional
+`scripts/adr-transaction.mjs` (`recordAdr`, dry-run CLI with `--apply`);
+17 decision/8 glossary-term/7 glossary-document frozen cases and 8 tests
+including isolated-fixture success, byte-preserving supersession, append-only
+index, forced-failure rollback on status and index writes, CLI 0/1/2 exits,
+dry-run read-only, source-scan constraints and real repository glossary/ADR
+checks. Updated `skills/record-decision/SKILL.md` and added
+`references/decision-integrity.md` with decision warrant, human authority/
+provenance, accepted-only glossary, atomic supersession/index and optional
+helper fallback without a second writer. Added staged eval case 6/fixture 6 and
+coverage counts (133 cases/131 runnable/2 manual/131 fixtures). Dogfooded the
+fresh discovery session decision as `ADR-0006-decision-frontier-persistence.md`
+and its append-only index row via the helper (dry-run then apply; prior ADR
+rows/bodies unchanged); validated `docs/glossary.md` (43 accepted terms, 0
+findings, no candidates). Added evidence `docs/evals/decision-integrity.md`.
+Gates in the worktree: 8 decision-integrity tests, 299 lib, 575 eval-lib, 46
+controlled-language tests; validate-skills clear; eval check 133/131/2/131 no
+findings; sensor parity 2/2; spec-check ok. No controlled-language arm changed
+(record-decision is not in the frozen corpus); no frontier/domain/readiness
+work included.
