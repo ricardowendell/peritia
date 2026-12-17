@@ -2,14 +2,16 @@
 
 Status: **CLI4 read-only slice** (`V2.16.0` horizon, issues #89/#101) after
 CLI3 (`V2.11.0`, issue #88), CLI2 (`V2.11.0`, issue #87), CLI1 (`V2.10.0`, issue
-#86) and CLI0 (`V2.7.0`, issue #85). One local, dependency-free entry point
-forwarding existing evaluation/model-free and explicit paid/model operations,
-evidence/review operations, read-only spec/implementation/decision/helper and
-bootstrap inspection operations, and read-only capability discovery/doctor and
-plan-only activation planning to the existing scripts. The legacy
-`scripts/*.mjs` entry points remain authoritative and unchanged; apply,
-installer, registry, distribution and other authority operations remain
-deferred/unavailable.
+#86) and CLI0 (`V2.7.0`, issue #85), plus the `V2.19.0` **first-run** top-level
+commands `peritia init` and `peritia doctor` (`SPEC-0172`). One local,
+dependency-free entry point forwarding existing evaluation/model-free and
+explicit paid/model operations, evidence/review operations, read-only
+spec/implementation/decision/helper and bootstrap inspection operations,
+read-only capability discovery/doctor and plan-only activation planning, and
+first-run project profile writing/project doctor to the existing scripts. The
+legacy `scripts/*.mjs` entry points remain authoritative; apply/symlink writes,
+installer, sync, registry, distribution, npm/tarball packaging and other
+authority operations remain deferred/unavailable.
 
 ## Runtime and entry point
 
@@ -30,25 +32,31 @@ deferred/unavailable.
   - `peritia bootstrap --help`, `peritia bootstrap state --help`, `peritia bootstrap rust --help`
   - `peritia capability --help`, `peritia capability list --help`, `peritia capability show --help`, `peritia capability doctor --help`
   - `peritia activation --help`, `peritia activation plan --help`
+  - `peritia init --help` (`-h`), `peritia doctor --help` (`-h`)
 
 ## CLI contract
 
 - **Shape:** noun + verb (`peritia <noun> <verb> ...`), dispatched by a small
-  static table. Only the CLI0–CLI4 read-only/plan-only commands below are
-  dispatched; unsupported nouns and verbs fail with wrapper exit 2 on stderr
-  without starting a child. Unknown options are forwarded to the legacy script,
-  which validates them and preserves its exit 2/stderr (except `skill lint`,
-  whose `--root` validation stays wrapper-owned, `bootstrap state`, whose
-  `--json` requirement stays wrapper-owned, and CLI4 `capability`/`activation`,
-  whose missing/unknown verbs, missing `show` skill id and missing option values
-  for `show` are wrapper-owned).
+  static table, except the top-level first-run commands `peritia init` and
+  `peritia doctor` documented separately below. Only the CLI0–CLI4
+  read-only/plan-only commands and those two first-run commands are dispatched;
+  unsupported nouns and verbs fail with wrapper exit 2 on stderr without
+  starting a child. Unknown options are forwarded to the legacy script, which
+  validates them and preserves its exit 2/stderr (except `skill lint`, whose
+  `--root` validation stays wrapper-owned, `bootstrap state`, whose `--json`
+  requirement stays wrapper-owned, CLI4 `capability`/`activation`, whose
+  missing/unknown verbs, missing `show` skill id and missing option values for
+  `show` are wrapper-owned, and top-level `init`/`doctor`, whose unknown
+  options/unexpected arguments/missing option values are wrapper-owned and exit
+  2 without a child).
 - **Forwarding:** argv arrays are passed to `process.execPath` with the existing
   scripts (`eval.mjs`, `audit-eval-economics.mjs`, `validate-skills.mjs`,
   `review-packet.mjs`, `check-review-gate.mjs`, `check-eval-run.mjs`,
   `check-evidence.mjs`, `spec-check.mjs`, `spec-contract.mjs`,
   `decision-frontier.mjs`, `domain-projection.mjs`,
   `implementation-contract.mjs`, `implementation-receipt.mjs`,
-  `capability-discovery.mjs`, `capability-profile.mjs`, and the
+  `capability-discovery.mjs`, `capability-profile.mjs`, `profile-init.mjs`,
+  `project-doctor.mjs`, and the
   bootstrap skill's `harness-state.mjs`/`bootstrap-rust.mjs`); no shell, no
   string interpolation, no flag rewriting, no JSON wrapper. Child stdout/stderr
   are inherited unchanged; child exit codes are preserved; a child signal is
@@ -71,15 +79,20 @@ deferred/unavailable.
   cwd and observe native project roots (`.opencode/skills`, `.github/skills`,
   `.claude/skills`) plus global host roots (`~/.config/opencode/skills`,
   `~/.agents/skills`, `~/.claude/skills`) read-only; use an absolute path or
-  `--project <dir>` from outside a project. Host availability is inferred only
-  from observed root presence and version is reported unknown (no process
-  probe); unsupported `codex`/`pi` and unknown hosts are reported, never planned.
+  `--project <dir>` from outside a project. Top-level `init` and `doctor`
+  default `--project` to the caller's cwd; `init` writes only
+  `<project>/.peritia/profile.json` and `doctor` is read-only. Host availability
+  is inferred only from observed root presence and version is reported unknown
+  (no process probe); unsupported `codex`/`pi` and unknown hosts are reported,
+  never planned.
 - **Read-only/model-free vs explicit paid/model:** `eval list`, `eval check`,
   `eval inspect` status/`--replay`/`--leaks`, `eval compare <run-dir-a>
   <run-dir-b>`, `eval economics`, `skill lint`, `review gate`, `evidence run`,
   `evidence audit`, all CLI3 spec/implementation/decision/domain/bootstrap
-  commands and all CLI4 capability/activation commands never call a model or
-  network. `eval run` and `eval compare <skill> <n>` are **explicit paid/model
+  commands, all CLI4 capability/activation commands and top-level
+  `init`/`doctor` never call a model or network; `init` performs only the
+  explicit project profile write and `doctor` is read-only.
+  `eval run` and `eval compare <skill> <n>` are **explicit paid/model
   operations** whose model/auth, isolation, resume, cache, early-stopping,
   execution/grading identity and artifact behavior is inherited unchanged from
   `eval.mjs`; `eval run --level smoke` is staging-only and calls no model;
@@ -110,6 +123,26 @@ deferred/unavailable.
   `audit-eval-economics.mjs` `--store`/`--json` arguments with inherited stdio;
   no new eval flags, stdin protocol, JSON wrapper or schema is added. `--json`
   is forwarded only where the legacy script supports it.
+
+### Top-level first-run commands (`V2.19.0`, `SPEC-0172`)
+
+These are top-level commands, not part of the noun + verb table. The wrapper
+forwards argv unchanged after validating option syntax; help exits 0 stdout-only
+and unknown options/unexpected arguments/missing option values exit 2 without a
+child.
+
+| Command | Forwards to | Boundary and notes |
+| --- | --- | --- |
+| `peritia init [options]` | `scripts/profile-init.mjs [...]` | **explicit project profile writer**. Defaults to OpenCode + built-in `core`; writes only `<project>/.peritia/profile.json` (creating `.peritia` when needed), refuses an existing profile without `--force`, and validates hosts (`opencode`, `copilot`, `claude` in priority order; `codex`/`pi`/unknown rejected), built-in profile (`core`, `python`, `rust`) and extra `--skill` ids against the skills index. Flags: `--project <dir>`, `--host <list>` (comma-separated or repeatable), `--profile <name>`, `--skill <id>` (repeatable), `--json`, `--force`, `--skills <dir>`, `--skills-index <path>`, `--help`/`-h`. Exit 0 created/overwritten, 1 refused existing profile without `--force` (zero writes), 2 usage/read/validation error (zero writes). Never creates symlinks, applies/installs, calls a model/network or mutates global config; next-command hints name `peritia doctor` and `peritia activation plan`. |
+| `peritia doctor [options]` | `scripts/project-doctor.mjs [...]` | **read-only profile-scoped project doctor**. Resolves the project `.peritia/profile.json` v1 and reports only that profile's skills (enabled/disabled/manual/required entries), project host roots, readiness, shadows/duplicates/conflicts and recovery while suppressing unrelated global skills; global duplicate/shadow checks still cover profile skill names. Flags: `--project <dir>`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--json`, `--help`/`-h`. Missing/malformed/unreadable or schema-invalid profiles exit 2 with a concise `peritia init` setup hint; exit 0 resolved/ready/no blocking findings, 1 findings/conflicts/not ready, 2 usage/read/parse error. Never writes, applies, installs, removes, runs a shell, calls a model/network or mutates global roots. |
+
+**First-run boundaries.** `peritia init` writes only the compact project profile
+(`version`, `name`, `extends`, `hosts` and non-empty `enabled` extras; no
+`capabilities` field or globals). `peritia doctor` is strictly read-only.
+Activation apply/symlink writes, sync, installer, registry distribution,
+npm/tarball packaging and contextual automatic activation remain
+planned/unavailable; read-only capability discovery/doctor and plan-only
+`peritia activation plan` remain available for inspection.
 
 ### CLI0 commands
 
@@ -265,6 +298,20 @@ node bin/peritia.mjs capability doctor --project .
 node bin/peritia.mjs activation plan --project <dir> --json
 ```
 
+First-run top-level commands (run from an existing project directory with Node
+24+; `init` writes only `.peritia/profile.json` and `doctor` is read-only):
+
+```sh
+node /path/to/peritia/bin/peritia.mjs init --project .
+node /path/to/peritia/bin/peritia.mjs init --project . --host opencode,claude --profile python --skill rust-luminary --json
+node /path/to/peritia/bin/peritia.mjs doctor --project .
+node /path/to/peritia/bin/peritia.mjs doctor --project . --json
+```
+
+If `.peritia/profile.json` already exists, `init` exits 1 without writing;
+pass `--force` to overwrite only that profile file. A missing or malformed
+profile makes `doctor` exit 2 with a setup hint naming `peritia init`.
+
 `spec check` must run from inside the repository's git cwd; `spec frontier`
 requires an existing narrow `DecisionFrontier` JSON file; `bootstrap state`
 accepts only the pure `--json` observation interface (missing `--json` exits 2
@@ -284,7 +331,11 @@ through the commands above (`implementation-contract.mjs`,
 added two more read-only/plan-only helpers: `capability-profile.mjs` (SPEC-0164)
 and `capability-discovery.mjs` (SPEC-0165), both wrapped by CLI4 through
 `peritia activation plan` and `peritia capability list|show|doctor`; neither
-writes, applies or mutates host roots. `check-staleness.test.mjs` is the one
+writes, applies or mutates host roots. V2.19.0 (SPEC-0172) adds two top-level
+first-run entry points: `profile-init.mjs` (explicit `.peritia/profile.json`
+writer, no links/global mutation) and `project-doctor.mjs` (read-only
+profile-scoped doctor), wrapped as `peritia init` and `peritia doctor`.
+`check-staleness.test.mjs` is the one
 top-level `*.test.mjs` and is a node:test file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;
 **maintainer** = repository publication/CI/inventory/analysis helper;
@@ -339,9 +390,11 @@ plan-only capability helpers described above.
 | CLI2 | #87 | shipped in `V2.11.0` | `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics` with explicit paid/model boundaries and verified legacy flags/contracts | `eval.mjs` run/compare/inspect, `audit-eval-economics.mjs` |
 | CLI3 | #88 | read-only slice shipped in `V2.11.0` (this slice; authority/apply deferred, #88 open) | `peritia spec check/contract/frontier/project`, `peritia implementation contract/receipt`, `peritia bootstrap state --json` and `bootstrap rust` read-only/plan-only | `spec-check`, `spec-contract`, `decision-frontier`, `domain-projection`, `implementation-contract`, `implementation-receipt`, `harness-state`, `bootstrap-rust` |
 | CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon (apply/installer/registry/distribution deferred; #89 open) | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
+| First-run | SPEC-0172 | delivered in `V2.19.0` (explicit project profile writer + read-only project doctor; apply/installer/registry/distribution remain planned) | `peritia init` and `peritia doctor` | `profile-init.mjs`, `project-doctor.mjs` |
 
 Legacy scripts remain the implementation and callers during and after
-CLI0–CLI4; later slices must add parity/authority tests and cannot silently
-change legacy flags, outputs or exit codes. CLI4 does not ship apply/sync,
-installer, registry, distribution, contextual automatic activation or global
+CLI0–CLI4 and the first-run slice; later slices must add parity/authority tests
+and cannot silently change legacy flags, outputs or exit codes. CLI4 and the
+first-run slice do not ship apply/symlink writes, sync, installer, registry,
+distribution, npm/tarball packaging, contextual automatic activation or global
 root mutation.

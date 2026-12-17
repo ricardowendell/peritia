@@ -2,7 +2,9 @@
 
 Use Peritia with the tools and workflow you already have. Begin with one skill,
 not a new project structure: no bootstrap, scaffold, migration or global config
-change is mandatory. Activation is an explicit symlink you can inspect and
+change is mandatory. **Activation** (explicit, authorized placement into
+project-local host roots) is plan-only through `peritia activation plan` today;
+the manual fallback is an explicit per-skill symlink you can inspect and
 remove. The measured onboarding journey and its limitations are in
 [onboarding adoption evidence](../evals/onboarding-adoption.md); the frozen
 method is [`../analysis/onboarding/protocol.md`](../analysis/onboarding/protocol.md).
@@ -32,8 +34,12 @@ CLI → Claude Code**. Node 24+ is required for the deterministic CLI checks.
 Other documented hosts are kept distinct and were not measured in this
 onboarding slice: Codex uses `~/.codex/skills/`; see the [README](../../README.md)
 and the [OpenCode integration map](../integrations/opencode.md) for host
-integration details. There is no installer, automatic activation, profile
-resolver or CLI doctor yet.
+integration details. First-run `peritia init` (explicit project profile writer)
+and read-only, profile-scoped `peritia doctor` are available locally; so are
+read-only capability discovery/doctor, plan-only `peritia activation plan` and
+the plan-only profile resolver. There is still no installer, apply/symlink
+command, automatic activation, registry distribution or npm/tarball packaging
+(planned/not available).
 
 ## Pre-activation checklist (existing commands only)
 
@@ -59,10 +65,34 @@ direct source `test` too. Warnings on stderr about bootstrap fixture targets are
 non-fatal. If Node is missing, these commands fail clearly; treat verification as
 unavailable and do not claim it passed.
 
-## Activate explicitly
+## Profile-first first run
 
-Choose the destination for your host. Pick one line (the comments are not
-commands):
+From an existing project directory with Node 24+, run the absolute checkout
+entry point:
+
+```sh
+SRC="${SRC:-$HOME/src/peritia}"
+node "$SRC/bin/peritia.mjs" init --project .
+node "$SRC/bin/peritia.mjs" doctor --project .
+node "$SRC/bin/peritia.mjs" activation plan --project .
+```
+
+`init` defaults to the OpenCode host and built-in `core` profile, writes only
+`<project>/.peritia/profile.json` (creating `.peritia` when needed), validates
+`--host`/`--profile`/`--skill` flags against the existing model and skills index,
+and refuses an existing profile without `--force`. It never creates symlinks,
+applies/installs or mutates global config. `doctor` is read-only and
+profile-scoped: it reports the profile's skills, project host roots, readiness,
+shadows/duplicates and recovery while suppressing unrelated global skills, and
+exits 2 with a `peritia init` hint for a missing or malformed profile.
+`activation plan` is plan-only; the profile lives in the repository itself, so
+it can be committed or removed like any other project file.
+
+## Activate explicitly (manual fallback)
+
+Activation apply/symlink commands are still planned/not available, so use this
+manual fallback only for a skill you explicitly choose. Choose the destination
+for your host. Pick one line (the comments are not commands):
 
 ```sh
 SRC="${SRC:-$HOME/src/peritia}"
@@ -96,8 +126,11 @@ DEST="${DEST:-$HOME/.config/opencode/skills/find-blind-spots}"
 test -L "$DEST" && test "$(readlink "$DEST")" = "$SRC/skills/find-blind-spots" && test -f "$DEST/SKILL.md"
 ```
 
-Every activation is authorized explicitly by this command and the chosen
-`DEST`; nothing scans or links all skills and no global config is rewritten.
+Every manual activation is authorized explicitly by this command and the
+chosen `DEST`; nothing scans or links all skills and no global config is
+rewritten. A manual per-skill symlink stays stable per project or host root and
+follows the checkout on `git pull`; remove it with the checked rollback below
+instead of overwriting unrelated entries.
 
 ## Verify discovery
 
@@ -188,12 +221,18 @@ node "$SRC/bin/peritia.mjs" eval list --root "$SRC/skills"
 node "$SRC/bin/peritia.mjs" skill lint --root "$SRC/skills"
 ```
 
-These are model-free. Read the [CLI reference](../cli.md) for path semantics,
-effects, supported commands and explicit paid model operations. Profile
-activation, doctor and registry distribution are planned, not available here.
-The existing checklist covers the manual priority-host journey; cross-host
-installed-skill inventory, duplicate/precedence reporting and unsupported-host
-diagnostics still need manual checks and are inputs for later #69/#89 work.
+These are model-free (Node 24+ is required). Read the [CLI reference](../cli.md)
+for path semantics, effects, supported commands and explicit paid model
+operations. First-run `peritia init`, read-only project-focused `peritia doctor`,
+read-only capability discovery/doctor, plan-only `peritia activation plan` and
+the plan-only profile resolver are available locally. Activation
+apply/symlink writes, installer, sync, registry distribution, npm/tarball
+packaging and contextual automatic activation remain planned/not available.
+The profile is project-local and separate from any manual symlink; `peritia
+doctor` covers the profile's skills, host roots and relevant global
+duplicate/shadow checks (unrelated global skills are suppressed) while
+unsupported hosts are reported honestly. The manual priority-host checklist
+above remains the explicit fallback for activating one chosen skill.
 
 ## Measured evidence and limitations
 
@@ -206,4 +245,7 @@ These are onboarding sessions, not paid eval draws; no aggregate speed or
 model-behavior superiority claim is made. Claude live sessions were unavailable
 in the measured environment (no authentication); its activation, discovery and
 rollback were verified model-free. Report your own host versions, timings and
-any unavailable step honestly.
+any unavailable step honestly. First-run `peritia init`/`peritia doctor`
+evidence, commands and limitations (including no apply/symlink write, no
+tarball/npm install and no live host sessions) are recorded in
+[`../evals/first-run.md`](../evals/first-run.md).

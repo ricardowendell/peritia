@@ -195,6 +195,50 @@ test("delivered read-only discovery/doctor/plan stay available while planned fea
   }
 })
 
+test("first-run init/doctor commands and delivered phrases stay available while planned features stay rejected", () => {
+  const fixture = baseFixture()
+  const withCommands = {
+    ...fixture,
+    cliMarkdown: `${fixture.cliMarkdown}| \`peritia init [options]\` | \`scripts/profile-init.mjs\` | writes only the project profile |
+| \`peritia doctor [options]\` | \`scripts/project-doctor.mjs\` | read-only profile-scoped doctor |
+`,
+  }
+  const commands = parseCliCommands(withCommands.cliMarkdown)
+  assert.equal(commands.has("init"), true)
+  assert.equal(commands.has("doctor"), true)
+  const delivered =
+    "`available` for delivered skills, read-only capability discovery/doctor and activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit project profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation."
+  const deliveredMarkdown = withCommands.capabilitiesMarkdown
+    .replaceAll(availability, delivered)
+    .replace(
+      "CLI operations: `peritia eval check`.",
+      "CLI operations: `peritia eval check`, `peritia init`, `peritia doctor`.",
+    )
+  const deliveredFindings = checkTransparency({
+    ...withCommands,
+    capabilitiesMarkdown: deliveredMarkdown,
+  })
+  assert.deepEqual(deliveredFindings, [], JSON.stringify(deliveredFindings))
+  for (const bad of [
+    "`available` for profiles and resolver.",
+    "`available` for doctor.",
+    "`available` for profile-scoped doctor apply.",
+    "`available` for peritia init apply.",
+    "`available` for profile writer symlink apply.",
+    "`available` for installer.",
+    "`available` for registry.",
+    "`available` for distribution.",
+    "`available` for contextual activation.",
+  ]) {
+    const mutated = withCommands.capabilitiesMarkdown.replaceAll(availability, bad)
+    const rules = checkTransparency({
+      ...withCommands,
+      capabilitiesMarkdown: mutated,
+    }).map((finding) => finding.rule)
+    assert.ok(rules.includes("planned-marked-available"), `expected rejection for: ${bad}`)
+  }
+})
+
 test("README host priority order and priorities are checked", () => {
   const fixture = baseFixture()
   const reordered = {

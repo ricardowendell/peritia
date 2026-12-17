@@ -47,29 +47,67 @@ verifies and where its evidence stops is in
 
 ## Try it in 5 minutes
 
-Current installation is deliberately simple: the repository is the source and
-your machine holds symlinks or copies. There is no published package or
-registry install yet. Read-only capability discovery/doctor, activation plan and
-the plan-only profile resolver are available locally; apply/sync, installer,
-registry, distribution and contextual automatic activation are `planned`/not
-available today in #68/#69/#89. The manual installation below exposes all 18
-skills to a host. The full wiring details are in
-[`docs/integrations/opencode.md`](docs/integrations/opencode.md).
+Peritia is used from a local checkout today (Node 24+): the repository is the
+source and there is no npm/tarball/registry install or installer yet.
+`peritia init` writes an explicit project profile, read-only `peritia doctor`
+reports that profile's readiness, and `peritia activation plan` prints a
+plan-only activation plan; read-only capability discovery/doctor and the
+plan-only profile resolver are also available. Activation apply/symlink writes,
+installer, registry distribution, npm/tarball packaging and contextual automatic
+activation are `planned`/not available today in #68/#69/#89.
 
 ```sh
 git clone https://github.com/ricardowendell/peritia.git ~/src/peritia
 SRC=~/src/peritia
 
-# Example for OpenCode (priority host); use your host's directory from the table below.
-mkdir -p ~/.config/opencode/skills
-for s in "$SRC"/skills/*/; do
-  ln -sfn "$s" ~/.config/opencode/skills/"$(basename "$s")"
-done
+# From your project directory:
+node "$SRC/bin/peritia.mjs" init --project .
+node "$SRC/bin/peritia.mjs" doctor --project .
+node "$SRC/bin/peritia.mjs" activation plan --project .
 ```
 
-Other agent hosts use the same per-skill symlink pattern with their own
-skills directory (see [Integration](#integration)). Commands and the optional
-`spec-reviewer` subagent are optional; skills work when named in a request.
+`peritia init` defaults to the OpenCode host and built-in `core` profile; flags
+`--host` (repeatable/comma-separated), `--profile` (`core`, `python`, `rust`),
+`--skill` (repeatable extra indexed skills), `--json` and `--force` override.
+It writes only `<project>/.peritia/profile.json`, creates `.peritia` when
+needed and refuses an existing profile without `--force`; it never creates
+symlinks, applies/installs or mutates global config. `peritia doctor` is
+read-only and profile-scoped: it reports the profile's skills, host roots,
+readiness, shadows/duplicates and recovery while suppressing unrelated global
+skills, and exits 2 with a `peritia init` hint for a missing/malformed profile.
+`peritia activation plan` remains plan-only and does not apply anything. The
+full wiring details are in
+[`docs/integrations/opencode.md`](docs/integrations/opencode.md).
+
+Manual per-skill symlinks remain the explicit fallback when you choose a skill
+and apply is unavailable. Inspect the destination first and never loop over all
+skills or overwrite an existing directory or unrelated link:
+
+```sh
+SRC=~/src/peritia
+DEST="$PWD/.opencode/skills/find-blind-spots"
+if [ -e "$DEST" ] || [ -L "$DEST" ]; then
+  echo "Exists; inspect before replacing: $DEST -> $(readlink "$DEST" 2>/dev/null || echo 'not a symlink')"
+else
+  mkdir -p "$(dirname "$DEST")"
+  ln -s "$SRC/skills/find-blind-spots" "$DEST"
+fi
+```
+
+Roll back only the link you created after checking its target:
+
+```sh
+SRC=~/src/peritia
+DEST="$PWD/.opencode/skills/find-blind-spots"
+if [ -L "$DEST" ] && [ "$(readlink "$DEST")" = "$SRC/skills/find-blind-spots" ]; then
+  rm "$DEST"
+fi
+```
+
+Other agent hosts use the same explicit per-skill symlink pattern with their
+own skills directory (see [Integration](#integration)). Commands and the
+optional `spec-reviewer` subagent are optional; skills work when named in a
+request.
 
 Then open an agent session in your project:
 
@@ -129,12 +167,12 @@ maturity** are separate axes: availability never implies measured evidence.
 
 | Capability | What it covers | Availability | Evidence maturity |
 | --- | --- | --- | --- |
-| Engineering Discovery | Adaptive blind-spot interview, progressive domain modeling and a model-free protocol/dogfooding baseline | `available` delivered skill and read-only CLI operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic protocol/dogfooding baseline; `inconclusive` behavioral or outcome benefit (no paid benchmark). |
-| Intent Preservation | Capture → process → groom → prompt → implementation contract/receipt; decision records, glossary provenance, DecisionFrontier and domain projection | `available` delivered skills, contracts and read-only CLI operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic contracts and fixtures; `inconclusive` general behavior or outcome beyond recorded cases. |
-| Continuous Engineering Assurance | ReviewPacket/ReviewGate, verified `review-code`, doc-drift and code-quality audits, CLI read-only assessments, local model-free gates | `available` delivered skills, evidence and read-only assessments, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic contracts, review-gate fixtures and audits; `inconclusive` general behavior or outcome (no general superiority claim). |
-| Engineering Expertise | `python-luminary` and `rust-luminary` scan plus judgment above the compiler/interpreter | `available` the two delivered skills and bundled scans, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `inconclusive` Python partial cases including a regression; `absent` rewritten Rust corpus (declared, not measured). |
-| Bootstrap & harness | Stack detection, progressive docs, risk overlays, plan-only/bootstrap readiness, bounded approved apply, operational foundations and Rust profile | `available` delivered skills, read-only inspection and plan-only operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic tests; `inconclusive` several behavioral cells; `absent` paid Rust-profile run (declared, not measured). |
-| Local CLI & evaluation | Dependency-free `peritia` CLI over existing model-free scripts; local eval runner and coverage inventory | `available` delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` model-free CLI conformance, parity tests and economics audit; `inconclusive` general behavior or outcome beyond per-case evidence. |
+| Engineering Discovery | Adaptive blind-spot interview, progressive domain modeling and a model-free protocol/dogfooding baseline | `available` delivered skill and read-only CLI operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic protocol/dogfooding baseline; `inconclusive` behavioral or outcome benefit (no paid benchmark). |
+| Intent Preservation | Capture → process → groom → prompt → implementation contract/receipt; decision records, glossary provenance, DecisionFrontier and domain projection | `available` delivered skills, contracts and read-only CLI operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic contracts and fixtures; `inconclusive` general behavior or outcome beyond recorded cases. |
+| Continuous Engineering Assurance | ReviewPacket/ReviewGate, verified `review-code`, doc-drift and code-quality audits, CLI read-only assessments, local model-free gates | `available` delivered skills, evidence and read-only assessments, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic contracts, review-gate fixtures and audits; `inconclusive` general behavior or outcome (no general superiority claim). |
+| Engineering Expertise | `python-luminary` and `rust-luminary` scan plus judgment above the compiler/interpreter | `available` the two delivered skills and bundled scans, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `inconclusive` Python partial cases including a regression; `absent` rewritten Rust corpus (declared, not measured). |
+| Bootstrap & harness | Stack detection, progressive docs, risk overlays, plan-only/bootstrap readiness, bounded approved apply, operational foundations and Rust profile | `available` delivered skills, read-only inspection and plan-only operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` deterministic tests; `inconclusive` several behavioral cells; `absent` paid Rust-profile run (declared, not measured). |
+| Local CLI & evaluation | Dependency-free `peritia` CLI over existing model-free scripts; local eval runner and coverage inventory | `available` delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` model-free CLI conformance, parity tests and economics audit; `inconclusive` general behavior or outcome beyond per-case evidence. |
 
 ### Skills shipped
 
@@ -284,8 +322,15 @@ migration and kernel decisions in
 
 `bin/peritia.mjs` is a dependency-free Node 24 ESM adapter that statically
 dispatches to existing scripts without a shell, flag rewriting or JSON wrapper.
-Delivered surfaces (CLI0–CLI4 read-only/plan-only):
+Delivered surfaces (CLI0–CLI4 read-only/plan-only plus first-run `init`/`doctor`):
 
+- `peritia init` — explicit project profile writer for compact
+  `.peritia/profile.json` (defaults OpenCode + `core`; validates flags, refuses
+  existing without `--force`; writes only the project profile, never
+  symlinks/global config).
+- `peritia doctor` — read-only, profile-scoped project doctor reporting the
+  profile's skills, host roots, readiness, shadows/duplicates and recovery while
+  suppressing unrelated global skills.
 - `peritia eval list|check|run|compare|inspect|economics` — model-free listing,
   staging, inspection, run-dir regression diff and economics audit; `run` and
   `compare <skill> <n>` are explicit paid/model operations.
@@ -341,12 +386,16 @@ activation are `planned`/not available in #68/#69/#89.
 | Claude Code | 3 | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/agents/` | Documented; untested |
 | Codex | — | `~/.codex/skills/` | call by name | — | Documented; untested |
 
-- **Skills installation:** the current route is per-skill symlinks/copies into
-  the host directory above, so `git pull` updates symlinked installs. This is a
-  manual, global install of all skills; it is not contextual activation.
-  Read-only discovery/doctor and activation plan are available; apply/sync,
-  installer, registry, distribution and contextual automatic activation are
-  future work (#68/#69/#89), `planned`/not available today.
+- **Skills installation and activation:** run `peritia init`, read-only
+  `peritia doctor` and `peritia activation plan` for the project profile and
+  project-local native host roots (`.opencode/skills`, `.github/skills`,
+  `.claude/skills`). Manual per-skill symlinks/copies remain the explicit
+  fallback today, with destination inspection and rollback, and `git pull`
+  updates symlinked installs. The host table above lists user-level roots for
+  manual host setups; nothing loops over all skills or rewrites global config.
+  Apply/sync, installer, registry distribution, npm/tarball packaging and
+  contextual automatic activation remain future work (#68/#69/#89),
+  `planned`/not available today.
 - **This repository's OpenCode setup:** `.opencode/opencode.json` declares
   `"skills": ["./skills"]` so OpenCode running in this checkout sees the 18
   skills without a global copy. This is repo-local configuration, not the
@@ -406,8 +455,9 @@ dependencies remain zero.
   boundary gate and parser extraction), exploratory-activity contracts
   (#92–#95), the data-engineering vertical (#72–#74), and paid capability
   comparisons (#65) remain future work. Read-only capability discovery/doctor,
-  activation plan and the plan-only profile resolver are available through
-  CLI4.
+  activation plan, the plan-only profile resolver and first-run `peritia init`
+  and `peritia doctor` are available through the local CLI and top-level
+  commands.
 - **Environment and cost boundaries.** Behavioral evals need `opencode` and a
   model provider and cost money; they are local, explicit and not run by CI.
   `bootstrap state` through the CLI requires `--json` because legacy text mode
@@ -489,12 +539,13 @@ spine. Current state:
   comparative/live evaluation remains deferred pending an authorized consumer/
   budget; no new skill/runner/duplicate store/paid draw.
 - **Active horizon V2.19.0 (first-run installation experience):**
-  `SPEC-0172` adds explicit non-interactive `peritia init` (compact
+  `SPEC-0172` delivers explicit non-interactive `peritia init` (compact
   `.peritia/profile.json` writer) and project-focused read-only
   `peritia doctor`, plus refreshed README/getting-started/CLI/capability docs
-  and transparency checks. Apply/symlink writes, global mutation, installer,
-  release tarball/npm/registry publication and runtime dependency changes remain
-  deferred to later slices.
+  and transparency checks; evidence is in
+  [`docs/evals/first-run.md`](docs/evals/first-run.md). Apply/symlink writes,
+  global mutation, installer, release tarball/npm/registry publication and
+  runtime dependency changes remain deferred to later slices.
 - **Next progression:** existing open remainders and later candidates — #42 EKC,
   #52 applied gate evolution, #102 live outcome screens, #69/#89 apply/sync,
   #70 native adapters, #91 architecture/kernel slices, #88 authority/apply,

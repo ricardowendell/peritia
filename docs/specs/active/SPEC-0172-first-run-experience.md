@@ -1,7 +1,7 @@
 ---
 id: SPEC-0172
 title: First-run init, project-focused doctor and onboarding documentation
-status: ready
+status: implemented
 priority: high
 milestone: V2.19.0
 capabilities:
@@ -257,4 +257,38 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented in `V2.19.0` across the 16 declared files:
+`src/capabilities/profiles/first-run.ts` (pure strict TypeScript first-run
+profile builder + profile-scoped doctor projection), `scripts/profile-init.mjs`
+and `scripts/project-doctor.mjs` (thin write-scoped/read-only adapters),
+top-level `init`/`doctor` dispatch/help/wrapper-owned usage validation in
+`bin/peritia.mjs` (CLI0–CLI4 preserved), tests
+`scripts/lib/first-run.test.mjs`/`cli.test.mjs`/`capability-transparency.test.mjs`,
+refreshed `docs/cli.md`/`README.md`/`docs/guides/getting-started.md`/
+`docs/capabilities.md`/`docs/product/service-blueprint.md`, updated
+capability-transparency checker/tests, and evidence `docs/evals/first-run.md`.
+
+Verification (model-free, worktree, Node `v24.22.3`, TypeScript `7.0.2`):
+
+- `node --test scripts/lib/first-run.test.mjs` — exit 0, `tests 10`, `pass 10`, `fail 0`.
+- `node --test scripts/lib/cli.test.mjs` — exit 0, `tests 21`, `pass 21`, `fail 0` (init/doctor help, wrapper usage exit 2 no-child, parity, refusal/force, read-only snapshots, CLI0–CLI4 parity).
+- `node --test scripts/lib/capability-transparency.test.mjs` — exit 0, `tests 10`, `pass 10`, `fail 0`.
+- `node scripts/check-capability-transparency.mjs` — exit 0, `ok capability transparency — 6 documents checked`.
+- `npx tsc --noEmit` — exit 0, `TypeScript: No errors found`.
+- `npm run --silent boundaries` — exit 0, `✔ no dependency violations found (115 modules, 348 dependencies cruised)`.
+- `node scripts/check-evidence.mjs` — exit 0, `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b`.
+- `node --test scripts/lib/*.test.mjs` — exit 0, `tests 393`, `pass 393`, `fail 0`.
+- `node scripts/validate-skills.mjs --root skills` — exit 0, `Scanned 18 SKILL.md across 1 roots. All clear.`
+- `node scripts/eval.mjs check --root skills` — exit 0, `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.`
+- `node scripts/check-sensor-parity.mjs` — exit 0, `2/2 fixtures in parity`.
+- Policy gates: `lint` and `selftest` equivalents green (575 eval-harness tests, 393 lib tests, 90 bootstrap tests, sensor parity 2/2, evidence 0 errors/0 warnings).
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0172-first-run-experience.md --base HEAD~1` — exit 0, contract holds with exactly the 16 declared files touched (recorded after the local commit).
+
+Evidence with commands/results/fixture coverage/limitations is in
+`docs/evals/first-run.md`. Boundaries honored: `init` writes only
+`<project>/.peritia/profile.json` (creating `.peritia`, refusing existing
+without `--force`); doctor is read-only and profile-scoped (unrelated global
+skills suppressed); no apply/symlink writes, global mutation, installer,
+tarball/npm/registry publication, new runtime dependency, skill/runner/eval
+change, paid draw or tag; `docs/glossary.md`/`docs/pipeline.md`/manifest
+unchanged.

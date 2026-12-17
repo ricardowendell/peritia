@@ -26,6 +26,8 @@ const harnessStateScript = join(repo, "skills", "bootstrap-project-harness", "sc
 const bootstrapRustScript = join(repo, "skills", "bootstrap-project-harness", "scripts", "bootstrap-rust.mjs")
 const capabilityDiscoveryScript = join(repo, "scripts", "capability-discovery.mjs")
 const capabilityProfileScript = join(repo, "scripts", "capability-profile.mjs")
+const profileInitScript = join(repo, "scripts", "profile-init.mjs")
+const projectDoctorScript = join(repo, "scripts", "project-doctor.mjs")
 const packageJson = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"))
 
 function run(script, args, { cwd = repo, env = process.env } = {}) {
@@ -122,6 +124,8 @@ test("help and version are stable, model-free, stdout-only and exit 0", () => {
     [["capability", "doctor", "--help"], /Usage: peritia capability doctor/],
     [["activation", "--help"], /Usage: peritia activation <verb>/],
     [["activation", "plan", "--help"], /Usage: peritia activation plan/],
+    [["init", "--help"], /Usage: peritia init/],
+    [["doctor", "--help"], /Usage: peritia doctor/],
   ]
   for (const [args, pattern] of cases) {
     const result = runCli(args)
@@ -175,6 +179,17 @@ test("invalid wrapper usage fails on stderr with exit 2 and never starts a child
     ["capability", "show", "--project", "skills"],
     ["activation"],
     ["activation", "apply"],
+    ["init", "--wat"],
+    ["init", "--project"],
+    ["init", "--host"],
+    ["init", "--profile", "--json"],
+    ["init", "--skill"],
+    ["init", "extra"],
+    ["doctor", "--wat"],
+    ["doctor", "--project"],
+    ["doctor", "--profile", "--json"],
+    ["doctor", "--host", "opencode"],
+    ["doctor", "extra"],
   ]
   for (const args of cases) {
     const result = runCli(args)
@@ -1147,6 +1162,80 @@ test("CLI4 capability list/show/doctor and activation plan match their scripts a
 
     assert.deepEqual(cli4SnapshotTree(project), beforeProject)
     assert.deepEqual(cli4SnapshotTree(home), beforeHome)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("top-level init and doctor dispatch with wrapper-owned help/usage, parity and read-only doctor", () => {
+  const base = tempRoot("peritia cli first-run ")
+  const home = join(base, "home")
+  const project = join(base, "project")
+  mkdirSync(home, { recursive: true })
+  mkdirSync(project, { recursive: true })
+  const env = { ...process.env, HOME: home }
+  try {
+    const initArgs = [
+      "--project", project, "--host", "opencode,claude", "--profile", "python",
+      "--skill", "rust-luminary", "--json",
+    ]
+    const direct = run(profileInitScript, initArgs, { cwd: base, env })
+    assert.equal(direct.status, 0, direct.stderr)
+    const createdProfile = readFileSync(join(project, ".peritia", "profile.json"), "utf8")
+    rmSync(join(project, ".peritia"), { recursive: true, force: true })
+    const wrapper = runCli(["init", ...initArgs], { cwd: base, env })
+    assertParity(wrapper, direct, "init")
+    assert.equal(readFileSync(join(project, ".peritia", "profile.json"), "utf8"), createdProfile)
+
+    const refusedDirect = run(profileInitScript, ["--project", project, "--json"], { cwd: base, env })
+    const refusedWrapper = runCli(["init", "--project", project, "--json"], { cwd: base, env })
+    assertParity(refusedWrapper, refusedDirect, "init refusal")
+    assert.equal(refusedWrapper.status, 1)
+    assert.equal(refusedWrapper.stdout, "")
+    assert.match(refusedWrapper.stderr, /already exists/)
+    const beforeRefused = snapshotTree(project)
+    const refusedAgain = runCli(["init", "--project", project], { cwd: base, env })
+    assert.equal(refusedAgain.status, 1)
+    assert.deepEqual(snapshotTree(project), beforeRefused)
+
+    const forcedDirect = run(profileInitScript, ["--project", project, "--force", "--json"], { cwd: base, env })
+    assert.equal(forcedDirect.status, 0, forcedDirect.stderr)
+    assert.equal(JSON.parse(forcedDirect.stdout).action, "overwritten")
+    const forcedWrapper = runCli(["init", "--project", project, "--force", "--json"], { cwd: base, env })
+    assert.equal(forcedWrapper.status, 0, forcedWrapper.stderr)
+    assert.equal(JSON.parse(forcedWrapper.stdout).action, "overwritten")
+
+    const beforeInvalid = snapshotTree(project)
+    for (const args of [
+      ["init", "--project", project, "--wat"],
+      ["init", "--project"],
+      ["doctor", "--host", "opencode", "--project", project],
+    ]) {
+      const result = runCli(args, { cwd: base, env })
+      assert.equal(result.status, 2, args.join(" "))
+      assert.equal(result.stdout, "", args.join(" "))
+      assert.match(result.stderr, /^peritia: /, args.join(" "))
+      assert.deepEqual(snapshotTree(project), beforeInvalid)
+    }
+
+    const beforeProject = snapshotTree(project)
+    const beforeHome = snapshotTree(home)
+    for (const extra of [["--json"], []]) {
+      const args = ["--project", project, ...extra]
+      const directDoctor = run(projectDoctorScript, args, { cwd: base, env })
+      const wrapperDoctor = runCli(["doctor", ...args], { cwd: base, env })
+      assertParity(wrapperDoctor, directDoctor, `doctor ${extra.join(" ")}`)
+      assert.ok(wrapperDoctor.status === 0 || wrapperDoctor.status === 1, wrapperDoctor.stderr)
+    }
+    assert.deepEqual(snapshotTree(project), beforeProject)
+    assert.deepEqual(snapshotTree(home), beforeHome)
+
+    const emptyProject = join(base, "empty project")
+    mkdirSync(emptyProject, { recursive: true })
+    const missing = runCli(["doctor", "--project", emptyProject], { cwd: base, env })
+    assert.equal(missing.status, 2)
+    assert.equal(missing.stdout, "")
+    assert.match(missing.stderr, /peritia init/)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

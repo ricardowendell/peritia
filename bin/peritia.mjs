@@ -30,6 +30,8 @@ const HARNESS_STATE_SCRIPT = resolve(BOOTSTRAP_DIR, "harness-state.mjs")
 const BOOTSTRAP_RUST_SCRIPT = resolve(BOOTSTRAP_DIR, "bootstrap-rust.mjs")
 const CAPABILITY_DISCOVERY_SCRIPT = resolve(REPO, "scripts", "capability-discovery.mjs")
 const CAPABILITY_PROFILE_SCRIPT = resolve(REPO, "scripts", "capability-profile.mjs")
+const PROFILE_INIT_SCRIPT = resolve(REPO, "scripts", "profile-init.mjs")
+const PROJECT_DOCTOR_SCRIPT = resolve(REPO, "scripts", "project-doctor.mjs")
 const PACKAGE_FILE = resolve(REPO, "package.json")
 
 const ROOT_HELP = `Usage: peritia <noun> <verb> [options]
@@ -37,6 +39,10 @@ const ROOT_HELP = `Usage: peritia <noun> <verb> [options]
 Local Peritia CLI (CLI0 + CLI1 + CLI2 + CLI3 + CLI4 read-only). Commands forward
 arguments to the existing scripts without a shell and preserve their stdout,
 stderr and exit status.
+
+Top-level first-run commands (not noun+verb):
+  init [options]        write a compact project profile (scripts/profile-init.mjs)
+  doctor [options]      read-only profile-scoped project readiness report (scripts/project-doctor.mjs)
 
 Commands:
   eval list [skill]     list parsed eval cases (no model)
@@ -75,8 +81,9 @@ Paths and roots:
   scripts do; use an absolute path when invoking from outside the repository.
   spec check derives its git root from the caller cwd; CLI4 capability discovery
   and activation plan default --project to the caller cwd and read native
-  project roots plus global host roots read-only; bootstrap script paths resolve
-  relative to this checkout's entry point. Supported runtime: Node 24.
+  project roots plus global host roots read-only; top-level init and doctor
+  default --project to the caller cwd; bootstrap script paths resolve relative
+  to this checkout's entry point. Supported runtime: Node 24.
 
 Boundaries: eval run and eval compare <skill> <n> are explicit paid/model
 operations whose isolation, resume, cache, early-stop and artifact behavior is
@@ -91,8 +98,10 @@ authority; bootstrap state requires --json (legacy default text smoke mode is
 not exposed). CLI4 capability discovery/doctor and activation plan are
 read-only/plan-only: they never write, apply, install, remove, mutate global
 roots or call a model/network, and apply/installer/registry/distribution remain
-unavailable. The wrapper adds no trust, approval, merge, shell, model, network,
-write or flag-rewriting behavior.
+unavailable. Top-level init writes only the explicit project
+.peritia/profile.json; top-level doctor is read-only. The wrapper adds no
+trust, approval, merge, shell, model, network, write or flag-rewriting
+behavior.
 
 Commands not listed above (CLI4 apply/installer/activation apply or deferred
 bootstrap apply/authority operations) are not part of CLI0–CLI4 and exit 2
@@ -271,6 +280,34 @@ parse error. Plan-only: never writes, applies, installs, removes or mutates
 global roots; no model/network.
 `
 
+const INIT_HELP = `Usage: peritia init [options]
+
+Forwarded to scripts/profile-init.mjs unchanged. Writes a compact
+.peritia/profile.json v1 for the project (defaults: OpenCode host and built-in
+core profile). Options: --project <dir>, --host <list> (comma-separated or
+repeatable: opencode, copilot, claude), --profile <core|python|rust>,
+--skill <id> (repeatable extras validated against the skills index), --json,
+--force, --skills <dir>, --skills-index <path>. The wrapper validates option
+syntax only (unknown option or missing value exits 2 without a child).
+Exit 0 created/overwritten, 1 refused existing profile without --force, 2
+usage/read/validation error. Writes only the project profile; never creates
+symlinks, applies/installs, calls a model/network or mutates global config.
+`
+
+const DOCTOR_HELP = `Usage: peritia doctor [options]
+
+Forwarded to scripts/project-doctor.mjs unchanged. Read-only, profile-scoped
+project doctor over the project .peritia/profile.json v1: reports profile
+skills, project host roots, readiness, shadows/duplicates and recovery while
+suppressing unrelated global skills. Options: --project <dir>, --profile
+<path>, --skills <dir>, --skills-index <path>, --json. The wrapper validates
+option syntax only (unknown option or missing value exits 2 without a child).
+Exit 0 profile resolved/ready/no blocking findings, 1 findings/conflicts/not
+ready, 2 usage/read/parse error (missing/malformed profile hints at peritia
+init). Never writes, applies, installs, removes, calls a model/network or
+mutates global host roots.
+`
+
 const EVAL_HELP = `Usage: peritia eval <verb> [options]
 
 Verbs:
@@ -442,6 +479,27 @@ function packageVersion() {
   }
 }
 
+const INIT_VALUE_OPTIONS = new Set(["--project", "--host", "--profile", "--skill", "--skills", "--skills-index"])
+const INIT_SWITCH_OPTIONS = new Set(["--json", "--force"])
+const DOCTOR_VALUE_OPTIONS = new Set(["--project", "--profile", "--skills", "--skills-index"])
+const DOCTOR_SWITCH_OPTIONS = new Set(["--json"])
+
+function validateTopLevelArgs(command, args, valueOptions, switchOptions) {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]
+    if (switchOptions.has(arg)) continue
+    if (valueOptions.has(arg)) {
+      const value = args[i + 1]
+      if (value === undefined || value.startsWith("--")) return `${arg} requires a value`
+      i += 1
+      continue
+    }
+    if (arg.startsWith("-")) return `unknown option '${arg}' for ${command}`
+    return `unexpected argument '${arg}' for ${command}`
+  }
+  return null
+}
+
 function forward(script, args) {
   return new Promise((resolveResult) => {
     const child = spawn(process.execPath, [script, ...args], {
@@ -481,6 +539,24 @@ async function main(argv) {
     const version = packageVersion()
     if (!version) return fail("cannot read local package version")
     return print(`peritia ${version}`)
+  }
+
+  if (noun === "init") {
+    if (rest.includes("--help") || rest.includes("-h")) return print(INIT_HELP)
+    const usage = validateTopLevelArgs("init", rest, INIT_VALUE_OPTIONS, INIT_SWITCH_OPTIONS)
+    if (usage) return fail(usage)
+    const exit = await forward(PROFILE_INIT_SCRIPT, rest)
+    if (exit !== null) process.exitCode = exit
+    return
+  }
+
+  if (noun === "doctor") {
+    if (rest.includes("--help") || rest.includes("-h")) return print(DOCTOR_HELP)
+    const usage = validateTopLevelArgs("doctor", rest, DOCTOR_VALUE_OPTIONS, DOCTOR_SWITCH_OPTIONS)
+    if (usage) return fail(usage)
+    const exit = await forward(PROJECT_DOCTOR_SCRIPT, rest)
+    if (exit !== null) process.exitCode = exit
+    return
   }
 
   if (noun === "eval") {

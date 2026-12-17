@@ -17,7 +17,7 @@ Every capability section below keeps its explanatory prose and ends with a
 compact **Consumer claim** table covering interfaces, prerequisites, observable
 outcome, effect and authority, recovery and limitations, availability, evidence
 maturity and provenance. Availability (`available` for delivered skills, read-only/plan-only CLI
-operations; `planned`/`not available` for unresolved future work such as
+operations and first-run `peritia init`/`peritia doctor` (explicit project profile writer and read-only profile-scoped doctor); `planned`/`not available` for unresolved future work such as
 apply/sync, installer, registry, distribution or contextual activation) is kept separate from
 **Evidence maturity** (`current`, `historical`, `stale`, `inconclusive` or
 `absent`). Host support is documented separately in the
@@ -41,12 +41,12 @@ consumer authority.
 
 | Engineering capability | Skills (from `skills.index.json`) | Availability | Evidence maturity |
 | --- | --- | --- | --- |
-| Engineering Discovery | `find-blind-spots` | `available` for the delivered skill and read-only CLI operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for the deterministic protocol and dogfooding baseline; `inconclusive` for behavioral or outcome benefit (no paid benchmark). |
-| Intent Preservation (verified specification and implementation) | `capture-idea`, `process-inbox`, `groom-backlog`, `write-implementation-prompt`, `implement-from-prompt`, `record-decision` | `available` for delivered skills, contracts and read-only CLI operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for deterministic contracts, fixtures and checks; `inconclusive` for general behavior or outcome beyond recorded cases. |
-| Continuous Engineering Assurance (verified review and audits) | `review-code`, `audit-docs`, `audit-code-quality`, `experience-review`, `tighten-harness` | `available` for delivered skills, review evidence and read-only assessments, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for deterministic contracts, review-gate fixtures and audits; `inconclusive` for general behavior or outcome. |
-| Engineering Expertise (Luminaries) | `python-luminary`, `rust-luminary` | `available` for the two delivered skills and bundled scans, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `inconclusive` for Python behavior (partial cases including a recorded regression); `absent` for the rewritten Rust corpus (declared, not measured). |
-| Bootstrap and harness (supporting capability) | `bootstrap-project-harness`, `sync-branch`, `survey-inflight-work`, `report-project-status` | `available` for delivered skills, read-only inspection and plan-only operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for deterministic observation, plan, apply and operational tests; `inconclusive` for several behavioral cells; `absent` for a paid Rust-profile run (declared, not measured). |
-| Local CLI and evaluation (supporting capability) | none (CLI and harness surface) | `available` for delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for model-free CLI conformance, parity tests and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
+| Engineering Discovery | `find-blind-spots` | `available` for the delivered skill and read-only CLI operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for the deterministic protocol and dogfooding baseline; `inconclusive` for behavioral or outcome benefit (no paid benchmark). |
+| Intent Preservation (verified specification and implementation) | `capture-idea`, `process-inbox`, `groom-backlog`, `write-implementation-prompt`, `implement-from-prompt`, `record-decision` | `available` for delivered skills, contracts and read-only CLI operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for deterministic contracts, fixtures and checks; `inconclusive` for general behavior or outcome beyond recorded cases. |
+| Continuous Engineering Assurance (verified review and audits) | `review-code`, `audit-docs`, `audit-code-quality`, `experience-review`, `tighten-harness` | `available` for delivered skills, review evidence and read-only assessments, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for deterministic contracts, review-gate fixtures and audits; `inconclusive` for general behavior or outcome. |
+| Engineering Expertise (Luminaries) | `python-luminary`, `rust-luminary` | `available` for the two delivered skills and bundled scans, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `inconclusive` for Python behavior (partial cases including a recorded regression); `absent` for the rewritten Rust corpus (declared, not measured). |
+| Bootstrap and harness (supporting capability) | `bootstrap-project-harness`, `sync-branch`, `survey-inflight-work`, `report-project-status` | `available` for delivered skills, read-only inspection and plan-only operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for deterministic observation, plan, apply and operational tests; `inconclusive` for several behavioral cells; `absent` for a paid Rust-profile run (declared, not measured). |
+| Local CLI and evaluation (supporting capability) | none (CLI and harness surface) | `available` for delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. | `current` for model-free CLI conformance, parity tests and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
 
 ## Engineering Discovery
 
@@ -106,7 +106,7 @@ in V2.6.0/V2.12.0.
 | Observable outcome | A closed decision tree or explicit unresolved blockers and accepted risks, a decision frontier or readiness projection and a spec readiness report naming unresolved questions. |
 | Effect and authority | Interview and read-only assessments; advisory findings and readiness data only, never answer invention, spec status changes, merge approval or consent authority. |
 | Recovery and limitations | Missing Node or helpers report an explicit inability or advisory fallback; human answers cannot be invented; behavioral and outcome benefit is not benchmarked; apply/sync, installer, registry, distribution and contextual activation are planned and not available; read-only capability discovery/doctor and activation plan are available. |
-| Availability | `available` for the delivered skill and read-only CLI operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
+| Availability | `available` for the delivered skill and read-only CLI operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
 | Evidence maturity | `current` for the deterministic protocol and dogfooding baseline; `inconclusive` for behavioral or outcome benefit (no paid benchmark). |
 | Provenance | [discovery protocol](evals/discovery-protocol.md), [adaptive discovery](evals/adaptive-discovery.md), [discovery evaluation](evals/discovery-evaluation.md), [coverage](evals/coverage.md). |
 
@@ -186,7 +186,7 @@ claimed. The frozen contracts have fixtures/tests (`evals/implementation-contrac
 | Observable outcome | Captured raw notes, classified docs, a ready spec with acceptance criteria, a scoped implementation prompt with digests, an implementation closeout receipt and accepted ADR or glossary records. |
 | Effect and authority | Proposal and local-write skills with explicit scope; CLI helpers are read-only assessments/validations; no automatic approval, spec status flip, merge authority or invented rationale. |
 | Recovery and limitations | Missing optional helpers or contracts fall back to advisory behavior and report gaps; ambiguity stops before editing; prompt and receipt helpers are advisory; some behavioral cells are stale or unresolved; apply/sync, installer, registry, distribution and contextual activation are planned and not available; read-only capability discovery/doctor and activation plan are available. |
-| Availability | `available` for delivered skills, contracts and read-only CLI operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
+| Availability | `available` for delivered skills, contracts and read-only CLI operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
 | Evidence maturity | `current` for deterministic contracts, fixtures and checks; `inconclusive` for general behavior or outcome beyond recorded cases, with stale or unresolved individual cells recorded in coverage. |
 | Provenance | [implementation contracts](evals/implementation-contracts.md), [implementation receipts](evals/implementation-receipts.md), [spec contracts](evals/spec-contracts.md), [decision integrity](evals/decision-integrity.md), [decision frontier](evals/decision-frontier.md), [domain projection](evals/domain-projection.md), [coverage](evals/coverage.md). |
 
@@ -259,7 +259,7 @@ measurements are case-specific in `evals/coverage.md`, not universal claims.
 | Observable outcome | A verdict with file:line evidence and criterion coverage, a fail-closed `ReviewGateDecision` over explicit inputs, audit findings with scoped edits, certainty-labelled UX findings or one evidence-backed harness ratchet proposal. |
 | Effect and authority | Read-only review, audit and assessment skills except bounded config-only harness proposals; CLI operations are read-only assessments and one explicit fail-closed gate over caller-supplied trust; never merge, sign or authorize an exception. |
 | Recovery and limitations | Missing preview, DOM/axe evidence, fixtures or helpers yields explicit partial coverage or an honest unable-to-assess report; stale, missing or untrusted evidence yields incomplete or deny; trust is not a signature scheme; apply/sync, installer, registry, distribution and contextual activation are planned and not available; read-only capability discovery/doctor and activation plan are available. |
-| Availability | `available` for delivered skills, review evidence and read-only assessments, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
+| Availability | `available` for delivered skills, review evidence and read-only assessments, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
 | Evidence maturity | `current` for deterministic contracts, review-gate fixtures and audits; `inconclusive` for general behavior or outcome, with per-case separators, regressions and stale cells recorded in coverage. |
 | Provenance | [review packet collector](evals/review-packet-collector.md), [review gate integration](evals/review-gate-integration.md), [review enforcement behavior](evals/review-enforcement-behavior.md), [CLI evidence review](evals/cli-evidence-review.md), [coverage](evals/coverage.md). |
 
@@ -322,7 +322,7 @@ replace compiler/typing/security gates or to judge code it cannot inspect.
 | Observable outcome | Prioritized language-specific findings with file:line and a scoped improvement path, or an explicit toolchain-missing or harness-missing report. |
 | Effect and authority | Read-only analysis, judgment and scans; never edits, fixes, installs tools, replaces compiler, typing, security or CI gates. |
 | Recovery and limitations | Missing `ruff`, `ty` or Rust toolchain yields an explicit missing-tool report instead of guesses; Python is scoped to codebase analysis with partial evidence; the rewritten Rust corpus is declared and not measured; no luminary covers other languages such as Java, Kotlin or Go, so fall back to `review-code` or `audit-code-quality`; apply/sync, installer, registry, distribution and contextual activation are planned and not available; read-only capability discovery/doctor and activation plan are available. |
-| Availability | `available` for the two delivered skills and bundled scans, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
+| Availability | `available` for the two delivered skills and bundled scans, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
 | Evidence maturity | `inconclusive` for Python behavior (partial cases including a recorded regression); `absent` for the rewritten Rust corpus (declared, not measured). |
 | Provenance | [coverage](evals/coverage.md), [rust luminary spec](specs/SPEC-0116-rust-luminary.md), [flat fixture accident spec](specs/SPEC-0120-flat-fixture-reads-as-accident.md). |
 
@@ -361,8 +361,10 @@ read-only observation/readiness/plan report when writes are not authorized.
 recorded in `evals/coverage.md`; apply requires explicit authority and the pure
 plan/readiness/apply adapters are not exposed through the CLI (#88 deferred);
 the Rust profile is declared and not measured by a paid run; `harness-state`
-legacy text mode is not read-only. Contextual activation/profiles are not
-implemented.
+legacy text mode is not read-only. Contextual automatic activation, apply and
+installer paths are not implemented; capability profiles are declarative
+plan-only inputs and explicit first-run `peritia init` writes only the project
+profile.
 
 **Evidence.** [`evals/bootstrap-baseline.md`](evals/bootstrap-baseline.md),
 [`evals/bootstrap-plan.md`](evals/bootstrap-plan.md),
@@ -385,7 +387,7 @@ implemented.
 | Observable outcome | A right-sized harness plan or observation/readiness report, a safe branch synchronization report or stop-on-conflict delta, a survey of branches/worktrees/PRs and a one-page project status with at most three next steps. |
 | Effect and authority | Observation, readiness, plan-only and read-only survey/report outputs; bounded apply requires explicit caller approval matching the prepared plan, scope and fresh preimages; never force-pushes, resets --hard, installs tools or grants merge authority. |
 | Recovery and limitations | Missing tools, remotes, PR access or optional helpers produce explicit unknown or advisory boundaries; Rust profile and paid measurements are declared and not measured; bootstrap apply adapters and `adr-transaction --apply` are not available through the CLI today; apply/sync, installer, registry, distribution and contextual activation are planned and not available; read-only capability discovery/doctor and activation plan are available. |
-| Availability | `available` for delivered skills, read-only inspection and plan-only operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
+| Availability | `available` for delivered skills, read-only inspection and plan-only operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
 | Evidence maturity | `current` for deterministic observation, plan, apply and operational tests; `inconclusive` for several behavioral cells; `absent` for a paid Rust-profile run (declared, not measured). |
 | Provenance | [bootstrap baseline](evals/bootstrap-baseline.md), [bootstrap plan](evals/bootstrap-plan.md), [bootstrap readiness](evals/bootstrap-readiness.md), [bootstrap apply](evals/bootstrap-apply.md), [bootstrap operational](evals/bootstrap-operational.md), [bootstrap Rust](evals/bootstrap-rust.md), [coverage](evals/coverage.md). |
 
@@ -407,35 +409,39 @@ only on explicit paid commands and lets humans interpret `expect:` lines and
 audit reports. Semantic review stays in the relevant capability.
 
 **Symbolic component.** Static noun+verb dispatch/help over existing scripts
-with unchanged argv/stdout/stderr/exits/signals, wrapper exit 2 on unsupported
-usage and no shell/flag rewriting/JSON wrapper; explicit assessment-vs-gate and
+with unchanged argv/stdout/stderr/exits/signals plus top-level first-run
+`peritia init` (compact `.peritia/profile.json` v1 writer) and read-only
+profile-scoped `peritia doctor`, wrapper exit 2 on unsupported usage and no
+shell/flag rewriting/JSON wrapper; explicit assessment-vs-gate and
 paid-vs-model-free boundaries; capability discovery/doctor and activation
 planning as read-only/plan-only CLI4 operations; legacy eval artifacts and
 evidence records with their identities. See [`cli.md`](cli.md) for the
-CLI0–CLI4 contract.
+CLI0–CLI4 and first-run contract.
 
 **Deterministic verification.** All model-free gates (`validate-skills`,
 `eval check`, model-free CLI/eval/contracts tests, sensor parity,
-`check-evidence`) and CLI parity/source-scan tests (CLI0–CLI4; 20 CLI tests and
-the expanded repository lib suite). Evidence pages record exact commands/
-results and limitations; `eval economics` reports observed tokens/time and
-marks unknown telemetry `unknown`.
+`check-evidence`) and CLI parity/source-scan tests (CLI0–CLI4 and first-run
+init/doctor; 21 CLI tests and the expanded repository lib suite). Evidence
+pages record exact commands/results and limitations; `eval economics` reports
+observed tokens/time and marks unknown telemetry `unknown`.
 
-**Result.** A reproducible local command surface for assessments and read-only/
-plan-only capability discovery/doctor/activation planning, parity-tested against
-legacy scripts; a published per-cell evidence inventory rather than an aggregate
-score.
+**Result.** A reproducible local command surface for assessments, read-only/
+plan-only capability discovery/doctor/activation planning and first-run explicit
+project profile writing/read-only project doctor, parity-tested against legacy
+scripts; a published per-cell evidence inventory rather than an aggregate score.
 
 **Limitations and unknowns.** The behavioral eval harness is frozen; paid
 commands (`eval run`, `eval compare <skill> <n>`, `inspect --judge`) need
 `opencode` and a provider and are local/explicit; recorded cost is per-draw and
-not a CLI cost aggregate. CLI0–CLI4 are read-only/evaluation/plan-only;
-authority/apply operations, bootstrap plan/readiness/apply adapters and CLI4
-apply/sync, installer, registry, distribution and contextual activation are
-deferred (#88/#89). No npm registry package, global install or second runtime
-exists; the TypeScript pilot adds development-only tooling, not a runtime
-dependency. Evaluation results are case- and version-specific and must be read
-with `evals/coverage.md`.
+not a CLI cost aggregate. CLI0–CLI4 are read-only/evaluation/plan-only; `init`
+performs only the explicit project profile write and `doctor` is read-only.
+Activation apply/symlink writes, sync, installer, registry distribution,
+npm/tarball packaging, contextual automatic activation, authority/apply
+operations and bootstrap plan/readiness/apply adapters are deferred (#88/#89).
+No npm registry package, global install or second runtime exists; the
+TypeScript pilot adds development-only tooling, not a runtime dependency.
+Evaluation results are case- and version-specific and must be read with
+`evals/coverage.md`.
 
 **Evidence.** [`cli.md`](cli.md),
 [`evals/cli-foundation.md`](evals/cli-foundation.md),
@@ -444,21 +450,23 @@ with `evals/coverage.md`.
 [`evals/cli-spec-bootstrap.md`](evals/cli-spec-bootstrap.md),
 [`evals/capability-discovery.md`](evals/capability-discovery.md),
 [`evals/capability-profiles.md`](evals/capability-profiles.md),
+[`evals/first-run.md`](evals/first-run.md),
 [`evals/coverage.md`](evals/coverage.md),
 [`architecture.md`](architecture.md),
 [`evals/architecture-core.md`](evals/architecture-core.md),
 [`specs/active/SPEC-0143-composable-cli-foundation.md`](specs/active/SPEC-0143-composable-cli-foundation.md),
-[`specs/active/SPEC-0152-architecture-core-baseline.md`](specs/active/SPEC-0152-architecture-core-baseline.md).
+[`specs/active/SPEC-0152-architecture-core-baseline.md`](specs/active/SPEC-0152-architecture-core-baseline.md),
+[`specs/active/SPEC-0172-first-run-experience.md`](specs/active/SPEC-0172-first-run-experience.md).
 
 ### Consumer claim
 
 | Field | Claim |
 | --- | --- |
-| Interfaces | Skills: none; CLI operations: `peritia eval list`, `peritia eval check`, `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics`, `peritia skill lint`, `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit`, `peritia spec check`, `peritia spec contract`, `peritia spec frontier`, `peritia spec project`, `peritia implementation contract`, `peritia implementation receipt`, `peritia bootstrap state`, `peritia bootstrap rust`, `peritia capability list`, `peritia capability show`, `peritia capability doctor`, `peritia activation plan`. |
-| Prerequisites | Node 24 ESM; a local checkout or absolute script path; a model provider and explicit budget approval only for the paid `peritia eval run` and `peritia eval compare <skill> <n>` operations; a local eval store for evidence audits and economics reports; a readable `.peritia/profile.json` for `peritia activation plan` and project/global native host roots for capability discovery. |
-| Observable outcome | Reproducible model-free listings, staging checks, lint reports, review/evidence assessments, spec/implementation/decision projections, bootstrap inspection, read-only capability inventory/doctor findings with resolved paths/source, overlaps, host status and recovery, or a deterministic plan-only activation plan, plus an explicit paid/model run or comparison when requested. |
-| Effect and authority | Local dependency-free adapter over existing scripts; model-free commands are read-only assessments, `review gate` is an explicit fail-closed gate over caller-supplied trust, capability discovery/doctor and activation plan are read-only/plan-only with no apply/write/global mutation, and paid runs write local run artifacts; the wrapper adds no model, network, shell, trust, approval or merge authority. |
-| Recovery and limitations | Missing checkout paths, unsupported nouns or verbs or invalid wrapper options exit 2 with stderr; a missing eval store is an audit warning/finding, not a fake pass; unknown capability telemetry stays unknown and unsupported hosts are reported, not planned; apply/sync, installer, registry, distribution and contextual activation are planned and not available; authority/apply operations remain deferred. |
-| Availability | `available` for delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan and plan-only capability profile resolver; `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
-| Evidence maturity | `current` for model-free CLI conformance, parity tests, capability discovery fixtures and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
-| Provenance | [CLI contract](cli.md), [CLI foundation](evals/cli-foundation.md), [CLI evaluation operations](evals/cli-evaluation-operations.md), [CLI spec bootstrap](evals/cli-spec-bootstrap.md), [capability discovery](evals/capability-discovery.md), [capability profiles](evals/capability-profiles.md), [capability transparency](evals/capability-transparency.md), [coverage](evals/coverage.md). |
+| Interfaces | Skills: none; CLI operations: `peritia init`, `peritia doctor`, `peritia eval list`, `peritia eval check`, `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics`, `peritia skill lint`, `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit`, `peritia spec check`, `peritia spec contract`, `peritia spec frontier`, `peritia spec project`, `peritia implementation contract`, `peritia implementation receipt`, `peritia bootstrap state`, `peritia bootstrap rust`, `peritia capability list`, `peritia capability show`, `peritia capability doctor`, `peritia activation plan`. |
+| Prerequisites | Node 24 ESM; a local checkout or absolute script path; an existing project directory for first-run `peritia init`/`peritia doctor`; a model provider and explicit budget approval only for the paid `peritia eval run` and `peritia eval compare <skill> <n>` operations; a local eval store for evidence audits and economics reports; a readable `.peritia/profile.json` for `peritia activation plan` and project/global native host roots for capability discovery. |
+| Observable outcome | Reproducible model-free listings, staging checks, lint reports, review/evidence assessments, spec/implementation/decision projections, bootstrap inspection, read-only capability inventory/doctor findings with resolved paths/source, overlaps, host status and recovery, a compact project `.peritia/profile.json` from `init` and a profile-scoped read-only doctor report of profile skills/hosts/roots/readiness/shadows/conflicts/recovery, or a deterministic plan-only activation plan, plus an explicit paid/model run or comparison when requested. |
+| Effect and authority | Local dependency-free adapter over existing scripts; model-free commands are read-only assessments, `review gate` is an explicit fail-closed gate over caller-supplied trust, first-run `init` writes only the explicit project `.peritia/profile.json` (refusing existing without `--force`; no symlinks or global mutation) and `doctor` is read-only, capability discovery/doctor and activation plan are read-only/plan-only with no apply/write/global mutation, and paid runs write local run artifacts; the wrapper adds no model, network, shell, trust, approval or merge authority. |
+| Recovery and limitations | Missing checkout paths, unsupported nouns or verbs or invalid wrapper options exit 2 with stderr; a missing or malformed profile exits 2 with a `peritia init` hint; `init` refuses an existing profile without `--force` with zero writes; `doctor` suppresses unrelated global skills while reporting relevant profile shadows/conflicts and recovery; a missing eval store is an audit warning/finding, not a fake pass; unknown capability telemetry stays unknown and unsupported hosts are reported, not planned; apply/sync, installer, registry, distribution, npm/tarball packaging and contextual activation are planned and not available; authority/apply operations remain deferred. |
+| Availability | `available` for delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor); `planned`/`not available`: apply/sync, installer, registry, distribution, contextual activation. |
+| Evidence maturity | `current` for model-free CLI conformance, parity tests, first-run init/doctor tests, capability discovery fixtures and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
+| Provenance | [CLI contract](cli.md), [CLI foundation](evals/cli-foundation.md), [CLI evaluation operations](evals/cli-evaluation-operations.md), [CLI spec bootstrap](evals/cli-spec-bootstrap.md), [capability discovery](evals/capability-discovery.md), [capability profiles](evals/capability-profiles.md), [first-run](evals/first-run.md), [capability transparency](evals/capability-transparency.md), [coverage](evals/coverage.md). |

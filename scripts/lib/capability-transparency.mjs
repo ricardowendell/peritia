@@ -53,11 +53,13 @@ export const PLANNED_FEATURE_TERMS = Object.freeze([
   "cli4",
 ])
 
-// Phrases describing the delivered read-only/plan-only capability surface.
-// They are removed before planned-term detection so the shipped discovery,
-// doctor and activation-plan commands can be labelled available truthfully,
-// while unqualified profiles/resolver/doctor/apply/installer/registry/
-// distribution/contextual activation remain rejected.
+// Phrases describing the delivered read-only/plan-only capability surface and
+// the delivered first-run init/doctor helpers. They are removed before
+// planned-term detection so the shipped discovery, doctor, activation-plan and
+// first-run init/doctor (explicit project profile write + read-only
+// profile-scoped doctor) surfaces can be labelled available truthfully, while
+// unqualified profiles/resolver/doctor/apply/installer/registry/distribution/
+// contextual activation remain rejected.
 const DELIVERED_TOKEN = "(?:discovery|doctor|list|show|activation\\s+plan)"
 const DELIVERED_READ_ONLY_PATTERNS = Object.freeze([
   /\bcli0(?:\s*(?:–|-)\s*cli4)\s+read-only\s+(?:commands|operations)\b/g,
@@ -68,7 +70,17 @@ const DELIVERED_READ_ONLY_PATTERNS = Object.freeze([
   /\bplan-only\s+(?:capability\s+)?profile\s+(?:model\/resolver|model|resolver)\b/g,
   /\bplan-only\s+capability\s+resolver\b/g,
   /\bactivation\s+plan\b/g,
+  /\binit\s*\/\s*doctor(?:\s+first-run)?\b/g,
+  /\bperitia\s+(?:init|doctor)\b/g,
+  /\bfirst-run\s+(?:init\s*\/\s*doctor|doctor|init)\b/g,
+  /\bprofile-first\b/g,
+  /\b(?:explicit\s+)?(?:project\s+)?(?:\.peritia\/)?profile(?:\.json)?\s+(?:writer|write)\b/g,
+  /\b(?:read-only\s+)?(?:profile-scoped|project-focused)\s+(?:read-only\s+)?(?:project\s+)?doctor\b/g,
+  /\bread-only\s+profile-scoped\s+doctor\b/g,
 ])
+
+// Top-level first-run commands documented beside the noun+verb table.
+const TOP_LEVEL_CLI_COMMANDS = new Set(["init", "doctor"])
 
 // Relative Markdown links in these changed documents must resolve.
 export const TRANSPARENCY_LINK_DOCS = Object.freeze([
@@ -146,6 +158,11 @@ export function parseCliCommands(cliMarkdown) {
     const token = match[1].trim()
     if (!/^peritia\s/.test(token)) continue
     const words = token.split(/\s+/)
+    const first = words[1]?.toLowerCase()
+    if (first && TOP_LEVEL_CLI_COMMANDS.has(first)) {
+      commands.add(first)
+      continue
+    }
     if (words[1] && words[2] && /^[a-z][a-z0-9-]*$/i.test(words[1]) && /^[a-z][a-z0-9-]*$/i.test(words[2])) {
       commands.add(`${words[1].toLowerCase()} ${words[2].toLowerCase()}`)
     }
@@ -374,6 +391,15 @@ function validateCliReferences(text, commands, file, line) {
   for (const token of parseBacktickTokens(text)) {
     if (!/^peritia\b/i.test(token)) continue
     const words = token.split(/\s+/)
+    const first = words[1]?.toLowerCase()
+    if (first && TOP_LEVEL_CLI_COMMANDS.has(first)) {
+      if (!commands.has(first)) {
+        findings.push(
+          finding("unknown-cli-command", file, line, `peritia command \`${token}\` is not documented in docs/cli.md`),
+        )
+      }
+      continue
+    }
     if (!words[1] || !words[2] || !/^[a-z][a-z0-9-]*$/i.test(words[1]) || !/^[a-z][a-z0-9-]*$/i.test(words[2])) {
       findings.push(finding("unknown-cli-command", file, line, `unrecognised peritia command reference: \`${token}\``))
       continue
