@@ -1,9 +1,11 @@
 # Peritia CLI
 
-Status: **CLI1** (`V2.10.0`, issue #86) after CLI0 (`V2.7.0`, issue #85). One
-local, dependency-free entry point forwarding the smallest model-free
-operations to the existing scripts. The legacy `scripts/*.mjs` entry points
-remain authoritative and unchanged.
+Status: **CLI2** (`V2.11.0`, issue #87) after CLI1 (`V2.10.0`, issue #86) and
+CLI0 (`V2.7.0`, issue #85). One local, dependency-free entry point forwarding
+existing model-free and explicit paid/model evaluation operations,
+evidence/review operations and the smallest model-free operations to the
+existing scripts. The legacy `scripts/*.mjs` entry points remain authoritative
+and unchanged.
 
 ## Runtime and entry point
 
@@ -15,7 +17,7 @@ remain authoritative and unchanged.
 - Help and version are model-free:
   - `peritia --help`, `-h`, `help`
   - `peritia --version`, `-v` (reads local `package.json` version)
-  - `peritia eval --help`, `peritia eval list --help`, `peritia eval check --help`
+  - `peritia eval --help`, `peritia eval list --help`, `peritia eval check --help`, `peritia eval run --help`, `peritia eval compare --help`, `peritia eval inspect --help`, `peritia eval economics --help`
   - `peritia skill --help`, `peritia skill lint --help`
   - `peritia review --help`, `peritia review packet --help`, `peritia review gate --help`
   - `peritia evidence --help`, `peritia evidence run --help`, `peritia evidence audit --help`
@@ -23,17 +25,17 @@ remain authoritative and unchanged.
 ## CLI contract
 
 - **Shape:** noun + verb (`peritia <noun> <verb> ...`), dispatched by a small
-  static table. Only the CLI0 and CLI1 commands below are dispatched;
+  static table. Only the CLI0, CLI1 and CLI2 commands below are dispatched;
   unsupported nouns and verbs fail with wrapper exit 2 on stderr without
   starting a child. Unknown options are forwarded to the legacy script, which
   validates them and preserves its exit 2/stderr (except `skill lint`, whose
   `--root` validation stays wrapper-owned).
 - **Forwarding:** argv arrays are passed to `process.execPath` with the existing
-  scripts (`eval.mjs`, `validate-skills.mjs`, `review-packet.mjs`,
-  `check-review-gate.mjs`, `check-eval-run.mjs`, `check-evidence.mjs`); no
-  shell, no string interpolation, no flag rewriting, no JSON wrapper. Child
-  stdout/stderr are inherited unchanged; child exit codes are preserved; a
-  child signal is re-raised on the wrapper.
+  scripts (`eval.mjs`, `audit-eval-economics.mjs`, `validate-skills.mjs`,
+  `review-packet.mjs`, `check-review-gate.mjs`, `check-eval-run.mjs`,
+  `check-evidence.mjs`); no shell, no string interpolation, no flag rewriting,
+  no JSON wrapper. Child stdout/stderr are inherited unchanged; child exit codes
+  are preserved; a child signal is re-raised on the wrapper.
 - **Output:** help/version and successful child output go to stdout; wrapper
   diagnostics go to stderr. No banner, ANSI, prompt or extra JSON wrapper; no
   fake JSON on operations without a verified machine contract.
@@ -42,17 +44,32 @@ remain authoritative and unchanged.
   unchanged; omitting it preserves `eval.mjs`'s legacy installed-root discovery.
   `skill lint` requires exactly `--root <path>` and forwards it to
   `validate-skills.mjs`. Use absolute paths when invoking from outside the
-  repository.
-- **Read-only/model-free:** `eval list`, `eval check`, `skill lint`, `review
-  gate`, `evidence run` and `evidence audit` never call a model or network.
-  `review packet` follows the legacy collector: it reads git/spec/receipt files
-  and runs the caller-supplied check descriptors; the wrapper adds no trust,
-  filesystem or network behavior. Paid/model eval operations are not exposed.
-- **Verified contracts, no invented protocol:** CLI1 forwards the existing
-  file/path/JSON arguments of the four legacy scripts (ReviewPacket/Findings/
-  Verdict JSON and gate options; eval-run directories; evidence docs and store)
-  with inherited stdio; no new stdin or JSON schema is added. `--json` is
-  forwarded only where the legacy script supports it.
+  repository. Legacy `eval run`/`eval compare` write run artifacts under the
+  legacy store (`~/.local/share/opencode/evals` by default); the wrapper adds no
+  writes of its own.
+- **Read-only/model-free vs explicit paid/model:** `eval list`, `eval check`,
+  `eval inspect` status/`--replay`/`--leaks`, `eval compare <run-dir-a>
+  <run-dir-b>`, `eval economics`, `skill lint`, `review gate`, `evidence run`
+  and `evidence audit` never call a model or network. `eval run` and `eval
+  compare <skill> <n>` are **explicit paid/model operations** whose model/auth,
+  isolation, resume, cache, early-stopping, execution/grading identity and
+  artifact behavior is inherited unchanged from `eval.mjs`; `eval run --level
+  smoke` is staging-only and calls no model; `eval inspect --judge` is an
+  explicit model operation only when requested. The wrapper itself performs no
+  model, network, shell or filesystem writes. `review packet` follows the
+  legacy collector: it reads git/spec/receipt files and runs caller-supplied
+  check descriptors; the wrapper adds no trust.
+- **Cost and unknown boundary:** legacy JSON run/compare artifacts record
+  per-draw `execution.cost` and token data, while the legacy text scorecard
+  displays clean tokens median and duration rather than a cost aggregate; `eval
+  economics` aggregates recorded tokens/timing and reports phases and cache
+  lookup telemetry as `unknown`. CLI2 adds no cost aggregation, pricing,
+  estimation or unknown-to-zero conversion.
+- **Verified contracts, no invented protocol:** CLI2 forwards the existing
+  `eval.mjs` run/compare/inspect flags and arguments and the existing
+  `audit-eval-economics.mjs` `--store`/`--json` arguments with inherited stdio;
+  no new eval flags, stdin protocol, JSON wrapper or schema is added. `--json`
+  is forwarded only where the legacy script supports it.
 
 ### CLI0 commands
 
@@ -70,6 +87,22 @@ remain authoritative and unchanged.
 | `peritia review gate [options]` | `scripts/check-review-gate.mjs [...]` | **explicit fail-closed gate**: computes the pure `ReviewGateDecision` (`allow`, `deny`, `incomplete`, `requires_approval`) from `--input <fixture>` or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`; trust only from caller options; exit 0 for any valid gate result, 2 for usage/read/JSON errors; a decision is policy data, not semantic approval or merge authorization |
 | `peritia evidence run <run-dir>...` | `scripts/check-eval-run.mjs [...]` | **read-only assessment** of eval run directories (leaks, contamination, lost gate, provenance, aborted/incomplete runs); not a gate or permission; exits 0/1/2 preserved |
 | `peritia evidence audit [options]` | `scripts/check-evidence.mjs [...]` | **read-only assessment** of evidence citations in coverage/matrix docs and the local store; `--store`, `--strict`, `--json`; not a gate or permission; exits 0/1/2 preserved |
+
+### CLI2 commands
+
+| Command | Forwards to | Boundary and notes |
+| --- | --- | --- |
+| `peritia eval run <skill> [n] [options]` | `scripts/eval.mjs run [...]` | **explicit paid/model draw**; forwards legacy flags `--root`, `--model`, `--agent`, `--case`, `--tag`, `--level`, `--timeout`, `--stall-seconds`, `--judge`, `--judge-threshold`, `--json`, `--verbose`, `--resume`, `--repeat`, `--min-pass`, `--stop`, `--concurrency`, `--arm`; legacy isolation/resume/cache/early-stop/artifacts/exits unchanged; `--level smoke` stages only and calls no model; wrapper adds no model/auth/budget/cost logic |
+| `peritia eval compare <skill> <n> [options]` | `scripts/eval.mjs compare [...]` | **explicit paid/model arm comparison**; forwards legacy flags `--root`, `--model`, `--agent`, `--case`, `--tag`, `--level`, `--timeout`, `--stall-seconds`, `--judge`, `--judge-threshold`, `--json`, `--verbose`, `--repeat`, `--min-pass`, `--stop`, `--concurrency`, `--against`, `--refresh`; legacy reuse/cache/outputs/exits unchanged; the single-case arm form exits 0 as legacy |
+| `peritia eval compare <run-dir-a> <run-dir-b> [--json]` | `scripts/eval.mjs compare [...]` | **model-free regression diff** between two stored run directories; only `--json` is accepted with this form; exits 0/1/2 preserved; read-only |
+| `peritia eval inspect <run-dir>... [options]` | `scripts/eval.mjs inspect [...]` | stored status/`--replay`/`--leaks` are model-free read-only; `--judge <model|default>` is explicit model use; forwards `--root`, `--skill`, `--case`, `--json`, `--verbose`, `--judge`, `--judge-threshold`, `--dir`, `--replay`, `--leaks`, `--all`, `--changed`, `--host-root`; exits 0/1/2 preserved |
+| `peritia eval economics [options]` | `scripts/audit-eval-economics.mjs [...]` | **model-free, read-only economics audit** over stored eval runs; `--store <dir>`, `--json`; default store `~/.local/share/opencode/evals/runs`; missing store is an audit finding with exit 0; recorded tokens/timing reported, phases/cache telemetry unknown; no cost aggregate or writes |
+
+**Cost/unknown limitation.** Paid `eval run`/`eval compare` inherit the legacy
+runner's recorded `execution.cost`/tokens in JSON artifacts and text scorecard
+(tokens median and duration, not cost). `eval economics` reports observed tokens
+and timing and marks unavailable phases/cache telemetry `unknown`. CLI2 does not
+add a cost report or change legacy artifacts.
 
 **Assessment vs explicit gate.** `review packet` only collects evidence;
 `evidence run` and `evidence audit` report read-only findings/assessments and
@@ -105,6 +138,22 @@ node bin/peritia.mjs evidence audit --json
 `review gate` on the healthy fixture prints `"decision": "allow"`; on
 `red-required-model-approve.json` it prints `"decision": "deny"`. Both outputs
 are the unchanged legacy `ReviewGateDecision` JSON.
+
+CLI2 model-free evaluation operations (no model or network):
+
+```sh
+node bin/peritia.mjs eval economics --json
+node bin/peritia.mjs eval inspect ~/.local/share/opencode/evals/runs/<run-dir> --leaks
+node bin/peritia.mjs eval compare /path/to/run-a /path/to/run-b --json
+```
+
+CLI2 paid operations are explicit and inherit the legacy runner (shown for
+clarity; running them can call a paid model and write run artifacts):
+
+```sh
+node bin/peritia.mjs eval run review-code 7 --root skills
+node bin/peritia.mjs eval compare review-code 7 --root skills
+```
 
 ## Legacy entry-point inventory (29 non-test top-level scripts at CLI0)
 
@@ -153,19 +202,21 @@ Classes: **public** = reusable capability/checker for maintainers or agents;
 | `stability-eval.mjs` | experiment | stability research | `--runs`, `--target`, `--model`, `--base-url`, `--json`, `--help`; report stdout; exit 0/1/2 | temp files; local HTTP model endpoint; no repo writes |
 | `validate-skills.mjs` | public | package lint, hooks, CI, docs, agents | `[--root <path>] [--max-desc <n>]`; report stdout; exit 0/1 | read-only roots; without `--root` scans user skill roots; `--root` enables git-tracked filter; no model/network |
 
-No duplicate tool or new evidence schema is added by CLI0; the wrapper owns only
-dispatch, help/version, root validation for `skill lint` and child lifecycle.
+No duplicate tool or new evidence schema is added by CLI0 or CLI2; the wrapper
+owns only dispatch, help/version, root validation for `skill lint` and child
+lifecycle; CLI2 adds no new top-level script (`audit-eval-economics.mjs` is an
+existing row above).
 
 ## Migration map
 
 | Slice | Issue | Status | Command surface | Existing scripts |
 | --- | --- | --- | --- | --- |
 | CLI0 | #85 | shipped in `V2.7.0` | `peritia eval list`, `peritia eval check`, `peritia skill lint --root <path>` | `eval.mjs` list/check, `validate-skills.mjs` |
-| CLI1 | #86 | shipped in `V2.10.0` (this slice) | `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit` with verified file/JSON contracts | `review-packet`, `check-review-gate`, `check-eval-run`, `check-evidence` |
-| CLI2 | #87 | later, own spec | full eval run/compare/inspect + model-free analysis/economics | `eval.mjs` paid ops, `audit-eval-economics`, related model-free tools |
+| CLI1 | #86 | shipped in `V2.10.0` | `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit` with verified file/JSON contracts | `review-packet`, `check-review-gate`, `check-eval-run`, `check-evidence` |
+| CLI2 | #87 | shipped in `V2.11.0` (this slice) | `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics` with explicit paid/model boundaries and verified legacy flags/contracts | `eval.mjs` run/compare/inspect, `audit-eval-economics.mjs` |
 | CLI3 | #88 | later, own spec | spec/bootstrap read-only assessment then plan/apply only with authority | `spec-check`, `spec-contract`, bootstrap observe/plan/apply contracts (#39/#40/#52) |
 | CLI4 | #89 | later, own spec | capability profiles/activation after #68–#71 evidence | distribution/activation backend only when selected |
 
-Legacy scripts remain the implementation and callers during and after CLI0;
+Legacy scripts remain the implementation and callers during and after CLI0–CLI2;
 later slices must add parity/authority tests and cannot silently change legacy
 flags, outputs or exit codes.

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url"
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, "..")
 const EVAL_SCRIPT = resolve(REPO, "scripts", "eval.mjs")
+const AUDIT_ECONOMICS_SCRIPT = resolve(REPO, "scripts", "audit-eval-economics.mjs")
 const LINT_SCRIPT = resolve(REPO, "scripts", "validate-skills.mjs")
 const REVIEW_PACKET_SCRIPT = resolve(REPO, "scripts", "review-packet.mjs")
 const REVIEW_GATE_SCRIPT = resolve(REPO, "scripts", "check-review-gate.mjs")
@@ -22,12 +23,18 @@ const PACKAGE_FILE = resolve(REPO, "package.json")
 
 const ROOT_HELP = `Usage: peritia <noun> <verb> [options]
 
-Local Peritia CLI (CLI0 + CLI1). Commands forward arguments to the existing
-scripts without a shell and preserve their stdout, stderr and exit status.
+Local Peritia CLI (CLI0 + CLI1 + CLI2). Commands forward arguments to the
+existing scripts without a shell and preserve their stdout, stderr and exit
+status.
 
 Commands:
   eval list [skill]     list parsed eval cases (no model)
   eval check [skill]    parse, validate and stage every fixture (no model)
+  eval run <skill> [n]  explicit paid/model draw through scripts/eval.mjs
+  eval compare <skill> <n> | <run-dir-a> <run-dir-b>
+                        explicit paid/model arm comparison, or model-free run-dir diff
+  eval inspect <run-dir>  stored status/leaks/replay (no model; --judge is explicit model use)
+  eval economics [options]  read-only model-free economics audit (audit-eval-economics)
   skill lint --root <path>  lint SKILL.md files and their eval corpus
   review packet [options]    collect a ReviewPacket (evidence only, not a gate)
   review gate [options]      explicit fail-closed ReviewGateDecision
@@ -45,23 +52,75 @@ Paths and roots:
   scripts do; use an absolute path when invoking from outside the repository.
   Supported runtime: Node 24 (same as CI).
 
-Boundaries: review packet collects evidence only; review gate is the explicit
-fail-closed gate decision; evidence run/audit are read-only assessments, not
-gate decisions or permission. The wrapper adds no trust, approval or merge
-authority and never rewrites legacy flags or JSON.
+Boundaries: eval run and eval compare <skill> <n> are explicit paid/model
+operations whose isolation, resume, cache, early-stop and artifact behavior is
+the legacy scripts' behavior; eval inspect status/--replay/--leaks, run-dir
+compare and eval economics are model-free. Legacy JSON artifacts record
+per-draw execution.cost/tokens; text output/economics show tokens and duration,
+not a new cost aggregate. review packet collects evidence only; review gate is
+the explicit fail-closed gate decision; evidence run/audit are read-only
+assessments, not gate decisions or permission. The wrapper adds no trust,
+approval, merge, shell, model, network, write or flag-rewriting behavior.
 
-Commands not listed above (eval run/compare/inspect, bootstrap, profiles or
-activation) are not part of CLI0/CLI1 and exit 2 without running a child.
+Commands not listed above (CLI3 spec/bootstrap operations, profiles or
+activation) are not part of CLI0–CLI2 and exit 2 without running a child.
 `
 
 const EVAL_HELP = `Usage: peritia eval <verb> [options]
 
 Verbs:
   list [skill]     list parsed eval cases (model-free)
-  check [skill]    parse, validate and dry-stage fixtures (model-free)
+  check [skill]    parse, validate and stage every fixture (model-free)
+  run <skill> [n]  explicit paid/model draw through scripts/eval.mjs
+  compare <skill> <n> | <run-dir-a> <run-dir-b>
+                   explicit paid/model arm comparison, or model-free run-dir diff
+  inspect <run-dir>  stored status/leaks/replay; --judge is explicit model use
+  economics [options]  read-only model-free economics audit
 
-Run 'peritia eval list --help' or 'peritia eval check --help' for options.
-Other eval verbs are not part of CLI0 and exit 2.
+Run 'peritia eval <verb> --help' for options. Only these six eval verbs are
+part of CLI2; other verbs exit 2 without running a child.
+`
+
+const EVAL_RUN_HELP = `Usage: peritia eval run <skill> [n] [options]
+
+Forwarded to scripts/eval.mjs run. This is an explicit paid/model operation:
+the wrapper adds no model, auth, budget or cost behavior. Legacy options include
+--root <path>, --model <model>, --agent <name>, --case <n>, --tag <list>,
+--level <smoke|behavior|full>, --timeout <s>, --stall-seconds <s>, --judge
+[model], --judge-threshold <ratio>, --json, --verbose, --resume <run-dir>,
+--repeat <n>, --min-pass <ratio>, --stop <passes>/<fails>,
+--concurrency <n>, --arm <with|without>. --level smoke stages only and never
+calls a model. Run artifacts and cost/token fields remain the legacy shape.
+`
+
+const EVAL_COMPARE_HELP = `Usage: peritia eval compare <skill> <n> [options]
+       peritia eval compare <run-dir-a> <run-dir-b> [--json]
+
+Forwarded to scripts/eval.mjs compare. <skill> <n> is an explicit paid/model
+arm comparison with legacy flags (--root, --model, --agent, --case, --tag,
+--level, --timeout, --stall-seconds, --judge, --judge-threshold, --json,
+--verbose, --repeat, --min-pass, --stop, --concurrency, --against <ref>,
+--refresh). Two run directories are the model-free regression diff and accept
+only --json. Legacy exits/artifacts/cost fields are preserved; the wrapper
+adds no model or cost aggregate.
+`
+
+const EVAL_INSPECT_HELP = `Usage: peritia eval inspect <run-dir>... [options]
+
+Forwarded to scripts/eval.mjs inspect. Stored status, --replay and --leaks are
+model-free; --judge <model|default> is explicit model use. Legacy options:
+--root <path>, --skill <id>, --case <n>, --json, --verbose, --judge <model>,
+--judge-threshold <ratio>, --dir <path>, --replay, --leaks, --all, --changed,
+--host-root <path>. Legacy outputs and exits (0/1/2) remain; no writes.
+`
+
+const EVAL_ECONOMICS_HELP = `Usage: peritia eval economics [options]
+
+Forwarded to scripts/audit-eval-economics.mjs. Read-only, model-free audit over
+stored eval runs. Legacy options: --store <dir>, --json, --help. Default store
+is ~/.local/share/opencode/evals/runs; a missing store is an audit finding with
+exit 0. Recorded tokens/timing are aggregated; phases/cache telemetry remains
+unknown; no cost aggregation or writes are added.
 `
 
 const EVAL_LIST_HELP = `Usage: peritia eval list [skill] [options]
@@ -220,15 +279,26 @@ async function main(argv) {
   }
 
   if (noun === "eval") {
-    if (rest.length === 0) return fail("eval needs a verb: list or check")
+    if (rest.length === 0) return fail("eval needs a verb: list, check, run, compare, inspect or economics")
     if (rest[0] === "--help" || rest[0] === "-h") return print(EVAL_HELP)
     const verb = rest[0]
     const args = rest.slice(1)
-    if (verb !== "list" && verb !== "check") {
-      return fail(`unknown eval verb '${verb}' (CLI0 supports list and check only)`)
+    const help = {
+      list: EVAL_LIST_HELP,
+      check: EVAL_CHECK_HELP,
+      run: EVAL_RUN_HELP,
+      compare: EVAL_COMPARE_HELP,
+      inspect: EVAL_INSPECT_HELP,
+      economics: EVAL_ECONOMICS_HELP,
     }
-    if (args.includes("--help") || args.includes("-h")) {
-      return print(verb === "list" ? EVAL_LIST_HELP : EVAL_CHECK_HELP)
+    if (!(verb in help)) {
+      return fail(`unknown eval verb '${verb}' (CLI2 supports list, check, run, compare, inspect and economics only)`)
+    }
+    if (args.includes("--help") || args.includes("-h")) return print(help[verb])
+    if (verb === "economics") {
+      const exit = await forward(AUDIT_ECONOMICS_SCRIPT, args)
+      if (exit !== null) process.exitCode = exit
+      return
     }
     const exit = await forward(EVAL_SCRIPT, [verb, ...args])
     if (exit !== null) process.exitCode = exit

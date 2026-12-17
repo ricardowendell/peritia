@@ -1,7 +1,7 @@
 ---
 id: SPEC-0150
 title: The local Peritia CLI exposes eval run/compare/inspect and economics operations with explicit paid boundaries
-status: ready
+status: implemented
 priority: high
 task: TASK-172
 milestone: V2.11.0
@@ -44,11 +44,10 @@ tests:
 
 # SPEC-0150: The local Peritia CLI exposes eval run/compare/inspect and economics operations with explicit paid boundaries
 
-> **CLI2 (#87), ready for `V2.11.0` (`pipeline`, `evals`).** Extends only the
-> static dispatch/help table in `bin/peritia.mjs` over `scripts/eval.mjs` and
-> `scripts/audit-eval-economics.mjs`; no runner, economics, store, policy or
-> schema change and no paid draw in tests. Groomed 2026-12-17 and promoted to
-> `ready` by the `V2.11.0` horizon activation.
+> **CLI2 (#87), implemented for `V2.11.0` (`pipeline`, `evals`).** Extends only
+> the static dispatch/help table in `bin/peritia.mjs` over `scripts/eval.mjs`
+> and `scripts/audit-eval-economics.mjs`; no runner, economics, store, policy or
+> schema change and no paid draw in tests.
 
 ## Purpose
 
@@ -262,3 +261,39 @@ None.
   `node scripts/validate-skills.mjs --root skills`,
   `node scripts/eval.mjs check --root skills`, spec-check on this spec,
   sensor parity.
+
+## Results
+
+Implemented 2026-12-17 in the `pdlc/SPEC-0150-cli-evaluation-operations`
+worktree without changing legacy scripts, the eval runner/economics logic,
+schemas, fixtures, policy, dependencies or paid/model calls.
+
+- `docs/cli.md` now records CLI2 status and the four commands
+  (`eval run|compare|inspect|economics`) with verified legacy flags, stdio,
+  exits, root/path semantics, the explicit paid/model-vs-model-free boundary
+  (including staging-only `run --level smoke` and explicit `inspect --judge`),
+  the recorded cost/unknown limitation (no new cost aggregate), consumer
+  examples and updated migration map.
+- `bin/peritia.mjs` statically dispatches `eval run|compare|inspect` to
+  `scripts/eval.mjs` and `eval economics` to `scripts/audit-eval-economics.mjs`
+  with wrapper-owned model-free help for all new verbs, unchanged argv
+  forwarding (no shell/flag rewriting/JSON wrapper), inherited stdio,
+  preserved exits/signals, wrapper exit 2 for unsupported verbs without a child
+  and only the existing four Node imports/no write/model/network/shell behavior.
+- `scripts/lib/cli.test.mjs` now has 17 tests (14 prior CLI0/CLI1 green plus 3
+  CLI2 tests): exact legacy parity on model-free `inspect`
+  text/JSON/`--leaks`/`--replay`, run-directory `compare` text/JSON and
+  `economics` store/missing-store paths with spaces/outside repo and unchanged
+  read-only trees; temp-`PATH` `opencode`-stub tests for paid-code `run`,
+  `compare`, artifacts (`execution.cost` 0.25/tokens), resume reuse, cache
+  reuse and replay; invalid-input exit 2 parity with no stub spawn; source
+  scan. Updated the obsolete CLI0 expectation that `eval run/compare/inspect`
+  were unsupported wrapper verbs.
+- `docs/evals/cli-evaluation-operations.md` records pinned inputs, exact
+  commands/results, parity/stub scope, local-store economics snapshot,
+  consumer examples and limitations.
+- Gates: 17 CLI tests, 317 lib tests, validate-skills clear (18 SKILL.md), eval
+  check 135 cases (133 runnable/2 manual/133 fixtures) no findings, sensor
+  parity 2/2, spec-check exit 0 with only expected `depends_on-asymmetric`
+  warnings. No paid draw, real model/network call, new schema, cost aggregate,
+  legacy script change, policy change or tag.

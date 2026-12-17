@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -10,6 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "..", "..")
 const cli = join(repo, "bin", "peritia.mjs")
 const evalScript = join(repo, "scripts", "eval.mjs")
+const auditEconomicsScript = join(repo, "scripts", "audit-eval-economics.mjs")
 const lintScript = join(repo, "scripts", "validate-skills.mjs")
 const reviewPacketScript = join(repo, "scripts", "review-packet.mjs")
 const reviewGateScript = join(repo, "scripts", "check-review-gate.mjs")
@@ -17,8 +18,8 @@ const checkEvalRunScript = join(repo, "scripts", "check-eval-run.mjs")
 const checkEvidenceScript = join(repo, "scripts", "check-evidence.mjs")
 const packageJson = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"))
 
-function run(script, args, { cwd = repo } = {}) {
-  return spawnSync(process.execPath, [script, ...args], { cwd, encoding: "utf8" })
+function run(script, args, { cwd = repo, env = process.env } = {}) {
+  return spawnSync(process.execPath, [script, ...args], { cwd, encoding: "utf8", env })
 }
 
 function runCli(args, options) {
@@ -82,6 +83,10 @@ test("help and version are stable, model-free, stdout-only and exit 0", () => {
     [["eval", "--help"], /Usage: peritia eval <verb>/],
     [["eval", "list", "--help"], /Usage: peritia eval list/],
     [["eval", "check", "--help"], /Usage: peritia eval check/],
+    [["eval", "run", "--help"], /Usage: peritia eval run/],
+    [["eval", "compare", "--help"], /Usage: peritia eval compare/],
+    [["eval", "inspect", "--help"], /Usage: peritia eval inspect/],
+    [["eval", "economics", "--help"], /Usage: peritia eval economics/],
     [["skill", "--help"], /Usage: peritia skill <verb>/],
     [["skill", "lint", "--help"], /Usage: peritia skill lint --root <path>/],
     [["review", "--help"], /Usage: peritia review <verb>/],
@@ -111,9 +116,6 @@ test("invalid wrapper usage fails on stderr with exit 2 and never starts a child
     ["--wat"],
     ["unknown"],
     ["eval"],
-    ["eval", "run", "--root", "skills"],
-    ["eval", "compare", "--root", "skills"],
-    ["eval", "inspect"],
     ["eval", "wat"],
     ["skill"],
     ["skill", "watch"],
@@ -220,7 +222,6 @@ test("the wrapper is read-only and contains no model, network, shell or write be
   assert.doesNotMatch(source, /node:(?:http|https|net|dgram|tls)/)
   assert.doesNotMatch(source, /\bfetch\s*\(/)
   assert.doesNotMatch(source, /shell\s*:\s*true/)
-  assert.doesNotMatch(source, /--model|opencode/)
   assert.doesNotMatch(
     source,
     /\b(?:writeFile|writeFileSync|appendFile|appendFileSync|mkdir|mkdirSync|rmSync|renameSync|unlinkSync|createWriteStream)\b/,
@@ -443,6 +444,313 @@ test("CLI1 dogfoods a real local packet/findings/verdict payload through review 
     assertParity(wrapper, direct, "review gate local payload")
     assert.equal(wrapper.status, 0, wrapper.stderr)
     assert.equal(JSON.parse(wrapper.stdout).decision, "allow")
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+function seedEvalRun(dir, { status = "passed" } = {}) {
+  const caseDir = join(dir, "cases", "demo--01")
+  mkdirSync(caseDir, { recursive: true })
+  const passed = status === "passed"
+  writeFileSync(
+    join(dir, "manifest.json"),
+    JSON.stringify({
+      run: "seed",
+      dir,
+      label: "demo",
+      arm: "with-skill",
+      model: "default",
+      level: "behavior",
+      repoSha: "abc",
+      params: { repeat: 1, isolate: true, isolation: { enforced: true, mechanism: "seatbelt" } },
+      startedAt: "2026-01-01T00:00:00.000Z",
+      finishedAt: "2026-01-01T00:00:10.000Z",
+      status: "completed",
+      counts: { passed: passed ? 1 : 0, failed: passed ? 0 : 1, unscored: 0 },
+    }),
+  )
+  const draw = {
+    rep: 1,
+    status,
+    reason: passed ? "" : "file hello.txt",
+    assertions: [{ kind: "reply", arg: "hello", pass: passed }],
+    skillGate: { ok: true, reason: "loaded", loaded: ["demo"] },
+    execution: { exit: 0, durationMs: 100, tokens: { input: 1, output: 1 }, cost: 0.01 },
+    fixtureHash: "fixture",
+    promptHash: "prompt",
+    skillHash: "skill",
+    leak: [],
+    contaminated: false,
+  }
+  writeFileSync(
+    join(caseDir, "result.json"),
+    JSON.stringify({
+      skill: "demo",
+      case: 1,
+      status,
+      reps: 1,
+      passed: passed ? 1 : 0,
+      reason: draw.reason,
+      repetitions: [draw],
+    }),
+  )
+  writeFileSync(
+    join(caseDir, "transcript.md"),
+    "# Eval: demo case 1\n\n**Scratch:** /tmp/scratch\n**Exit:** 0\n**Status:** passed\n\n## Transcript\n\n```\n{\"type\":\"text\",\"part\":{\"text\":\"hello\"}}\n```\n",
+  )
+  return dir
+}
+
+function makeEvalCorpus(base) {
+  const root = join(base, "skill root")
+  mkdirSync(join(root, "skills", "demo"), { recursive: true })
+  writeFileSync(
+    join(root, "skills", "demo", "SKILL.md"),
+    "---\nname: demo\ndescription: Demo skill for CLI2 tests.\n---\n\n# Demo\n",
+  )
+  mkdirSync(join(root, "evals", "demo", "fixtures", "1"), { recursive: true })
+  writeFileSync(join(root, "evals", "demo", "fixtures", "1", "hello.txt"), "hello\n")
+  writeFileSync(
+    join(root, "evals", "demo", "cases.md"),
+    "# Evals\n\n1. **Say hello.**\n\n   - prompt: Say hello.\n   - why: demo.\n   - expect: Says hello.\n   - assert: reply hello\n",
+  )
+  return root
+}
+
+function writeOpencodeStub(binDir, logFile) {
+  mkdirSync(binDir, { recursive: true })
+  const stub = join(binDir, "opencode")
+  writeFileSync(
+    stub,
+    `#!/usr/bin/env node
+import { appendFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
+if (args[0] === "auth" && args[1] === "list") {
+  console.log("stub auth");
+  process.exit(0);
+}
+if (args[0] === "models") {
+  console.log("demo/model");
+  process.exit(0);
+}
+if (existsSync(join(process.cwd(), ".opencode", "skills", "demo", "SKILL.md"))) {
+  console.log(JSON.stringify({
+    type: "tool_use",
+    part: {
+      tool: "skill",
+      state: {
+        status: "completed",
+        input: { id: "demo" },
+        metadata: { metadata: { directory: join(process.cwd(), ".opencode", "skills", "demo") } },
+      },
+    },
+  }));
+}
+console.log(JSON.stringify({ type: "text", part: { text: "hello" } }));
+console.log(JSON.stringify({
+  type: "step_finish",
+  part: { cost: 0.25, tokens: { input: 10, output: 5, reasoning: 0, cache: { read: 1, write: 0 } } },
+}));
+`,
+    { mode: 0o755 },
+  )
+  return stub
+}
+
+test("CLI2 model-free inspect, compare diff and economics match legacy and leave targets unchanged", () => {
+  const base = tempRoot("peritia cli2 model free ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home }
+    const runDir = seedEvalRun(join(base, "run with spaces", "seed run"))
+    const beforeRun = snapshotTree(runDir)
+    for (const args of [
+      ["inspect", runDir],
+      ["inspect", runDir, "--json"],
+      ["inspect", runDir, "--leaks"],
+    ]) {
+      const direct = run(evalScript, args, { cwd: base, env })
+      const wrapper = runCli(["eval", ...args], { cwd: base, env })
+      assertParity(wrapper, direct, `eval ${args.slice(0, 2).join(" ")}`)
+      assert.equal(wrapper.status, direct.status)
+      assert.equal(wrapper.status, 0)
+    }
+    assert.deepEqual(snapshotTree(runDir), beforeRun)
+
+    const replayDir = join(base, "replay run")
+    const replayCase = join(replayDir, "cases", "implement-from-prompt--02")
+    mkdirSync(replayCase, { recursive: true })
+    writeFileSync(
+      join(replayCase, "transcript.md"),
+      "# Eval: implement-from-prompt case 2\n\n**Scratch:** /tmp/x\n**Exit:** 0\n**Status:** passed\n\n## Transcript\n\n```\n{}\n```\n",
+    )
+    for (const args of [
+      ["inspect", replayDir, "--replay", "--verbose"],
+      ["inspect", replayDir, "--replay", "--changed"],
+    ]) {
+      const direct = run(evalScript, args, { cwd: base, env })
+      const wrapper = runCli(["eval", ...args], { cwd: base, env })
+      assertParity(wrapper, direct, `eval inspect replay`)
+      assert.equal(wrapper.status, direct.status)
+    }
+
+    const baseline = seedEvalRun(join(base, "baseline run"), { status: "passed" })
+    const current = seedEvalRun(join(base, "current run"), { status: "failed" })
+    const beforeCompare = [snapshotTree(baseline), snapshotTree(current)]
+    for (const extra of [["--json"], []]) {
+      const args = ["compare", baseline, current, ...extra]
+      const direct = run(evalScript, args, { cwd: base, env })
+      const wrapper = runCli(["eval", ...args], { cwd: base, env })
+      assertParity(wrapper, direct, `eval compare run dirs ${extra.join(" ")}`)
+      assert.equal(wrapper.status, 1)
+    }
+    assert.deepEqual(snapshotTree(baseline), beforeCompare[0])
+    assert.deepEqual(snapshotTree(current), beforeCompare[1])
+
+    const store = join(base, "store with spaces")
+    seedEvalRun(join(store, "2026-01-01T00-00-00--demo"))
+    const beforeStore = snapshotTree(store)
+    for (const storePath of [store, join(base, "missing store")]) {
+      for (const extra of [["--json"], []]) {
+        const args = ["--store", storePath, ...extra]
+        const direct = run(auditEconomicsScript, args, { cwd: base, env })
+        const wrapper = runCli(["eval", "economics", ...args], { cwd: base, env })
+        assertParity(wrapper, direct, `eval economics ${storePath} ${extra.join(" ")}`)
+        assert.equal(wrapper.status, 0)
+      }
+    }
+    assert.deepEqual(snapshotTree(store), beforeStore)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("CLI2 preserves legacy invalid-input failures without starting a model", () => {
+  const base = tempRoot("peritia cli2 invalid ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const bin = join(base, "bin")
+    const spawnLog = join(base, "spawns.log")
+    writeOpencodeStub(bin, spawnLog)
+    const env = { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}` }
+    const cases = [
+      [evalScript, ["run", "--root", "skills", "--case", "abc"], ["run", "--root", "skills", "--case", "abc"]],
+      [evalScript, ["run", "--root", "skills", "--unknown"], ["run", "--root", "skills", "--unknown"]],
+      [evalScript, ["compare", "skills", "abc"], ["compare", "skills", "abc"]],
+      [evalScript, ["inspect", "--leaks", "--judge", "default"], ["inspect", "--leaks", "--judge", "default"]],
+      [evalScript, ["inspect", "--wat", "x"], ["inspect", "--wat", "x"]],
+      [auditEconomicsScript, ["--store"], ["economics", "--store"]],
+    ]
+    for (const [script, args, wrapperArgs] of cases) {
+      const direct = run(script, args, { env })
+      const wrapper = runCli(["eval", ...wrapperArgs], { env })
+      assertParity(wrapper, direct, `eval invalid ${wrapperArgs[0]}`)
+      assert.equal(wrapper.status, 2)
+    }
+    assert.equal(existsSync(spawnLog), false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("CLI2 paid-code paths work through a temp PATH opencode stub with run artifacts, resume and replay", () => {
+  const base = tempRoot("peritia cli2 stub ")
+  const homeWrapper = join(base, "home wrapper")
+  const homeDirect = join(base, "home direct")
+  const homeCompare = join(base, "home compare")
+  const homeCompareDirect = join(base, "home compare direct")
+  for (const dir of [homeWrapper, homeDirect, homeCompare, homeCompareDirect]) mkdirSync(dir, { recursive: true })
+  const bin = join(base, "bin")
+  const spawnLog = join(base, "spawns.log")
+  writeOpencodeStub(bin, spawnLog)
+  const root = makeEvalCorpus(base)
+  const env = (home) => ({ ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}` })
+  const drawSpawns = () =>
+    readFileSync(spawnLog, "utf8").trim().split("\n").filter((line) => line.startsWith("run ")).length
+  try {
+    const runArgs = [
+      "run", "demo", "1", "--arm", "without", "--root", root, "--level", "behavior",
+      "--model", "demo/model", "--concurrency", "1", "--json",
+    ]
+    const direct = run(evalScript, runArgs, { env: env(homeDirect) })
+    const wrapper = runCli(["eval", ...runArgs], { env: env(homeWrapper) })
+    assert.equal(wrapper.status, 0, wrapper.stderr)
+    assert.equal(direct.status, 0, direct.stderr)
+    const directRecord = JSON.parse(direct.stdout)
+    const wrapperRecord = JSON.parse(wrapper.stdout)
+    assert.equal(wrapperRecord.counts.passed, 1)
+    assert.equal(directRecord.counts.passed, 1)
+    const shape = (record) =>
+      record.results.map((r) => ({
+        skill: r.skill,
+        case: r.case,
+        status: r.status,
+        arm: r.arm,
+        cost: r.execution?.cost,
+        tokens: r.execution?.tokens,
+      }))
+    assert.deepEqual(shape(wrapperRecord), shape(directRecord))
+    assert.equal(shape(wrapperRecord)[0].cost, 0.25)
+    assert.equal(shape(wrapperRecord)[0].tokens.input, 10)
+
+    const runsRoot = join(homeWrapper, ".local", "share", "opencode", "evals", "runs")
+    const runDirs = readdirSync(runsRoot)
+    assert.equal(runDirs.length, 1)
+    const runDir = join(runsRoot, runDirs[0])
+    const manifest = JSON.parse(readFileSync(join(runDir, "manifest.json"), "utf8"))
+    assert.equal(manifest.arm, "without-skill")
+    const artifact = JSON.parse(readFileSync(join(runDir, "cases", "demo--01", "result.json"), "utf8"))
+    assert.equal(artifact.status, "passed")
+    assert.equal(artifact.execution.cost, 0.25)
+    assert.equal(artifact.execution.tokens.input, 10)
+    assert.equal(existsSync(join(runDir, "cases", "demo--01", "transcript.md")), true)
+
+    const replayArgs = ["inspect", runDir, "--replay", "--root", root]
+    const replayDirect = run(evalScript, replayArgs, { env: env(homeWrapper) })
+    const replayWrapper = runCli(["eval", ...replayArgs], { env: env(homeWrapper) })
+    assertParity(replayWrapper, replayDirect, "eval paid-run replay")
+    assert.equal(replayWrapper.status, replayDirect.status)
+
+    const spawnsBeforeResume = drawSpawns()
+    const resumeWrapper = runCli(
+      ["eval", ...runArgs, "--resume", runDir],
+      { env: env(homeWrapper) },
+    )
+    assert.equal(resumeWrapper.status, 0, resumeWrapper.stderr)
+    assert.match(resumeWrapper.stderr, /resume: reusing 1 draw\(s\), 0 re-run/)
+    const spawnsAfterResume = drawSpawns()
+    assert.equal(spawnsAfterResume, spawnsBeforeResume)
+
+    const compareArgs = [
+      "compare", "demo", "1", "--root", root, "--level", "behavior",
+      "--model", "demo/model", "--concurrency", "1", "--json",
+    ]
+    const compareDirect = run(evalScript, compareArgs, { env: env(homeCompareDirect) })
+    const compareWrapper = runCli(["eval", ...compareArgs], { env: env(homeCompare) })
+    assert.equal(compareWrapper.status, 0, compareWrapper.stderr)
+    assert.equal(compareDirect.status, 0, compareDirect.stderr)
+    const compareDirectRecord = JSON.parse(compareDirect.stdout)
+    const compareWrapperRecord = JSON.parse(compareWrapper.stdout)
+    const armShape = (record) =>
+      record.arms.map((arm) => ({
+        arm: arm.arm,
+        passed: arm.summary.counts.passed,
+        status: arm.summary.results[0]?.status,
+      }))
+    assert.equal(compareWrapperRecord.arms.length, compareDirectRecord.arms.length)
+    assert.deepEqual(armShape(compareWrapperRecord), armShape(compareDirectRecord))
+    const spawnsBeforeReuse = drawSpawns()
+    const compareAgain = runCli(["eval", ...compareArgs], { env: env(homeCompare) })
+    assert.equal(compareAgain.status, 0, compareAgain.stderr)
+    const compareAgainRecord = JSON.parse(compareAgain.stdout)
+    const spawnsAfterReuse = drawSpawns()
+    assert.equal(spawnsAfterReuse, spawnsBeforeReuse)
+    assert.equal(compareAgainRecord.arms.every((arm) => arm.reused === true), true)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
