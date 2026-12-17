@@ -39,8 +39,12 @@ the capability authority.
 | Assure | Produce evidence-backed review, audits and early invariant feedback | `review-code`, CLI review packet/gate, `audit-docs`, `audit-code-quality`, `experience-review`, boundary gate and sensors | Review packet/gate and audits delivered; dependency-cruiser boundary gate live from V2.13.0; continuous architecture assurance remains partial |
 | Explore | Enable valid learning and explicit disposition | Existing discovery and implementation composition | Dedicated experiment contracts and routing planned (#92–#95) |
 | Improve | Improve the project harness, environment and awareness | `bootstrap-project-harness`, `tighten-harness`, `survey-inflight-work`, `report-project-status`, `sync-branch`, `capture-idea`, `process-inbox` | Observation/planning/read-only foundations delivered; authority/apply CLI slice deferred (#88); feedback promotion planned (#24, #65) |
-| Cross-cutting / activation | Expose only relevant capabilities | Manual on-demand activation | Profiles and activation planned (#68, #69, #89); not implemented |
-| Domain extension / data | Verify transformation semantics for data products | Companion tools and existing general capabilities | Dedicated extension planned (#72–#74) |
+
+Two cross-cutting layers cut across these categories without forming extra
+service categories: **activation** exposes only relevant capabilities (manual
+on-demand today; profiles/activation planned in #68, #69, #89) and optional
+**domain extensions** can verify domain-specific semantics (a data-engineering
+extension is planned in #72–#74).
 
 [Skill inventory](../../skills.index.json) is the current technical list.
 [CLI contract](../cli.md) defines actual command availability and effects.

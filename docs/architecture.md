@@ -190,7 +190,7 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 | CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding | Holds; static dispatch over existing scripts |
 | Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests; keep testing on new commands |
 | Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds by convention for wrapped helpers; no generic schema check yet |
-| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Runtime dependencies remain zero; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is recorded in package/lockfile and ADR-0008 |
+| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Runtime dependencies remain zero; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is recorded in the package manifest/lockfile and the boundary-gate evidence; ADR-0008 adopts `dependency-cruiser` as the gate |
 | No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules); the boundary gate enforces no cycles over the current production graph |
 
 ## Change checklist
