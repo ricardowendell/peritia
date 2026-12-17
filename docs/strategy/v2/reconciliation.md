@@ -570,6 +570,28 @@ glossary terms and prove readiness blocks a real spec with an unresolved
 blocker. No invented domain, mandatory ceremony, second ADR writer, paid draws,
 review/pdlc/frozen-runner change or tag.
 
+## V2.9 closure (2026-12-17)
+
+`SPEC-0146`/TASK-163, `SPEC-0147`/TASK-169 and `SPEC-0148`/TASK-170 (split
+from TASK-169 at grooming) are merged and closed for the deterministic M3
+formalization slices. `docs/evals/decision-integrity.md`,
+`docs/evals/decision-frontier.md` and `docs/evals/domain-projection.md` record
+20/9/7, 25/4/6 and 11/17/5 frozen fixtures, 8+5+5 tests, exact
+commands and limitations. Dogfooding recorded the fresh discovery decision as
+ADR-0006 with an append-only index row via the new transactional helper and
+validated 43 accepted glossary terms (0 findings); the frontier CLI blocked the
+real SPEC-0147 spec copy with an unresolved blocker while keeping its file
+status untouched; the real accepted glossary projected 43 terms with provenance
+and `source_digest 0a9ea3f9…` without modifying Markdown. Gates on main:
+preflight ready, validate-skills clear, eval check 135 cases (133 runnable/2
+manual/133 fixtures) no findings, 309 lib/575 eval-lib/90 bootstrap/46
+controlled-language tests, controlled-language 12/0 with frozen corpus
+unchanged (84058851…), sensor parity 2/2, check-evidence 6 docs/0 errors.
+No paid draw, controlled-language arm change, review/pdlc/frozen-runner change
+or tag. `#40` stays open only for budget-gated behavioral/experiment comparisons
+and later integration work; `#39`/TASK-126/TASK-164 remain closed. `V2.9.0` is
+closed; the next horizon awaits a human policy commit (CLI1 #86 remains open).
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
