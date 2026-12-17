@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -24,6 +24,8 @@ const implementationContractScript = join(repo, "scripts", "implementation-contr
 const implementationReceiptScript = join(repo, "scripts", "implementation-receipt.mjs")
 const harnessStateScript = join(repo, "skills", "bootstrap-project-harness", "scripts", "harness-state.mjs")
 const bootstrapRustScript = join(repo, "skills", "bootstrap-project-harness", "scripts", "bootstrap-rust.mjs")
+const capabilityDiscoveryScript = join(repo, "scripts", "capability-discovery.mjs")
+const capabilityProfileScript = join(repo, "scripts", "capability-profile.mjs")
 const packageJson = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"))
 
 function run(script, args, { cwd = repo, env = process.env } = {}) {
@@ -114,6 +116,12 @@ test("help and version are stable, model-free, stdout-only and exit 0", () => {
     [["bootstrap", "--help"], /Usage: peritia bootstrap <verb>/],
     [["bootstrap", "state", "--help"], /Usage: peritia bootstrap state/],
     [["bootstrap", "rust", "--help"], /Usage: peritia bootstrap rust/],
+    [["capability", "--help"], /Usage: peritia capability <verb>/],
+    [["capability", "list", "--help"], /Usage: peritia capability list/],
+    [["capability", "show", "--help"], /Usage: peritia capability show/],
+    [["capability", "doctor", "--help"], /Usage: peritia capability doctor/],
+    [["activation", "--help"], /Usage: peritia activation <verb>/],
+    [["activation", "plan", "--help"], /Usage: peritia activation plan/],
   ]
   for (const [args, pattern] of cases) {
     const result = runCli(args)
@@ -160,6 +168,13 @@ test("invalid wrapper usage fails on stderr with exit 2 and never starts a child
     ["bootstrap", "state"],
     ["bootstrap", "state", "skills"],
     ["bootstrap", "state", "--scope", "skills"],
+    ["capability"],
+    ["capability", "apply"],
+    ["capability", "show"],
+    ["capability", "show", "--json"],
+    ["capability", "show", "--project", "skills"],
+    ["activation"],
+    ["activation", "apply"],
   ]
   for (const args of cases) {
     const result = runCli(args)
@@ -1031,6 +1046,107 @@ test("CLI3 read-only spec and implementation operations match legacy fixtures an
     const brokenWrapper = runCli(["implementation", "receipt", ...brokenArgs], { cwd: base })
     assertParity(brokenWrapper, brokenDirect, "implementation receipt broken json")
     assert.equal(brokenWrapper.status, 2)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+function cli4SnapshotTree(dir) {
+  const entries = []
+  const walk = (current, rel) => {
+    for (const item of readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const path = join(current, item.name)
+      const name = rel ? `${rel}/${item.name}` : item.name
+      if (item.isSymbolicLink()) {
+        entries.push([name, "symlink", readlinkSync(path)])
+      } else if (item.isDirectory()) {
+        entries.push([name, "dir"])
+        walk(path, name)
+      } else {
+        entries.push([name, "file", readFileSync(path, "utf8")])
+      }
+    }
+  }
+  walk(dir, "")
+  return entries
+}
+
+test("CLI4 capability list/show/doctor and activation plan match their scripts and stay read-only", () => {
+  const base = tempRoot("peritia cli4 ")
+  const home = join(base, "home")
+  const project = join(base, "project")
+  mkdirSync(home, { recursive: true })
+  mkdirSync(project, { recursive: true })
+  const env = { ...process.env, HOME: home }
+  try {
+    const linkDir = join(project, ".opencode", "skills")
+    mkdirSync(linkDir, { recursive: true })
+    symlinkSync(join(repo, "skills", "review-code"), join(linkDir, "review-code"))
+    mkdirSync(join(project, ".peritia"), { recursive: true })
+    writeFileSync(
+      join(project, ".peritia", "profile.json"),
+      JSON.stringify({ version: 1, extends: "python", hosts: ["opencode", "claude"] }, null, 2) + "\n",
+    )
+    const beforeProject = cli4SnapshotTree(project)
+    const beforeHome = cli4SnapshotTree(home)
+
+    for (const [directArgs, wrapperArgs, expected] of [
+      [["list", "--project", project, "--json"], ["capability", "list", "--project", project, "--json"], 0],
+      [["list", "--project", project], ["capability", "list", "--project", project], 0],
+      [["show", "review-code", "--project", project, "--json"], ["capability", "show", "review-code", "--project", project, "--json"], 0],
+      [["doctor", "--project", project, "--json"], ["capability", "doctor", "--project", project, "--json"], 0],
+      [["list", "--project", project, "--host", "codex", "--json"], ["capability", "list", "--project", project, "--host", "codex", "--json"], 1],
+    ]) {
+      const direct = run(capabilityDiscoveryScript, directArgs, { cwd: base, env })
+      const wrapper = runCli(wrapperArgs, { cwd: base, env })
+      assertParity(wrapper, direct, `capability ${wrapperArgs[1]}`)
+      assert.equal(wrapper.status, expected, `${wrapperArgs.join(" ")}: ${wrapper.stderr}`)
+    }
+    const listed = runCli(["capability", "list", "--project", project, "--json"], { cwd: base, env })
+    assert.deepEqual(
+      JSON.parse(listed.stdout).hosts.map((host) => host.host),
+      ["opencode", "copilot", "claude"],
+    )
+    const shown = runCli(["capability", "show", "review-code", "--project", project, "--json"], { cwd: base, env })
+    assert.equal(JSON.parse(shown.stdout).command, "show")
+    assert.deepEqual(JSON.parse(shown.stdout).skills.map((item) => item.id), ["review-code"])
+
+    for (const [directArgs, wrapperArgs, expected] of [
+      [["--project", project, "--json"], ["activation", "plan", "--project", project, "--json"], 0],
+      [["--project", project], ["activation", "plan", "--project", project], 0],
+    ]) {
+      const direct = run(capabilityProfileScript, directArgs, { cwd: base, env })
+      const wrapper = runCli(wrapperArgs, { cwd: base, env })
+      assertParity(wrapper, direct, `activation ${wrapperArgs[1]}`)
+      assert.equal(wrapper.status, expected, `${wrapperArgs.join(" ")}: ${wrapper.stderr}`)
+    }
+    const planned = runCli(["activation", "plan", "--project", project, "--json"], { cwd: base, env })
+    const planReport = JSON.parse(planned.stdout)
+    assert.equal(planReport.profile.name, null)
+    assert.ok(planReport.plan.operations.length > 0)
+    assert.ok(planReport.plan.operations.some((operation) => operation.action === "create-link"))
+    assert.equal(
+      planReport.plan.operations.every(
+        (operation) => operation.action === "create-link" || operation.action === "skip",
+      ),
+      true,
+    )
+
+    const malformed = join(base, "malformed profile.json")
+    writeFileSync(malformed, "{ not json")
+    const malformedDirect = run(capabilityProfileScript, ["--project", project, "--profile", malformed], {
+      cwd: base,
+      env,
+    })
+    const malformedWrapper = runCli(
+      ["activation", "plan", "--project", project, "--profile", malformed],
+      { cwd: base, env },
+    )
+    assertParity(malformedWrapper, malformedDirect, "activation plan malformed profile")
+    assert.equal(malformedWrapper.status, 2)
+
+    assert.deepEqual(cli4SnapshotTree(project), beforeProject)
+    assert.deepEqual(cli4SnapshotTree(home), beforeHome)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

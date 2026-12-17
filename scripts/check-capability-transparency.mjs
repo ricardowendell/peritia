@@ -4,8 +4,12 @@
 // Model-free, read-only and dependency-free: read the capability value sheet,
 // skills index, CLI contract, glossary, README host table, service blueprint and
 // the changed evidence/spec documents, then apply the pure rules in
-// `scripts/lib/capability-transparency.mjs`. It reports findings and exits
-// non-zero on errors; it never edits a document, calls a model or grants trust.
+// `scripts/lib/capability-transparency.mjs`. The rules keep delivered read-only
+// capability discovery/doctor/activation-plan phrases truthfully `available`
+// while still rejecting unqualified planned terminology and apply/installer/
+// registry/distribution/contextual activation marked available. It reports
+// findings and exits non-zero on errors; it never edits a document, calls a
+// model or grants trust.
 
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
@@ -19,7 +23,9 @@ import {
 const USAGE = `Usage: node scripts/check-capability-transparency.mjs [--root <path>] [--json]
 
 Check docs/capabilities.md claim fields against skills.index.json, docs/cli.md,
-the glossary vocabulary, the README host order and local evidence links.
+the glossary vocabulary, the README host order and local evidence links, and
+that delivered read-only discovery/doctor/plan stay available while planned
+apply/installer/registry/distribution terms are never labelled available.
 
 Exit codes:
   0  no errors

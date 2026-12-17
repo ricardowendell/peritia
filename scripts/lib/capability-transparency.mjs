@@ -37,7 +37,8 @@ export const EVIDENCE_MATURITY_VALUES = Object.freeze([
 export const HOST_PRIORITY = Object.freeze(["OpenCode", "GitHub Copilot CLI", "Claude"])
 
 // These features are unresolved future work in this slice; none may be labelled
-// available. Terms are matched case-insensitively as substrings.
+// available. Terms are matched case-insensitively as substrings after masking
+// the delivered read-only discovery/doctor/plan phrases below.
 export const PLANNED_FEATURE_TERMS = Object.freeze([
   "profile",
   "resolver",
@@ -46,7 +47,27 @@ export const PLANNED_FEATURE_TERMS = Object.freeze([
   "distribution",
   "contextual activation",
   "per-project activation",
+  "automatic activation",
+  "apply",
+  "installer",
   "cli4",
+])
+
+// Phrases describing the delivered read-only/plan-only capability surface.
+// They are removed before planned-term detection so the shipped discovery,
+// doctor and activation-plan commands can be labelled available truthfully,
+// while unqualified profiles/resolver/doctor/apply/installer/registry/
+// distribution/contextual activation remain rejected.
+const DELIVERED_TOKEN = "(?:discovery|doctor|list|show|activation\\s+plan)"
+const DELIVERED_READ_ONLY_PATTERNS = Object.freeze([
+  /\bcli0(?:\s*(?:–|-)\s*cli4)\s+read-only\s+(?:commands|operations)\b/g,
+  new RegExp(`\\bread-only\\s+cli4\\s+(?:capability\\s+)?${DELIVERED_TOKEN}(?:\\s*(?:[\\/,]|and)\\s*${DELIVERED_TOKEN})*`, "g"),
+  new RegExp(`\\bcli4\\s+read-only\\s+(?:capability\\s+)?${DELIVERED_TOKEN}(?:\\s*(?:[\\/,]|and)\\s*${DELIVERED_TOKEN})*`, "g"),
+  new RegExp(`\\bread-only\\s+(?:capability\\s+)?${DELIVERED_TOKEN}(?:\\s*(?:[\\/,]|and)\\s*${DELIVERED_TOKEN})*`, "g"),
+  /\bcapability\s+(?:discovery|doctor|list|show)(?:\s*(?:[\/,]|and)\s*(?:discovery|doctor|list|show))*\b/g,
+  /\bplan-only\s+(?:capability\s+)?profile\s+(?:model\/resolver|model|resolver)\b/g,
+  /\bplan-only\s+capability\s+resolver\b/g,
+  /\bactivation\s+plan\b/g,
 ])
 
 // Relative Markdown links in these changed documents must resolve.
@@ -262,7 +283,10 @@ function parseTables(markdown, lineOffset = 0) {
 }
 
 function hasPlannedTerm(clause) {
-  const lower = clause.toLowerCase()
+  let lower = clause.toLowerCase()
+  for (const pattern of DELIVERED_READ_ONLY_PATTERNS) {
+    lower = lower.replace(pattern, " ")
+  }
   return PLANNED_FEATURE_TERMS.some((term) => lower.includes(term))
 }
 

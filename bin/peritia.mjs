@@ -28,13 +28,15 @@ const IMPLEMENTATION_RECEIPT_SCRIPT = resolve(REPO, "scripts", "implementation-r
 const BOOTSTRAP_DIR = resolve(REPO, "skills", "bootstrap-project-harness", "scripts")
 const HARNESS_STATE_SCRIPT = resolve(BOOTSTRAP_DIR, "harness-state.mjs")
 const BOOTSTRAP_RUST_SCRIPT = resolve(BOOTSTRAP_DIR, "bootstrap-rust.mjs")
+const CAPABILITY_DISCOVERY_SCRIPT = resolve(REPO, "scripts", "capability-discovery.mjs")
+const CAPABILITY_PROFILE_SCRIPT = resolve(REPO, "scripts", "capability-profile.mjs")
 const PACKAGE_FILE = resolve(REPO, "package.json")
 
 const ROOT_HELP = `Usage: peritia <noun> <verb> [options]
 
-Local Peritia CLI (CLI0 + CLI1 + CLI2 + CLI3). Commands forward arguments to
-the existing scripts without a shell and preserve their stdout, stderr and exit
-status.
+Local Peritia CLI (CLI0 + CLI1 + CLI2 + CLI3 + CLI4 read-only). Commands forward
+arguments to the existing scripts without a shell and preserve their stdout,
+stderr and exit status.
 
 Commands:
   eval list [skill]     list parsed eval cases (no model)
@@ -57,6 +59,10 @@ Commands:
   implementation receipt [options]   read-only implementation receipt validator
   bootstrap state --json [options]   read-only RepositoryObservation (requires --json)
   bootstrap rust [options]           read-only Rust profile or plan-only plan
+  capability list [options]          read-only capability inventory (discovery script)
+  capability show <id> [options]     read-only capability detail
+  capability doctor [options]        read-only capability/host/overlap findings
+  activation plan [options]          plan-only activation plan (capability-profile script)
 
 Options:
   --help, -h            show help (this or a command-specific help)
@@ -67,8 +73,10 @@ Paths and roots:
   legacy installed-root discovery. skill lint requires --root <path>. Relative
   paths resolve from the caller's current directory, exactly as the legacy
   scripts do; use an absolute path when invoking from outside the repository.
-  spec check derives its git root from the caller cwd; bootstrap script paths
-  resolve relative to this checkout's entry point. Supported runtime: Node 24.
+  spec check derives its git root from the caller cwd; CLI4 capability discovery
+  and activation plan default --project to the caller cwd and read native
+  project roots plus global host roots read-only; bootstrap script paths resolve
+  relative to this checkout's entry point. Supported runtime: Node 24.
 
 Boundaries: eval run and eval compare <skill> <n> are explicit paid/model
 operations whose isolation, resume, cache, early-stop and artifact behavior is
@@ -80,12 +88,15 @@ the explicit fail-closed gate decision; evidence run/audit are read-only
 assessments, not gate decisions or permission. CLI3 spec/implementation/decision
 and bootstrap operations are read-only assessments/observations, never
 authority; bootstrap state requires --json (legacy default text smoke mode is
-not exposed). The wrapper adds no trust, approval, merge, shell, model, network,
+not exposed). CLI4 capability discovery/doctor and activation plan are
+read-only/plan-only: they never write, apply, install, remove, mutate global
+roots or call a model/network, and apply/installer/registry/distribution remain
+unavailable. The wrapper adds no trust, approval, merge, shell, model, network,
 write or flag-rewriting behavior.
 
-Commands not listed above (CLI4 profiles/activation or deferred bootstrap
-apply/authority operations) are not part of CLI0–CLI3 and exit 2 without running
-a child.
+Commands not listed above (CLI4 apply/installer/activation apply or deferred
+bootstrap apply/authority operations) are not part of CLI0–CLI4 and exit 2
+without running a child.
 `
 
 const SPEC_HELP = `Usage: peritia spec <verb> [options]
@@ -189,6 +200,75 @@ unchanged. Reads Cargo.toml and existing toolchain/hook/CI files; default prints
 the Rust profile summary, --json prints the RustProjectProfile, --plan prints a
 plan-only Rust bootstrap plan. Exit 0, 2 usage, 64 unreadable dir. Detection and
 planning never write, install, execute cargo or use the network.
+`
+
+const CAPABILITY_HELP = `Usage: peritia capability <verb> [options]
+
+Verbs:
+  list [options]       read-only inventory of indexed and observed skills
+  show <id> [options]  read-only detail for one skill
+  doctor [options]     read-only host, overlap, conflict and readiness findings
+
+Run 'peritia capability <verb> --help' for options. All three forward to
+scripts/capability-discovery.mjs unchanged: read-only native project/global root
+discovery (priority OpenCode -> GitHub Copilot CLI -> Claude) with no writes,
+apply, installer, shell, model, network or global mutation. Other capability
+verbs exit 2 without a child.
+`
+
+const CAPABILITY_LIST_HELP = `Usage: peritia capability list [options]
+
+Forwarded to scripts/capability-discovery.mjs unchanged. Read-only inventory of
+indexed skills and observed project/global native roots. Options: --project
+<dir>, --host <list>, --skill <id>, --skills <dir>, --skills-index <path>,
+--json. Exit 0 no errors, 1 findings/conflicts/unsupported hosts, 2 usage/read/
+parse error. Reports paths/source, installed/discoverable, managed/unmanaged
+ownership, shadows/duplicates/cross-host overlaps, host availability/version/
+unsupported and readiness/recovery; unknown telemetry stays unknown. Never
+writes, applies, installs or mutates global roots.
+`
+
+const CAPABILITY_SHOW_HELP = `Usage: peritia capability show <id> [options]
+       peritia capability show --skill <id> [options]
+
+Forwarded to scripts/capability-discovery.mjs unchanged. Read-only detail for
+one skill: occurrences, resolved path/source, ownership, shadows/duplicates,
+prerequisites, readiness and recovery. Options: --project <dir>, --host <list>,
+--skill <id>, --skills <dir>, --skills-index <path>, --json. A missing skill is
+a finding (exit 1); unknown telemetry is never reported as ready. Never writes,
+applies, installs or mutates global roots.
+`
+
+const CAPABILITY_DOCTOR_HELP = `Usage: peritia capability doctor [options]
+
+Forwarded to scripts/capability-discovery.mjs unchanged. Read-only host, root,
+overlap, conflict, prerequisite and readiness findings with actionable recovery
+text. Options: --project <dir>, --host <list>, --skill <id>, --skills <dir>,
+--skills-index <path>, --json. Exit 0 no errors, 1 findings/conflicts/unsupported
+hosts, 2 usage/read/parse error. Never writes, applies, installs, removes,
+calls a model/network or mutates global roots.
+`
+
+const ACTIVATION_HELP = `Usage: peritia activation <verb> [options]
+
+Verbs:
+  plan [options]  deterministic read-only plan for .peritia/profile.json
+
+Run 'peritia activation plan --help' for options. The plan is plan-only and
+never writes, applies, installs, removes, mutates global roots or calls a
+model/network; apply, installer, registry and distribution remain unavailable.
+Other activation verbs exit 2 without a child.
+`
+
+const ACTIVATION_PLAN_HELP = `Usage: peritia activation plan [options]
+
+Forwarded to scripts/capability-profile.mjs unchanged. Resolves
+.peritia/profile.json v1 over indexed skill metadata and observed project-local
+native roots into a deterministic, read-only plan. Options: --profile <path>,
+--project <dir>, --skills <dir>, --skills-index <path>, --host <list>, --json,
+--help. Exit 0 no blocking findings, 1 findings/conflicts, 2 usage/read/JSON
+parse error. Plan-only: never writes, applies, installs, removes or mutates
+global roots; no model/network.
 `
 
 const EVAL_HELP = `Usage: peritia eval <verb> [options]
@@ -539,6 +619,59 @@ async function main(argv) {
       return
     }
     return fail(`unknown bootstrap verb '${verb}' (CLI3 supports state and rust only)`)
+  }
+
+  if (noun === "capability") {
+    if (rest.length === 0) return fail("capability needs a verb: list, show or doctor")
+    if (rest[0] === "--help" || rest[0] === "-h") return print(CAPABILITY_HELP)
+    const verb = rest[0]
+    const args = rest.slice(1)
+    const table = {
+      list: [CAPABILITY_DISCOVERY_SCRIPT, CAPABILITY_LIST_HELP],
+      show: [CAPABILITY_DISCOVERY_SCRIPT, CAPABILITY_SHOW_HELP],
+      doctor: [CAPABILITY_DISCOVERY_SCRIPT, CAPABILITY_DOCTOR_HELP],
+    }
+    if (!(verb in table)) {
+      return fail(`unknown capability verb '${verb}' (CLI4 read-only supports list, show and doctor only)`)
+    }
+    if (args.includes("--help") || args.includes("-h")) return print(table[verb][1])
+    if (verb === "show") {
+      let hasSkill = false
+      for (let i = 0; i < args.length; i += 1) {
+        const arg = args[i]
+        if (arg === "--skill") {
+          const value = args[i + 1]
+          if (value === undefined || value.startsWith("--")) return fail("--skill requires a skill id")
+          hasSkill = true
+          i += 1
+          continue
+        }
+        if (arg === "--project" || arg === "--host" || arg === "--skills" || arg === "--skills-index") {
+          const value = args[i + 1]
+          if (value === undefined || value.startsWith("--")) return fail(`${arg} requires a value`)
+          i += 1
+          continue
+        }
+        if (arg === "--json" || arg.startsWith("-")) continue
+        hasSkill = true
+      }
+      if (!hasSkill) return fail("capability show requires a skill id")
+    }
+    const exit = await forward(table[verb][0], [verb, ...args])
+    if (exit !== null) process.exitCode = exit
+    return
+  }
+
+  if (noun === "activation") {
+    if (rest.length === 0) return fail("activation needs a verb: plan")
+    if (rest[0] === "--help" || rest[0] === "-h") return print(ACTIVATION_HELP)
+    const verb = rest[0]
+    const args = rest.slice(1)
+    if (verb !== "plan") return fail(`unknown activation verb '${verb}' (CLI4 supports plan only)`)
+    if (args.includes("--help") || args.includes("-h")) return print(ACTIVATION_PLAN_HELP)
+    const exit = await forward(CAPABILITY_PROFILE_SCRIPT, args)
+    if (exit !== null) process.exitCode = exit
+    return
   }
 
   if (noun.startsWith("-")) return fail(`unknown option '${noun}'`)

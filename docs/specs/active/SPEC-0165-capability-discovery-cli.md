@@ -1,7 +1,7 @@
 ---
 id: SPEC-0165
 title: Read-only capability discovery, doctor and activation plan CLI
-status: ready
+status: implemented
 priority: high
 milestone: V2.16.0
 capabilities:
@@ -213,4 +213,92 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented the read-only capability discovery/doctor and plan-only activation
+CLI4 slice, changing only the 14 declared files:
+
+- `src/capabilities/profiles/discovery.ts` — pure strict TypeScript deterministic
+  discovery rules over caller-supplied host telemetry/roots and indexed skill
+  metadata: host priority OpenCode -> GitHub Copilot CLI -> Claude, unsupported
+  `codex`/`pi` and unknown hosts, resolved occurrence path/source,
+  installed/discoverable, managed/unmanaged/mixed ownership, project-over-global
+  shadows, cross-host duplicates and name collisions, prerequisites/missing
+  prerequisites/readiness/recovery, unindexed info, unknown telemetry stays
+  `unknown`/`ready=null`, unsupported/unavailable never pass; list/show/doctor
+  view projections and stable digest; only `node:crypto` over caller data (no
+  fs/process/network/clock/model).
+- `scripts/capability-discovery.mjs` — thin read-only adapter for
+  `list`/`show`/`doctor` (`--project`, `--host`, `--skill`, `--skills`,
+  `--skills-index`, `--json`, `--help`), observing project/global native roots
+  and indexed metadata, deterministic text/JSON, exits 0/1/2, no writes, apply,
+  shell, model, network, installer, registry, distribution or global mutation.
+- `bin/peritia.mjs` — thin static CLI4 dispatch/help/usage: `capability
+  list|show|doctor` -> discovery script and `activation plan` -> existing
+  SPEC-0164 capability-profile script; wrapper-owned help/usage exit 2 without a
+  child (missing/unknown verbs, missing show id/option values); preserves
+  CLI0–CLI3 behavior/parity and adds no business rules, shell, flag rewriting,
+  JSON envelope, model/network/write behavior.
+- `scripts/lib/capability-discovery.test.mjs` — 11 model-free pure/adapter tests
+  written first (red before implementation) covering priority/unsupported/
+  unknown hosts, paths/source/ownership/states, shadows/duplicates/name
+  collisions/unindexed, prerequisites/readiness/recovery, unknown/unavailable
+  never passing, deterministic views/digest, purity source scan, adapter
+  determinism/read-only snapshots/exits/help/metadata fixture.
+- `scripts/lib/cli.test.mjs` — CLI4 help/usage exit-2 no-child, wrapper/direct
+  parity for capability list/show/doctor and activation plan, priority order,
+  unsupported host and malformed-profile exit 2 parity, read-only snapshots.
+- `scripts/lib/capability-transparency.mjs` — refined planned-feature detection:
+  delivered read-only discovery/doctor/activation-plan phrases masked truthfully
+  while unqualified profiles/resolver/doctor and apply/installer/registry/
+  distribution/contextual activation remain rejected; no existing guard removed.
+- `scripts/lib/capability-transparency.test.mjs` — positive delivered
+  read-only/plan-only availability fixture and negative fixtures for unqualified
+  doctor/profiles/resolver, apply, installer, registry, distribution,
+  contextual activation and CLI4 profiles/activation; real repo still passes.
+- `scripts/check-capability-transparency.mjs` — documents the refined
+  availability/planned rule in header/usage; behavior unchanged.
+- `docs/cli.md` — CLI4 status, help inventory, forwarding/shape/root semantics,
+  CLI4 command table with flags/outputs/read-only-plan-only authority, consumer
+  examples, legacy helper note and migration map; apply/installer/registry/
+  distribution/contextual activation documented as unavailable.
+- `docs/capabilities.md` — value sheets/coverage map/claims updated honestly:
+  read-only capability discovery/doctor/activation plan and plan-only profile
+  resolver available; apply/sync, installer, registry, distribution and
+  contextual activation planned; Local CLI section/claim/evidence updated.
+- `docs/product/service-blueprint.md` — service-category availability, activation
+  cross-cutting layer and gaps updated truthfully.
+- `README.md` — Try it, capability table, Local CLI, Integration, Limitations
+  and Active horizon updated; CLI4 read-only commands and evidence listed.
+- `docs/evals/capability-discovery.md` — exact commands/results, test coverage,
+  priority order, unsupported/malformed behavior, model-free dogfooding
+  (isolated HOME repo, clean/duplicate fixture and real-HOME read-only check),
+  read-only snapshots and honest limitations.
+- `docs/specs/active/SPEC-0165-capability-discovery-cli.md` — status
+  `implemented` and this Results record.
+
+Gates run in the worktree before commit (all exit 0):
+
+- `node --test scripts/lib/capability-discovery.test.mjs` — 11 tests, 11 pass.
+- `node --test scripts/lib/capability-transparency.test.mjs` — 9 tests, 9 pass.
+- `node --test scripts/lib/cli.test.mjs` — 20 tests, 20 pass.
+- `node scripts/check-capability-transparency.mjs` — 6 documents, ok.
+- `npx tsc --noEmit` — `TypeScript: No errors found`.
+- `npm run --silent boundaries` — `no dependency violations found (110 modules,
+  327 dependencies cruised)`.
+- `node scripts/check-evidence.mjs` — 6 documents, 0 errors, 0 warnings.
+- `node --test scripts/lib/*.test.mjs` — 370 tests, 370 pass, 0 fail.
+- `lint`: `node scripts/validate-skills.mjs --root skills && npm ci
+  --ignore-scripts --no-audit --no-fund --silent && npm run --silent
+  boundaries` — 18 skills all clear, boundaries clean.
+- `selftest`: `eval check` (137 cases, 135 runnable, no findings), evals tests
+  575 pass, lib tests 370 pass, bootstrap tests 90 pass, sensor parity 2/2,
+  `check-evidence` 0 errors/0 warnings.
+
+After the local commit, `node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0165-capability-discovery-cli.md --base HEAD~1` confirmed
+the commit touches exactly the 14 declared files with no errors or warnings. No
+apply/write/global mutation, installer, registry, distribution, runtime
+dependency, model draw, skill/runner/policy/milestone change or tag was created;
+nothing was pushed. Honest limitations are recorded in
+`docs/evals/capability-discovery.md` (read-only/plan-only; host version unknown
+without a process probe; global/parent non-leak not claimed; unmanaged ownership
+from the adapter; synthetic dependency metadata; path-sensitive digest).

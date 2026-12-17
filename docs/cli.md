@@ -1,12 +1,15 @@
 # Peritia CLI
 
-Status: **CLI3 read-only** (`V2.11.0`, issue #88) after CLI2 (`V2.11.0`, issue
-#87), CLI1 (`V2.10.0`, issue #86) and CLI0 (`V2.7.0`, issue #85). One local,
-dependency-free entry point forwarding existing evaluation/model-free and
-explicit paid/model operations, evidence/review operations, read-only
-spec/implementation/decision/domain helpers and bootstrap inspection to the
-existing scripts. The legacy `scripts/*.mjs` entry points remain authoritative
-and unchanged; authority/apply operations remain deferred.
+Status: **CLI4 read-only slice** (`V2.16.0` horizon, issues #89/#101) after
+CLI3 (`V2.11.0`, issue #88), CLI2 (`V2.11.0`, issue #87), CLI1 (`V2.10.0`, issue
+#86) and CLI0 (`V2.7.0`, issue #85). One local, dependency-free entry point
+forwarding existing evaluation/model-free and explicit paid/model operations,
+evidence/review operations, read-only spec/implementation/decision/helper and
+bootstrap inspection operations, and read-only capability discovery/doctor and
+plan-only activation planning to the existing scripts. The legacy
+`scripts/*.mjs` entry points remain authoritative and unchanged; apply,
+installer, registry, distribution and other authority operations remain
+deferred/unavailable.
 
 ## Runtime and entry point
 
@@ -25,22 +28,27 @@ and unchanged; authority/apply operations remain deferred.
   - `peritia spec --help`, `peritia spec check --help`, `peritia spec contract --help`, `peritia spec frontier --help`, `peritia spec project --help`
   - `peritia implementation --help`, `peritia implementation contract --help`, `peritia implementation receipt --help`
   - `peritia bootstrap --help`, `peritia bootstrap state --help`, `peritia bootstrap rust --help`
+  - `peritia capability --help`, `peritia capability list --help`, `peritia capability show --help`, `peritia capability doctor --help`
+  - `peritia activation --help`, `peritia activation plan --help`
 
 ## CLI contract
 
 - **Shape:** noun + verb (`peritia <noun> <verb> ...`), dispatched by a small
-  static table. Only the CLI0–CLI3 read-only commands below are dispatched;
-  unsupported nouns and verbs fail with wrapper exit 2 on stderr without
-  starting a child. Unknown options are forwarded to the legacy script, which
-  validates them and preserves its exit 2/stderr (except `skill lint`, whose
-  `--root` validation stays wrapper-owned, and `bootstrap state`, whose
-  `--json` requirement stays wrapper-owned).
+  static table. Only the CLI0–CLI4 read-only/plan-only commands below are
+  dispatched; unsupported nouns and verbs fail with wrapper exit 2 on stderr
+  without starting a child. Unknown options are forwarded to the legacy script,
+  which validates them and preserves its exit 2/stderr (except `skill lint`,
+  whose `--root` validation stays wrapper-owned, `bootstrap state`, whose
+  `--json` requirement stays wrapper-owned, and CLI4 `capability`/`activation`,
+  whose missing/unknown verbs, missing `show` skill id and missing option values
+  for `show` are wrapper-owned).
 - **Forwarding:** argv arrays are passed to `process.execPath` with the existing
   scripts (`eval.mjs`, `audit-eval-economics.mjs`, `validate-skills.mjs`,
   `review-packet.mjs`, `check-review-gate.mjs`, `check-eval-run.mjs`,
   `check-evidence.mjs`, `spec-check.mjs`, `spec-contract.mjs`,
   `decision-frontier.mjs`, `domain-projection.mjs`,
-  `implementation-contract.mjs`, `implementation-receipt.mjs`, and the
+  `implementation-contract.mjs`, `implementation-receipt.mjs`,
+  `capability-discovery.mjs`, `capability-profile.mjs`, and the
   bootstrap skill's `harness-state.mjs`/`bootstrap-rust.mjs`); no shell, no
   string interpolation, no flag rewriting, no JSON wrapper. Child stdout/stderr
   are inherited unchanged; child exit codes are preserved; a child signal is
@@ -59,19 +67,26 @@ and unchanged; authority/apply operations remain deferred.
   caller's cwd: `--base` reads that repo's diff, and invoking it from outside a
   git repository preserves the legacy error even with an absolute `--spec`
   path. Bootstrap script paths resolve relative to this checkout's entry point.
+  CLI4 `capability` and `activation plan` default `--project` to the caller's
+  cwd and observe native project roots (`.opencode/skills`, `.github/skills`,
+  `.claude/skills`) plus global host roots (`~/.config/opencode/skills`,
+  `~/.agents/skills`, `~/.claude/skills`) read-only; use an absolute path or
+  `--project <dir>` from outside a project. Host availability is inferred only
+  from observed root presence and version is reported unknown (no process
+  probe); unsupported `codex`/`pi` and unknown hosts are reported, never planned.
 - **Read-only/model-free vs explicit paid/model:** `eval list`, `eval check`,
   `eval inspect` status/`--replay`/`--leaks`, `eval compare <run-dir-a>
   <run-dir-b>`, `eval economics`, `skill lint`, `review gate`, `evidence run`,
-  `evidence audit` and all CLI3 spec/implementation/decision/domain/bootstrap
-  commands never call a model or network. `eval run` and `eval compare <skill>
-  <n>` are **explicit paid/model operations** whose model/auth, isolation,
-  resume, cache, early-stopping, execution/grading identity and artifact
-  behavior is inherited unchanged from `eval.mjs`; `eval run --level smoke` is
-  staging-only and calls no model; `eval inspect --judge` is an explicit model
-  operation only when requested. The wrapper itself performs no model, network,
-  shell or filesystem writes. `review packet` follows the legacy collector: it
-  reads git/spec/receipt files and runs caller-supplied check descriptors; the
-  wrapper adds no trust.
+  `evidence audit`, all CLI3 spec/implementation/decision/domain/bootstrap
+  commands and all CLI4 capability/activation commands never call a model or
+  network. `eval run` and `eval compare <skill> <n>` are **explicit paid/model
+  operations** whose model/auth, isolation, resume, cache, early-stopping,
+  execution/grading identity and artifact behavior is inherited unchanged from
+  `eval.mjs`; `eval run --level smoke` is staging-only and calls no model;
+  `eval inspect --judge` is an explicit model operation only when requested.
+  The wrapper itself performs no model, network, shell or filesystem writes.
+  `review packet` follows the legacy collector: it reads git/spec/receipt files
+  and runs caller-supplied check descriptors; the wrapper adds no trust.
 - **CLI3 assessment vs authority:** `spec check`, `spec contract`, `spec
   frontier`, `spec project`, `implementation contract`, `implementation
   receipt`, `bootstrap state --json` and `bootstrap rust` are read-only
@@ -159,6 +174,28 @@ assessments/observations (readiness is data, `--plan` is plan-only, `--stamp`
 prints only) and never grant authority. None of the commands grants merge
 authority, changes policy or invents trust.
 
+### CLI4 read-only capability commands
+
+| Command | Forwards to | Boundary and notes |
+| --- | --- | --- |
+| `peritia capability list [options]` | `scripts/capability-discovery.mjs list [...]` | **read-only inventory** of indexed skills and observed project/global native roots; options `--project <dir>`, `--host <list>`, `--skill <id>`, `--skills <dir>`, `--skills-index <path>`, `--json`; deterministic text/JSON with paths/source, installed/discoverable, managed/unmanaged ownership, shadows/duplicates/cross-host overlaps, host availability/version/unsupported (priority OpenCode -> GitHub Copilot CLI -> Claude) and readiness/recovery; exits 0 no errors, 1 findings/conflicts/unsupported, 2 usage/read/parse error |
+| `peritia capability show <id> [options]` | `scripts/capability-discovery.mjs show <id> [...]` | **read-only detail** for one skill (positional id or `--skill <id>`); same flags/output shape; a missing skill is a finding (exit 1); wrapper-owned missing id exits 2 without a child |
+| `peritia capability doctor [options]` | `scripts/capability-discovery.mjs doctor [...]` | **read-only doctor** findings for hosts, roots, overlaps, conflicts, prerequisites, readiness and actionable recovery; same flags/exit codes; unknown telemetry stays unknown, never a pass |
+| `peritia activation plan [options]` | `scripts/capability-profile.mjs [...]` | **plan-only** resolution of `.peritia/profile.json` v1 over indexed skill metadata and observed project-local native roots; flags `--profile <path>`, `--project <dir>`, `--skills <dir>`, `--skills-index <path>`, `--host <list>`, `--json`; deterministic plan with no writes/apply/install/remove/global mutation; exits 0 no blocking findings, 1 findings/conflicts, 2 usage/read/JSON parse error |
+
+**CLI4 authority boundary.** Capability discovery/list/show/doctor and activation
+plan are strictly read-only/plan-only: they never write files, apply or sync
+plans, install or remove skills, mutate project or global host roots, run a
+shell, or call a model/network. Apply/sync, installer, registry, distribution
+and contextual automatic activation are **not available** through CLI4. Capability
+list/show/doctor reports unsupported hosts (`codex`, `pi`), unknown hosts,
+dangling symlinks, files/name collisions, duplicates/shadows/cross-host
+overlaps and missing prerequisites honestly; unknown host availability/version
+or unreadable roots stay unknown or diagnostics, never a silent pass. The
+wrapper contains no business rules, flag rewriting, JSON envelope or model/
+network/write behavior; activation plan reuses the existing SPEC-0164
+deterministic resolver unchanged.
+
 ### Consumer example
 
 From a local checkout, maintainer/agent running catalog discovery and
@@ -218,11 +255,23 @@ node bin/peritia.mjs bootstrap rust --json <crate-dir>
 node bin/peritia.mjs bootstrap rust --plan <crate-dir>
 ```
 
+CLI4 read-only capability discovery/doctor and plan-only activation commands (no
+model, writes, apply or global mutation):
+
+```sh
+node bin/peritia.mjs capability list --project . --json
+node bin/peritia.mjs capability show review-code --project . --json
+node bin/peritia.mjs capability doctor --project .
+node bin/peritia.mjs activation plan --project <dir> --json
+```
+
 `spec check` must run from inside the repository's git cwd; `spec frontier`
 requires an existing narrow `DecisionFrontier` JSON file; `bootstrap state`
 accepts only the pure `--json` observation interface (missing `--json` exits 2
 without a child); `bootstrap rust` examples require a Rust crate directory with
-`Cargo.toml`.
+`Cargo.toml`; `activation plan` requires an existing readable
+`.peritia/profile.json` (missing/malformed profile exits 2), and capability
+discovery reads project/global roots read-only without creating them.
 
 ## Legacy entry-point inventory (29 non-test top-level scripts at CLI0)
 
@@ -231,9 +280,12 @@ five model-free public helpers were added by V2.8/V2.9: CLI3 wraps four of them
 through the commands above (`implementation-contract.mjs`,
 `implementation-receipt.mjs`, `decision-frontier.mjs`,
 `domain-projection.mjs`); `adr-transaction.mjs` remains **not** wrapped (its
-`--apply` writes ADR/index transactionally and is deferred authority).
-`check-staleness.test.mjs` is the one top-level `*.test.mjs` and is a node:test
-file, not an entry point.
+`--apply` writes ADR/index transactionally and is deferred authority). V2.16.0
+added two more read-only/plan-only helpers: `capability-profile.mjs` (SPEC-0164)
+and `capability-discovery.mjs` (SPEC-0165), both wrapped by CLI4 through
+`peritia activation plan` and `peritia capability list|show|doctor`; neither
+writes, applies or mutates host roots. `check-staleness.test.mjs` is the one
+top-level `*.test.mjs` and is a node:test file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;
 **maintainer** = repository publication/CI/inventory/analysis helper;
 **experiment** = local research/measurement tool, not a promoted capability.
@@ -270,11 +322,13 @@ Classes: **public** = reusable capability/checker for maintainers or agents;
 | `stability-eval.mjs` | experiment | stability research | `--runs`, `--target`, `--model`, `--base-url`, `--json`, `--help`; report stdout; exit 0/1/2 | temp files; local HTTP model endpoint; no repo writes |
 | `validate-skills.mjs` | public | package lint, hooks, CI, docs, agents | `[--root <path>] [--max-desc <n>]`; report stdout; exit 0/1 | read-only roots; without `--root` scans user skill roots; `--root` enables git-tracked filter; no model/network |
 
-No duplicate tool or new evidence schema is added by CLI0–CLI3; the wrapper owns
+No duplicate tool or new evidence schema is added by CLI0–CLI4; the wrapper owns
 only dispatch, help/version, root validation for `skill lint`, the `--json`
-requirement for `bootstrap state` and child lifecycle. CLI2/CLI3 add no new
-top-level script (`audit-eval-economics.mjs`, the two bootstrap scripts and the
-four wrapped helpers are existing entry points).
+requirement for `bootstrap state`, CLI4 verb/skill-id usage errors and child
+lifecycle. CLI2/CLI3 add no new top-level script
+(`audit-eval-economics.mjs`, the two bootstrap scripts and the four wrapped
+helpers are existing entry points); CLI4 wraps the two V2.16.0 read-only/
+plan-only capability helpers described above.
 
 ## Migration map
 
@@ -284,8 +338,10 @@ four wrapped helpers are existing entry points).
 | CLI1 | #86 | shipped in `V2.10.0` | `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit` with verified file/JSON contracts | `review-packet`, `check-review-gate`, `check-eval-run`, `check-evidence` |
 | CLI2 | #87 | shipped in `V2.11.0` | `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics` with explicit paid/model boundaries and verified legacy flags/contracts | `eval.mjs` run/compare/inspect, `audit-eval-economics.mjs` |
 | CLI3 | #88 | read-only slice shipped in `V2.11.0` (this slice; authority/apply deferred, #88 open) | `peritia spec check/contract/frontier/project`, `peritia implementation contract/receipt`, `peritia bootstrap state --json` and `bootstrap rust` read-only/plan-only | `spec-check`, `spec-contract`, `decision-frontier`, `domain-projection`, `implementation-contract`, `implementation-receipt`, `harness-state`, `bootstrap-rust` |
-| CLI4 | #89 | later, own spec | capability profiles/activation after #68–#71 evidence | distribution/activation backend only when selected |
+| CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon (apply/installer/registry/distribution deferred; #89 open) | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
 
 Legacy scripts remain the implementation and callers during and after
-CLI0–CLI3; later slices must add parity/authority tests and cannot silently
-change legacy flags, outputs or exit codes.
+CLI0–CLI4; later slices must add parity/authority tests and cannot silently
+change legacy flags, outputs or exit codes. CLI4 does not ship apply/sync,
+installer, registry, distribution, contextual automatic activation or global
+root mutation.

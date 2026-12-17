@@ -9,6 +9,7 @@ import {
   AVAILABILITY_VALUES,
   EVIDENCE_MATURITY_VALUES,
   HOST_PRIORITY,
+  PLANNED_FEATURE_TERMS,
   checkRelativeLinks,
   checkTransparency,
   extractRelativeLinks,
@@ -22,7 +23,7 @@ const cli = join(repo, "scripts", "check-capability-transparency.mjs")
 const transparencyDoc = "docs/evals/capability-transparency.md"
 const specDoc = "docs/specs/active/SPEC-0161-capability-transparency.md"
 
-const availability = "`available` for delivered skills and CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution."
+const availability = "`available` for delivered skills, read-only capability discovery/doctor and activation plan, and plan-only capability profile resolver; `planned`/`not available`: apply, installer, registry, distribution, contextual activation."
 const maturity = "`current` for deterministic checks; `inconclusive` for outcome."
 
 function makeReadme(hostRows) {
@@ -105,6 +106,9 @@ test("positive fixture passes every transparency rule", () => {
   assert.deepEqual(AVAILABILITY_VALUES, ["available", "planned", "not available"])
   assert.deepEqual(EVIDENCE_MATURITY_VALUES, ["current", "historical", "stale", "inconclusive", "absent"])
   assert.deepEqual(HOST_PRIORITY, ["OpenCode", "GitHub Copilot CLI", "Claude"])
+  for (const term of ["apply", "installer", "registry", "distribution", "profile", "resolver", "doctor"]) {
+    assert.ok(PLANNED_FEATURE_TERMS.includes(term), `planned term ${term}`)
+  }
   const findings = checkTransparency(fixture)
   assert.deepEqual(findings, [])
 })
@@ -161,6 +165,34 @@ test("availability, evidence maturity and planned labels use the accepted vocabu
   assert.ok(
     checkTransparency(addFixture(unlabelled)).some((finding) => finding.rule === "availability-missing"),
   )
+})
+
+test("delivered read-only discovery/doctor/plan stay available while planned features stay rejected", () => {
+  const fixture = baseFixture()
+  const delivered = fixture.capabilitiesMarkdown.replaceAll(
+    availability,
+    "`available` for delivered skills, read-only CLI4 capability list/show/doctor and activation plan, read-only capability discovery, and plan-only capability profile model/resolver; `planned`/`not available`: apply, installer, registry, distribution, contextual activation.",
+  )
+  const deliveredFindings = checkTransparency(addFixture(delivered))
+  assert.equal(
+    deliveredFindings.some((finding) => finding.rule === "planned-marked-available"),
+    false,
+    JSON.stringify(deliveredFindings),
+  )
+  for (const bad of [
+    "`available` for profiles and resolver.",
+    "`available` for doctor.",
+    "`available` for capability doctor apply.",
+    "`available` for installer.",
+    "`available` for registry.",
+    "`available` for distribution.",
+    "`available` for contextual activation.",
+    "`available` for CLI4 profiles or activation.",
+  ]) {
+    const mutated = fixture.capabilitiesMarkdown.replaceAll(availability, bad)
+    const rules = checkTransparency(addFixture(mutated)).map((finding) => finding.rule)
+    assert.ok(rules.includes("planned-marked-available"), `expected rejection for: ${bad}`)
+  }
 })
 
 test("README host priority order and priorities are checked", () => {
