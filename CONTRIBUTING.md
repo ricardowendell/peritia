@@ -2,14 +2,19 @@
 
 Peritia (formerly `agent-skills`) ships authored agent skills and the harness
 that scores them, while V2 evolves the project toward a composable neuro-symbolic
-engineering capability library. The [README](README.md) is the manual: install,
-the skill loop, the eval mechanism, and every assertion kind. The proposed V2
+engineering capability library. The [README](README.md) is the consumer entry
+point and manual for install, the skill loop, the eval mechanism and every
+assertion kind; the [documentation map](docs/README.md) leads to focused
+guides, the proposed [product/service baseline](docs/product/vision.md),
+canonical [`docs/capabilities.md`](docs/capabilities.md),
+[`docs/architecture.md`](docs/architecture.md) and the glossary. The proposed V2
 direction is in [`docs/strategy/v2/`](docs/strategy/v2/agent-skills-reference-index.md);
 this file covers only what changes when you contribute to the current code.
 
 ## Setup
 
-- Node 24 (same as CI). No dependencies to install.
+- Node 24 (same as CI). Runtime dependencies are zero; install the pinned
+  development tooling with `npm ci --ignore-scripts --no-audit --no-fund`.
 - Enable the committed hook once:
 
   ```sh
