@@ -3,9 +3,10 @@ id: TASK-176
 title: >-
   docs: align the README and capability value sheets with delivered V2
   capabilities
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-17T10:53:00Z'
+updated_date: '2026-12-17T12:18:00Z'
 labels:
   - v2
   - docs

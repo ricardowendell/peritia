@@ -3,9 +3,10 @@ id: TASK-174
 title: >-
   architecture: inventory the modular core, record the ADR and migration
   protocol
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T10:52:00Z'
+updated_date: '2026-12-17T12:18:00Z'
 labels:
   - v2
   - architecture

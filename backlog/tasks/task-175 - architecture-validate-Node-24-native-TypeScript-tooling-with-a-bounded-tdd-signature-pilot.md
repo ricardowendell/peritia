@@ -3,9 +3,10 @@ id: TASK-175
 title: >-
   architecture: validate Node 24 native TypeScript tooling with a bounded
   tdd-signature pilot
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-17T10:53:00Z'
+updated_date: '2026-12-17T12:18:00Z'
 labels:
   - v2
   - architecture
