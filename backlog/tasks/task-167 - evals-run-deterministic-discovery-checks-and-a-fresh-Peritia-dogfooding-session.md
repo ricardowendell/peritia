@@ -3,10 +3,10 @@ id: TASK-167
 title: >-
   evals: run deterministic discovery checks and a fresh Peritia dogfooding
   session
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-17T00:39:00Z'
-updated_date: '2026-12-17T00:55:00Z'
+updated_date: '2026-12-17T01:02:00Z'
 labels:
   - v2
   - pipeline
