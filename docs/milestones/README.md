@@ -65,8 +65,9 @@ shipped and merged and closed); `V2.7.0` was the composable CLI foundation
 hosting SPEC-0143 (#85) and is closed; `V2.8.0` was verified implementation
 contracts hosting SPEC-0144–SPEC-0145 (#39) and is closed; `V2.9.0` was
 decision integrity and verified specification formalization hosting
-SPEC-0146–SPEC-0148 (#40 remaining) and is closed; the active horizon is
-`V2.10.0`, evidence and review CLI (CLI1, #86). GitHub
+SPEC-0146–SPEC-0148 (#40 remaining) and is closed; `V2.10.0` was the
+evidence and review CLI (CLI1, #86) and is closed; the next horizon awaits a
+human policy commit. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).

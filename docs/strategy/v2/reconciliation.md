@@ -605,6 +605,28 @@ explicit fail-closed gate. Docs/tests/evidence and real review-fixture
 dogfooding only; no new schema, review engine, policy, legacy flag change,
 paid draw or tag.
 
+## V2.10 closure (2026-12-17)
+
+`SPEC-0149`/TASK-171 (#86 CLI1) is merged and closed. `docs/cli.md` records
+the four wrapped legacy scripts and verified file/JSON contracts, trust
+boundaries, assessment-vs-explicit-gate distinction, consumer examples and the
+five post-CLI0 helpers not wrapped. `bin/peritia.mjs` dispatches `review
+packet`, `review gate`, `evidence run` and `evidence audit` statically with
+preserved legacy stdout/stderr/exit/signal parity, no shell/flag rewriting/JSON
+wrapper, no writes/model/network/shell and unchanged four imports.
+`docs/evals/cli-evidence-review.md` records exact commands/results, all 13 real
+review fixture decisions, malformed/missing/unknown-option exit 2 parity,
+spaces/outside-repo paths, temp-git review-packet parity, evidence run/audit
+parity, local packet/findings/verdict payload dogfooding and limitations.
+Gates on main: preflight ready, validate-skills clear, eval check 135 cases
+(133 runnable/2 manual/133 fixtures) no findings, 14 CLI/314 lib/575 eval-lib/90
+bootstrap/46 controlled-language tests, controlled-language 12/0 (frozen corpus
+unchanged 84058851…), sensor parity 2/2, check-evidence 6 docs/0 errors. No new
+schema/review engine/policy, legacy script/fixture/skill/eval change, paid draw
+or tag. `#86` closes with this evidence; CLI2–CLI4 (#87–#89) remain open;
+`V2.10.0` is closed pending the next human horizon commit. Paid screening
+budget (cap 24 scored draws) was not used; no behavioral/efficiency claim.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
