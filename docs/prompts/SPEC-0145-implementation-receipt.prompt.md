@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0145
-spec_sha: 4304a887e204b0e540fe04457bdeaa8157458120031fc22aa18f07b494a3496e
-contract_sha: 62def0e14ce198e902c0945a40ae1f90e43076d2aea1f4b30e45382258fea967
+spec_sha: 5c8504bd69118ee23212a2696d670c2b4b8b030fc49c57f08b057d8490d8cb06
+contract_sha: 3d1322c2e8ae878fca8b574308fa56d63856a3b15369315689ac29f4af0c1621
 ---
 
 # Implementation Prompt: SPEC-0145 Implementation receipts bind spec prompt scope evidence and honest closeout

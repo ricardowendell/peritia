@@ -22,7 +22,7 @@ source_docs:
 related_decisions:
   - ADR-0005
 depends_on:
-  - SPEC-0144
+  - SPEC-0144-implementation-contract-prompt
 blocks: []
 files:
   - scripts/lib/implementation-receipt.mjs
