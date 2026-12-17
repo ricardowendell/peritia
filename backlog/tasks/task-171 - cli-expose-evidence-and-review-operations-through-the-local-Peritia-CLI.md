@@ -1,9 +1,10 @@
 ---
 id: TASK-171
 title: 'cli: expose evidence and review operations through the local Peritia CLI'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T03:20:00Z'
+updated_date: '2026-12-17T03:30:00Z'
 labels:
   - v2
   - pipeline
