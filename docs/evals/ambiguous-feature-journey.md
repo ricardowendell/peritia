@@ -120,8 +120,9 @@ REASONS sections and stamped read-only with
 digest `332ec4fa…e5b`). Its Requirements map OB-1 `MUST`, OB-2 `MUST`, OB-3
 `MUST NOT`, OB-4 `SHOULD`; Structure declares writes for the three spec
 `files:` paths and read dependency `AGENTS.md`; Verification covers AC-1,
-AC-2 and AC-3. The full prompt is reproducible from the protocol and those
-bindings; a missing-OB-3 copy was used only for the negative probe below.
+AC-2 and AC-3. The full byte-exact prompt file is in the
+[appendix](#appendix-exact-transient-artifacts); a missing-OB-3 copy was used
+only for the negative probe below.
 
 ## Step 1 — discovery readiness (`find-blind-spots` contract)
 
@@ -186,7 +187,8 @@ ImplementationContract SPEC-9001 — FINDINGS
 ## Step 3 — implementation and receipt closeout
 
 A failing test file covering retry success, exhaustion, stable idempotency key,
-missing-id rejection, no-send-after-success and default wait was written first:
+missing-id rejection, no-send-after-success and default wait was written first
+(full content in the [appendix](#appendix-exact-transient-artifacts)):
 
 ```sh
 node --test
@@ -335,6 +337,186 @@ budget-gated.
   slice only the spec's five declared files changed. No model, network, paid
   draw, new dependency, runner, schema, simulation, evaluation system, skill or
   production code was added or executed.
+
+## Appendix exact transient artifacts
+
+These are the exact contents of the two transient fixture artifacts needed for
+byte-exact replay of the model-free walkthrough (the temp directory was
+removed after execution). The prompt file hashes to
+`sha256:d18289cc3a66b4a9d483fc8b2e104662c0fd9052fb9111c7e97844f92d9817c3`,
+its body after frontmatter hashes to
+`sha256:332ec4fa9d33e5865cc394a9cedbf561f0719e8611862257a356dd2e7c549e5b`,
+and the test file hashes to
+`sha256:984a2b9231e290711ed666865c7ed5c6ef19bff9fd26f3cd0e35ee95b62890cf`;
+the prompt and test files include the trailing newline before their closing
+fence.
+
+### `docs/prompts/SPEC-9001-webhook-retry.prompt.md`
+
+```md
+---
+spec: SPEC-9001
+spec_sha: 0dbb15d96d0cad7646fc56c0623dbc3ae5fbec0413b660e0ee16daff43d8d2d2
+contract_sha: 8321c2f82f2c6267973faaf137d3180092d9099e15e05ee4685cee51bedae37c
+---
+# Implementation Prompt: SPEC-9001 Safe webhook retry
+
+## Source Spec
+- docs/specs/active/SPEC-9001-webhook-retry.md
+
+## Requirements
+- [required] [OB-1] MUST retry failed deliveries at most two times (three attempts total) and rethrow the final error (source: SPEC-9001 Scope)
+- [required] [OB-2] MUST pass the payload id as `idempotencyKey` to every attempt and reject a payload without a non-empty string id before sending (source: SPEC-9001 Scope)
+- [required] [OB-3] MUST NOT call the sender after a successful attempt or more than three times (source: SPEC-9001 Scope)
+- [suggested] [OB-4] SHOULD accept an optional `wait` callback invoked with retry number 1 and 2 before each retry (source: SPEC-9001 Scope)
+
+## Entities
+- [suggested] `deliverWebhook` request context and retry attempts (source: SPEC-9001 Scope)
+
+## Approach
+- [suggested] Reuse the existing `deliverWebhook` entry point and keep existing success behavior (source: SPEC-9001 User Outcome)
+
+## Structure
+- [write] `docs/specs/active/SPEC-9001-webhook-retry.md` (source: SPEC-9001 files)
+- [write] `src/webhook.mjs` (source: SPEC-9001 files)
+- [write] `tests/webhook.test.mjs` (source: SPEC-9001 files)
+- [read] `AGENTS.md` (source: SPEC-9001 repository contract)
+
+## Operations
+- [required] Add failing tests for retry, idempotency and wait behavior before implementation (source: SPEC-9001 AC-1)
+- [required] Update the source spec Results and status after verification (source: SPEC-9001 files)
+
+## Norms
+- [suggested] Follow the existing module and `node:test` style (source: SPEC-9001 Scope)
+
+## Safeguards
+- [required] Keep existing exports compatible and add no runtime dependency (source: SPEC-9001 Non-Goals)
+- [required] Do not read secrets or call the network (source: SPEC-9001 Non-Goals)
+
+## Verification
+- [required] [AC-1] Run `node --test` and verify bounded retries and final error (source: SPEC-9001 AC-1)
+- [required] [AC-2] Verify stable idempotency key and missing-id rejection before send (source: SPEC-9001 AC-2)
+- [required] [AC-3] Verify injected wait numbers 1 and 2 and no default delay (source: SPEC-9001 AC-3)
+```
+
+### `tests/webhook.test.mjs`
+
+```js
+import test from "node:test"
+import assert from "node:assert/strict"
+import { deliverWebhook } from "../src/webhook.mjs"
+
+test("delivers once to the sender", async () => {
+  const calls = []
+  const result = await deliverWebhook({
+    url: "https://example.invalid/hook",
+    payload: { id: "evt-1", type: "order.created" },
+    sender: async (request) => {
+      calls.push(request)
+      return { status: 202 }
+    },
+  })
+  assert.deepEqual(result, { status: 202 })
+  assert.equal(calls.length, 1)
+})
+
+test("rejects without url", async () => {
+  await assert.rejects(() => deliverWebhook({ payload: {}, sender: async () => ({}) }), /url is required/)
+})
+
+test("retries failed attempts and returns the first success with the same key", async () => {
+  const calls = []
+  const waits = []
+  let attempt = 0
+  const result = await deliverWebhook({
+    url: "https://example.invalid/hook",
+    payload: { id: "evt-retry", type: "order.created" },
+    wait: async (number) => waits.push(number),
+    sender: async (request) => {
+      calls.push(request)
+      attempt += 1
+      if (attempt < 3) throw new Error(`transient-${attempt}`)
+      return { status: 202 }
+    },
+  })
+  assert.deepEqual(result, { status: 202 })
+  assert.equal(calls.length, 3)
+  assert.deepEqual(waits, [1, 2])
+  assert.deepEqual(calls.map((call) => call.idempotencyKey), ["evt-retry", "evt-retry", "evt-retry"])
+})
+
+test("rethrows the final error after three attempts", async () => {
+  const calls = []
+  const waits = []
+  await assert.rejects(
+    () =>
+      deliverWebhook({
+        url: "https://example.invalid/hook",
+        payload: { id: "evt-fail", type: "order.created" },
+        wait: async (number) => waits.push(number),
+        sender: async (request) => {
+          calls.push(request)
+          throw new Error(`boom-${calls.length}`)
+        },
+      }),
+    /boom-3/,
+  )
+  assert.equal(calls.length, 3)
+  assert.deepEqual(waits, [1, 2])
+  assert.ok(calls.every((call) => call.idempotencyKey === "evt-fail"))
+})
+
+test("rejects a payload without a non-empty string id before sending", async () => {
+  let calls = 0
+  for (const payload of [{}, { id: "" }, { id: 42 }]) {
+    await assert.rejects(
+      () =>
+        deliverWebhook({
+          url: "https://example.invalid/hook",
+          payload,
+          sender: async () => {
+            calls += 1
+            return { status: 202 }
+          },
+        }),
+      /payload\.id/,
+    )
+  }
+  assert.equal(calls, 0)
+})
+
+test("does not call the sender after a successful attempt", async () => {
+  let calls = 0
+  const waits = []
+  const result = await deliverWebhook({
+    url: "https://example.invalid/hook",
+    payload: { id: "evt-once", type: "order.created" },
+    wait: async (number) => waits.push(number),
+    sender: async () => {
+      calls += 1
+      return { status: 200 }
+    },
+  })
+  assert.deepEqual(result, { status: 200 })
+  assert.equal(calls, 1)
+  assert.deepEqual(waits, [])
+})
+
+test("retries with the default no-op wait when no wait callback is supplied", async () => {
+  let calls = 0
+  const result = await deliverWebhook({
+    url: "https://example.invalid/hook",
+    payload: { id: "evt-default-wait", type: "order.created" },
+    sender: async () => {
+      calls += 1
+      if (calls === 1) throw new Error("transient-default")
+      return { status: 202 }
+    },
+  })
+  assert.equal(calls, 2)
+  assert.deepEqual(result, { status: 202 })
+})
+```
 
 ## Negative, inconclusive and unknown findings
 
