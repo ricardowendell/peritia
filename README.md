@@ -488,11 +488,18 @@ spine. Current state:
   rejection/durable-gate proof (#94; SPEC-0169–SPEC-0171 shipped). `#95`
   comparative/live evaluation remains deferred pending an authorized consumer/
   budget; no new skill/runner/duplicate store/paid draw.
-- **Next progression (pending horizon activation):** existing open remainders
-  and later candidates — #42 EKC, #52 applied gate evolution, #102 live outcome
-  screens, #69/#89 apply/sync, #70 native adapters, #91 architecture/kernel
-  slices, #88 authority/apply, #72–#74 data vertical, and #95 when consumer/
-  budget exists. A new horizon requires a separate human policy commit.
+- **Active horizon V2.19.0 (first-run installation experience):**
+  `SPEC-0172` adds explicit non-interactive `peritia init` (compact
+  `.peritia/profile.json` writer) and project-focused read-only
+  `peritia doctor`, plus refreshed README/getting-started/CLI/capability docs
+  and transparency checks. Apply/symlink writes, global mutation, installer,
+  release tarball/npm/registry publication and runtime dependency changes remain
+  deferred to later slices.
+- **Next progression:** existing open remainders and later candidates — #42 EKC,
+  #52 applied gate evolution, #102 live outcome screens, #69/#89 apply/sync,
+  #70 native adapters, #91 architecture/kernel slices, #88 authority/apply,
+  #72–#74 data vertical, #71 distribution and #95 when consumer/budget exists.
+  A new horizon requires a separate human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

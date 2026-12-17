@@ -1140,3 +1140,34 @@ eval check 137 cases; capability transparency 6 docs ok; 381 lib, 575 eval-lib,
 authorized consumer/budget; #42/#52/#102 remainders, #69/#89 apply/sync, #70,
 #98/#99 remain open/conditional/budget-gated; no new skill/runner/duplicate
 store/runtime dependency/live paid screen/policy mutation/tag.
+
+## V2.19.0 — First-run installation experience (2026-12-17)
+
+Human policy activation after grilled installation/distribution planning:
+`V2.19.0` is active for first-run UX + docs (`SPEC-0172`/TASK-195) with
+capabilities `pipeline` and `evals`. Glossary term **Activation** is recorded
+as the explicit authorized placement of selected **Capability profile**
+interfaces into project-local **Host** discovery roots (visibility only, not
+authority/gate waiver/global setup), distinct from installing the CLI/checkout;
+existing **Approval**/**Apply receipt** concepts are reused by a later apply/
+rollback slice. `SPEC-0172` adds pure strict TypeScript first-run helpers under
+`src/capabilities/profiles/first-run.ts`, thin `scripts/profile-init.mjs` and
+`scripts/project-doctor.mjs`, top-level static `peritia init`/`peritia doctor`
+dispatch in `bin/peritia.mjs`, tests/evidence, and truthful README/
+getting-started/CLI/capabilities/service-blueprint/transparency updates.
+`init` is non-interactive with defaults OpenCode + `core`, supports `--project`,
+`--host` (opencode/copilot/claude), `--profile` (core/python/rust), repeatable
+`--skill` extras, `--json` and explicit `--force`, validates inputs, writes only
+compact `.peritia/profile.json` v1 (`version`, `name`, `extends`, `hosts`,
+non-empty `enabled` extras), refuses an existing profile by default, and never
+writes links or global config. `doctor` is read-only and profile-scoped
+(selected/disabled/profile skills, project host roots, relevant global
+duplicate/shadow checks, readiness/recovery/profile errors, unrelated global
+skills suppressed, missing/malformed profile exits 2 with an `init` hint);
+`peritia capability list|show|doctor` and `peritia activation plan` remain
+unchanged. No apply/symlink writes, global mutation, installer, sync, release
+tarball/npm/registry publication, host adapter, new skill/runner/runtime
+dependency/paid draw/policy or CI mutation/tag in this horizon; capability-
+oriented init (`--capability`) is deferred until explicit Engineering capability
+identity mapping exists; authorized project-local apply/rollback, GitHub
+release tarball distribution and later npm/npx remain following slices.
