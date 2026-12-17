@@ -58,3 +58,17 @@ When the host repo provides `scripts/spec-contract.mjs`, run it read-only on
 the spec to see projected question IDs, dependencies, risk ownership and
 readiness. It never writes files, flips status or grants authority. Without the
 helper, check the markers and owners manually and label the result advisory.
+
+## Decision and domain handoff
+
+- A real human decision with a trade-off may be recorded only through the
+  existing `record-decision` skill (or the user's existing process). Offer the
+  handoff; never write an ADR or update the accepted glossary yourself, never
+  invent rationale, and never propose a record for candidates, hypotheses,
+  reversible local choices or trivial changes.
+- Confirmed domain terms require explicit human confirmation and provenance and
+  belong in the project's existing glossary/domain document through the user's
+  normal process. Unconfirmed terms stay in working text or open questions.
+- Loading `domain-modeling.md` guides terminology, concrete examples,
+  invariants, bounded contexts and code/docs cross-checks; it does not create a
+  mandatory glossary, context map or domain-modeling skill.

@@ -181,4 +181,23 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws or model run. Rewrote
+`skills/find-blind-spots/SKILL.md` (107 lines; new SHA-256 `42af16e8…`) keeping
+the skill id, `stack-agnostic`, adversarial triggers and no-write boundary while
+adding proportionality/trivial path, repository-before-factual-question
+grounding, one material question per turn with recommended answer/trade-off or
+open-ended intent discovery, preserved counterexamples and revision on
+correction, changed-decision reopen, candidate/hypothesis/decision distinction,
+no inferred consent/stop closure, accepted-risk owner/scope, proportional stop
+and offer-only `record-decision`/confirmed-term handoff. Added progressive
+`references/domain-modeling.md` (terminology, concrete scenarios, invariants,
+bounded contexts, code/docs cross-check, existing knowledge owners; no mandatory
+files/new skill/invented domain); updated `references/question-graph.md` with
+decision/domain handoff and no-auto-write rules. Appended staged case 6/fixture
+6 (conflicting terminology) and updated coverage to 130 cases (128 runnable,
+2 manual, 128 fixtures). Added evidence `docs/evals/adaptive-discovery.md`;
+`record-decision`/`groom-backlog` and the frozen protocol/corpus untouched.
+Gates: validate-skills all clear, eval check 130 clean, discovery corpus 12
+scenarios ok, 267 lib tests, 575 eval-lib tests, sensor parity 2/2, spec-check
+contract holds (one asymmetric depends_on warning against frozen SPEC-0140
+blocks). No runner, protocol, paid draw or behavioral claim.
