@@ -1,7 +1,7 @@
 ---
 id: SPEC-0170
 title: Portable experiment contract and model-free integrity verifier
-status: ready
+status: implemented
 priority: high
 milestone: V2.18.0
 capabilities:
@@ -205,4 +205,53 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented with the exact 7 declared files:
+
+- `docs/analysis/exploration/experiment-contract.md` — portable Markdown
+  experiment brief and versioned structured contract v1 fields (question,
+  falsifiable hypothesis, arms/baseline/inputs/controls, predeclared
+  criteria/oracle with provenance and digests, freeze, budget, run
+  identity/environment/command/exit/observations/artifacts/cost, amendments,
+  outcome classes supported/rejected/inconclusive/invalid,
+  judgment-required/unknown, limitations/uncertainty/disposition), freeze vs
+  amendment vs post-hoc/confirmatory boundaries, lightweight observation
+  without mandatory freezing, structural-integrity vs scientific-validity
+  boundary, reuse of existing evidence/evaluation concepts without a duplicate
+  runner/store or implicit execution.
+- `src/capabilities/exploration/experiment-contract.ts` — pure strict
+  TypeScript validator (only `node:crypto` over caller data; no
+  fs/process/git/network/clock/randomness/model) returning deterministic sorted
+  findings with stable codes/severity, computed digests, `scientific_validity:
+  "not_assessed"`, no coercion of unknown/missing/aborted items to pass.
+- `scripts/experiment-contract.mjs` — thin read-only entry (contract/run JSON
+  paths, `--json`, `--help`; deterministic text/JSON; computed digests print
+  only; exits 0/1/2; no writes/execution/shell/model/network).
+- `scripts/lib/fixtures/experiment-contract.json` — 13 frozen cases: valid
+  supported/rejected/inconclusive/invalid/lightweight plus malformed, stale,
+  changed-oracle, unequal-inputs, post-hoc-threshold, missing-run, aborted-run
+  and fabricated findings.
+- `scripts/lib/experiment-contract.test.mjs` — 11 tests covering the fixture
+  matrix, additional structural mutations, deterministic digests/rendering,
+  pure-module/CLI source scans, read-only snapshot and CLI 0/1/2 exits.
+- `docs/evals/experiment-contract.md` — exact commands/results, reproduced
+  local model-free canonical-digest comparison from recorded inputs/commands/
+  artifacts through the verifier, honest overhead vs plain Markdown and
+  limitations/unknowns.
+- `docs/specs/active/SPEC-0170-experiment-contract.md` — status implemented and
+  this Results record.
+
+Verification:
+
+- `node --test scripts/lib/experiment-contract.test.mjs` — 11 tests, 11 pass,
+  0 fail.
+- `npx tsc --noEmit` — `TypeScript: No errors found` (strict TypeScript).
+- `npm run --silent boundaries` — no dependency violations found (112 modules,
+  331 dependencies cruised).
+- `node scripts/check-evidence.mjs` — 6 documents, 0 errors, 0 warnings; exit 0.
+- `node --test scripts/lib/*.test.mjs` — 381 tests, 381 pass, 0 fail.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0170-experiment-contract.md --base HEAD~1`
+  — passed after the implementation commit, confirming only the 7 declared
+  files change.
+- No new skill, CLI subcommand, runner, duplicate evidence store, runtime
+  dependency, policy/milestone/skill/history change or paid/model/network draw;
+  temporary local comparison directory removed.

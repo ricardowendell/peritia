@@ -1,0 +1,2052 @@
+{
+  "schema_version": "1.0.0",
+  "producer": {
+    "name": "experiment-contract",
+    "version": "1.0.0"
+  },
+  "description": "Frozen structural fixtures for experiment contract v1. Expected results are structural integrity only, never scientific validity.",
+  "cases": [
+    {
+      "name": "valid-supported",
+      "expected": {
+        "ok": true,
+        "outcome": "supported",
+        "codes": []
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 82.7
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "valid-rejected",
+      "expected": {
+        "ok": true,
+        "outcome": "rejected",
+        "codes": []
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency-rejected",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 70 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 70,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:863eb5ede10acc326b919b2fd920e72e9292ba8be8d18fa9f10c043cedbf5c6a",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 82.7
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "rejected",
+          "rationale": "Candidate p95 82.7 ms did not meet the predeclared <= 70 ms criterion; the hypothesis is rejected on this run.",
+          "judgment_required": [
+            "one run per arm limits generality"
+          ],
+          "unknown": [
+            "cross-host behavior"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "valid-inconclusive",
+      "expected": {
+        "ok": true,
+        "outcome": "inconclusive",
+        "codes": []
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency-inconclusive",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": null
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": null,
+              "currency": null
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "inconclusive",
+          "rationale": "Candidate p95 observation is explicitly null/unknown; the predeclared criterion cannot be evaluated.",
+          "judgment_required": [
+            "whether to rerun the candidate arm"
+          ],
+          "unknown": [
+            "candidate p95 latency"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "valid-invalid",
+      "expected": {
+        "ok": true,
+        "outcome": "invalid",
+        "codes": [
+          "aborted-run"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency-invalid",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "aborted",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": null,
+            "observations": [],
+            "artifacts": [],
+            "cost": {
+              "amount": null,
+              "currency": null
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "invalid",
+          "invalid_reason": "candidate run aborted before completing the frozen workload; no comparison is possible",
+          "rationale": "The protocol stop rule fired on an aborted run; the experiment is recorded as invalid.",
+          "judgment_required": [],
+          "unknown": [
+            "whether the candidate workload can complete"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "iterate",
+          "rationale": "Fix the abort cause before attempting a comparison again.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "valid-lightweight",
+      "expected": {
+        "ok": true,
+        "outcome": "inconclusive",
+        "codes": []
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-lightweight-ui-clicks",
+        "mode": "lightweight",
+        "question": "Can the setting be reached within two clicks on the fake-data screen?",
+        "hypothesis": {
+          "statement": "The setting is reachable within two clicks from the home screen.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "observation",
+            "role": "observation",
+            "description": "single local fake-data screen",
+            "inputs": [],
+            "controls": []
+          }
+        ],
+        "inputs": [],
+        "controls": [],
+        "criteria": {
+          "metric": "clicks_to_setting",
+          "operator": "<=",
+          "threshold": 2,
+          "unit": "clicks",
+          "predeclared": true
+        },
+        "oracle": null,
+        "freeze": {
+          "status": "not_required"
+        },
+        "budget": {
+          "limit": "one local session",
+          "stop_rule": "stop after the first observation or on any blocking risk"
+        },
+        "runs": [
+          {
+            "id": "run-observation-1",
+            "arm": "observation",
+            "status": "completed",
+            "command": "manual local walkthrough on fake data",
+            "identity": "local-session-1",
+            "environment": "local browser; fake data only",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "clicks_to_setting",
+                "value": 2
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "notes/ui-click-count.md",
+                "digest": "sha256:e1de78af1d77f10837f8fc89a1c4f8a62931efc17123263de02eb82d29f2a6ac"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "inconclusive",
+          "rationale": "Reached in two clicks once; not a usability claim and no user sample.",
+          "judgment_required": [
+            "whether one walkthrough is representative"
+          ],
+          "unknown": [
+            "user comprehension",
+            "cross-device behavior"
+          ]
+        },
+        "limitations": [
+          "single walkthrough",
+          "fake data only"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No sample; one observation recorded."
+        },
+        "disposition": {
+          "decision": "discard",
+          "rationale": "Quick observation recorded inline; no durable artifact or promotion.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "malformed",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "malformed-contract"
+        ]
+      },
+      "contract": {
+        "contract_version": "0.9.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "hypothesis": {
+          "statement": 42,
+          "falsifiable": "yes"
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "",
+          "stop_rule": null
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 82.7
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "stale",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "stale-freeze"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 120,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 82.7
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "changed-oracle",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "oracle-changed"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "different oracle provenance chosen after the run",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 82.7
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "unequal-inputs",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "unequal-inputs"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v2"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 82.7
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "post-hoc-threshold",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "post-hoc-threshold"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 85,
+          "unit": "ms",
+          "predeclared": false
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:a0f36c6f63d5875709ae1ec8eacc66baefbd7bd19e33c0ce03eff15efa1c2520",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 82.7
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 61.3
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-candidate-1.json",
+                "digest": "sha256:7ebe85342e8309446e6a2f6846fbca6322b1d3e2f06a3aef8f4ee358ed062282"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [
+          {
+            "id": "A1",
+            "kind": "post-hoc",
+            "target": "criteria",
+            "reason": "threshold lowered after observing the candidate run",
+            "before_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+            "after_digest": "sha256:a0f36c6f63d5875709ae1ec8eacc66baefbd7bd19e33c0ce03eff15efa1c2520"
+          }
+        ],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "missing-run",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "missing-run"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "missing",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": null,
+            "observations": [],
+            "artifacts": [],
+            "cost": {
+              "amount": null,
+              "currency": null
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "aborted-run",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "aborted-run"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "aborted",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": null,
+            "observations": [],
+            "artifacts": [],
+            "cost": {
+              "amount": null,
+              "currency": null
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    },
+    {
+      "name": "fabricated",
+      "expected": {
+        "ok": false,
+        "outcome": "supported",
+        "codes": [
+          "fabricated-evidence"
+        ]
+      },
+      "contract": {
+        "contract_version": "1.0.0",
+        "id": "exp-batch-latency",
+        "mode": "confirmatory",
+        "question": "Does batching reduce p95 latency on the recorded workload within the stated budget?",
+        "hypothesis": {
+          "statement": "Batch size 16 lowers p95 latency to at most 90 ms versus the unbatched baseline on the frozen workload.",
+          "falsifiable": true
+        },
+        "arms": [
+          {
+            "id": "baseline",
+            "role": "baseline",
+            "description": "unbatched baseline implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          },
+          {
+            "id": "candidate",
+            "role": "candidate",
+            "description": "batch size 16 implementation",
+            "inputs": [
+              "corpus-v1"
+            ],
+            "controls": [
+              "same-host",
+              "node-24.22.3",
+              "warmup-3"
+            ]
+          }
+        ],
+        "inputs": [
+          {
+            "ref": "corpus-v1",
+            "digest": "sha256:f7e2a744a11243fb10a084dc016199d567a714545c8316070301577d34c47918"
+          }
+        ],
+        "controls": [
+          "same-host",
+          "node-24.22.3",
+          "warmup-3"
+        ],
+        "criteria": {
+          "metric": "p95_latency_ms",
+          "operator": "<=",
+          "threshold": 90,
+          "unit": "ms",
+          "predeclared": true
+        },
+        "oracle": {
+          "provenance": "scripts/bench-latency.mjs at recorded revision and artifact digest",
+          "digest": "sha256:ec72fccd75fa2e033e028020a3154fe7f002822c4080a4a9eff6c7f794013f16",
+          "predeclared": true
+        },
+        "freeze": {
+          "status": "frozen",
+          "criteria_digest": "sha256:43f1eb8aeb679d1860201e2b21c4ff900dac4279c32b802a387f6cbd7ebe7e42",
+          "oracle_digest": "sha256:0f88bc6941244fb9da82b780662b214fcb71e43a67deb3c8733b272c42cc18a6",
+          "inputs_digest": "sha256:70d2dbad8302cec7dd3aa76e8b96a53c5f9aa3bdea68c8edccf2c97aa9984dba"
+        },
+        "budget": {
+          "limit": "2 arms x 1 run, 120 seconds total",
+          "stop_rule": "stop after one run per arm or on any failed/aborted run"
+        },
+        "runs": [
+          {
+            "id": "run-baseline-1",
+            "arm": "baseline",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode baseline --input corpus-v1",
+            "identity": "exec-baseline-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [
+              {
+                "metric": "p95_latency_ms",
+                "value": 112.4
+              },
+              {
+                "metric": "mean_latency_ms",
+                "value": 84.1
+              }
+            ],
+            "artifacts": [
+              {
+                "ref": "runs/exp-batch-latency/run-baseline-1.json",
+                "digest": "sha256:915102f54e6614fa2f540bccb2d7285016dc694b6dd5300891a51157752b8748"
+              }
+            ],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "id": "run-candidate-1",
+            "arm": "candidate",
+            "status": "completed",
+            "command": "node scripts/bench-latency.mjs --mode batch16 --input corpus-v1",
+            "identity": "exec-candidate-1",
+            "environment": "local macOS arm64; node v24.22.3",
+            "exit_code": 0,
+            "observations": [],
+            "artifacts": [],
+            "cost": {
+              "amount": 0,
+              "currency": "USD"
+            }
+          }
+        ],
+        "amendments": [],
+        "outcome": {
+          "classification": "supported",
+          "rationale": "Candidate p95 82.7 ms met the predeclared <= 90 ms criterion while baseline 112.4 ms did not.",
+          "judgment_required": [
+            "sample size of one run per arm cannot establish stability"
+          ],
+          "unknown": [
+            "cross-host behavior",
+            "longer-run variance"
+          ]
+        },
+        "limitations": [
+          "single local host",
+          "one run per arm",
+          "synthetic workload"
+        ],
+        "uncertainty": {
+          "status": "reported",
+          "detail": "No interval computed; one run per arm; observed values recorded without aggregation."
+        },
+        "disposition": {
+          "decision": "retain evidence",
+          "rationale": "Keep the bounded L2 record and unknowns; no promotion without replication.",
+          "authority": null
+        }
+      }
+    }
+  ]
+}
