@@ -1,7 +1,7 @@
 ---
 id: SPEC-0167
 title: Bounded architecture and documentation assurance slice
-status: ready
+status: implemented
 priority: high
 milestone: V2.17.0
 capabilities:
@@ -203,4 +203,39 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented the bounded architecture and documentation assurance slice (exact
+six declared files).
+
+- Audit skills: `audit-code-quality` now documents read-only ArchitectureFacts /
+  DebtRegister, accepted-constraint provenance/scope/tool binding, facts vs
+  judgment, exact edge/rule with corrective recheck, and unknown/stale/error
+  handling with no overall score; `references/architecture.md` records the same
+  contract, and `audit-docs` drift mode makes DocumentationClaimSet /
+  DriftReport explicit with both-sides `file:line` evidence, future
+  status/intent filtering (stale claim vs intentional evolution vs future
+  intent) and read-only proposals with no scanner.
+- Protocol: `docs/analysis/assurance/protocol.md` freezes `kernel-inward-only`
+  (provenance ADR-0008 / `docs/architecture.md` / `.dependency-cruiser.mjs:33–42`;
+  scope production modules including `src/kernel/**`; binding `npm run
+  boundaries`), healthy/violating/irrelevant/stale/future/true cases, exact
+  read-only commands, unknown rules and dimension-level review-only comparison
+  with no aggregate score or policy promotion.
+- Evidence: `docs/evals/architecture-assurance.md` records executed model-free
+  probes at base `d54f0cf`: healthy baseline (110 modules, 327 dependencies,
+  0 violations, median 0.44 s), temporary violating kernel outward probe
+  (`error kernel-inward-only: src/kernel/contracts/__tmp_probe_outward.ts →
+  scripts/lib/evidence-contract.mjs`, exit 1, 0.88 s), corrective recheck after
+  delete (exit 0, 0.54 s), irrelevant doc/unrelated-module probes (no finding),
+  docs stale-claim / intentional-evolution / future-intent / true cases with
+  `file:line` on both sides, missing-config error mapped to `unknown`, cleanup
+  proven, and honest review-only baseline limits (latency/false positives/
+  rework/cost `unknown`, no fabricated metrics).
+- Gates: `node scripts/validate-skills.mjs --root skills` — 18 SKILL.md, all
+  clear; `node scripts/check-evidence.mjs` — 6 documents, 0 errors, 0 warnings;
+  `node --test scripts/lib/*.test.mjs` — 370 tests, 370 pass, 0 fail;
+  `npm run boundaries` — 110 modules, 327 dependencies, 0 violations;
+  `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0167-architecture-assurance.md --base HEAD~1`
+  — contract holds, exact six files. No `.dependency-cruiser.mjs`,
+  policy/CI/hooks, source, undeclared skill, runner/corpus or historical
+  evidence change; no new engine/scanner/schema/runtime dependency/model/
+  network/paid draw; temp probes removed.

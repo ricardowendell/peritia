@@ -76,6 +76,27 @@ audit to prove the point.
 A boundary violation needs the edge (`a -> b`), the declared direction and the
 file that states it. Without the rule it is `judgement`.
 
+## Accepted constraints and ArchitectureFacts
+
+An **ArchitectureFact** is deterministic and reproducible: an allowed import
+direction, a cycle, or a tool result. An accepted constraint is applied only
+where its provenance names it: the architecture document or ADR (the *why*), its
+scope (for example `src/kernel/**` and production modules), and its existing
+tool binding (a named rule in the project's dependency-tool configuration).
+Record the rule name, the exact edge `a -> b`, the command and its exit status.
+If the written rule and the tool rule disagree, report an open question rather
+than a violation.
+
+Deep-module observations (interface leakage, shallow forwarding, distributed
+responsibility) are `judgement` even when they cite code; they do not borrow a
+deterministic fact's authority.
+
+A violation reports the exact forbidden edge and rule plus the smallest
+corrective recheck: re-run the same declared tool command on the corrected
+tree. A missing tool, absent or stale baseline, parse error or erroring check is
+`unknown` (or `unmeasured`), never clean. There is no overall score and no
+automatic gate or policy promotion.
+
 ## Change cost
 
 The cost of a module is what a future change must touch:

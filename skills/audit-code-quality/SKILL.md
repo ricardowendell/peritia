@@ -23,7 +23,8 @@ register of costs, each with a path, a reason, and an effort estimate.
    and the product scope document.
 2. Fix the scope and the baseline: repository root by default, or the path the
    user names. Record `git rev-parse --short HEAD`. Findings without a baseline
-   cannot be re-checked later.
+   cannot be re-checked later; a baseline from another revision is stale and
+   makes the dependent check `unknown` until it is re-run.
 3. Measure before judging. Run the declared gates and keep the exact command and
    the number it printed. A command that does not exist is `unknown`, not an
    estimate, and it blocks any finding that would depend on it.
@@ -35,7 +36,10 @@ register of costs, each with a path, a reason, and an effort estimate.
 5. Map the structure: modules, the direction dependencies are allowed to flow,
    and any cycle. Use the project's dependency tool if it declares one. If it
    does not, a deterministic scan of imports is acceptable **only** when the
-   result is reproducible; otherwise mark the dimension `unmeasured`.
+   result is reproducible; otherwise mark the dimension `unmeasured`. Keep
+   deterministic tool facts separate from deep-module `judgement`. Read
+   `references/architecture.md` for the facts/judgment and accepted-constraint
+   contract.
 6. Walk the dimensions below, in order, and keep only what has evidence.
 7. Rank by cost of leaving it: how much it slows the next change, how likely it
    is to spread, and how reversible the fix is. Cap at ten findings; say how many
@@ -81,6 +85,24 @@ break silently.
 
 **Accumulated debt.** TODO and FIXME with age, suppressed lint rules, version
 drift, and skipped or flaky tests. Count them; do not moralize.
+
+## ArchitectureFacts and DebtRegister
+
+Keep deterministic facts separate from judgment. An **ArchitectureFact** is a
+reproducible observation from the project's declared tool: a forbidden import
+edge, a cycle, or a rule result. An accepted constraint is applied only at its
+recorded provenance (architecture document or ADR), its scope (for example
+`src/kernel/**` and production modules) and its existing tool binding (for
+example a named `dependency-cruiser` rule in the project's boundary config).
+Deep-module observations — interface leakage, shallow forwarding, distributed
+responsibility — stay `judgement` unless a written constraint is cited.
+
+A violating change reports the exact edge (`a -> b`) and rule name, then the
+smallest corrective recheck: re-run the same declared command on the corrected
+tree. A missing tool, unreadable or stale baseline, and erroring check is
+`unknown`/`unmeasured`, never clean and never a zero. The **DebtRegister** is
+the ranked finding list (cap ten) with authority, evidence and capture options;
+there is no overall score and no gate or policy change.
 
 ## Authority
 
@@ -134,6 +156,9 @@ separate, scoped task.
 - A deterministic slot has no tool, script or configuration: record
   `unmeasured` with the command that would have run. A missing tool is not clean
   and not a zero.
+- A stale baseline, unreadable output, timeout or erroring check is `unknown`;
+  never turn it into clean. Re-run the declared command before relying on a
+  pass.
 - The user asks for a score, grade, or pass/fail: refuse the score and offer the
   register. A verdict belongs to `review-code` and only for a diff.
 - The scope is too large to inspect honestly: say so and ask for a path. Do not

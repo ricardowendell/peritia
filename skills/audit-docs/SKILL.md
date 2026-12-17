@@ -36,26 +36,28 @@ with the code, the tests and the documented gates. It is still read-only.
 
 1. Read `AGENTS.md` and resolve the normative docs, the code entry points and
    the documented gates.
-2. Enumerate the falsifiable claims in the docs: a command, a field, a contract,
-   a behaviour, a component, a limit.
-3. Verify each claim against the code, the tests or the configuration. When the
-   claim is about behaviour and the project documents a local gate, run it and
-   keep the command and result. Otherwise cite the code or test and mark the
-   claim as not verified; do not guess.
-4. Filter by status and intent. A `draft` or `ready` spec, a roadmap item, a
-   backlog note or a `proposed` decision describes the future and is not drift.
-5. Classify each remaining divergence:
-   - **defect** — code and doc disagree and the doc is the contract;
+2. Build the **DocumentationClaimSet**: enumerate the falsifiable claims — a
+   command, field, contract, behaviour, component or limit — each with its doc
+   `file:line` and its status/intent (stable, draft, ready, proposed, backlog,
+   roadmap).
+3. Filter status and intent before classification. A `draft` or `ready` spec, a
+   roadmap item, a backlog note or a `proposed` decision describes future intent
+   and is not drift; keep it out of the DriftReport so it cannot become a
+   false-positive finding.
+4. Verify each remaining stable claim against code, tests or configuration and
+   cite both sides (`file:line` on the doc and on the code). When the claim is
+   about behaviour and the project documents a local gate, run it and keep the
+   exact command and result. Otherwise cite the code or test and mark the claim
+   as not verified; do not guess.
+5. Build the **DriftReport** classification:
+   - **stale claim / defect** — code and doc disagree and the doc is the contract;
    - **intentional evolution** — a later decision changed the contract;
-   - **stale doc** — the code is the contract and the doc did not follow.
-   If the evidence cannot separate evolution from staleness, report an open
-   question instead of a defect.
-6. Report with `file:line` on both sides and a proposed scoped edit. Never
-   modify a file.
-
-Reuse the project's existing sensors: the docs-check `spec_sha` comparison for
-prompt/spec pairs, and the documented gates for behaviour claims. Do not add a
-scanner or a dependency.
+   - **open question** — the evidence cannot separate evolution from staleness.
+   A true claim produces no finding. Report each stale claim with both
+   `file:line` citations and a proposed scoped edit; never modify a file.
+6. Reuse the project's existing sensors and tools: the docs-check `spec_sha`
+   comparison for prompt/spec pairs, and documented gates for behaviour claims.
+   Add no scanner, dependency or engine.
 
 ## Review Checklist
 
