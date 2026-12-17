@@ -1,7 +1,7 @@
 ---
 id: SPEC-0146
 title: Decision records only accept confirmed decisions and keep ADR supersession and glossary provenance atomic
-status: ready
+status: implemented
 priority: high
 task: TASK-163
 milestone: V2.9.0
