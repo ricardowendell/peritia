@@ -3,10 +3,10 @@ id: TASK-163
 title: >-
   decisions: preserve accepted decisions, supersession and confirmed domain
   vocabulary
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T00:06:00Z'
-updated_date: '2026-12-17T02:45:00Z'
+updated_date: '2026-12-17T03:01:00Z'
 labels:
   - v2
   - pipeline
