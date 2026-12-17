@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-19T14:01:00Z'
-updated_date: '2026-12-17T00:07:00Z'
+updated_date: '2026-12-17T01:57:00Z'
 labels:
   - skills
 dependencies: []
@@ -16,6 +16,7 @@ references:
   - docs/inbox/2026-11-19-experimentos-para-resolver-incerteza.md
   - docs/milestones/V2.5.0.md
   - https://github.com/ricardowendell/peritia/issues/39
+  - docs/milestones/V2.8.0.md
 priority: medium
 ordinal: 126000
 ---
@@ -49,6 +50,14 @@ created: 2026-12-17T00:40:41.357Z
 ---
 
 V2.6.0 M3 re-scope (2026-12-16): deferred with #39 implementation-contract work to a later verified-implementation horizon; remains To Do. V2.5.0 closed as the #32/#40A readiness baseline.
+
+---
+
+created: 2026-12-17T01:57:22.909Z
+
+---
+
+V2.8.0 activation (2026-12-16): this task owns SPEC-0144 implementation contract/prompt conservation. Dogfood: updated write-implementation-prompt authors SPEC-0145 prompt and validates contract_sha.
 
 ---
 <!-- COMMENTS:END -->

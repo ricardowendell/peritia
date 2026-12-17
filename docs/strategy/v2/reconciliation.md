@@ -538,6 +538,23 @@ policy change or tag. `V2.7.0` is closed and remains policy-active until the
 next human horizon commit; CLI1–CLI4 (#86–#89) and deferred M3/M5 work wait for
 later horizons.
 
+## V2.8.0 — Verified implementation contracts (2026-12-16)
+
+`V2.7.0` closed after CLI0. `V2.8.0` is active for M3 #39 (P0) with capabilities
+`pipeline`, `evidence` and `evals`: `SPEC-0144`/TASK-126 adds a deterministic
+implementation contract/prompt validator preserving REASONS, stable IDs/modality,
+Required/Suggested origins, spec/contract digests, read/write scope and
+authorized exceptions, updating `write-implementation-prompt` and arms 08–09;
+`SPEC-0145`/TASK-164 adds an evidence-bound implementation receipt/closeout
+rejecting fabricated/stale/unknown claims, supporting red-green,
+characterization, docs-only/spike and behavior-preserving refactor paths and
+reuse-default comparison, updating `implement-from-prompt` and arms 01–05.
+Dogfood the prompt contract on SPEC-0145 and the receipt on actual diffs/tests;
+paid draws are authorized only within the 24-scored-draw screening cap for
+staged single-prompt workflow-overhead questions, never as gate/promotion or
+for multi-turn/CLI/external dogfooding. Review/pdlc/frozen eval-runner surfaces
+remain unchanged; no tag.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents

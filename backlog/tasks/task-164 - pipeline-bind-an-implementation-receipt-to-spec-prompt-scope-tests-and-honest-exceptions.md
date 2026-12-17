@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T00:06:00Z'
-updated_date: '2026-12-17T00:07:00Z'
+updated_date: '2026-12-17T01:57:00Z'
 labels:
   - v2
   - pipeline
@@ -16,6 +16,7 @@ dependencies: []
 references:
   - docs/milestones/V2.5.0.md
   - https://github.com/ricardowendell/peritia/issues/39
+  - docs/milestones/V2.8.0.md
 priority: high
 type: enhancement
 ordinal: 164000
@@ -51,6 +52,14 @@ created: 2026-12-17T00:40:41.417Z
 ---
 
 V2.6.0 M3 re-scope (2026-12-16): deferred with #39 implementation receipt/closeout to a later verified-implementation horizon; remains To Do.
+
+---
+
+created: 2026-12-17T01:57:23.077Z
+
+---
+
+V2.8.0 activation (2026-12-16): this task owns SPEC-0145 implementation receipt/closeout. Dogfood: receipt on real S1/S2 diffs/tests then live on subsequent specs.
 
 ---
 <!-- COMMENTS:END -->
