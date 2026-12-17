@@ -1,7 +1,7 @@
 ---
 id: SPEC-0164
 title: Capability profile model and deterministic pure resolver
-status: ready
+status: implemented
 priority: high
 milestone: V2.16.0
 capabilities:
@@ -225,4 +225,75 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented the plan-only Capability profile slice, changing only the 8
+declared files:
+
+- `src/capabilities/profiles/model.ts` — `.peritia/profile.json` v1 types and
+  strict parser (`PROFILE_VERSION`, `PROFILE_PATH`, supported/unsupported hosts,
+  explicit native roots with priority, profile fragments/extends/local
+  `profiles`, required entries, pins, diagnostics; unknown/malformed fields
+  rejected fail-closed).
+- `src/capabilities/profiles/builtins.ts` — minimal non-mandatory `core`/
+  `python`/`rust` starting profiles from existing indexed skills only (`core`
+  enabled skills, `python` extends `core` + `python-luminary`, `rust` extends
+  `core` + `rust-luminary`; empty required/pins; no research/data/modernization
+  or trait engine).
+- `src/capabilities/profiles/resolver.ts` — pure strict TypeScript deterministic
+  composition/plan (`resolveCapabilityProfile`, `applyCapabilityPlan`,
+  `canonicalJson`) with distinct installed/enabled/discoverable/ready/required
+  states, required gates surviving disable/manual, conflicts/dependency/pin/
+  host/missing diagnostics, native project roots OpenCode `.opencode/skills` →
+  Copilot `.github/skills` → Claude `.claude/skills`, unmanaged-file/directory
+  preservation, managed-only replacement, shadow/duplicate precedence reporting,
+  target-unknown honesty and stable sort/digest/repeat-plan idempotence; only
+  `node:crypto` hashing over caller data, no fs/process/git/network/clock/
+  randomness/model access.
+- `scripts/capability-profile.mjs` — thin read-only adapter (`--profile`,
+  `--project`, `--skills`, `--skills-index`, `--host`, `--json`, `--help`),
+  deterministic JSON/text output, exits 0/1/2, no writes/apply/shell/model/
+  network/global mutation and no `bin/peritia` CLI command; computes skill
+  content digests and observed project-root facts read-only.
+- `scripts/lib/profile-resolver.test.mjs` — 22 model-free tests (written first,
+  red before implementation) covering model/validation, builtins against real
+  indexed skills, composition/conflicts/pins/dependencies/host roots/unmanaged
+  preservation/shadow precedence/idempotence and CLI JSON/text/exit/read-only
+  snapshot behavior.
+- `docs/analysis/profiles/README.md` — format, built-ins, host roots/priority,
+  state and required-gate semantics, pins, conflicts, plan operations,
+  idempotence, read-only boundary and honest limitations.
+- `docs/evals/capability-profiles.md` — exact commands/results, sample
+  deterministic output, no-write/boundary observations and limitations.
+- `docs/specs/active/SPEC-0164-capability-profile-resolver.md` — status
+  `implemented` and this Results record.
+
+Gates run in the worktree before commit (all exit 0):
+
+- `node --test scripts/lib/profile-resolver.test.mjs` — 22 tests, 22 pass, 0 fail.
+- `npx tsc --noEmit` — `TypeScript: No errors found`.
+- `npm run --silent boundaries` — `no dependency violations found (108 modules,
+  319 dependencies cruised)`.
+- `node scripts/check-evidence.mjs` — `6 documents, 0 errors, 0 warnings`.
+- `node --test scripts/lib/*.test.mjs` — 357 tests, 357 pass, 0 fail.
+- `lint`: `node scripts/validate-skills.mjs --root skills && npm ci
+  --ignore-scripts --no-audit --no-fund --silent && npm run --silent
+  boundaries` — 18 skills all clear, boundaries clean.
+- `selftest`: `eval check` (137 cases, 135 runnable, no findings), evals tests
+  575 pass, lib tests 357 pass, bootstrap tests 90 pass, sensor parity 2/2,
+  `check-evidence` 0 errors/0 warnings.
+
+After the local commit, `node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0164-capability-profile-resolver.md --base HEAD~1`
+confirmed the commit touches exactly the 8 declared files with no errors or
+warnings. No apply/installer/registry/schema engine/CLI command/trait engine/
+runtime dependency/policy change/paid draw was added; no skill, runner, policy,
+milestone or historical evidence changed; no global root was read as a target or
+mutated; nothing was pushed.
+
+Honest limitations (also recorded in the docs): plan-only (no apply/backup/
+rollback), no live host adapter/API check, entry identity uses repository
+package version plus skill content digest rather than per-skill versions,
+capability groups come from existing `skills.index.json` scopes rather than a
+new registry, existing skill metadata declares no dependencies (synthetic test
+metadata covers that path), global/parent same-name skills are not suppressed,
+unmanaged symlinks are never marked managed, and no paid/behavioural eval was
+drawn.
