@@ -3,10 +3,10 @@ id: TASK-162
 title: >-
   pipeline: project a spec contract and proportional readiness with blocking
   questions and accepted risks
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-17T00:06:00Z'
-updated_date: '2026-12-17T00:13:00Z'
+updated_date: '2026-12-17T00:39:00Z'
 labels:
   - v2
   - pipeline
