@@ -10,7 +10,7 @@ import { basename, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { spawnSync } from "node:child_process"
 import { EVIDENCE_BASES, validateReceipt } from "./evidence-contract.mjs"
 import { digestOf, validatePacket } from "./review-gate.mjs"
-import { asListForCorpus, parseFrontmatter, section } from "./evals/speccheck.mjs"
+import { asListForCorpus, parseFrontmatter, section } from "../../src/kernel/contracts/markdown.ts"
 
 export const COLLECTOR_VERSION = "1.0.0"
 export const PRODUCER = Object.freeze({ name: "review-collector", version: COLLECTOR_VERSION })

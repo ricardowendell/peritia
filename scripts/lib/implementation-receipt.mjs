@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto"
 import { evaluateTestRun } from "../../skills/bootstrap-project-harness/scripts/bootstrap-operational.mjs"
 import { evaluateGate, validateReceipt } from "./evidence-contract.mjs"
-import { parseFrontmatter } from "./evals/speccheck.mjs"
+import { parseFrontmatter } from "../../src/kernel/contracts/markdown.ts"
 import { signature as readTddSignature } from "./tdd-signature.mjs"
 
 export const SCHEMA_VERSION = "1.0.0"

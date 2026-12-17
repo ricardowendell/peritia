@@ -7,7 +7,7 @@
 
 import { createHash } from "node:crypto"
 import { parseGlossary, validateGlossaryDocument } from "./decision-integrity.mjs"
-import { parseFrontmatter } from "./evals/speccheck.mjs"
+import { parseFrontmatter } from "../../src/kernel/contracts/markdown.ts"
 
 export const SCHEMA_VERSION = "1.0.0"
 export const PRODUCER = Object.freeze({ name: "domain-projection", version: "1.0.0" })

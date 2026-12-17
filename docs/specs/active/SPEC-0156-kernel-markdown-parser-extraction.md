@@ -1,7 +1,7 @@
 ---
 id: SPEC-0156
 title: Neutral Markdown and frontmatter parsing moves into the pure kernel behind a legacy wrapper
-status: ready
+status: implemented
 priority: high
 task: TASK-177
 milestone: V2.13.0
@@ -185,3 +185,37 @@ None.
 - Tests: `node --test scripts/lib/kernel-contracts.test.mjs`,
   `speccheck.test.mjs`, full lib/eval/bootstrap suites, `npm run typecheck`,
   `npm run boundaries`, validate-skills, eval check, sensor parity, spec-check.
+
+## Results
+
+Implemented 2026-12-17 on the V2.13.0 boundary-gate baseline without behavior
+change, other `.mjs`/evidence-contract/digest migration, runtime dependency,
+second runtime/bundler, policy change, paid/model/network draw or release tag.
+
+- `src/kernel/contracts/markdown.ts` is strict pure Node 24 native TypeScript
+  exporting `parseFrontmatter`, `section` and `asListForCorpus` with exact old
+  behavior and zero imports/effects; `npm run typecheck` exits 0 and a
+  temporary TS2322 probe failed then passed after removal. Pre-change vs
+  post-change fixture outputs were byte-identical (2320 bytes, SHA-256
+  `ed9731ae8f7de6417a46e0e46b2ce5e94e2f722fe6741fe761c4caa320476794`).
+- `scripts/lib/evals/speccheck.mjs` imports and re-exports the three
+  primitives and keeps `acceptanceCount`, `taskNumber`, `specRef`, `findSpec`,
+  `checkSpec`; the five domain consumers import the kernel directly;
+  `.dependency-cruiser.mjs` removes the five `debt-speccheck-*` exceptions
+  (rules 14 -> 9) leaving four explicit debt edges with all kernel/cycle/skill
+  rules strict. A temporary kernel effect probe failed with `kernel-purity`
+  and `kernel-inward-only` (exit 2) and the clean baseline returned to 102
+  modules, 304 dependencies, 0 violations.
+- `scripts/lib/kernel-contracts.test.mjs` adds 8 tests for parser/section/list
+  parity, re-export identity, edge cases and source-scan purity; the combined
+  kernel + existing speccheck suite passes 34/34, full gates are green (18
+  SKILL.md clear, eval check 135 cases/133 runnable/2 manual/133 fixtures, 575
+  eval-lib, 327 lib including the 8 new tests, 90 bootstrap, sensor parity 2/2,
+  evidence audit 6 docs/0 errors/0 warnings).
+- `docs/evals/architecture-kernel.md` records pinned inputs, exact
+  commands/results, old/new parity, clean-copy native Node 24 execution
+  (34/34 tests, `npm ci` 51 packages in 500 ms then typecheck/boundaries
+  pass), import overhead +24.0 ms median for the wrapper and +25.1 ms direct
+  over the pre-change 48.8 ms median (within the ≤50 ms budget), CLI startup
+  medians within baseline noise, 9 -> 4 exception reduction, rollback/stop
+  status and limitations. Only declared files changed.

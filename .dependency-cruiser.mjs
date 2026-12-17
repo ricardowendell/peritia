@@ -51,18 +51,13 @@ export default {
     {
       name: "domain-no-eval-lab",
       comment:
-        "ADR-0008 / docs/architecture.md: non-lab scripts/lib modules do not depend on the evaluation lab (scripts/lib/evals/). The seven debt modules are enumerated per-edge below; no new module or extra lab edge is allowed.",
+        "ADR-0008 / docs/architecture.md: non-lab scripts/lib modules do not depend on the evaluation lab (scripts/lib/evals/). SPEC-0156 removed the five speccheck exceptions; the remaining two debt modules are enumerated per-edge below and no new module or extra lab edge is allowed.",
       severity: "error",
       from: {
         path: "^scripts/lib/",
         pathNot: [
           "^scripts/lib/evals/",
-          // Debt exceptions (one module block per edge below).
-          "^scripts/lib/spec-contract\\.mjs$",
-          "^scripts/lib/implementation-contract\\.mjs$",
-          "^scripts/lib/implementation-receipt\\.mjs$",
-          "^scripts/lib/review-collector\\.mjs$",
-          "^scripts/lib/domain-projection\\.mjs$",
+          // Remaining debt exceptions (one module block per edge below).
           "^scripts/lib/eval-economics\\.mjs$",
           "^scripts/lib/review-enforcement-e3\\.mjs$",
         ],
@@ -70,66 +65,11 @@ export default {
       to: { path: "^scripts/lib/evals/" },
     },
 
-    // --- Baseline debt exceptions: domain -> eval lab (8 edges) ------------
-    {
-      name: "debt-speccheck-spec-contract",
-      comment:
-        "Baseline debt edge #1: spec-contract -> evals/speccheck.mjs (parseFrontmatter, asListForCorpus). Removal note: removed by SPEC-0156 kernel parser extraction.",
-      severity: "error",
-      from: { path: "^scripts/lib/spec-contract\\.mjs$" },
-      to: {
-        path: "^scripts/lib/evals/",
-        pathNot: "^scripts/lib/evals/speccheck\\.mjs$",
-      },
-    },
-    {
-      name: "debt-speccheck-implementation-contract",
-      comment:
-        "Baseline debt edge #2: implementation-contract -> evals/speccheck.mjs (parseFrontmatter, asListForCorpus). Removal note: removed by SPEC-0156 kernel parser extraction.",
-      severity: "error",
-      from: { path: "^scripts/lib/implementation-contract\\.mjs$" },
-      to: {
-        path: "^scripts/lib/evals/",
-        pathNot: "^scripts/lib/evals/speccheck\\.mjs$",
-      },
-    },
-    {
-      name: "debt-speccheck-implementation-receipt",
-      comment:
-        "Baseline debt edge #3: implementation-receipt -> evals/speccheck.mjs (parseFrontmatter). Removal note: removed by SPEC-0156 kernel parser extraction.",
-      severity: "error",
-      from: { path: "^scripts/lib/implementation-receipt\\.mjs$" },
-      to: {
-        path: "^scripts/lib/evals/",
-        pathNot: "^scripts/lib/evals/speccheck\\.mjs$",
-      },
-    },
-    {
-      name: "debt-speccheck-review-collector",
-      comment:
-        "Baseline debt edge #4: review-collector -> evals/speccheck.mjs (parseFrontmatter, section, asListForCorpus). Removal note: removed by SPEC-0156 kernel parser extraction.",
-      severity: "error",
-      from: { path: "^scripts/lib/review-collector\\.mjs$" },
-      to: {
-        path: "^scripts/lib/evals/",
-        pathNot: "^scripts/lib/evals/speccheck\\.mjs$",
-      },
-    },
-    {
-      name: "debt-speccheck-domain-projection",
-      comment:
-        "Baseline debt edge #5: domain-projection -> evals/speccheck.mjs (parseFrontmatter). Removal note: removed by SPEC-0156 kernel parser extraction.",
-      severity: "error",
-      from: { path: "^scripts/lib/domain-projection\\.mjs$" },
-      to: {
-        path: "^scripts/lib/evals/",
-        pathNot: "^scripts/lib/evals/speccheck\\.mjs$",
-      },
-    },
+    // --- Baseline debt exceptions: domain -> eval lab (3 edges remain) -----
     {
       name: "debt-eval-economics-lab",
       comment:
-        "Baseline debt edges #6 and #7: eval-economics -> evals/cache.mjs and evals/runcheck.mjs. Removal note: remove when the shared evidence vocabulary/canonical digest slice lands and these helpers move behind kernel/evidence.",
+        "Baseline debt edges #1 and #2 (formerly #6 and #7): eval-economics -> evals/cache.mjs and evals/runcheck.mjs. Removal note: remove when the shared evidence vocabulary/canonical digest slice lands and these helpers move behind kernel/evidence.",
       severity: "error",
       from: { path: "^scripts/lib/eval-economics\\.mjs$" },
       to: {
@@ -143,7 +83,7 @@ export default {
     {
       name: "debt-review-enforcement-e3-verdict",
       comment:
-        "Baseline debt edge #8: review-enforcement-e3 -> evals/verdict.mjs (stance). Removal note: remove when the review-enforcement verdict vocabulary moves out of the eval lab.",
+        "Baseline debt edge #3 (formerly #8): review-enforcement-e3 -> evals/verdict.mjs (stance). Removal note: remove when the review-enforcement verdict vocabulary moves out of the eval lab.",
       severity: "error",
       from: { path: "^scripts/lib/review-enforcement-e3\\.mjs$" },
       to: {
@@ -178,7 +118,7 @@ export default {
     {
       name: "debt-implementation-receipt-bootstrap-operational",
       comment:
-        "Baseline debt edge #9: implementation-receipt -> skills/bootstrap-project-harness/scripts/bootstrap-operational.mjs (evaluateTestRun). Removal note: remove after the evidence-contract slice moves the pure test-run evaluator into repository-owned code.",
+        "Baseline debt edge #4 (formerly #9): implementation-receipt -> skills/bootstrap-project-harness/scripts/bootstrap-operational.mjs (evaluateTestRun). Removal note: remove after the evidence-contract slice moves the pure test-run evaluator into repository-owned code.",
       severity: "error",
       from: { path: REVERSE_SKILL_IMPORT_SOURCE },
       to: {

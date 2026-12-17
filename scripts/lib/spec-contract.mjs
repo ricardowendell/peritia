@@ -7,7 +7,7 @@
 
 import { createHash } from "node:crypto"
 import { canonical } from "./evidence-contract.mjs"
-import { asListForCorpus, parseFrontmatter } from "./evals/speccheck.mjs"
+import { asListForCorpus, parseFrontmatter } from "../../src/kernel/contracts/markdown.ts"
 
 export const SPEC_CONTRACT_SCHEMA_VERSION = "1.0.0"
 export const READINESS_SCHEMA_VERSION = "1.0.0"

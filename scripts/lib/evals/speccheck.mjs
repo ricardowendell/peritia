@@ -23,68 +23,12 @@
 // diff: an untouched declared file is a warning and an undeclared touched file
 // is an error.
 
-const LIST_KEYS = new Set(["files", "tests", "depends_on", "blocks", "source_docs", "related_decisions"])
+import { asListForCorpus, parseFrontmatter, section } from "../../../src/kernel/contracts/markdown.ts"
 
-const stripQuotes = (value) => String(value ?? "").trim().replace(/^["']|["']$/g, "")
-
-// The specs use a small, regular subset of YAML: scalars, `[]`, inline lists and
-// block lists. A dependency on a YAML package would be a new dependency for a
-// file whose whole job is to avoid one; an unsupported shape simply reads as an
-// empty list and shows up as a finding downstream.
-export function parseFrontmatter(text) {
-  const m = String(text ?? "").match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/)
-  if (!m) return { data: {}, body: String(text ?? ""), error: "missing YAML frontmatter" }
-
-  const data = {}
-  let current = null
-  for (const raw of m[1].split(/\r?\n/)) {
-    const line = raw.replace(/\s+$/, "")
-    if (!line.trim() || line.trim().startsWith("#")) continue
-
-    const item = line.match(/^\s+-\s+(.*)$/)
-    if (item && current) {
-      data[current].push(stripQuotes(item[1]))
-      continue
-    }
-
-    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
-    if (!kv) continue
-    const key = kv[1]
-    const value = kv[2].trim()
-    if (!value) {
-      data[key] = []
-      current = LIST_KEYS.has(key) ? key : null
-      continue
-    }
-    if (value === "[]") {
-      data[key] = []
-      current = null
-      continue
-    }
-    if (value.startsWith("[") && value.endsWith("]")) {
-      data[key] = value
-        .slice(1, -1)
-        .split(",")
-        .map(stripQuotes)
-        .filter(Boolean)
-      current = null
-      continue
-    }
-    data[key] = stripQuotes(value)
-    current = null
-  }
-
-  return { data, body: String(text ?? "").slice(m[0].length), error: null }
-}
-
-export function section(body, name) {
-  const re = new RegExp(`^##\\s+${name}\\b.*$`, "m")
-  const m = re.exec(String(body ?? ""))
-  if (!m) return null
-  const rest = String(body ?? "").slice(m.index + m[0].length)
-  const next = rest.search(/^##\s+/m)
-  return (next < 0 ? rest : rest.slice(0, next)).trim()
-}
+// The neutral frontmatter/section/list primitives live in the pure kernel
+// (SPEC-0156, ADR-0008). Re-export them here so existing lab/spec-check callers
+// keep their path and behavior while domain modules import the kernel directly.
+export { asListForCorpus, parseFrontmatter, section }
 
 export function acceptanceCount(body) {
   const ac = section(body, "Acceptance Criteria")
@@ -113,12 +57,6 @@ export function findSpec(specs, ref) {
     specs.find((s) => specRef(s.slug ?? s.path ?? "") === id) ??
     null
   )
-}
-
-export function asListForCorpus(value) {
-  if (Array.isArray(value)) return value.map(stripQuotes).filter(Boolean)
-  if (typeof value === "string" && value.trim() && value.trim() !== "[]") return [stripQuotes(value)]
-  return []
 }
 
 const normalizePath = (p) => String(p ?? "").trim().replace(/^\.\//, "").replace(/^\/+/, "")
