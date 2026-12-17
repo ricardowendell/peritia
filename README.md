@@ -425,11 +425,14 @@ spine. Current state:
   parity/purity/import-budget evidence
   ([`docs/evals/architecture-boundaries.md`](docs/evals/architecture-boundaries.md),
   [`docs/evals/architecture-kernel.md`](docs/evals/architecture-kernel.md)).
-- **Next candidates, not yet active:** further architecture/kernel candidates
-  (#91: evidence-contract/digest slices and remaining debt edges), deferred
-  authority/apply slice (#88), capability activation/profiles (#68/#69/#89),
-  proportional exploratory contracts (#92–#95), and a first data-engineering
-  vertical case (#72–#74) only after the core is proven.
+- **Next progression (proposed, pending horizon activation):** developer
+  experience and intent capture (#97–#99 micro-decision discovery, proposal-only
+  handoff and model-free DX protocol), adoption/onboarding (#100 + #68 with the
+  static #101 transparency slice), capability discovery/contextual composition
+  (#101 + #69 + #89; #70 conditional), verified engineering (#102 + #42 + #52
+  with the minimal #65 protocol slice), and exploratory engineering (#92–#95).
+  Further architecture/kernel candidates (#91), deferred authority/apply (#88),
+  and a first data-engineering vertical (#72–#74) remain later candidates.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

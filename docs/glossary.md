@@ -243,6 +243,21 @@ evidence and human authority, including resolved, deferred and accepted-risk
 states; its unresolved projection is an **OpenQuestionSet**, not a second store.
 _Avoid_: open-questions file, mandatory per-conversation artifact
 
+**Micro-decision**:
+An atomic, independently approvable proposition (usually yes/no or small
+mutually exclusive options) put to a human one at a time during discovery, with
+a recommended answer, a trade-off or evidence pointer, and the exact scope and
+conditions the human accepts or rejects; it is a conversation step, not a
+**DecisionRecord**, **DecisionFrontier** or authority-bearing approval.
+_Avoid_: questionnaire item, bundled question, implied consent
+
+**Conversation frontier**:
+The ephemeral working set of open, resolved and deferred **Micro-decision**s
+and their dependencies in one discovery conversation; it is not persisted, not
+an authority-bearing store, and only becomes part of a **DecisionFrontier** when
+the human explicitly authorizes persistence through the existing process.
+_Avoid_: working memory, persisted frontier, decision database
+
 **Candidate**:
 A proposed option or possible answer that has no decision authority until a
 human accepts it; candidates may appear in specs or open questions but not as

@@ -42,6 +42,38 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
+## Agreed next progression (2026-12-17, pending horizon activation)
+
+Following the delivered V2.12/V2.13 foundation and the product/service baseline
+(PR #96), the agreed consumer-value order is:
+
+1. **Developer experience and intent capture — #97–#99.** Micro-decision-first
+   `find-blind-spots`, proposal-only capture/handoff (persistent draft/apply
+   stays open under #98/#88), and model-free DX protocol/tasks/transcript checks
+   with maintainer dogfooding; a small shared #65-compatible evaluation/
+   promotion slice precedes the DX and outcome evaluations. The proposed first
+   horizon packages `SPEC-0157` → `SPEC-0158` → `SPEC-0159` → `SPEC-0160` in
+   that dependency order and awaits a separate human policy commit.
+2. **Adoption and onboarding — #100 + #68**, with the static half of #101
+   (availability vs evidence maturity, canonical value-sheet/map links, claim
+   checks) alongside; contextual profiles/activation remain dependent on the
+   #68 trial evidence.
+3. **Capability discovery and contextual composition — #101 + #69 + #89.**
+   #69 resolver follows #68 evidence; #89 targets the selected backend and #69
+   resolver, with #70 native adapters conditional/later; no profile is built
+   before backend/consumer evidence.
+4. **Verified engineering — #102 + #42 + #52.** The minimal #65-compatible
+   protocol slice is reused by #102's first end-to-end journey; #42 starts with
+   a bounded architecture-assurance slice using existing audit skills and the
+   V2.13 dependency-cruiser gate (full EKC #53/#54 remains deferred); #52
+   precedes exploratory disposition/promotion (#94).
+5. **Exploratory engineering — #92–#95.** #92 aligns exploration routing with
+   #97 vocabulary; #93/#94/#95 follow their dependencies (#65 protocol, #25,
+   #52) and explicit budget/consumer evidence.
+
+These groupings are proposed prioritization, not dispatch permission; horizons
+activate only through the policy block in `docs/pipeline.md`.
+
 ## Release horizons (2026-11-27)
 
 The repository now runs with pdlc release horizons. The catalog is
