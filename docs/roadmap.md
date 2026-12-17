@@ -7,8 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The pdlc horizon **V2.10.0** (evidence and review CLI; CLI1 #86, M5) is closed;
-the next horizon awaits a human policy commit. `V2.8.0` verified implementation
+The pdlc horizon **V2.11.0** (evaluation and read-only spec/bootstrap CLI;
+CLI2 #87 and CLI3 read-only #88, M0/M3) is active. `V2.10.0` (evidence and
+review CLI; CLI1 #86, M5) is closed; `V2.8.0` verified implementation
 contracts was closed (SPEC-0144–SPEC-0145),
 `V2.7.0` CLI0 was closed, `V2.6.0` interactive discovery was closed and
 `V2.5.0` closed the M3 readiness baseline; the legacy `V0.x` horizons are history: V0.12.0 and V0.13.0 shipped their skills
@@ -53,10 +54,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V2.8.0** (closed) | #39 | verified implementation contracts: deterministic implementation prompt contract and evidence-bound receipt with REASONS/obligation conservation, exact scope, exceptions and honest closeout (SPEC-0144–SPEC-0145 shipped) |
 | **V2.9.0** (closed) | #40 | decision integrity and verified specification formalization: DecisionRecord/glossary provenance, atomic ADR supersession, narrow persistent DecisionFrontier/readiness blockers and confirmed domain projection (SPEC-0146–SPEC-0148 shipped) |
 | **V2.10.0** (closed) | #86 | evidence and review CLI: local Peritia CLI dispatch for review packet/gate and evidence run/audit over existing contracts, preserving legacy behavior and distinguishing assessment from explicit gate (SPEC-0149 shipped) |
+| **V2.11.0** (active) | #87, #88 | evaluation and read-only spec/bootstrap CLI: `eval run/compare/inspect/economics` plus eight read-only spec/implementation/decision/domain/bootstrap inspection commands over existing scripts, preserving legacy behavior, explicit paid boundaries and read-only parity (SPEC-0150–SPEC-0151 ready) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.10.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.11.0`). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -87,14 +89,15 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.10.0` closed evidence and review CLI
+benchmark remains unauthorized. **`V2.11.0` is active** (evaluation and
+read-only spec/bootstrap CLI, SPEC-0150–SPEC-0151/#87/#88); `V2.10.0` closed
+evidence and review CLI
 (SPEC-0149/#86 CLI1), `V2.9.0` closed decision integrity and verified
 specification formalization (SPEC-0146–SPEC-0148/#40 remaining), `V2.8.0`
 closed verified implementation contracts (SPEC-0144–SPEC-0145/#39), `V2.7.0`
 closed CLI0 (SPEC-0143), `V2.6.0` closed interactive discovery
 (SPEC-0140–SPEC-0142), `V2.5.0` closed the readiness baseline
-(SPEC-0138/SPEC-0139) and `V2.0.0`–`V2.4.0` shipped earlier v2 slices; the next
-horizon awaits a human policy commit. The
+(SPEC-0138/SPEC-0139) and `V2.0.0`–`V2.4.0` shipped earlier v2 slices. The
 legacy V0.14.0 specs `SPEC-0103` and `SPEC-0114`
 are parked with V0.12.0/V0.13.0's remaining measurement specs (SPEC-0117,
 SPEC-0118), which wait on budget/preview. V0.15.0 waits on framing/divergence

@@ -627,6 +627,26 @@ or tag. `#86` closes with this evidence; CLI2–CLI4 (#87–#89) remain open;
 `V2.10.0` is closed pending the next human horizon commit. Paid screening
 budget (cap 24 scored draws) was not used; no behavioral/efficiency claim.
 
+## V2.11.0 — Evaluation and read-only spec/bootstrap CLI (2026-12-17)
+
+Human policy activation: `V2.11.0` is active for M0/M3 CLI follow-ons #87 and
+#88 with capabilities `pipeline`, `evidence` and `evals`. `SPEC-0150`/TASK-172
+(CLI2) exposes `eval run/compare/inspect/economics` over `scripts/eval.mjs` and
+`scripts/audit-eval-economics.mjs` with preserved legacy behavior, explicit
+paid boundaries, no cost aggregation and temp-`PATH` `opencode`-stub tests;
+`SPEC-0151`/TASK-173 (CLI3 read-only) exposes `spec check/contract/frontier/
+project`, `implementation contract/receipt` and `bootstrap state/rust` over
+existing read-only CLIs, documenting `spec check` cwd/git-root semantics and
+plan-only `bootstrap rust --plan` while deferring bootstrap plan/readiness/
+apply adapters, `adr-transaction --apply` and approval/stale-plan authority
+operations (#88 remains open). `SPEC-0151` depends on `SPEC-0150` because both
+extend the same CLI wrapper, docs and tests. #65 remains deferred pending a
+concrete authorized comparison or reusable protocol consumer. No
+implementation, dispatch, paid draw or tag is authorized by this policy
+activation; gates on main: `pdlc groom` 36 specs consistent and `pdlc preflight`
+ready, and `pdlc plan` orders SPEC-0150 in wave 1 and SPEC-0151 in wave 2
+(waiting for SPEC-0150).
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
