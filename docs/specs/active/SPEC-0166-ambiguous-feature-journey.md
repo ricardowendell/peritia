@@ -1,7 +1,7 @@
 ---
 id: SPEC-0166
 title: Reproducible ambiguous-feature engineering journey and outcome evidence
-status: ready
+status: implemented
 priority: high
 milestone: V2.17.0
 capabilities:
@@ -210,4 +210,32 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented in the five declared files: frozen journey protocol
+(`docs/analysis/journeys/ambiguous-feature.md`), executed model-free E1
+walkthrough (`docs/evals/ambiguous-feature-journey.md`), consumer guide and
+use-case status (`docs/guides/use-cases/verified-change.md`,
+`docs/guides/use-cases/README.md`) and this spec.
+
+- Protocol freezes the synthetic existing-repo fixture, full
+  discovery → prompt → implementation/receipt → review journey, quick-change
+  ceremony control, matched baseline vs hybrid Peritia arms (optional
+  guidance-only/check-feedback attribution), independent rubric/metrics,
+  provenance/budget/unknown policy, E0–E4 boundaries and promotion/stop reuse;
+  live model screens are budget-gated/not run.
+- Model-free walkthrough executed on a temporary `delivery-kit` Node 24 fixture
+  using existing read-only scripts (no model/network/paid draw): spec-contract
+  BLOCKED→READY; implementation-contract OK with `contract_sha
+  8321c2f8…37c` and negative missing-OB-3 rejection; implementation-receipt OK
+  (red 3/4 fail → green 7/7 pass; negative failing-run and out-of-scope
+  rejections); spec-check OK; review-packet complete with both required checks
+  passing and gate `allow` (negative blocking/REJECT gate `deny`); quick-change
+  README edit passed direct `node --test` with no lifecycle artifacts and
+  reverted cleanly; temp directory removed and worktree preserved.
+- Gates: `node scripts/check-evidence.mjs`,
+  `node scripts/check-capability-transparency.mjs`,
+  `node --test scripts/lib/*.test.mjs`, and
+  `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0166-ambiguous-feature-journey.md --base HEAD~1`
+  (see the committed diff for the exact five declared files).
+- Limitations: E0/E1 only; live behavior/outcome, tokens, cost, human effort,
+  latency/false-block rates and `kernel-inward-only` on this fixture are
+  unknown/not run (no paid draw or aggregate superiority claim).
