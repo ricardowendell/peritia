@@ -3,10 +3,10 @@ id: TASK-126
 title: >-
   pipeline: the implementation prompt separates mandatory from suggested, and
   reuse becomes a reasoned default
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-19T14:01:00Z'
-updated_date: '2026-12-17T01:57:00Z'
+updated_date: '2026-12-17T02:17:00Z'
 labels:
   - skills
 dependencies: []
