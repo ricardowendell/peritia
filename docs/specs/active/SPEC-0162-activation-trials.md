@@ -199,4 +199,35 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented 2026-12-17 (docs/evidence only; no installer, resolver, CLI,
+runtime, dependency or global mutation).
+
+- **F0/frozen protocol:** `docs/analysis/activation/trial-protocol.md` fixes the
+  three fixtures (clean P1, existing project skills + user file P2,
+  duplicate/precedence/opt-out P3), isolated temp HOME/XDG roots and protected
+  root digests, manual/Skillshare/Vercel arms with pinned ephemeral tools,
+  host priority OpenCode -> GitHub Copilot CLI -> Claude (+ Pi optional, Codex
+  absent), predeclared must-have rule and data collection.
+- **F1/evidence:** `docs/evals/activation-trials.md` records the executed
+  commands, `opencode v2.6.1` / `GitHub Copilot CLI 1.0.114` / Claude Code
+  `2.1.339` / Pi `1.7.0` / Skillshare `v0.38.6` (verified tarball SHA-256) /
+  `skills@1.11.0` versions, discovered skills per fixture/host/arm,
+  duplicate/precedence/opt-out/disabled non-leak results, dry-run/backup/
+  rollback outcomes, errors/limitations, and before/after digests proving the
+  operator's real protected roots were unchanged; temp roots cleaned.
+- **F2/decision:** `docs/analysis/activation/README.md` selects the **manual
+  symlink baseline**, not reuse: Skillshare lacks project-mode skill backup/
+  restore and disabled/preexisting/global duplicate non-leak; Vercel Skills has
+  no `add --dry-run`, backup/rollback or `disable`, and overwrote tracked
+  `.claude/skills/dupe-skill/SKILL.md` in P3 (8 deletions). Concrete inputs for
+  #69/#89 and onboarding consumer `SPEC-0163` are recorded.
+- **Gates (worktree, 2026-12-17):** `node scripts/validate-skills.mjs --root
+  skills` (18 scanned, All clear), `node scripts/eval.mjs check --root skills`
+  (137 cases, no findings), `node --test scripts/lib/evals/*.test.mjs` (575
+  pass), `node --test scripts/lib/*.test.mjs` (327 pass), `node --test
+  skills/bootstrap-project-harness/scripts/*.test.mjs` (90 pass), `node
+  scripts/check-sensor-parity.mjs` (2/2 parity), `node
+  scripts/check-evidence.mjs` (6 docs, 0 errors/warnings), `node
+  scripts/spec-check.mjs --spec docs/specs/active/SPEC-0162-activation-trials.md`
+  (ok contract holds), `npm ci ... && npm run boundaries` (no violations),
+  `pdlc preflight` (repo ready for dispatch).
