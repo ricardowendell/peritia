@@ -647,6 +647,37 @@ activation; gates on main: `pdlc groom` 36 specs consistent and `pdlc preflight`
 ready, and `pdlc plan` orders SPEC-0150 in wave 1 and SPEC-0151 in wave 2
 (waiting for SPEC-0150).
 
+## V2.11 closure (2026-12-17)
+
+`SPEC-0150`/TASK-172 (#87 CLI2) and `SPEC-0151`/TASK-173 (#88 CLI3 read-only)
+are merged and closed. `docs/cli.md` now records CLI0–CLI3 contracts:
+`peritia eval run/compare/inspect/economics`, eight read-only
+spec/implementation/decision/domain/bootstrap commands, explicit paid/model
+boundaries, recorded cost/unknown limitation, `spec check` cwd/git-root
+semantics, `--json`-only `bootstrap state` with legacy text smoke excluded,
+plan-only `bootstrap rust --plan`, assessment-vs-authority boundaries and
+deferred authority/apply operations. `bin/peritia.mjs` statically dispatches
+only the existing scripts with no shell/flag rewriting/JSON wrapper, preserved
+stdio/exits/signals including 64, existing four imports and no
+write/model/network/shell. Evidence is in
+`docs/evals/cli-evaluation-operations.md` (model-free inspect/compare-diff/
+economics parity; temp-PATH opencode-stub run/compare/artifacts/resume/cache/
+replay; invalid inputs; read-only/source scans) and
+`docs/evals/cli-spec-bootstrap.md` (fixture/temp parity across spec/impl/
+decision/domain/bootstrap including blocked/unknown/malformed/stale/
+unauthorized/lost obligation/fabricated evidence/missing `--json`/exit 64 and
+unchanged inputs). Reviewer outcomes: SPEC-0150 APPROVE; SPEC-0151 initial
+REJECT on missing fixture branches/invalid docs examples, fixed in `61a182f`
+and re-reviewed APPROVE. Gates on main: preflight ready, validate-skills clear
+(18 SKILL.md), eval check 135 (133 runnable/2 manual/133 fixtures) no findings,
+19 CLI/319 lib/575 eval-lib/90 bootstrap tests, sensor parity 2/2, spec-check
+exit 0 with expected warnings. #87 closed; #88 remains open only for the
+deferred bootstrap plan/readiness/apply adapters, `adr-transaction --apply`
+and approval/stale-plan authority slice. `V2.11.0` is closed pending the next
+human horizon commit; paid screening budget unused; no tag, paid draw, schema,
+legacy script/fixture change or policy modification beyond this horizon
+activation/closure.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents

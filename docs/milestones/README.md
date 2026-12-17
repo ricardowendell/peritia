@@ -41,7 +41,7 @@ commit**; a tag alone advances nothing.
 | [`V2.8.0.md`](V2.8.0.md) | `Capability M3` (planning) | #39 | `pipeline`, `evidence`, `evals` | M3 verifies implementation intent through a deterministic prompt contract and evidence-bound receipt, preserving REASONS, obligations, exact scope, exceptions and honest closeout without review/gate/runtime changes |
 | [`V2.9.0.md`](V2.9.0.md) | `Capability M3` (planning) | #40 | `pipeline`, `evidence`, `evals` | M3 formalizes accepted decisions, atomic ADR supersession, accepted-only glossary provenance, narrow persistent DecisionFrontier/confirmed domain projection and readiness integration without invented domain, ceremony or paid draws |
 | [`V2.10.0.md`](V2.10.0.md) | `Capability M5` (planning) | #86 | `pipeline`, `evidence`, `evals` | The local Peritia CLI exposes evidence/review packet/gate/audit operations over verified existing contracts with preserved legacy behavior, explicit assessment-vs-gate distinction, tests/dogfooding and no new schema, policy or paid draws |
-| [`V2.11.0.md`](V2.11.0.md) | `Capability M0`, `M3` (planning) | #87, #88 | `pipeline`, `evidence`, `evals` | The local Peritia CLI exposes eval run/compare/inspect/economics and read-only spec/implementation/decision/domain/bootstrap inspection operations over existing scripts with preserved legacy behavior, explicit paid boundaries, read-only parity and no new schema, authority, policy or paid draws |
+| [`V2.11.0.md`](V2.11.0.md) | `Capability M0`, `M3` (planning) | #87, #88 | `pipeline`, `evidence`, `evals` | The local Peritia CLI exposes eval run/compare/inspect/economics and read-only spec/implementation/decision/domain/bootstrap inspection operations over existing scripts with preserved legacy behavior, explicit paid boundaries, read-only parity and no new schema, authority, policy or paid draws (SPEC-0150–SPEC-0151 shipped; #87 closed, #88 read-only slice shipped) |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -67,9 +67,10 @@ hosting SPEC-0143 (#85) and is closed; `V2.8.0` was verified implementation
 contracts hosting SPEC-0144–SPEC-0145 (#39) and is closed; `V2.9.0` was
 decision integrity and verified specification formalization hosting
 SPEC-0146–SPEC-0148 (#40 remaining) and is closed; `V2.10.0` was the
-evidence and review CLI (CLI1, #86) and is closed; `V2.11.0` is the active
-CLI2 and read-only CLI3 horizon (SPEC-0150–SPEC-0151, #87/#88) with
-capabilities `pipeline`, `evidence` and `evals`. GitHub
+evidence and review CLI (CLI1, #86) and is closed; `V2.11.0` was the CLI2 and
+read-only CLI3 horizon (SPEC-0150–SPEC-0151; #87 closed, #88 read-only slice
+shipped and authority remaining) with capabilities `pipeline`, `evidence` and
+`evals`, and is closed; the next horizon awaits a human policy commit. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
