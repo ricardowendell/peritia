@@ -485,19 +485,26 @@ const DOCTOR_VALUE_OPTIONS = new Set(["--project", "--profile", "--skills", "--s
 const DOCTOR_SWITCH_OPTIONS = new Set(["--json"])
 
 function validateTopLevelArgs(command, args, valueOptions, switchOptions) {
+  let help = false
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i]
+    if (arg === "--help" || arg === "-h") {
+      help = true
+      continue
+    }
     if (switchOptions.has(arg)) continue
     if (valueOptions.has(arg)) {
       const value = args[i + 1]
-      if (value === undefined || value.startsWith("--")) return `${arg} requires a value`
+      if (value === undefined || value.startsWith("--")) {
+        return { error: `${arg} requires a value`, help: false }
+      }
       i += 1
       continue
     }
-    if (arg.startsWith("-")) return `unknown option '${arg}' for ${command}`
-    return `unexpected argument '${arg}' for ${command}`
+    if (arg.startsWith("-")) return { error: `unknown option '${arg}' for ${command}`, help: false }
+    return { error: `unexpected argument '${arg}' for ${command}`, help: false }
   }
-  return null
+  return { error: null, help }
 }
 
 function forward(script, args) {
@@ -542,18 +549,18 @@ async function main(argv) {
   }
 
   if (noun === "init") {
-    if (rest.includes("--help") || rest.includes("-h")) return print(INIT_HELP)
-    const usage = validateTopLevelArgs("init", rest, INIT_VALUE_OPTIONS, INIT_SWITCH_OPTIONS)
-    if (usage) return fail(usage)
+    const parsed = validateTopLevelArgs("init", rest, INIT_VALUE_OPTIONS, INIT_SWITCH_OPTIONS)
+    if (parsed.error) return fail(parsed.error)
+    if (parsed.help) return print(INIT_HELP)
     const exit = await forward(PROFILE_INIT_SCRIPT, rest)
     if (exit !== null) process.exitCode = exit
     return
   }
 
   if (noun === "doctor") {
-    if (rest.includes("--help") || rest.includes("-h")) return print(DOCTOR_HELP)
-    const usage = validateTopLevelArgs("doctor", rest, DOCTOR_VALUE_OPTIONS, DOCTOR_SWITCH_OPTIONS)
-    if (usage) return fail(usage)
+    const parsed = validateTopLevelArgs("doctor", rest, DOCTOR_VALUE_OPTIONS, DOCTOR_SWITCH_OPTIONS)
+    if (parsed.error) return fail(parsed.error)
+    if (parsed.help) return print(DOCTOR_HELP)
     const exit = await forward(PROJECT_DOCTOR_SCRIPT, rest)
     if (exit !== null) process.exitCode = exit
     return

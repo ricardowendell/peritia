@@ -69,9 +69,11 @@ node "$SRC/bin/peritia.mjs" activation plan --project .
 `peritia init` defaults to the OpenCode host and built-in `core` profile; flags
 `--host` (repeatable/comma-separated), `--profile` (`core`, `python`, `rust`),
 `--skill` (repeatable extra indexed skills), `--json` and `--force` override.
-It writes only `<project>/.peritia/profile.json`, creates `.peritia` when
-needed and refuses an existing profile without `--force`; it never creates
-symlinks, applies/installs or mutates global config. `peritia doctor` is
+It writes only `<project>/.peritia/profile.json`, creates a real `.peritia`
+directory when needed, refuses an existing profile without `--force`, and
+refuses symlinked/non-directory `.peritia` or symlinked profile paths even with
+`--force`; it never creates symlinks, applies/installs or mutates global config.
+`peritia doctor` is
 read-only and profile-scoped: it reports the profile's skills, host roots,
 readiness, shadows/duplicates and recovery while suppressing unrelated global
 skills, and exits 2 with a `peritia init` hint for a missing/malformed profile.

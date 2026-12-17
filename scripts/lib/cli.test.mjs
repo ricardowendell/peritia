@@ -184,9 +184,13 @@ test("invalid wrapper usage fails on stderr with exit 2 and never starts a child
     ["init", "--host"],
     ["init", "--profile", "--json"],
     ["init", "--skill"],
+    ["init", "--skill", "--help"],
+    ["init", "--help", "--wat"],
     ["init", "extra"],
     ["doctor", "--wat"],
     ["doctor", "--project"],
+    ["doctor", "--project", "--help"],
+    ["doctor", "-h", "--project"],
     ["doctor", "--profile", "--json"],
     ["doctor", "--host", "opencode"],
     ["doctor", "extra"],
@@ -1236,6 +1240,49 @@ test("top-level init and doctor dispatch with wrapper-owned help/usage, parity a
     assert.equal(missing.status, 2)
     assert.equal(missing.stdout, "")
     assert.match(missing.stderr, /peritia init/)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("top-level help is standalone only and value-position tokens keep direct parity", () => {
+  const base = tempRoot("peritia cli help values ")
+  try {
+    const project = join(base, "project")
+    mkdirSync(project, { recursive: true })
+    const before = snapshotTree(project)
+    const helpArgs = ["init", "--project", project, "--help"]
+    const directHelp = run(profileInitScript, ["--project", project, "--help"], { cwd: base })
+    const wrapperHelp = runCli(helpArgs, { cwd: base })
+    assert.equal(directHelp.status, 0, directHelp.stderr)
+    assert.equal(directHelp.stderr, "")
+    assert.match(directHelp.stdout, /^Usage: node scripts\/profile-init\.mjs/)
+    assert.equal(wrapperHelp.status, 0, wrapperHelp.stderr)
+    assert.equal(wrapperHelp.stderr, "")
+    assert.match(wrapperHelp.stdout, /^Usage: peritia init/)
+    assert.deepEqual(snapshotTree(project), before)
+
+    for (const [directScript, directArgs, wrapperArgs] of [
+      [profileInitScript, ["--skill", "--help"], ["init", "--skill", "--help"]],
+      [profileInitScript, ["--profile", "--help"], ["init", "--profile", "--help"]],
+      [projectDoctorScript, ["--project", "--help"], ["doctor", "--project", "--help"]],
+      [projectDoctorScript, ["--profile", "-h"], ["doctor", "--profile", "-h"]],
+      [projectDoctorScript, ["-h", "--project"], ["doctor", "-h", "--project"]],
+    ]) {
+      const direct = run(directScript, directArgs, { cwd: base })
+      const wrapper = runCli(wrapperArgs, { cwd: base })
+      assert.equal(direct.status, 2, `direct ${directArgs.join(" ")}: ${direct.stderr}`)
+      assert.equal(wrapper.status, 2, `wrapper ${wrapperArgs.join(" ")}: ${wrapper.stderr}`)
+      assert.equal(direct.stdout, "", directArgs.join(" "))
+      assert.equal(wrapper.stdout, "", wrapperArgs.join(" "))
+      assert.doesNotMatch(wrapper.stdout, /^Usage: peritia (?:init|doctor)/)
+    }
+
+    const valueDirect = run(projectDoctorScript, ["--project", "-h"], { cwd: base })
+    const valueWrapper = runCli(["doctor", "--project", "-h"], { cwd: base })
+    assertParity(valueWrapper, valueDirect, "doctor --project -h")
+    assert.equal(valueWrapper.status, 2)
+    assert.equal(valueWrapper.stdout, "")
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

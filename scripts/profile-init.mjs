@@ -8,7 +8,17 @@
 // host roots/config. Validation rules live in the pure
 // `src/capabilities/profiles/first-run.ts` module.
 
-import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import {
+  closeSync,
+  constants as fsConstants,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  statSync,
+  writeSync,
+} from "node:fs"
 import { basename, dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { PROFILE_PATH } from "../src/capabilities/profiles/model.ts"
@@ -18,9 +28,11 @@ const USAGE = `Usage: node scripts/profile-init.mjs [options]
 
 Write a compact .peritia/profile.json v1 for an existing project. Defaults to
 the OpenCode host and the built-in core profile. Writes only the project
-profile file (creating .peritia when needed); never creates symlinks, applies
-or installs anything, runs a shell, calls a model/network or mutates global
-host config. Existing profiles are refused unless --force is given.
+profile file (creating a real .peritia directory when needed); never creates
+symlinks, applies or installs anything, runs a shell, calls a model/network or
+mutates global host config. Existing profiles are refused unless --force is
+given; a symlinked/non-directory .peritia path or symlinked/non-regular
+profile path is always refused with zero writes.
 
 Options:
   --project <dir>        project root (default cwd)
@@ -143,13 +155,54 @@ function readSkillsIndex(path) {
   return { capabilities, ids: [...ids].sort() }
 }
 
-function entryExists(path) {
+function lstatOrNull(path, label) {
   try {
-    lstatSync(path)
-    return true
+    return lstatSync(path)
   } catch (error) {
-    if (error?.code === "ENOENT") return false
-    throw new Error(`cannot inspect ${path}: ${error?.code ?? error?.message ?? error}`)
+    if (error?.code === "ENOENT") return null
+    throw new Error(`cannot inspect ${label} ${path}: ${error?.code ?? error?.message ?? error}`)
+  }
+}
+
+function inspectWritePaths(dirPath, profilePath) {
+  const dirStat = lstatOrNull(dirPath, "profile directory")
+  if (dirStat !== null) {
+    if (dirStat.isSymbolicLink()) {
+      return {
+        refused: `${dirPath} is a symlink; refusing to write through it (no files were changed)`,
+        dirExists: true,
+        profileExists: false,
+      }
+    }
+    if (!dirStat.isDirectory()) {
+      return {
+        refused: `${dirPath} exists and is not a directory (no files were changed)`,
+        dirExists: true,
+        profileExists: false,
+      }
+    }
+  }
+  const profileStat = lstatOrNull(profilePath, "profile path")
+  if (profileStat !== null) {
+    if (profileStat.isSymbolicLink()) {
+      return {
+        refused: `${profilePath} is a symlink; refusing to overwrite it (no files were changed)`,
+        dirExists: dirStat !== null,
+        profileExists: true,
+      }
+    }
+    if (!profileStat.isFile()) {
+      return {
+        refused: `${profilePath} exists and is not a regular file (no files were changed)`,
+        dirExists: dirStat !== null,
+        profileExists: true,
+      }
+    }
+  }
+  return {
+    refused: null,
+    dirExists: dirStat !== null,
+    profileExists: profileStat !== null,
   }
 }
 
@@ -170,15 +223,6 @@ function run(options) {
     if (!statSync(projectRoot).isDirectory()) throw new Error("not a directory")
   } catch (error) {
     throw new Error(`cannot read project directory ${projectRoot}: ${error?.code ?? error?.message ?? error}`)
-  }
-
-  const profilePath = join(projectRoot, PROFILE_PATH)
-  const existed = entryExists(profilePath)
-  if (existed && !options.force) {
-    process.stderr.write(
-      `profile-init: refused: ${profilePath} already exists; pass --force to overwrite (no files were changed)\n`,
-    )
-    return 1
   }
 
   const skillsDir = resolve(options.skillsDir ?? join(repoRoot, "skills"))
@@ -203,12 +247,65 @@ function run(options) {
     throw new Error(`profile validation failed\n${lines.map((line) => `  ${line}`).join("\n")}`)
   }
 
-  mkdirSync(dirname(profilePath), { recursive: true })
-  writeFileSync(profilePath, `${JSON.stringify(result.profile, null, 2)}\n`)
+  const profilePath = join(projectRoot, PROFILE_PATH)
+  const profileDir = dirname(profilePath)
+  const paths = inspectWritePaths(profileDir, profilePath)
+  if (paths.refused !== null) {
+    process.stderr.write(`profile-init: refused: ${paths.refused}\n`)
+    return 1
+  }
+  if (paths.profileExists && !options.force) {
+    process.stderr.write(
+      `profile-init: refused: ${profilePath} already exists; pass --force to overwrite (no files were changed)\n`,
+    )
+    return 1
+  }
+
+  if (!paths.dirExists) {
+    try {
+      mkdirSync(profileDir)
+    } catch (error) {
+      if (error?.code === "EEXIST") {
+        process.stderr.write(
+          `profile-init: refused: ${profileDir} appeared concurrently; inspect it before retrying (no files were changed)\n`,
+        )
+        return 1
+      }
+      throw error
+    }
+    const createdStat = lstatOrNull(profileDir, "profile directory")
+    if (createdStat === null || createdStat.isSymbolicLink() || !createdStat.isDirectory()) {
+      process.stderr.write(
+        `profile-init: refused: ${profileDir} was not created as a real directory (no files were changed)\n`,
+      )
+      return 1
+    }
+  }
+
+  const content = `${JSON.stringify(result.profile, null, 2)}\n`
+  let fd = null
+  try {
+    fd = openSync(
+      profilePath,
+      fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_TRUNC | fsConstants.O_NOFOLLOW,
+      0o644,
+    )
+    writeSync(fd, content)
+  } catch (error) {
+    if (error?.code === "ELOOP" || error?.code === "EISDIR") {
+      process.stderr.write(
+        `profile-init: refused: ${profilePath} is not a writable regular file (no files were changed)\n`,
+      )
+      return 1
+    }
+    throw error
+  } finally {
+    if (fd !== null) closeSync(fd)
+  }
 
   const output = {
     ok: true,
-    action: existed ? "overwritten" : "created",
+    action: paths.profileExists ? "overwritten" : "created",
     profilePath,
     profile: result.profile,
     next: [

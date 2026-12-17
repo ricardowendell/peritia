@@ -457,6 +457,124 @@ test("profile-init validation and usage errors exit 2 without writing", () => {
   }
 })
 
+test("profile-init reports validation errors before existing-profile refusal", () => {
+  const base = tempRoot("peritia init validate first ")
+  try {
+    const project = join(base, "project")
+    mkdirSync(join(project, ".peritia"), { recursive: true })
+    const profilePath = join(project, ".peritia", "profile.json")
+    writeFileSync(
+      profilePath,
+      JSON.stringify({ version: 1, name: "keep", extends: ["core"], hosts: ["opencode"] }, null, 2) + "\n",
+    )
+    const before = snapshotTree(project)
+    for (const [extra, pattern] of [
+      [["--host", "codex"], /host-unsupported/],
+      [["--profile", "research"], /profile-unknown/],
+      [["--skill", "not-a-skill"], /skill-unknown/],
+    ]) {
+      for (const force of [[], ["--force"]]) {
+        const result = run(
+          initScript,
+          ["--project", project, ...extra, ...force],
+          { cwd: base },
+        )
+        assert.equal(result.status, 2, `${extra.join(" ")} ${force.join(" ")}: ${result.stderr}`)
+        assert.equal(result.stdout, "")
+        assert.match(result.stderr, pattern)
+        assert.doesNotMatch(result.stderr, /already exists/)
+        assert.deepEqual(snapshotTree(project), before)
+      }
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("profile-init refuses symlinked or non-regular profile paths with zero writes", () => {
+  const base = tempRoot("peritia init symlink ")
+  try {
+    const outsideDir = join(base, "outside dir")
+    mkdirSync(outsideDir, { recursive: true })
+    writeFileSync(join(outsideDir, "existing.txt"), "keep\n")
+
+    const symlinkDirProject = join(base, "project symlink dir")
+    mkdirSync(symlinkDirProject, { recursive: true })
+    symlinkSync(outsideDir, join(symlinkDirProject, ".peritia"))
+    const beforeSymlinkDirProject = snapshotTree(symlinkDirProject)
+    const beforeOutsideDir = snapshotTree(outsideDir)
+    for (const extra of [[], ["--force"]]) {
+      const result = run(
+        initScript,
+        ["--project", symlinkDirProject, ...extra],
+        { cwd: base },
+      )
+      assert.equal(result.status, 1, `${extra.join(" ")}: ${result.stderr}`)
+      assert.equal(result.stdout, "")
+      assert.match(result.stderr, /refused:/)
+      assert.match(result.stderr, /symlink/)
+      assert.match(result.stderr, /no files were changed/)
+      assert.deepEqual(snapshotTree(symlinkDirProject), beforeSymlinkDirProject)
+      assert.deepEqual(snapshotTree(outsideDir), beforeOutsideDir)
+    }
+    assert.deepEqual(readdirSync(outsideDir), ["existing.txt"])
+
+    const externalProfile = join(base, "external profile.json")
+    writeFileSync(externalProfile, "external sentinel\n")
+    const symlinkFileProject = join(base, "project symlink file")
+    mkdirSync(join(symlinkFileProject, ".peritia"), { recursive: true })
+    symlinkSync(externalProfile, join(symlinkFileProject, ".peritia", "profile.json"))
+    const beforeSymlinkFileProject = snapshotTree(symlinkFileProject)
+    for (const extra of [[], ["--force"]]) {
+      const result = run(
+        initScript,
+        ["--project", symlinkFileProject, ...extra],
+        { cwd: base },
+      )
+      assert.equal(result.status, 1, `${extra.join(" ")}: ${result.stderr}`)
+      assert.equal(result.stdout, "")
+      assert.match(result.stderr, /refused:/)
+      assert.match(result.stderr, /symlink/)
+      assert.match(result.stderr, /no files were changed/)
+      assert.deepEqual(snapshotTree(symlinkFileProject), beforeSymlinkFileProject)
+      assert.equal(readFileSync(externalProfile, "utf8"), "external sentinel\n")
+    }
+
+    const danglingProject = join(base, "project dangling symlink")
+    mkdirSync(join(danglingProject, ".peritia"), { recursive: true })
+    const missingExternal = join(base, "missing external profile.json")
+    symlinkSync(missingExternal, join(danglingProject, ".peritia", "profile.json"))
+    const beforeDanglingProject = snapshotTree(danglingProject)
+    const dangling = run(initScript, ["--project", danglingProject, "--force"], { cwd: base })
+    assert.equal(dangling.status, 1)
+    assert.equal(dangling.stdout, "")
+    assert.match(dangling.stderr, /symlink/)
+    assert.equal(existsSync(missingExternal), false)
+    assert.deepEqual(snapshotTree(danglingProject), beforeDanglingProject)
+
+    const fileDirProject = join(base, "project peritia file")
+    mkdirSync(fileDirProject, { recursive: true })
+    writeFileSync(join(fileDirProject, ".peritia"), "not a directory\n")
+    const beforeFileDirProject = snapshotTree(fileDirProject)
+    const fileDir = run(initScript, ["--project", fileDirProject], { cwd: base })
+    assert.equal(fileDir.status, 1)
+    assert.equal(fileDir.stdout, "")
+    assert.match(fileDir.stderr, /not a directory/)
+    assert.deepEqual(snapshotTree(fileDirProject), beforeFileDirProject)
+
+    const profileDirProject = join(base, "project profile directory")
+    mkdirSync(join(profileDirProject, ".peritia", "profile.json"), { recursive: true })
+    const beforeProfileDirProject = snapshotTree(profileDirProject)
+    const profileDir = run(initScript, ["--project", profileDirProject, "--force"], { cwd: base })
+    assert.equal(profileDir.status, 1)
+    assert.equal(profileDir.stdout, "")
+    assert.match(profileDir.stderr, /not a regular file/)
+    assert.deepEqual(snapshotTree(profileDirProject), beforeProfileDirProject)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 // --- project-doctor adapter ------------------------------------------------
 
 test("project-doctor is read-only, profile-scoped and suppresses unrelated global skills", () => {

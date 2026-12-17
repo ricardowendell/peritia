@@ -270,24 +270,24 @@ capability-transparency checker/tests, and evidence `docs/evals/first-run.md`.
 
 Verification (model-free, worktree, Node `v24.22.3`, TypeScript `7.0.2`):
 
-- `node --test scripts/lib/first-run.test.mjs` — exit 0, `tests 10`, `pass 10`, `fail 0`.
-- `node --test scripts/lib/cli.test.mjs` — exit 0, `tests 21`, `pass 21`, `fail 0` (init/doctor help, wrapper usage exit 2 no-child, parity, refusal/force, read-only snapshots, CLI0–CLI4 parity).
+- `node --test scripts/lib/first-run.test.mjs` — exit 0, `tests 12`, `pass 12`, `fail 0` (includes symlinked/non-regular profile path refusal and validation-before-refusal regressions).
+- `node --test scripts/lib/cli.test.mjs` — exit 0, `tests 22`, `pass 22`, `fail 0` (init/doctor help standalone-only/value-position parity, wrapper usage exit 2 no-child, parity, refusal/force, read-only snapshots, CLI0–CLI4 parity).
 - `node --test scripts/lib/capability-transparency.test.mjs` — exit 0, `tests 10`, `pass 10`, `fail 0`.
 - `node scripts/check-capability-transparency.mjs` — exit 0, `ok capability transparency — 6 documents checked`.
 - `npx tsc --noEmit` — exit 0, `TypeScript: No errors found`.
 - `npm run --silent boundaries` — exit 0, `✔ no dependency violations found (115 modules, 348 dependencies cruised)`.
 - `node scripts/check-evidence.mjs` — exit 0, `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b`.
-- `node --test scripts/lib/*.test.mjs` — exit 0, `tests 393`, `pass 393`, `fail 0`.
+- `node --test scripts/lib/*.test.mjs` — exit 0, `tests 396`, `pass 396`, `fail 0`.
 - `node scripts/validate-skills.mjs --root skills` — exit 0, `Scanned 18 SKILL.md across 1 roots. All clear.`
 - `node scripts/eval.mjs check --root skills` — exit 0, `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.`
 - `node scripts/check-sensor-parity.mjs` — exit 0, `2/2 fixtures in parity`.
-- Policy gates: `lint` and `selftest` equivalents green (575 eval-harness tests, 393 lib tests, 90 bootstrap tests, sensor parity 2/2, evidence 0 errors/0 warnings).
-- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0172-first-run-experience.md --base HEAD~1` — exit 0, contract holds with exactly the 16 declared files touched (recorded after the local commit).
+- Policy gates: `lint` and `selftest` equivalents green (575 eval-harness tests, 396 lib tests, 90 bootstrap tests, sensor parity 2/2, evidence 0 errors/0 warnings).
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0172-first-run-experience.md --base 6e2d25b` (pre-task base) — exit 0, `contract holds`; full branch diff touches exactly the 16 declared files.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0172-first-run-experience.md --base HEAD~1` (review-fix commit) — exit 0, only `files-declared-untouched` warnings for the 8 declared files not changed by that commit; no undeclared files.
 
 Evidence with commands/results/fixture coverage/limitations is in
-`docs/evals/first-run.md`. Boundaries honored: `init` writes only
-`<project>/.peritia/profile.json` (creating `.peritia`, refusing existing
-without `--force`); doctor is read-only and profile-scoped (unrelated global
+`docs/evals/first-run.md`. Review fixes: `init` validates flags before existing-profile refusal and refuses symlinked/non-directory `.peritia` or symlinked/non-regular profile paths (lstat + `O_NOFOLLOW`) with zero writes; wrapper treats `--help`/`-h` as standalone only (option-value positions/usage errors exit 2 preserving direct parity). Boundaries honored: `init` writes only
+`<project>/.peritia/profile.json` (creating a real `.peritia`, refusing existing without `--force`); doctor is read-only and profile-scoped (unrelated global
 skills suppressed); no apply/symlink writes, global mutation, installer,
 tarball/npm/registry publication, new runtime dependency, skill/runner/eval
 change, paid draw or tag; `docs/glossary.md`/`docs/pipeline.md`/manifest
