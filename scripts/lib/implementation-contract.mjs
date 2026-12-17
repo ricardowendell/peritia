@@ -23,7 +23,7 @@ export const REASONS_SECTIONS = Object.freeze([
 export const MODALITIES = Object.freeze(["MUST NOT", "MUST", "SHOULD NOT", "SHOULD", "MAY"])
 
 const MODALITY_RE = /\b(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\b/
-const MODALITY_RANK = Object.freeze({ MAY: 1, SHOULD: 2, SHOULD_NOT: 2, MUST: 3, MUST_NOT: 3 })
+const MODALITY_RANK = Object.freeze({ MAY: 1, SHOULD: 2, "SHOULD NOT": 2, MUST: 3, "MUST NOT": 3 })
 const DIGEST_HEX = /^[a-f0-9]{64}$/
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value)
 const nonEmpty = (value) => typeof value === "string" && value.trim().length > 0

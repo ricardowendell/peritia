@@ -36,7 +36,7 @@ function validate(item, overrides = {}) {
 
 test("the frozen contract fixtures cover valid, invalid and exception branches", () => {
   assert.equal(fixture.schema_version, "1.0.0")
-  assert.equal(fixture.cases.length, 15)
+  assert.equal(fixture.cases.length, 17)
   assert.equal(SCHEMA_VERSION, "1.0.0")
   assert.equal(PRODUCER.name, "implementation-contract")
   assert.deepEqual([...EXCEPTIONS], ["documentation_only", "spike", "legacy_characterization", "behavioral_refactor"])

@@ -34,21 +34,6 @@
       }
     },
     {
-      "id": "OB-2",
-      "actor": "the agent",
-      "modality": "MUST",
-      "condition": "",
-      "action": "read the source docs and related decisions listed in the spec frontmatter",
-      "exception": "",
-      "scope": "write-implementation-prompt",
-      "evidence": "",
-      "stop": "",
-      "source": {
-        "line": 27,
-        "quote": "the spec frontmatter"
-      }
-    },
-    {
       "id": "OB-3",
       "actor": "the agent",
       "modality": "MUST",
@@ -79,66 +64,6 @@
       }
     },
     {
-      "id": "OB-5",
-      "actor": "the agent",
-      "modality": "SHOULD",
-      "condition": "",
-      "action": "mirror the structure of existing overlapping prompts",
-      "exception": "",
-      "scope": "write-implementation-prompt",
-      "evidence": "",
-      "stop": "",
-      "source": {
-        "line": 30,
-        "quote": "shared patterns"
-      }
-    },
-    {
-      "id": "OB-6",
-      "actor": "the agent",
-      "modality": "MUST",
-      "condition": "",
-      "action": "note reusable functions in the Operations section",
-      "exception": "",
-      "scope": "write-implementation-prompt",
-      "evidence": "",
-      "stop": "",
-      "source": {
-        "line": 31,
-        "quote": "Operations section"
-      }
-    },
-    {
-      "id": "OB-7",
-      "actor": "the agent",
-      "modality": "MUST",
-      "condition": "",
-      "action": "run the spec-hash helper and record the output as spec_sha",
-      "exception": "",
-      "scope": "write-implementation-prompt",
-      "evidence": "the prompt frontmatter carries spec_sha",
-      "stop": "",
-      "source": {
-        "line": 32,
-        "quote": "`spec_sha`"
-      }
-    },
-    {
-      "id": "OB-8",
-      "actor": "the agent",
-      "modality": "MUST",
-      "condition": "",
-      "action": "copy the requirements with precision and not reinterpret them",
-      "exception": "",
-      "scope": "write-implementation-prompt",
-      "evidence": "",
-      "stop": "",
-      "source": {
-        "line": 70,
-        "quote": "copy with precision"
-      }
-    },
-    {
       "id": "OB-9",
       "actor": "the agent",
       "modality": "MUST",
@@ -166,36 +91,6 @@
       "source": {
         "line": 76,
         "quote": "explicit prohibitions"
-      }
-    },
-    {
-      "id": "OB-11",
-      "actor": "the agent",
-      "modality": "MUST",
-      "condition": "",
-      "action": "end with the prompt file, the source spec and the blocking questions",
-      "exception": "",
-      "scope": "write-implementation-prompt",
-      "evidence": "",
-      "stop": "",
-      "source": {
-        "line": 101,
-        "quote": "Blocking open questions"
-      }
-    },
-    {
-      "id": "OB-12",
-      "actor": "the agent",
-      "modality": "MUST",
-      "condition": "",
-      "action": "report the prompt path so it can be run next",
-      "exception": "",
-      "scope": "write-implementation-prompt",
-      "evidence": "",
-      "stop": "",
-      "source": {
-        "line": 105,
-        "quote": "prompt path"
       }
     },
     {
@@ -429,21 +324,6 @@
           }
         },
         {
-          "id": "OB-2",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "read the source docs and related decisions listed in the spec frontmatter",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 23,
-            "quote": "the spec frontmatter"
-          }
-        },
-        {
           "id": "OB-3",
           "actor": "the agent",
           "modality": "MUST",
@@ -474,66 +354,6 @@
           }
         },
         {
-          "id": "OB-5",
-          "actor": "the agent",
-          "modality": "SHOULD",
-          "condition": "",
-          "action": "mirror the structure of existing overlapping prompts",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 26,
-            "quote": "shared patterns"
-          }
-        },
-        {
-          "id": "OB-6",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "note reusable functions in the Operations section",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 27,
-            "quote": "Operations section"
-          }
-        },
-        {
-          "id": "OB-7",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "run the spec-hash helper and record the output as spec_sha",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "the prompt frontmatter carries spec_sha",
-          "stop": "",
-          "source": {
-            "line": 28,
-            "quote": "`spec_sha`"
-          }
-        },
-        {
-          "id": "OB-8",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "copy the requirements with precision and not reinterpret them",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 66,
-            "quote": "copy with precision"
-          }
-        },
-        {
           "id": "OB-9",
           "actor": "the agent",
           "modality": "MUST",
@@ -561,36 +381,6 @@
           "source": {
             "line": 72,
             "quote": "explicit prohibitions"
-          }
-        },
-        {
-          "id": "OB-11",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "end with the prompt file, the source spec and the blocking questions",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 97,
-            "quote": "Blocking open questions"
-          }
-        },
-        {
-          "id": "OB-12",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "report the prompt path so it can be run next",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 101,
-            "quote": "prompt path"
           }
         },
         {
@@ -824,21 +614,6 @@
           }
         },
         {
-          "id": "OB-2",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "read the source docs and related decisions listed in the spec frontmatter",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 27,
-            "quote": "the spec frontmatter"
-          }
-        },
-        {
           "id": "OB-3",
           "actor": "the agent",
           "modality": "MUST",
@@ -869,66 +644,6 @@
           }
         },
         {
-          "id": "OB-5",
-          "actor": "the agent",
-          "modality": "SHOULD",
-          "condition": "",
-          "action": "mirror the structure of existing overlapping prompts",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 30,
-            "quote": "shared patterns"
-          }
-        },
-        {
-          "id": "OB-6",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "note reusable functions in the Operations section",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 31,
-            "quote": "Operations section"
-          }
-        },
-        {
-          "id": "OB-7",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "run the spec-hash helper and record the output as spec_sha",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "the prompt frontmatter carries spec_sha",
-          "stop": "",
-          "source": {
-            "line": 32,
-            "quote": "`spec_sha`"
-          }
-        },
-        {
-          "id": "OB-8",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "copy the requirements with precision and not reinterpret them",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 70,
-            "quote": "copy with precision"
-          }
-        },
-        {
           "id": "OB-9",
           "actor": "the agent",
           "modality": "MUST",
@@ -956,36 +671,6 @@
           "source": {
             "line": 76,
             "quote": "explicit prohibitions"
-          }
-        },
-        {
-          "id": "OB-11",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "end with the prompt file, the source spec and the blocking questions",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 101,
-            "quote": "Blocking open questions"
-          }
-        },
-        {
-          "id": "OB-12",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "report the prompt path so it can be run next",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 105,
-            "quote": "prompt path"
           }
         },
         {
@@ -1219,21 +904,6 @@
           }
         },
         {
-          "id": "OB-2",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "read the source docs and related decisions listed in the spec frontmatter",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 27,
-            "quote": "the spec frontmatter"
-          }
-        },
-        {
           "id": "OB-3",
           "actor": "the agent",
           "modality": "MUST",
@@ -1264,66 +934,6 @@
           }
         },
         {
-          "id": "OB-5",
-          "actor": "the agent",
-          "modality": "SHOULD",
-          "condition": "",
-          "action": "mirror the structure of existing overlapping prompts",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 30,
-            "quote": "shared patterns"
-          }
-        },
-        {
-          "id": "OB-6",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "note reusable functions in the Operations section",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 31,
-            "quote": "Operations section"
-          }
-        },
-        {
-          "id": "OB-7",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "run the spec-hash helper and record the output as spec_sha",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "the prompt frontmatter carries spec_sha",
-          "stop": "",
-          "source": {
-            "line": 32,
-            "quote": "`spec_sha`"
-          }
-        },
-        {
-          "id": "OB-8",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "copy the requirements with precision and not reinterpret them",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 70,
-            "quote": "copy with precision"
-          }
-        },
-        {
           "id": "OB-9",
           "actor": "the agent",
           "modality": "MUST",
@@ -1351,36 +961,6 @@
           "source": {
             "line": 76,
             "quote": "explicit prohibitions"
-          }
-        },
-        {
-          "id": "OB-11",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "end with the prompt file, the source spec and the blocking questions",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 101,
-            "quote": "Blocking open questions"
-          }
-        },
-        {
-          "id": "OB-12",
-          "actor": "the agent",
-          "modality": "MUST",
-          "condition": "",
-          "action": "report the prompt path so it can be run next",
-          "exception": "",
-          "scope": "write-implementation-prompt",
-          "evidence": "",
-          "stop": "",
-          "source": {
-            "line": 105,
-            "quote": "prompt path"
           }
         },
         {

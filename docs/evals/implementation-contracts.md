@@ -11,7 +11,7 @@ draw.
 | --- | --- |
 | Projection/validator | `scripts/lib/implementation-contract.mjs` (schema `1.0.0`, producer `implementation-contract`) |
 | Read-only helper | `scripts/implementation-contract.mjs --spec <path> --prompt <path> [--root <dir>] [--json] [--stamp]` |
-| Frozen fixtures | `scripts/lib/fixtures/implementation-contracts.json` (15 cases) |
+| Frozen fixtures | `scripts/lib/fixtures/implementation-contracts.json` (17 cases) |
 | Tests | `scripts/lib/implementation-contract.test.mjs` (7 tests) |
 | Skill updates | `skills/write-implementation-prompt/SKILL.md` + `references/implementation-contract.md`; controlled-language arms #08/#09 refreshed (26 obligations each) |
 | Staged eval case | `evals/write-implementation-prompt/cases.md` #7 + `fixtures/7` (ready feature spec with MUST/MUST NOT/SHOULD + exact files) |
@@ -33,7 +33,7 @@ node --test scripts/lib/controlled-language.test.mjs scripts/lib/controlled-lang
 # 46 tests, 46 pass, 0 fail
 
 node scripts/check-controlled-language.mjs docs/analysis/controlled-language
-# 12 cases, 0 findings (0 errors, 0 warnings); corpus treeHash 10f4c265…
+# 12 cases, 0 findings (0 errors, 0 warnings); corpus treeHash 451451ab…
 
 node scripts/validate-skills.mjs --root skills
 # Scanned 18 SKILL.md across 1 roots. All clear.
@@ -81,6 +81,8 @@ node scripts/check-sensor-parity.mjs
 | out-of-scope-write | reject | `out-of-scope-write` |
 | directory-write | reject | `directory-or-glob-scope` |
 | missing-ac-verification | reject | `missing-ac-verification` |
+| weakened-must-not | reject | `weakened-obligation` (+ `promoted-suggestion`) |
+| strengthened-should | reject | `strengthened-obligation` |
 | valid-paraphrase | pass | none (`semantic_equivalence: "unknown"`) |
 | authorized-alternative | pass | none (`semantic_equivalence: "unknown"`) |
 | docs-only-exception | pass | info `exception-applied` (human authority/approver/reason) |
