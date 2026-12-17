@@ -13,7 +13,7 @@ draw.
 | Read-only helper | `scripts/implementation-contract.mjs --spec <path> --prompt <path> [--root <dir>] [--json] [--stamp]` |
 | Frozen fixtures | `scripts/lib/fixtures/implementation-contracts.json` (17 cases) |
 | Tests | `scripts/lib/implementation-contract.test.mjs` (7 tests) |
-| Skill updates | `skills/write-implementation-prompt/SKILL.md` + `references/implementation-contract.md`; controlled-language arms #08/#09 refreshed (26 obligations each) |
+| Skill updates | `skills/write-implementation-prompt/SKILL.md` + `references/implementation-contract.md`; controlled-language arms #08/#09 refreshed (#08 26 / #09 19 obligations, each frozen subset preserved) |
 | Staged eval case | `evals/write-implementation-prompt/cases.md` #7 + `fixtures/7` (ready feature spec with MUST/MUST NOT/SHOULD + exact files) |
 | Node | v24.22.3 |
 

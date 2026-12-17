@@ -224,7 +224,7 @@ REASONS, test-first guidance and optional advisory helper fallback. Refreshed
 controlled-language arms #08/#09 (source hash `8bfa2342…`, each arm's frozen
 obligation subset preserved with OB-13–OB-26 appended, earlier spans relocated,
 literals preserved), updated the corpus hash note/test
-(`10f4c265…`; historical `b7344826…` screen untouched), added staged eval case 7
+(`451451ab…`; historical `b7344826…` screen untouched), added staged eval case 7
 with fixture 7 and coverage counts (131 cases/129 runnable/2 manual/129
 fixtures), and added evidence `docs/evals/implementation-contracts.md`. Gates in
 the worktree: 7 contract tests, 284 lib, 575 eval-lib, 46 controlled-language
