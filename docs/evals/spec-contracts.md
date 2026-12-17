@@ -24,14 +24,18 @@ node --test scripts/lib/spec-contract.test.mjs
 # 14 tests, 14 pass, 0 fail
 
 node --test scripts/lib/*.test.mjs
-# 254 tests, 254 pass, 0 fail
+# 255 tests, 255 pass, 0 fail
 
 node --test scripts/lib/evals/*.test.mjs
 # 575 tests, 575 pass, 0 fail
 
 node scripts/spec-contract.mjs --spec docs/specs/active/SPEC-0139-spec-contract-readiness.md
-# SpecContract ... status: ready | profile: feature | AC 4 | OB 6
-# SpecReadiness SPEC-0139: READY; authorization: false
+# SpecContract SPEC-0139 — A spec contract and proportional readiness block unresolved questions without inventing domain
+# status: ready | profile: feature | digest: sha256:5209b2d6bfc588622e579fe5741b7769a0f1e395658a6bb0120c185c9c19ee0c
+# criteria: 4 | obligations: 7 | questions: 0 | accepted risks: 0
+# SpecReadiness SPEC-0139: READY
+# profile: feature | digest: sha256:5209b2d6bfc588622e579fe5741b7769a0f1e395658a6bb0120c185c9c19ee0c | authorization: false
+# no findings
 
 node scripts/validate-skills.mjs --root skills
 # Scanned 18 SKILL.md across 1 roots. All clear.
@@ -105,9 +109,10 @@ sections/modalities follow the contract.
 ## Limits and unknowns
 
 - Obligation extraction joins wrapped logical blocks and splits multiple modal
-  clauses on closed uppercase modalities; it does not infer semantic obligations
-  from imperative prose or detect prose contradictions; meaning beyond the
-  recorded quote remains `unknown`.
+  clauses on closed uppercase modalities, ignoring inline-code and parenthetical
+  modality-name enumerations; it does not infer semantic obligations from
+  imperative prose or detect prose contradictions; meaning beyond the recorded
+  quote remains `unknown`.
 - Accepted-risk parsing expects the documented `owner:`/`scope:` labels; free-
   form risk prose without labels fails closed as missing owner/scope.
 - The helper is not wired into `spec-check`, CI or pdlc, never grants authority

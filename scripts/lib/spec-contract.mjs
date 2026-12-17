@@ -167,14 +167,65 @@ function logicalBlocks(section) {
   return blocks
 }
 
+function maskNonNormative(text) {
+  return String(text)
+    .replace(/`[^`]*`/g, (match) => " ".repeat(match.length))
+    .replace(/\[[^\]]*\]/g, (match) => " ".repeat(match.length))
+    .replace(/\([^()]*\)/g, (match) => " ".repeat(match.length))
+}
+
+function modalityOf(text) {
+  const match = maskNonNormative(text).match(MODALITY_RE)
+  return match ? match[1] : null
+}
+
+function hasNormativeContent(clause) {
+  const withoutModality = maskNonNormative(clause).replace(
+    /\b(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\b/g,
+    " ",
+  )
+  return /[A-Za-z0-9]/.test(withoutModality)
+}
+
+function clauseTokens(sentence) {
+  const tokens = []
+  let current = ""
+  let inCode = false
+  let depth = 0
+  for (let i = 0; i < sentence.length; i++) {
+    const ch = sentence[i]
+    if (ch === "`") {
+      inCode = !inCode
+      current += ch
+      continue
+    }
+    if (!inCode) {
+      if (ch === "(" || ch === "[") depth++
+      else if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1)
+    }
+    if (!inCode && depth === 0) {
+      const match = sentence.slice(i).match(/^(\s+(?:and|but|or)\s+|;\s*|,\s+)/i)
+      if (match && current.trim()) {
+        tokens.push(current, match[1])
+        current = ""
+        i += match[1].length - 1
+        continue
+      }
+    }
+    current += ch
+  }
+  tokens.push(current)
+  return tokens
+}
+
 function splitModalClauses(sentence) {
-  const tokens = sentence.split(/(\s+(?:and|but|or)\s+|;\s*|,\s+)/i)
+  const tokens = clauseTokens(sentence)
   const clauses = []
   let current = ""
   for (let i = 0; i < tokens.length; i += 2) {
     const fragment = tokens[i] ?? ""
     const separator = i > 0 ? tokens[i - 1] : ""
-    if (MODALITY_RE.test(fragment) && MODALITY_RE.test(current) && separator) {
+    if (modalityOf(fragment) && modalityOf(current) && separator) {
       if (normalize(current)) clauses.push(normalize(current))
       current = fragment
     } else {
@@ -182,7 +233,7 @@ function splitModalClauses(sentence) {
     }
   }
   if (normalize(current)) clauses.push(normalize(current))
-  return clauses.filter((clause) => MODALITY_RE.test(clause))
+  return clauses.filter((clause) => modalityOf(clause) && hasNormativeContent(clause))
 }
 
 function parseObligations(sections, { path, status, profile }) {
@@ -195,12 +246,12 @@ function parseObligations(sections, { path, status, profile }) {
         const sentence = normalize(rawSentence)
         if (!sentence) continue
         for (const quote of splitModalClauses(sentence)) {
-          const match = quote.match(MODALITY_RE)
-          if (!match) continue
+          const modality = modalityOf(quote)
+          if (!modality) continue
           const condition = quote.match(/^When ([^,]+), /)
           obligations.push({
             id: `OB-${obligations.length + 1}`,
-            modality: match[1],
+            modality,
             quote,
             text_digest: sha256Digest(quote),
             source: { path, section: section.name, line: block.line },

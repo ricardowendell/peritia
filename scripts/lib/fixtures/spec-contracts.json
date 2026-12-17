@@ -128,7 +128,7 @@
     },
     {
       "name": "wrapped-multi-modality",
-      "text": "---\nid: SPEC-9011\ntitle: Wrapped obligations\nstatus: draft\nprofile: feature\n---\n# SPEC-9011: Wrapped obligations\n\n## Purpose\nKeep wrapped intent readable.\n\n## Scope\n- The helper **MUST** preserve the\n  confirmed wording and **MUST NOT** invent\n  a domain term.\n\n## Acceptance Criteria\n1. Both clauses are preserved.\n",
+      "text": "---\nid: SPEC-9011\ntitle: Wrapped obligations\nstatus: draft\nprofile: feature\n---\n# SPEC-9011: Wrapped obligations\n\n## Purpose\nKeep wrapped intent readable.\n\n## Scope\n- The helper **MUST** preserve the\n  confirmed wording and **MUST NOT** invent\n  a domain term.\n- The contract documents the closed modalities (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`) in prose.\n\n## Acceptance Criteria\n1. Both clauses are preserved.\n",
       "expected": {
         "status": "ready",
         "obligations": [
