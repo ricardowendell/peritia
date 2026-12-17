@@ -1,7 +1,7 @@
 ---
 id: SPEC-0149
 title: The local Peritia CLI exposes evidence and review operations with preserved contracts and assessment boundaries
-status: ready
+status: implemented
 priority: high
 task: TASK-171
 milestone: V2.10.0
