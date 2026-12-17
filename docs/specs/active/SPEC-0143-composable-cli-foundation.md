@@ -174,4 +174,22 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws, new dependencies, registry/global
+install or legacy script/gate change. Added `docs/cli.md` inventory (29
+non-test top-level scripts: 9 public, 10 maintainer-only, 10 experiment) with
+callers/flags/IO/exit/side effects/root/model-network and noun+verb CLI contract,
+root semantics and CLI0→CLI1–CLI4 migration map; linked it from `docs/README.md`.
+Added dependency-free executable Node 24 ESM `bin/peritia.mjs` with static
+dispatch for `eval list`, `eval check` and `skill lint --root <path>`, help/
+package-version output, no-shell argv forwarding, inherited stdio, preserved
+exits and signal re-raise; added local `package.json` bin/engines mapping
+(name/version/scripts unchanged). Added 8 node:test parity/contract tests
+(help/version, invalid usage/options/input, exact eval/lint parity, spaces,
+outside-repo absolute roots, nonzero legacy exits, read-only/no model/network/
+shell source scan, package/executable checks). Added evidence
+`docs/evals/cli-foundation.md` with pinned inputs, consumer example, exact
+commands and startup samples (eval list median 85.7→115.8 ms, lint 68.5→97.5 ms,
+check 3-run 5229.1→5395.4 ms; small samples, no speedup claim). Gates: 8 new
+tests, 276 lib, 575 eval-lib, 90 bootstrap tests; validate-skills clear; eval
+check 130 clean; sensor parity 2/2; spec-check ok. No legacy callers, scripts,
+skills, paid eval, policy or release change.
