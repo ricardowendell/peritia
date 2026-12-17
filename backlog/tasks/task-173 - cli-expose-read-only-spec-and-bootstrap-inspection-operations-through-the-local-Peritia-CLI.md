@@ -3,9 +3,10 @@ id: TASK-173
 title: >-
   cli: expose read-only spec and bootstrap inspection operations through the
   local Peritia CLI
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T08:19:00Z'
+updated_date: '2026-12-17T09:17:00Z'
 labels:
   - v2
   - pipeline
