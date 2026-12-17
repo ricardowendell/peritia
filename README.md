@@ -480,15 +480,19 @@ spine. Current state:
   walkthrough/consumer guide (#102; live baseline-vs-Peritia screens remain
   budget-gated). Broader #42 EKC, #52 applied gate evolution and #102 live
   outcome screens remain open.
-- **Active horizon V2.18.0 (exploratory engineering):** `SPEC-0169`/TASK-192
-  exploratory activity contracts and adaptive routing (#92), `SPEC-0170`/TASK-193
-  portable experiment contract and model-free structural verifier (#93), and
-  `SPEC-0171`/TASK-194 exploration disposition and explicit promotion protocol
-  (#94), all model-free with no new skill/runner/duplicate store/live paid
-  screen. `#95` remains deferred pending authorized consumer/budget. Further
-  architecture/kernel candidates (#91), deferred authority/apply (#88),
-  remaining #69/#89 apply/sync, #70 native adapters and a first data-engineering
-  vertical (#72–#74) remain later candidates.
+- **Delivered in V2.18.0 (horizon closed 2026-12-17):** exploratory engineering
+  — exploratory activity contracts and adaptive routing over existing
+  capabilities (#92), portable experiment contract with pure model-free
+  structural verifier/fixtures and local comparison/overhead evidence (#93),
+  and exploration disposition/promotion protocol with model-free fixtures and
+  rejection/durable-gate proof (#94; SPEC-0169–SPEC-0171 shipped). `#95`
+  comparative/live evaluation remains deferred pending an authorized consumer/
+  budget; no new skill/runner/duplicate store/paid draw.
+- **Next progression (pending horizon activation):** existing open remainders
+  and later candidates — #42 EKC, #52 applied gate evolution, #102 live outcome
+  screens, #69/#89 apply/sync, #70 native adapters, #91 architecture/kernel
+  slices, #88 authority/apply, #72–#74 data vertical, and #95 when consumer/
+  budget exists. A new horizon requires a separate human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

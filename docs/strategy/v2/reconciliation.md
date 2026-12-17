@@ -1111,3 +1111,32 @@ findings and records model-free fixtures/rejection cases/durable-gate proof
 without duplicate lifecycle store or executable engine. No new skill/runner/
 runtime dependency/live paid screen/policy/CI/config mutation or tag; #95 live/
 comparative evaluation remains budget-gated.
+
+Delivered and closed (2026-12-17): `SPEC-0169`/TASK-192 (commit `edad1e3`)
+defines exploratory activity contracts/adaptive routing over existing
+capabilities only (six scenarios, independent activity/durability/risk/evidence
+rigor, optional L0-L3 depth/no mandatory stages or empty scaffolding, minimal
+questions/scope/criteria/budget/disposition, explicit unknowns/stop/safety,
+readiness-to-explore vs readiness-to-ship, routing examples/negative fixtures)
+and model-free direct/current/adaptive comparison evidence with limitations/no
+superiority claim; reviewer APPROVE with a cosmetic wording note. `SPEC-0170`/
+TASK-193 (commit `6c871b5`, merge `e92e903`; depends on `SPEC-0169`) adds the
+portable Markdown brief/versioned experiment contract, pure strict TypeScript
+structural verifier, thin read-only `scripts/experiment-contract.mjs` (0/1/2
+exits, no writes/execution/model/network), fixtures/tests for valid supported/
+rejected/inconclusive/invalid and malformed/stale/changed-oracle/unequal-input/
+post-hoc/missing/aborted/fabricated cases without claiming scientific validity,
+and evidence with a reproduced local digest comparison/overhead and honest
+limits; reviewer APPROVE (info only). `SPEC-0171`/TASK-194 (commit `24dfbec`;
+depends on `SPEC-0169`) adds the discard/iterate/retain-evidence/promote
+protocol reusing #39 receipts/#52 gate controls/spec workflow, proportional
+promotion-gap inventory, explicit authorization/durable readiness/rewrite path,
+rejected-finding preservation, approved-path cleanup, minimal promotion plan/no
+duplicate lifecycle store, rejection rules, and model-free fixtures/durable-gate
+proof; reviewer APPROVE (info only). Gates on main: validate-skills 18 clear;
+eval check 137 cases; capability transparency 6 docs ok; 381 lib, 575 eval-lib,
+90 bootstrap tests; parity 2/2; evidence 6/0/0; boundaries 112 modules/331 deps/
+0; typecheck; spec-check. V2.18.0 is closed; #95 remains deferred pending an
+authorized consumer/budget; #42/#52/#102 remainders, #69/#89 apply/sync, #70,
+#98/#99 remain open/conditional/budget-gated; no new skill/runner/duplicate
+store/runtime dependency/live paid screen/policy mutation/tag.
