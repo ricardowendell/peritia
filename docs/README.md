@@ -12,10 +12,9 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.19.0` (active first-run installation experience: explicit
-non-interactive `peritia init` profile writer and project-focused read-only
-`peritia doctor` with refreshed onboarding docs and truthful capability claims,
-on top of V2.18 exploratory activity contracts/adaptive routing, portable
+through `V2.19.0` (first-run installation experience: explicit non-interactive
+`peritia init` profile writer and project-focused read-only `peritia doctor`
+with refreshed onboarding docs and truthful capability claims, on top of V2.18 exploratory activity contracts/adaptive routing, portable
 experiment contract with pure model-free structural verifier, and explicit
 exploration disposition/promotion protocol, on top of V2.17 bounded
 audit/architecture-docs assurance, evolutionary gate lifecycle plus unapplied
@@ -29,9 +28,8 @@ minimal evaluation/promotion protocol and model-free discovery DX evaluation,
 the V2.13 pinned dependency-cruiser boundary gate, narrow pure-kernel parser
 extraction, V2.12 architecture baseline/ADR-0007 and bounded TypeScript pilot,
 evidence contracts, review gate, bootstrap, spec/decision contracts and
-CLI0–CLI4 read-only operations). `V2.18.0` closed on 2026-12-17; `V2.19.0` is
-the active first-run installation-experience horizon (`SPEC-0172`: init/doctor/
-docs; apply/rollback and distribution remain later slices). The product
+CLI0–CLI4 read-only operations). `V2.19.0` closed on 2026-12-17; the next
+horizon awaits a human policy commit. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

@@ -7,8 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The active pdlc horizon is **V2.19.0** (first-run installation experience; SPEC-0172
-init/doctor/docs, apply/tarball later). `V2.18.0` (exploratory engineering; #92–#94,
+The latest pdlc horizon **V2.19.0** (first-run installation experience; SPEC-0172
+init/doctor/docs, apply/tarball later) is closed; the next horizon awaits a human policy commit.
+`V2.18.0` (exploratory engineering; #92–#94,
 #95 deferred, model-free with live/paid screens budget-gated) is closed.
 `V2.16.0` (capability discovery and contextual
 composition; #69/#89/#101, prioritizing hosts OpenCode -> GitHub Copilot CLI ->
@@ -49,7 +50,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.19.0 active, 2026-12-17)
+## Consumer-value progression (V2.19.0 closed, 2026-12-17)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -93,8 +94,8 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
    in parallel; #95 live/comparative evaluation remains deferred until #92–#94
    delivery plus an authorized consumer/budget. Model-free only; no new skill,
    runner, duplicate store or paid draw.
-6. **Installation and distribution experience (ongoing progression).** The
-   active `V2.19.0` packages `SPEC-0172` first-run UX + docs: top-level
+6. **Installation and distribution experience (ongoing progression).** `V2.19.0`
+   (closed 2026-12-17) packaged `SPEC-0172` first-run UX + docs: top-level
    `peritia init` compact profile writer and project-focused read-only
    `peritia doctor`, safe README/getting-started/CLI/capability claims and
    transparency checks. Later slices: authorized project-local apply/rollback,
@@ -143,11 +144,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 
 | **V2.18.0** (closed) | #92, #93, #94, #95 deferred | exploratory engineering: minimal exploratory activity contracts/adaptive routing, portable experiment contract with pure model-free structural verifier, and explicit exploration disposition/promotion protocol; no new skill/runner/duplicate store/runtime dependency/live paid screen/policy mutation/tag (SPEC-0169–SPEC-0171 shipped; #95 deferred) |
 
-| **V2.19.0** (active) | #89/#100/#71/#101 coordination | installation experience: explicit `peritia init` and project-focused read-only `peritia doctor`, refreshed README/getting-started/CLI/capability docs and transparency checks; no apply/symlink writes, global mutation, installer, tarball/npm/registry or runtime dependency (SPEC-0172) |
+| **V2.19.0** (closed) | #89/#100/#71/#101 coordination | installation experience: explicit `peritia init` and project-focused read-only `peritia doctor`, refreshed README/getting-started/CLI/capability docs and transparency checks; no apply/symlink writes, global mutation, installer, tarball/npm/registry or runtime dependency (SPEC-0172 shipped) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.19.0`, active). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.19.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -178,7 +179,7 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.19.0` is active for first-run installation experience
+benchmark remains unauthorized. `V2.19.0` closed first-run installation experience
 (SPEC-0172/#89/#100/#71/#101 coordination); `V2.18.0` closed exploratory
 engineering (SPEC-0169–SPEC-0171/#92–#94; #95 deferred); `V2.17.0` closed verified engineering
 (SPEC-0166–SPEC-0168/#42/#52/#102); `V2.16.0` closed capability discovery and contextual composition

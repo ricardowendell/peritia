@@ -1171,3 +1171,28 @@ dependency/paid draw/policy or CI mutation/tag in this horizon; capability-
 oriented init (`--capability`) is deferred until explicit Engineering capability
 identity mapping exists; authorized project-local apply/rollback, GitHub
 release tarball distribution and later npm/npx remain following slices.
+
+Delivered and closed (2026-12-17): `SPEC-0172`/TASK-195 (commits `1ff9148`,
+`d03bd6b`) adds pure strict TypeScript first-run helpers in
+`src/capabilities/profiles/first-run.ts`, thin `scripts/profile-init.mjs` and
+`scripts/project-doctor.mjs` adapters, top-level static `peritia init`/`peritia
+doctor` dispatch and wrapper-owned usage validation preserving CLI0–CLI4
+parity, tests (first-run 12, CLI 22, transparency 10), truthful README/
+getting-started/CLI/capabilities/service-blueprint/transparency updates, and
+`docs/evals/first-run.md` evidence. `init` defaults OpenCode + `core`, supports
+`--project`/`--host`/`--profile`/`--skill`/`--json`/`--force`, validates inputs
+before refusal, writes only compact `.peritia/profile.json` (creating a real
+`.peritia`, refusing symlinked/non-directory `.peritia` or symlinked/
+non-regular profile paths with zero writes), and never writes links or global
+config; `doctor` is read-only and profile-scoped with unrelated global skills
+suppressed and missing/malformed profile exit 2 with `init` hint. The first
+review REJECTed symlink path safety, validation ordering and value-position
+help parity; the fix commit was APPROVEd with an info-only USAGE wording note.
+Gates on main: validate-skills 18 clear; eval check 137 cases; capability
+transparency 6 docs ok; 396 lib, 575 eval-lib, 90 bootstrap tests; sensor parity
+2/2; evidence 6/0/0; boundaries 115 modules/348 deps/0; typecheck; spec-check.
+V2.19.0 is closed; next installation slices (authorized project-local apply/
+rollback, GitHub release tarball, later npm/npx, #70 adapters) require separate
+human activation; #42/#52/#102/#69/#89/#95/#98/#99 remainders stay open/
+conditional/budget-gated; no apply/symlink write/global mutation/installer/
+tarball/npm/registry/runtime dependency/paid draw/tag.

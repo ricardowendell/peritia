@@ -540,19 +540,23 @@ spine. Current state:
   rejection/durable-gate proof (#94; SPEC-0169–SPEC-0171 shipped). `#95`
   comparative/live evaluation remains deferred pending an authorized consumer/
   budget; no new skill/runner/duplicate store/paid draw.
-- **Active horizon V2.19.0 (first-run installation experience):**
-  `SPEC-0172` delivers explicit non-interactive `peritia init` (compact
-  `.peritia/profile.json` writer) and project-focused read-only
-  `peritia doctor`, plus refreshed README/getting-started/CLI/capability docs
-  and transparency checks; evidence is in
-  [`docs/evals/first-run.md`](docs/evals/first-run.md). Apply/symlink writes,
-  global mutation, installer, release tarball/npm/registry publication and
-  runtime dependency changes remain deferred to later slices.
-- **Next progression:** existing open remainders and later candidates — #42 EKC,
-  #52 applied gate evolution, #102 live outcome screens, #69/#89 apply/sync,
-  #70 native adapters, #91 architecture/kernel slices, #88 authority/apply,
-  #72–#74 data vertical, #71 distribution and #95 when consumer/budget exists.
-  A new horizon requires a separate human policy commit.
+- **Delivered in V2.19.0 (horizon closed 2026-12-17):** first-run installation
+  experience — explicit non-interactive `peritia init` (compact
+  `.peritia/profile.json` writer with OpenCode+core defaults, validation,
+  refusal/force and symlink-safe project-only writes), project-focused read-only
+  `peritia doctor` (profile-scoped skills/hosts/shadows/readiness/recovery with
+  unrelated global skills suppressed), plus refreshed README/getting-started/
+  CLI/capability docs and transparency checks; evidence is in
+  [`docs/evals/first-run.md`](docs/evals/first-run.md) (SPEC-0172 shipped).
+  Apply/rollback, installer, release tarball/npm/registry publication and
+  distribution remain later slices.
+- **Next progression (pending horizon activation):** existing open remainders
+  and later candidates — authorized project-local activation apply/rollback,
+  #71 GitHub release tarball distribution (npm/npx later), #70 native adapters,
+  #42 EKC, #52 applied gate evolution, #102 live outcome screens, #69/#89
+  apply/sync, #91 architecture/kernel slices, #88 authority/apply, #72–#74 data
+  vertical, and #95 when consumer/budget exists. A new horizon requires a
+  separate human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
