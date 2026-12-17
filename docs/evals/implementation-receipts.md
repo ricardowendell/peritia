@@ -13,7 +13,7 @@ paid draw.
 | Validator | `scripts/lib/implementation-receipt.mjs` (schema `1.0.0`, producer `implementation-receipt`) |
 | Read-only helper | `scripts/implementation-receipt.mjs --receipt <path> --context <path> [--json]` |
 | Reused modules | `scripts/lib/evidence-contract.mjs` (`validateReceipt`, `evaluateGate`), `skills/bootstrap-project-harness/scripts/bootstrap-operational.mjs` (`evaluateTestRun`), `scripts/lib/tdd-signature.mjs` (`signature`), `scripts/lib/evals/speccheck.mjs` (`parseFrontmatter`) |
-| Frozen fixtures | `scripts/lib/fixtures/implementation-receipts.json` (42 cases) |
+| Frozen fixtures | `scripts/lib/fixtures/implementation-receipts.json` (47 cases) |
 | Tests | `scripts/lib/implementation-receipt.test.mjs` (7 tests) |
 | Skill updates | `skills/implement-from-prompt/SKILL.md` + `references/implementation-receipt.md`; controlled-language arms #01–#03 refreshed (source hash `aafdf955…`; obligations #01 20 / #02 12 / #03 13, frozen subsets preserved); fixture-surface arms #04–#05 unchanged |
 | Staged eval case | `evals/implement-from-prompt/cases.md` #16 + `fixtures/16` (ready spec + prompt with `spec_sha`/`contract_sha`, exact scope and `AGENTS.md` read dependency) |
@@ -85,7 +85,7 @@ node scripts/check-sensor-parity.mjs
 | --- | --- | --- |
 | Durable red-green | `valid-red-green` | pass (chronology observed `true/true`, evidence only) |
 | Legacy characterization | `valid-legacy-characterization`, `characterization-test-missing` | pass with test path/passing run; reject without test path |
-| Docs-only | `valid-docs-only`, `documentation-only-scope` | pass with human exception and waived AC/OB; reject code change under docs-only |
+| Docs-only | `valid-docs-only`, `documentation-only-scope`, `documentation-only-config-extension`, `documentation-only-extensionless` | pass with human exception and waived AC/OB; reject code/config/extensionless changes under docs-only |
 | Spike | `valid-spike` | pass with human exception and waived AC/OB |
 | Behavior-preserving refactor | `valid-behavioral-refactor` | pass with pre-existing passing tests and no red-before demo; chronology reported false, not a failure |
 | Trusted evidence gate | `valid-trusted-evidence`, `untrusted-evidence`, `invalid-evidence`, `stale-evidence`, `gate-denied`, `gate-incomplete`, `requires-approval` | pass only valid trusted predicate/gate; all others reject |
@@ -94,6 +94,7 @@ node scripts/check-sensor-parity.mjs
 | Test evidence | `missing-test-evidence`, `no-tests`, `collection-error`, `test-timeout`, `invalid-run`, `unknown-test-outcome` | reject; none passes |
 | Self-assertion/chronology | `self-asserted-success`, `unresolved-evidence`, `mismatched-chronology`, `unverified-chronology` | reject |
 | Exceptions/dispositions | `unauthorized-exception`, `unauthorized-waiver`, `criterion-failed`, `obligation-violated`, `obligation-unknown`, `missing-obligation-disposition`, `unknown-obligation` | reject |
+| Malformed receipts | `malformed-receipt-not-object`, `missing-contract`, `missing-subject` | reject with findings (no throw; CLI exit 1 in JSON and text modes) |
 
 The CLI test also asserts deterministic read-only behavior, 0/1/2 exits and the
 absence of writes, network, model or shell options in the source.

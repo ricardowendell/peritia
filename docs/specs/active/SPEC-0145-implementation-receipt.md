@@ -225,12 +225,12 @@ exceptions (`documentation_only`, `spike`, `legacy_characterization`,
 `behavioral_refactor`), observed runner outcomes and optional TDD chronology as
 evidence with `quality_claim: "not_claimed"` and `semantic_equivalence: "unknown"`.
 Added read-only `scripts/implementation-receipt.mjs` (`--receipt`, `--context`,
-`--json`, `--help`, exits 0/1/2, no writes/network/model), 42 frozen fixture cases
+`--json`, `--help`, exits 0/1/2, no writes/network/model), 47 frozen fixture cases
 covering durable red-green, legacy characterization, docs-only/spike,
 behavior-preserving refactor, stale digest/scope/read-dependency cases,
 missing/no-tests/collection-error/timeout/invalid/unknown evidence,
 self-assertion, untrusted/denied/incomplete evidence, unauthorized
-exceptions/waivers, disposition failures and chronology claims, plus 7 tests
+exceptions/waivers, disposition failures, malformed/non-object receipts, non-documentation `documentation_only` paths and chronology claims, plus 7 tests
 (fixtures, valid receipt binding, exception paths, trusted evidence gate,
 chronology evidence/unknown, deterministic renderer, CLI read-only/exit/source
 scan). Updated `skills/implement-from-prompt/SKILL.md` and added

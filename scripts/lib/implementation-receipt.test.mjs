@@ -30,7 +30,7 @@ function validate(item) {
 
 test("the frozen receipt fixtures cover valid, exception and invalid branches", () => {
   assert.equal(fixture.schema_version, "1.0.0")
-  assert.equal(fixture.cases.length, 42)
+  assert.equal(fixture.cases.length, 47)
   assert.equal(SCHEMA_VERSION, "1.0.0")
   assert.equal(PRODUCER.name, "implementation-receipt")
   assert.deepEqual([...EXCEPTION_KINDS], [
@@ -165,6 +165,17 @@ test("the CLI validates read-only with 0/1/2 exits and no write/network/model pa
     })
     assert.equal(badRun.status, 1)
     assert.match(badRun.stdout, /self-asserted-success/)
+
+    const nonObjectReceipt = writeInput("non-object-receipt.json", [])
+    for (const mode of [[], ["--json"]]) {
+      const nonObjectRun = spawnSync(
+        process.execPath,
+        [cli, "--receipt", nonObjectReceipt, "--context", contextPath, ...mode],
+        { cwd: base, encoding: "utf8" },
+      )
+      assert.equal(nonObjectRun.status, 1, nonObjectRun.stderr)
+      assert.match(nonObjectRun.stdout, /malformed-receipt/)
+    }
 
     const broken = join(base, "broken.json")
     writeFileSync(broken, "{ not json")

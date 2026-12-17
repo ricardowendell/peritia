@@ -33,8 +33,8 @@ const HEX64 = /^[a-f0-9]{64}$/
 const AC_ID = /^AC-[1-9]\d*$/
 const OB_ID = /^OB-[1-9]\d*$/
 const GLOB = /[*?[\]{}]/
-const CODE_EXTENSION = /\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|cs|php|kt|swift|sql)$/i
 const DOC_EXTENSION = /\.(?:md|mdx|txt|rst|adoc)$/i
+const isDocumentationPath = (path) => path.startsWith("docs/") || DOC_EXTENSION.test(path)
 const TEST_PATH = /(^|\/)(?:tests?|__tests__|spec)\/|\.(?:test|spec)\.[^/]+$/i
 
 const RECEIPT_KEYS = Object.freeze([
@@ -509,7 +509,7 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
       error(findings, "stale-prompt", "prompt.path", "receipt prompt path does not match the projected contract")
     }
     const contractSha = normalizeDigest(contract.contract_sha)
-    if (!contractSha || normalized.contract.digest !== contractSha) {
+    if (!contractSha || normalized.contract?.digest !== contractSha) {
       error(findings, "contract-mismatch", "contract.digest", "receipt contract digest does not match the projected contract_sha")
     }
   }
@@ -518,6 +518,7 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
   if (!observedSubject) {
     error(findings, "missing-subject-context", "context.subject", "context.subject must carry observed base/tree digests")
   } else if (
+    !normalized.subject ||
     normalized.subject.tree !== observedSubject.tree ||
     normalized.subject.base !== observedSubject.base
   ) {
@@ -708,7 +709,7 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
   }
   if (waiverKinds.has("documentation_only")) {
     for (const file of normalized.changed_files) {
-      if (CODE_EXTENSION.test(file) && !DOC_EXTENSION.test(file)) {
+      if (!isDocumentationPath(file)) {
         error(findings, "documentation-only-scope", `changed_files.${file}`, "documentation_only exception only covers documentation paths")
       }
     }
@@ -782,16 +783,24 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
 export const validateImplementationReceipt = projectImplementationReceipt
 
 export function renderImplementationReceipt(result) {
-  if (!isObject(result) || !isObject(result.receipt) || result.receipt.schema_version !== SCHEMA_VERSION) {
+  if (!isObject(result) || !Array.isArray(result.findings)) {
     throw new Error("renderImplementationReceipt requires a versioned receipt result")
   }
   const { receipt } = result
-  const lines = [
-    `ImplementationReceipt ${receipt.spec?.id ?? "?"} — ${result.ok ? "OK" : "FINDINGS"}`,
-    `spec: ${receipt.spec?.digest} | prompt: ${receipt.prompt?.body_digest} | contract: ${receipt.contract?.digest}`,
-    `subject: ${receipt.subject?.tree} | changed: ${receipt.changed_files.length} | quality_claim: ${receipt.quality_claim}`,
-    `chronology: test_first=${receipt.chronology.test_first} red_before_implementation=${receipt.chronology.red_before_implementation} (evidence only)`,
-  ]
+  if (receipt !== null && (!isObject(receipt) || receipt.schema_version !== SCHEMA_VERSION)) {
+    throw new Error("renderImplementationReceipt requires a versioned receipt result")
+  }
+  const lines = []
+  if (isObject(receipt)) {
+    lines.push(
+      `ImplementationReceipt ${receipt.spec?.id ?? "?"} — ${result.ok ? "OK" : "FINDINGS"}`,
+      `spec: ${receipt.spec?.digest} | prompt: ${receipt.prompt?.body_digest} | contract: ${receipt.contract?.digest}`,
+      `subject: ${receipt.subject?.tree} | changed: ${receipt.changed_files.length} | quality_claim: ${receipt.quality_claim}`,
+      `chronology: test_first=${receipt.chronology.test_first} red_before_implementation=${receipt.chronology.red_before_implementation} (evidence only)`,
+    )
+  } else {
+    lines.push(`ImplementationReceipt — ${result.ok ? "OK" : "FINDINGS"}`)
+  }
   for (const finding of result.findings) {
     lines.push(`[${finding.level}] ${finding.code} ${finding.path} — ${finding.message}`)
   }

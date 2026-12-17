@@ -511,14 +511,14 @@
           "created_at": "2026-12-16T00:00:00Z",
           "spec": {
             "id": "SPEC-9201",
-            "digest": "sha256:c3d468f4e0a58a1e36bde04454b12cf4abdf8931628d334c2f167b3d409887be"
+            "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
           },
           "prompt": {
             "path": "docs/prompts/SPEC-9201-demo.prompt.md",
-            "body_digest": "sha256:5715354a473f1900bac029b014e3df498606bba69956b84d6440a174fc284807"
+            "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
           },
           "contract": {
-            "digest": "5bf83440d46fb7a3afdc3b856ca4376a1d9a038a2d3766057048f1b86c86110f"
+            "digest": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453"
           },
           "subject": {
             "base": "sha256:b06f929af4c1cc8ab5678acafed123d80f47a55fb84ab1b67ec724815f959099",
@@ -554,19 +554,19 @@
           "chronology": null
         },
         "context": {
-          "specText": "---\nid: SPEC-9201\ntitle: Demo docs change\nstatus: ready\nprofile: feature\nfiles:\n  - docs/readme.md\n  - src/tool.mjs\n---\n# SPEC-9201: Demo docs change\n\n## User Outcome\nDemo docs change stays stable for callers.\n\n## Scope\n- The documentation MUST describe the existing helper.\n\n## Acceptance Criteria\n1. The helper is documented.\n",
-          "promptText": "---\nspec: SPEC-9201\nspec_sha: c3d468f4e0a58a1e36bde04454b12cf4abdf8931628d334c2f167b3d409887be\ncontract_sha: 5bf83440d46fb7a3afdc3b856ca4376a1d9a038a2d3766057048f1b86c86110f\n---\n# Implementation Prompt: SPEC-9201 Helper docs\n\n## Source Spec\n- docs/specs/SPEC-9201-demo.md\n\n## Requirements\n- [required] [OB-1] MUST describe the existing helper (source: SPEC-9201 Scope)\n\n## Entities\n- [suggested] Helper docs context (source: SPEC-9201 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9201 Approach)\n\n## Structure\n- [write] `docs/readme.md` (source: SPEC-9201 files)\n- [write] `src/tool.mjs` (source: SPEC-9201 files)\n\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9201 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9201 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9201 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify the helper is documented. (source: SPEC-9201 AC-1)\n",
+          "specText": "---\nid: SPEC-9201\ntitle: Demo docs change\nstatus: ready\nprofile: feature\nfiles:\n  - docs/readme.md\n  - src/tool.mjs\n  - config/app.yaml\n  - Makefile\n---\n# SPEC-9201: Demo docs change\n\n## User Outcome\nDemo docs change stays stable for callers.\n\n## Scope\n- The documentation MUST describe the existing helper.\n\n## Acceptance Criteria\n1. The helper is documented.\n",
+          "promptText": "---\nspec: SPEC-9201\nspec_sha: ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70\ncontract_sha: 52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453\n---\n# Implementation Prompt: SPEC-9201 Helper docs\n\n## Source Spec\n- docs/specs/SPEC-9201-demo.md\n\n## Requirements\n- [required] [OB-1] MUST describe the existing helper (source: SPEC-9201 Scope)\n\n## Entities\n- [suggested] Helper docs context (source: SPEC-9201 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9201 Approach)\n\n## Structure\n- [write] `docs/readme.md` (source: SPEC-9201 files)\n- [write] `src/tool.mjs` (source: SPEC-9201 files)\n- [write] `config/app.yaml` (source: SPEC-9201 files)\n- [write] `Makefile` (source: SPEC-9201 files)\n\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9201 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9201 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9201 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify the helper is documented. (source: SPEC-9201 AC-1)\n",
           "contract": {
             "spec": {
               "id": "SPEC-9201",
               "path": "docs/specs/SPEC-9201-demo.md",
-              "digest": "sha256:c3d468f4e0a58a1e36bde04454b12cf4abdf8931628d334c2f167b3d409887be"
+              "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
             },
             "prompt": {
               "path": "docs/prompts/SPEC-9201-demo.prompt.md",
-              "body_digest": "sha256:5715354a473f1900bac029b014e3df498606bba69956b84d6440a174fc284807"
+              "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
             },
-            "contract_sha": "5bf83440d46fb7a3afdc3b856ca4376a1d9a038a2d3766057048f1b86c86110f",
+            "contract_sha": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453",
             "criteria": [
               {
                 "id": "AC-1"
@@ -580,7 +580,9 @@
             ],
             "write_targets": [
               "docs/readme.md",
-              "src/tool.mjs"
+              "src/tool.mjs",
+              "config/app.yaml",
+              "Makefile"
             ],
             "read_dependencies": []
           },
@@ -616,14 +618,14 @@
           "created_at": "2026-12-16T00:00:00Z",
           "spec": {
             "id": "SPEC-9201",
-            "digest": "sha256:c3d468f4e0a58a1e36bde04454b12cf4abdf8931628d334c2f167b3d409887be"
+            "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
           },
           "prompt": {
             "path": "docs/prompts/SPEC-9201-demo.prompt.md",
-            "body_digest": "sha256:5715354a473f1900bac029b014e3df498606bba69956b84d6440a174fc284807"
+            "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
           },
           "contract": {
-            "digest": "5bf83440d46fb7a3afdc3b856ca4376a1d9a038a2d3766057048f1b86c86110f"
+            "digest": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453"
           },
           "subject": {
             "base": "sha256:b06f929af4c1cc8ab5678acafed123d80f47a55fb84ab1b67ec724815f959099",
@@ -659,19 +661,19 @@
           "chronology": null
         },
         "context": {
-          "specText": "---\nid: SPEC-9201\ntitle: Demo docs change\nstatus: ready\nprofile: feature\nfiles:\n  - docs/readme.md\n  - src/tool.mjs\n---\n# SPEC-9201: Demo docs change\n\n## User Outcome\nDemo docs change stays stable for callers.\n\n## Scope\n- The documentation MUST describe the existing helper.\n\n## Acceptance Criteria\n1. The helper is documented.\n",
-          "promptText": "---\nspec: SPEC-9201\nspec_sha: c3d468f4e0a58a1e36bde04454b12cf4abdf8931628d334c2f167b3d409887be\ncontract_sha: 5bf83440d46fb7a3afdc3b856ca4376a1d9a038a2d3766057048f1b86c86110f\n---\n# Implementation Prompt: SPEC-9201 Helper docs\n\n## Source Spec\n- docs/specs/SPEC-9201-demo.md\n\n## Requirements\n- [required] [OB-1] MUST describe the existing helper (source: SPEC-9201 Scope)\n\n## Entities\n- [suggested] Helper docs context (source: SPEC-9201 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9201 Approach)\n\n## Structure\n- [write] `docs/readme.md` (source: SPEC-9201 files)\n- [write] `src/tool.mjs` (source: SPEC-9201 files)\n\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9201 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9201 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9201 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify the helper is documented. (source: SPEC-9201 AC-1)\n",
+          "specText": "---\nid: SPEC-9201\ntitle: Demo docs change\nstatus: ready\nprofile: feature\nfiles:\n  - docs/readme.md\n  - src/tool.mjs\n  - config/app.yaml\n  - Makefile\n---\n# SPEC-9201: Demo docs change\n\n## User Outcome\nDemo docs change stays stable for callers.\n\n## Scope\n- The documentation MUST describe the existing helper.\n\n## Acceptance Criteria\n1. The helper is documented.\n",
+          "promptText": "---\nspec: SPEC-9201\nspec_sha: ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70\ncontract_sha: 52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453\n---\n# Implementation Prompt: SPEC-9201 Helper docs\n\n## Source Spec\n- docs/specs/SPEC-9201-demo.md\n\n## Requirements\n- [required] [OB-1] MUST describe the existing helper (source: SPEC-9201 Scope)\n\n## Entities\n- [suggested] Helper docs context (source: SPEC-9201 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9201 Approach)\n\n## Structure\n- [write] `docs/readme.md` (source: SPEC-9201 files)\n- [write] `src/tool.mjs` (source: SPEC-9201 files)\n- [write] `config/app.yaml` (source: SPEC-9201 files)\n- [write] `Makefile` (source: SPEC-9201 files)\n\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9201 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9201 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9201 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify the helper is documented. (source: SPEC-9201 AC-1)\n",
           "contract": {
             "spec": {
               "id": "SPEC-9201",
               "path": "docs/specs/SPEC-9201-demo.md",
-              "digest": "sha256:c3d468f4e0a58a1e36bde04454b12cf4abdf8931628d334c2f167b3d409887be"
+              "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
             },
             "prompt": {
               "path": "docs/prompts/SPEC-9201-demo.prompt.md",
-              "body_digest": "sha256:5715354a473f1900bac029b014e3df498606bba69956b84d6440a174fc284807"
+              "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
             },
-            "contract_sha": "5bf83440d46fb7a3afdc3b856ca4376a1d9a038a2d3766057048f1b86c86110f",
+            "contract_sha": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453",
             "criteria": [
               {
                 "id": "AC-1"
@@ -685,7 +687,9 @@
             ],
             "write_targets": [
               "docs/readme.md",
-              "src/tool.mjs"
+              "src/tool.mjs",
+              "config/app.yaml",
+              "Makefile"
             ],
             "read_dependencies": []
           },
@@ -695,6 +699,220 @@
           },
           "changedFiles": [
             "src/tool.mjs"
+          ],
+          "readSnapshot": {},
+          "runs": [],
+          "trustedProducers": []
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "documentation-only-scope"
+        ]
+      }
+    },
+    {
+      "name": "documentation-only-config-extension",
+      "input": {
+        "receipt": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "implementation-receipt",
+            "version": "1.0.0"
+          },
+          "id": "receipt-9201",
+          "created_at": "2026-12-16T00:00:00Z",
+          "spec": {
+            "id": "SPEC-9201",
+            "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
+          },
+          "prompt": {
+            "path": "docs/prompts/SPEC-9201-demo.prompt.md",
+            "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
+          },
+          "contract": {
+            "digest": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453"
+          },
+          "subject": {
+            "base": "sha256:b06f929af4c1cc8ab5678acafed123d80f47a55fb84ab1b67ec724815f959099",
+            "tree": "sha256:8633ae881b3aa2c4099dbb8c7bc4b3cec610d8bfd801c1afe2e36bc50f0564ce"
+          },
+          "changed_files": [
+            "config/app.yaml"
+          ],
+          "read_dependencies": [],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "status": "waived",
+              "evidence_refs": []
+            }
+          ],
+          "obligations": [
+            {
+              "id": "OB-1",
+              "disposition": "waived",
+              "evidence_refs": []
+            }
+          ],
+          "exceptions": [
+            {
+              "kind": "documentation_only",
+              "authority": "human",
+              "approved_by": "maintainer",
+              "reason": "docs only"
+            }
+          ],
+          "evidence": [],
+          "chronology": null
+        },
+        "context": {
+          "specText": "---\nid: SPEC-9201\ntitle: Demo docs change\nstatus: ready\nprofile: feature\nfiles:\n  - docs/readme.md\n  - src/tool.mjs\n  - config/app.yaml\n  - Makefile\n---\n# SPEC-9201: Demo docs change\n\n## User Outcome\nDemo docs change stays stable for callers.\n\n## Scope\n- The documentation MUST describe the existing helper.\n\n## Acceptance Criteria\n1. The helper is documented.\n",
+          "promptText": "---\nspec: SPEC-9201\nspec_sha: ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70\ncontract_sha: 52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453\n---\n# Implementation Prompt: SPEC-9201 Helper docs\n\n## Source Spec\n- docs/specs/SPEC-9201-demo.md\n\n## Requirements\n- [required] [OB-1] MUST describe the existing helper (source: SPEC-9201 Scope)\n\n## Entities\n- [suggested] Helper docs context (source: SPEC-9201 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9201 Approach)\n\n## Structure\n- [write] `docs/readme.md` (source: SPEC-9201 files)\n- [write] `src/tool.mjs` (source: SPEC-9201 files)\n- [write] `config/app.yaml` (source: SPEC-9201 files)\n- [write] `Makefile` (source: SPEC-9201 files)\n\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9201 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9201 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9201 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify the helper is documented. (source: SPEC-9201 AC-1)\n",
+          "contract": {
+            "spec": {
+              "id": "SPEC-9201",
+              "path": "docs/specs/SPEC-9201-demo.md",
+              "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
+            },
+            "prompt": {
+              "path": "docs/prompts/SPEC-9201-demo.prompt.md",
+              "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
+            },
+            "contract_sha": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453",
+            "criteria": [
+              {
+                "id": "AC-1"
+              }
+            ],
+            "obligations": [
+              {
+                "id": "OB-1",
+                "modality": "MUST"
+              }
+            ],
+            "write_targets": [
+              "docs/readme.md",
+              "src/tool.mjs",
+              "config/app.yaml",
+              "Makefile"
+            ],
+            "read_dependencies": []
+          },
+          "subject": {
+            "base": "sha256:b06f929af4c1cc8ab5678acafed123d80f47a55fb84ab1b67ec724815f959099",
+            "tree": "sha256:8633ae881b3aa2c4099dbb8c7bc4b3cec610d8bfd801c1afe2e36bc50f0564ce"
+          },
+          "changedFiles": [
+            "config/app.yaml"
+          ],
+          "readSnapshot": {},
+          "runs": [],
+          "trustedProducers": []
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "documentation-only-scope"
+        ]
+      }
+    },
+    {
+      "name": "documentation-only-extensionless",
+      "input": {
+        "receipt": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "implementation-receipt",
+            "version": "1.0.0"
+          },
+          "id": "receipt-9201",
+          "created_at": "2026-12-16T00:00:00Z",
+          "spec": {
+            "id": "SPEC-9201",
+            "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
+          },
+          "prompt": {
+            "path": "docs/prompts/SPEC-9201-demo.prompt.md",
+            "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
+          },
+          "contract": {
+            "digest": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453"
+          },
+          "subject": {
+            "base": "sha256:b06f929af4c1cc8ab5678acafed123d80f47a55fb84ab1b67ec724815f959099",
+            "tree": "sha256:8633ae881b3aa2c4099dbb8c7bc4b3cec610d8bfd801c1afe2e36bc50f0564ce"
+          },
+          "changed_files": [
+            "Makefile"
+          ],
+          "read_dependencies": [],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "status": "waived",
+              "evidence_refs": []
+            }
+          ],
+          "obligations": [
+            {
+              "id": "OB-1",
+              "disposition": "waived",
+              "evidence_refs": []
+            }
+          ],
+          "exceptions": [
+            {
+              "kind": "documentation_only",
+              "authority": "human",
+              "approved_by": "maintainer",
+              "reason": "docs only"
+            }
+          ],
+          "evidence": [],
+          "chronology": null
+        },
+        "context": {
+          "specText": "---\nid: SPEC-9201\ntitle: Demo docs change\nstatus: ready\nprofile: feature\nfiles:\n  - docs/readme.md\n  - src/tool.mjs\n  - config/app.yaml\n  - Makefile\n---\n# SPEC-9201: Demo docs change\n\n## User Outcome\nDemo docs change stays stable for callers.\n\n## Scope\n- The documentation MUST describe the existing helper.\n\n## Acceptance Criteria\n1. The helper is documented.\n",
+          "promptText": "---\nspec: SPEC-9201\nspec_sha: ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70\ncontract_sha: 52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453\n---\n# Implementation Prompt: SPEC-9201 Helper docs\n\n## Source Spec\n- docs/specs/SPEC-9201-demo.md\n\n## Requirements\n- [required] [OB-1] MUST describe the existing helper (source: SPEC-9201 Scope)\n\n## Entities\n- [suggested] Helper docs context (source: SPEC-9201 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9201 Approach)\n\n## Structure\n- [write] `docs/readme.md` (source: SPEC-9201 files)\n- [write] `src/tool.mjs` (source: SPEC-9201 files)\n- [write] `config/app.yaml` (source: SPEC-9201 files)\n- [write] `Makefile` (source: SPEC-9201 files)\n\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9201 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9201 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9201 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify the helper is documented. (source: SPEC-9201 AC-1)\n",
+          "contract": {
+            "spec": {
+              "id": "SPEC-9201",
+              "path": "docs/specs/SPEC-9201-demo.md",
+              "digest": "sha256:ac2fd2acb733be8bc97f6df7e1f3222aaac4ca21eb4a1b2fbb577f147ff3ab70"
+            },
+            "prompt": {
+              "path": "docs/prompts/SPEC-9201-demo.prompt.md",
+              "body_digest": "sha256:e7fc6f6132efe0950828e331fba5169b39e5bb9eed31e5d1ac65213a3046f45d"
+            },
+            "contract_sha": "52408e4361552152622b9bcad131641777b71c96951b61cb7f86d83924dd0453",
+            "criteria": [
+              {
+                "id": "AC-1"
+              }
+            ],
+            "obligations": [
+              {
+                "id": "OB-1",
+                "modality": "MUST"
+              }
+            ],
+            "write_targets": [
+              "docs/readme.md",
+              "src/tool.mjs",
+              "config/app.yaml",
+              "Makefile"
+            ],
+            "read_dependencies": []
+          },
+          "subject": {
+            "base": "sha256:b06f929af4c1cc8ab5678acafed123d80f47a55fb84ab1b67ec724815f959099",
+            "tree": "sha256:8633ae881b3aa2c4099dbb8c7bc4b3cec610d8bfd801c1afe2e36bc50f0564ce"
+          },
+          "changedFiles": [
+            "Makefile"
           ],
           "readSnapshot": {},
           "runs": [],
@@ -7108,6 +7326,419 @@
         "ok": false,
         "codes": [
           "requires-approval"
+        ]
+      }
+    },
+    {
+      "name": "malformed-receipt-not-object",
+      "input": {
+        "receipt": [],
+        "context": {
+          "specText": "---\nid: SPEC-9200\ntitle: Demo receipt feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9200: Demo receipt feature\n\n## User Outcome\nDemo receipt feature stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The feature SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n",
+          "promptText": "---\nspec: SPEC-9200\nspec_sha: 6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa\ncontract_sha: f3a2d2b130b76d1099786300f3d97b072328bf19ce10627cf2928e9963b267ae\n---\n# Implementation Prompt: SPEC-9200 Feature output\n\n## Source Spec\n- docs/specs/SPEC-9200-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve existing output (source: SPEC-9200 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9200 Scope)\n- [suggested] [OB-3] SHOULD include a summary (source: SPEC-9200 Scope)\n\n## Entities\n- [suggested] Feature output context (source: SPEC-9200 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9200 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9200 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9200 files)\n- [read] `src/shared.mjs` (source: SPEC-9200 existing helper)\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9200 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9200 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9200 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output. (source: SPEC-9200 AC-1)\n- [required] [AC-2] Verify root boundary. (source: SPEC-9200 AC-2)\n",
+          "contract": {
+            "spec": {
+              "id": "SPEC-9200",
+              "path": "docs/specs/SPEC-9200-demo.md",
+              "digest": "sha256:6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa"
+            },
+            "prompt": {
+              "path": "docs/prompts/SPEC-9200-demo.prompt.md",
+              "body_digest": "sha256:be6217d84777cec094e83a73de1b264b5cecc1bc32b5ab5d24656315efca2bd8"
+            },
+            "contract_sha": "f3a2d2b130b76d1099786300f3d97b072328bf19ce10627cf2928e9963b267ae",
+            "criteria": [
+              {
+                "id": "AC-1"
+              },
+              {
+                "id": "AC-2"
+              }
+            ],
+            "obligations": [
+              {
+                "id": "OB-1",
+                "modality": "MUST"
+              },
+              {
+                "id": "OB-2",
+                "modality": "MUST NOT"
+              },
+              {
+                "id": "OB-3",
+                "modality": "SHOULD"
+              }
+            ],
+            "write_targets": [
+              "src/feature.mjs",
+              "tests/feature.test.mjs"
+            ],
+            "read_dependencies": [
+              "src/shared.mjs"
+            ]
+          },
+          "subject": {
+            "base": "sha256:e4fd30fc65106d2716817123b8c3b628be2775f881cffa77a4bc54557ed3d18c",
+            "tree": "sha256:2943c80472b1cd8aafaf6aeb62c63112de4678aa63db0a817e36d037fb79c5af"
+          },
+          "changedFiles": [
+            "src/feature.mjs",
+            "tests/feature.test.mjs"
+          ],
+          "readSnapshot": {
+            "src/shared.mjs": "sha256:a332e4ca2ab11c608388400b910e5500e8ff90cdc6faf8b8e1837954e8978835"
+          },
+          "runs": [
+            {
+              "id": "red",
+              "provider": "node:test",
+              "command": "node --test",
+              "exitCode": 1,
+              "stdout": "ℹ tests 1\nℹ pass 0\nℹ fail 1\n",
+              "stderr": ""
+            },
+            {
+              "id": "green",
+              "provider": "node:test",
+              "command": "node --test",
+              "exitCode": 0,
+              "stdout": "ℹ tests 1\nℹ pass 1\nℹ fail 0\n",
+              "stderr": ""
+            }
+          ],
+          "trustedProducers": [],
+          "transcript": "# Eval: fixture case\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"tests/feature.test.mjs\",\"content\":\"import test from \\\"node:test\\\"\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ tests 1\\nℹ pass 0\\nℹ fail 1\\n\",\"metadata\":{\"metadata\":{\"exit\":1}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/feature.mjs\",\"content\":\"export const feature = 1\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ tests 1\\nℹ pass 1\\nℹ fail 0\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n```\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "malformed-receipt"
+        ]
+      }
+    },
+    {
+      "name": "missing-contract",
+      "input": {
+        "receipt": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "implementation-receipt",
+            "version": "1.0.0"
+          },
+          "id": "receipt-9200",
+          "created_at": "2026-12-16T00:00:00Z",
+          "spec": {
+            "id": "SPEC-9200",
+            "digest": "sha256:6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa"
+          },
+          "prompt": {
+            "path": "docs/prompts/SPEC-9200-demo.prompt.md",
+            "body_digest": "sha256:be6217d84777cec094e83a73de1b264b5cecc1bc32b5ab5d24656315efca2bd8"
+          },
+          "subject": {
+            "base": "sha256:e4fd30fc65106d2716817123b8c3b628be2775f881cffa77a4bc54557ed3d18c",
+            "tree": "sha256:2943c80472b1cd8aafaf6aeb62c63112de4678aa63db0a817e36d037fb79c5af"
+          },
+          "changed_files": [
+            "src/feature.mjs",
+            "tests/feature.test.mjs"
+          ],
+          "read_dependencies": [
+            {
+              "path": "src/shared.mjs",
+              "digest": "sha256:a332e4ca2ab11c608388400b910e5500e8ff90cdc6faf8b8e1837954e8978835"
+            }
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "status": "pass",
+              "evidence_refs": [
+                "run:green"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "pass",
+              "evidence_refs": [
+                "run:green"
+              ]
+            }
+          ],
+          "obligations": [
+            {
+              "id": "OB-1",
+              "disposition": "satisfied",
+              "evidence_refs": [
+                "run:green"
+              ]
+            },
+            {
+              "id": "OB-2",
+              "disposition": "satisfied",
+              "evidence_refs": [
+                "run:green"
+              ]
+            },
+            {
+              "id": "OB-3",
+              "disposition": "satisfied",
+              "evidence_refs": [
+                "run:green"
+              ]
+            }
+          ],
+          "exceptions": [],
+          "evidence": [],
+          "chronology": {
+            "test_first": true,
+            "red_before_implementation": true
+          }
+        },
+        "context": {
+          "specText": "---\nid: SPEC-9200\ntitle: Demo receipt feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9200: Demo receipt feature\n\n## User Outcome\nDemo receipt feature stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The feature SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n",
+          "promptText": "---\nspec: SPEC-9200\nspec_sha: 6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa\ncontract_sha: f3a2d2b130b76d1099786300f3d97b072328bf19ce10627cf2928e9963b267ae\n---\n# Implementation Prompt: SPEC-9200 Feature output\n\n## Source Spec\n- docs/specs/SPEC-9200-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve existing output (source: SPEC-9200 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9200 Scope)\n- [suggested] [OB-3] SHOULD include a summary (source: SPEC-9200 Scope)\n\n## Entities\n- [suggested] Feature output context (source: SPEC-9200 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9200 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9200 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9200 files)\n- [read] `src/shared.mjs` (source: SPEC-9200 existing helper)\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9200 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9200 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9200 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output. (source: SPEC-9200 AC-1)\n- [required] [AC-2] Verify root boundary. (source: SPEC-9200 AC-2)\n",
+          "contract": {
+            "spec": {
+              "id": "SPEC-9200",
+              "path": "docs/specs/SPEC-9200-demo.md",
+              "digest": "sha256:6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa"
+            },
+            "prompt": {
+              "path": "docs/prompts/SPEC-9200-demo.prompt.md",
+              "body_digest": "sha256:be6217d84777cec094e83a73de1b264b5cecc1bc32b5ab5d24656315efca2bd8"
+            },
+            "contract_sha": "f3a2d2b130b76d1099786300f3d97b072328bf19ce10627cf2928e9963b267ae",
+            "criteria": [
+              {
+                "id": "AC-1"
+              },
+              {
+                "id": "AC-2"
+              }
+            ],
+            "obligations": [
+              {
+                "id": "OB-1",
+                "modality": "MUST"
+              },
+              {
+                "id": "OB-2",
+                "modality": "MUST NOT"
+              },
+              {
+                "id": "OB-3",
+                "modality": "SHOULD"
+              }
+            ],
+            "write_targets": [
+              "src/feature.mjs",
+              "tests/feature.test.mjs"
+            ],
+            "read_dependencies": [
+              "src/shared.mjs"
+            ]
+          },
+          "subject": {
+            "base": "sha256:e4fd30fc65106d2716817123b8c3b628be2775f881cffa77a4bc54557ed3d18c",
+            "tree": "sha256:2943c80472b1cd8aafaf6aeb62c63112de4678aa63db0a817e36d037fb79c5af"
+          },
+          "changedFiles": [
+            "src/feature.mjs",
+            "tests/feature.test.mjs"
+          ],
+          "readSnapshot": {
+            "src/shared.mjs": "sha256:a332e4ca2ab11c608388400b910e5500e8ff90cdc6faf8b8e1837954e8978835"
+          },
+          "runs": [
+            {
+              "id": "red",
+              "provider": "node:test",
+              "command": "node --test",
+              "exitCode": 1,
+              "stdout": "ℹ tests 1\nℹ pass 0\nℹ fail 1\n",
+              "stderr": ""
+            },
+            {
+              "id": "green",
+              "provider": "node:test",
+              "command": "node --test",
+              "exitCode": 0,
+              "stdout": "ℹ tests 1\nℹ pass 1\nℹ fail 0\n",
+              "stderr": ""
+            }
+          ],
+          "trustedProducers": [],
+          "transcript": "# Eval: fixture case\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"tests/feature.test.mjs\",\"content\":\"import test from \\\"node:test\\\"\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ tests 1\\nℹ pass 0\\nℹ fail 1\\n\",\"metadata\":{\"metadata\":{\"exit\":1}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/feature.mjs\",\"content\":\"export const feature = 1\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ tests 1\\nℹ pass 1\\nℹ fail 0\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n```\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "malformed-receipt"
+        ]
+      }
+    },
+    {
+      "name": "missing-subject",
+      "input": {
+        "receipt": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "implementation-receipt",
+            "version": "1.0.0"
+          },
+          "id": "receipt-9200",
+          "created_at": "2026-12-16T00:00:00Z",
+          "spec": {
+            "id": "SPEC-9200",
+            "digest": "sha256:6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa"
+          },
+          "prompt": {
+            "path": "docs/prompts/SPEC-9200-demo.prompt.md",
+            "body_digest": "sha256:be6217d84777cec094e83a73de1b264b5cecc1bc32b5ab5d24656315efca2bd8"
+          },
+          "contract": {
+            "digest": "f3a2d2b130b76d1099786300f3d97b072328bf19ce10627cf2928e9963b267ae"
+          },
+          "changed_files": [
+            "src/feature.mjs",
+            "tests/feature.test.mjs"
+          ],
+          "read_dependencies": [
+            {
+              "path": "src/shared.mjs",
+              "digest": "sha256:a332e4ca2ab11c608388400b910e5500e8ff90cdc6faf8b8e1837954e8978835"
+            }
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "status": "pass",
+              "evidence_refs": [
+                "run:green"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "pass",
+              "evidence_refs": [
+                "run:green"
+              ]
+            }
+          ],
+          "obligations": [
+            {
+              "id": "OB-1",
+              "disposition": "satisfied",
+              "evidence_refs": [
+                "run:green"
+              ]
+            },
+            {
+              "id": "OB-2",
+              "disposition": "satisfied",
+              "evidence_refs": [
+                "run:green"
+              ]
+            },
+            {
+              "id": "OB-3",
+              "disposition": "satisfied",
+              "evidence_refs": [
+                "run:green"
+              ]
+            }
+          ],
+          "exceptions": [],
+          "evidence": [],
+          "chronology": {
+            "test_first": true,
+            "red_before_implementation": true
+          }
+        },
+        "context": {
+          "specText": "---\nid: SPEC-9200\ntitle: Demo receipt feature\nstatus: ready\nprofile: feature\nfiles:\n  - src/feature.mjs\n  - tests/feature.test.mjs\n---\n# SPEC-9200: Demo receipt feature\n\n## User Outcome\nDemo receipt feature stays stable for callers.\n\n## Scope\n- The feature MUST preserve existing output.\n- The feature MUST NOT read outside the configured root.\n- The feature SHOULD include a summary.\n\n## Acceptance Criteria\n1. Existing output is preserved.\n2. No path outside the root is read.\n",
+          "promptText": "---\nspec: SPEC-9200\nspec_sha: 6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa\ncontract_sha: f3a2d2b130b76d1099786300f3d97b072328bf19ce10627cf2928e9963b267ae\n---\n# Implementation Prompt: SPEC-9200 Feature output\n\n## Source Spec\n- docs/specs/SPEC-9200-demo.md\n\n## Requirements\n- [required] [OB-1] MUST preserve existing output (source: SPEC-9200 Scope)\n- [required] [OB-2] MUST NOT read outside the configured root (source: SPEC-9200 Scope)\n- [suggested] [OB-3] SHOULD include a summary (source: SPEC-9200 Scope)\n\n## Entities\n- [suggested] Feature output context (source: SPEC-9200 Scope)\n\n## Approach\n- [suggested] Keep the change small and reuse the existing helper (source: SPEC-9200 Approach)\n\n## Structure\n- [write] `src/feature.mjs` (source: SPEC-9200 files)\n- [write] `tests/feature.test.mjs` (source: SPEC-9200 files)\n- [read] `src/shared.mjs` (source: SPEC-9200 existing helper)\n\n## Operations\n- [required] Add a failing test before implementation (source: SPEC-9200 Flow)\n\n## Norms\n- [suggested] Follow existing module style (source: SPEC-9200 Norms)\n\n## Safeguards\n- [required] Keep reads inside the repository root (source: SPEC-9200 Non-Goals)\n\n## Verification\n- [required] [AC-1] Verify preserved output. (source: SPEC-9200 AC-1)\n- [required] [AC-2] Verify root boundary. (source: SPEC-9200 AC-2)\n",
+          "contract": {
+            "spec": {
+              "id": "SPEC-9200",
+              "path": "docs/specs/SPEC-9200-demo.md",
+              "digest": "sha256:6d00f4622cbd4cde1089a6a3640b3734ef92dd0e50dbb650aeb642b96ced05fa"
+            },
+            "prompt": {
+              "path": "docs/prompts/SPEC-9200-demo.prompt.md",
+              "body_digest": "sha256:be6217d84777cec094e83a73de1b264b5cecc1bc32b5ab5d24656315efca2bd8"
+            },
+            "contract_sha": "f3a2d2b130b76d1099786300f3d97b072328bf19ce10627cf2928e9963b267ae",
+            "criteria": [
+              {
+                "id": "AC-1"
+              },
+              {
+                "id": "AC-2"
+              }
+            ],
+            "obligations": [
+              {
+                "id": "OB-1",
+                "modality": "MUST"
+              },
+              {
+                "id": "OB-2",
+                "modality": "MUST NOT"
+              },
+              {
+                "id": "OB-3",
+                "modality": "SHOULD"
+              }
+            ],
+            "write_targets": [
+              "src/feature.mjs",
+              "tests/feature.test.mjs"
+            ],
+            "read_dependencies": [
+              "src/shared.mjs"
+            ]
+          },
+          "subject": {
+            "base": "sha256:e4fd30fc65106d2716817123b8c3b628be2775f881cffa77a4bc54557ed3d18c",
+            "tree": "sha256:2943c80472b1cd8aafaf6aeb62c63112de4678aa63db0a817e36d037fb79c5af"
+          },
+          "changedFiles": [
+            "src/feature.mjs",
+            "tests/feature.test.mjs"
+          ],
+          "readSnapshot": {
+            "src/shared.mjs": "sha256:a332e4ca2ab11c608388400b910e5500e8ff90cdc6faf8b8e1837954e8978835"
+          },
+          "runs": [
+            {
+              "id": "red",
+              "provider": "node:test",
+              "command": "node --test",
+              "exitCode": 1,
+              "stdout": "ℹ tests 1\nℹ pass 0\nℹ fail 1\n",
+              "stderr": ""
+            },
+            {
+              "id": "green",
+              "provider": "node:test",
+              "command": "node --test",
+              "exitCode": 0,
+              "stdout": "ℹ tests 1\nℹ pass 1\nℹ fail 0\n",
+              "stderr": ""
+            }
+          ],
+          "trustedProducers": [],
+          "transcript": "# Eval: fixture case\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"tests/feature.test.mjs\",\"content\":\"import test from \\\"node:test\\\"\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ tests 1\\nℹ pass 0\\nℹ fail 1\\n\",\"metadata\":{\"metadata\":{\"exit\":1}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/feature.mjs\",\"content\":\"export const feature = 1\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ tests 1\\nℹ pass 1\\nℹ fail 0\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n```\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "malformed-receipt"
         ]
       }
     }
