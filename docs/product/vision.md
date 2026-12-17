@@ -1,6 +1,6 @@
 # Product vision
 
-**Focus:** everyday engineering effectiveness, voluntary recurring use and time to first useful outcome. Peritia is a portable harness toolkit, not an agent runtime or lifecycle authority. Skills alone remain useful; optional sensors, contracts, project knowledge and semantic techniques graduate only when useful. Delegated execution is an optional external consumer.
+**Focus:** everyday engineering effectiveness, voluntary recurring use and time to first useful outcome. Peritia is a portable engineering capability library, not an agent runtime or lifecycle authority. Skills alone remain useful; optional sensors, contracts, project knowledge and semantic judgment graduate only when useful. External worker/reviewer tooling is an optional consumer.
 
 Status: proposed product baseline for maintainer review; not a release claim or
 authorization to change policy.

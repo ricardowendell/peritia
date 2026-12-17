@@ -5,7 +5,7 @@
 Peritia equips coding agents with engineering expertise, preserves your intent
 from discovery to implementation, and verifies that changes respect your
 project's architecture and constraints. It is a portable, composable,
-neuro-symbolic engineering harness toolkit built from Agent Skills, deterministic
+neuro-symbolic engineering capability library built from Agent Skills, deterministic
 tools, symbolic contracts and empirical evidence.
 
 > **Migration note:** Peritia was previously known as `agent-skills`. The V1.0

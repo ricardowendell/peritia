@@ -1,6 +1,6 @@
 # OpenCode integration
 
-Peritia's skills and deterministic capabilities remain standalone. External worker/reviewer tooling may activate selected capabilities and consume documented evidence; no private dependency or specific execution manager is required. Validate versioned interfaces on one real journey before adding adapters.
+Peritia's skills and deterministic capabilities remain standalone. External worker/reviewer tooling may activate selected capabilities and consume documented evidence; no private dependency or specific orchestration system is required. Validate versioned interfaces on one real journey before adding adapters.
 
 How Peritia plugs into OpenCode, and which copy is authoritative.
 
