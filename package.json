@@ -19,10 +19,13 @@
   "scripts": {
     "lint": "node scripts/validate-skills.mjs --root skills",
     "selftest": "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "boundaries": "depcruise --config .dependency-cruiser.mjs src scripts bin skills/*/scripts"
   },
   "devDependencies": {
+    "@swc/core": "1.16.31",
     "@types/node": "24.19.5",
+    "dependency-cruiser": "18.9.1",
     "typescript": "7.0.2"
   }
 }

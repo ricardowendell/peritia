@@ -54,7 +54,10 @@ what has actually been measured.
 ## The pdlc cycle
 
 The process policy is [`pipeline.md`](pipeline.md): mode, release tier, retry
-budget and the `lint`/`selftest` gates. A spec enters the queue as
+budget and the `lint`/`selftest` gates. The `lint` gate runs
+`validate-skills` followed by a self-contained `npm ci` and `npm run
+boundaries`, which enforces the declarative architecture rules in
+`.dependency-cruiser.mjs` (ADR-0008); `selftest` stays dependency-free. A spec enters the queue as
 `specs/active/SPEC-NNNN-*.md` with `status: ready`, a `task:` binding and a
 `files:` list, plus `milestone:` and `capabilities:` under the active release
 horizon ([`milestones/README.md`](milestones/README.md)); `pdlc plan` sees only

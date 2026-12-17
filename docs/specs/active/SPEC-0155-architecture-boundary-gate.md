@@ -1,7 +1,7 @@
 ---
 id: SPEC-0155
 title: Peritia enforces architecture boundaries through a pinned dependency-cruiser gate
-status: ready
+status: implemented
 priority: high
 task: TASK-178
 milestone: V2.13.0
@@ -207,3 +207,46 @@ None.
 - Tests: `npm ci --ignore-scripts --no-audit --no-fund`, `npm run boundaries`
   positive/negative probes, `validate-skills`, `eval check`, full eval/lib/
   bootstrap tests, sensor parity, evidence audit, spec-check.
+
+## Results
+
+Implemented 2026-12-17 on the V2.13.0 activation base `43c87ae` without kernel
+code, a runtime dependency, a custom analyzer, policy change beyond the
+activation lint wiring, paid/model draw or release tag.
+
+- `package.json` pins `dependency-cruiser@18.9.1` and `@swc/core@1.16.31`
+  (development parser required because dependency-cruiser supports TypeScript
+  `<7.0.0`/`>=7.1.0` while this repository pins `typescript@7.0.2`) as exact
+  devDependencies with `package-lock.json` lockfileVersion 3; runtime
+  dependencies remain zero, package identity/bin/engines and legacy
+  `lint`/`selftest`/`typecheck` scripts stay unchanged, `boundaries` runs the
+  pinned CLI with `.dependency-cruiser.mjs`, and `.gitignore` ignores
+  `node_modules/`.
+- `.dependency-cruiser.mjs` declares 14 error-severity rules with no warning
+  downgrade: `kernel-purity`, `kernel-inward-only`, `no-circular`,
+  `domain-no-eval-lab` plus seven module-scoped debt exception rules, and
+  `skill-scripts-self-contained`, `repo-runtime-no-skills` plus the
+  implementation-receipt exception; the 9 existing debt edges are explicit
+  per-edge allowlists with removal notes (five removed by SPEC-0156). Scope is
+  production modules under `src`, `scripts`, `bin` and `skills/*/scripts`
+  with ESM/TS parsed through `parser: "swc"`.
+- Approved wiring is in place: `docs/pipeline.md` lint (from activation) runs
+  `validate-skills`, `npm ci --ignore-scripts --no-audit --no-fund --silent`
+  and `npm run --silent boundaries`; `.github/workflows/skills.yml` adds `npm
+  ci` and `npm run boundaries`; `.githooks/pre-commit` installs only when
+  `node_modules/.bin/depcruise` is absent then runs the boundary check;
+  `CONTRIBUTING.md`, `README.md` and `docs/README.md` document the
+  prerequisite and command; `selftest` stays dependency-free (exit 0 with
+  `node_modules` moved away). Clean baseline: 101 modules, 303 dependencies,
+  0 violations, exit 0. Temporary negative probes for new domain->lab, extra
+  lab import from an exception module, kernel effect and outward import,
+  cycle, skill->repo and new repo->skill edges all failed with the expected
+  rule and exit codes; probes were removed and baseline passed again.
+- `docs/evals/architecture-boundaries.md` records pinned inputs, rules and
+  exceptions, exact commands/results, negative probes, clean-copy
+  `npm ci`/boundaries (51 packages, ~48 MB, 1.51 s install / 0.80 s gate),
+  warm gate latency (~0.75 s direct median), lint command (1.23 s), gates and
+  rollback/stop/limitations. Gates: 18 SKILL.md clear, eval check 135 cases
+  (133 runnable/2 manual/133 fixtures), 575 eval-lib, 319 lib, 90 bootstrap
+  tests, sensor parity 2/2, evidence audit 6 docs/0 errors/0 warnings,
+  spec-check contract holds. Only declared files changed.

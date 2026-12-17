@@ -17,7 +17,13 @@ cd "$ROOT"
 # one (2026-11-05: a worktree switched to feature/x and the main repo ended up
 # with core.bare=true). Resolve ROOT first, then drop the hook's git context.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR
+# Boundary check (ADR-0008) needs the pinned dev dependency. Install only when
+# the tool is absent so repeated local commits stay offline after the first.
+if [ ! -x node_modules/.bin/depcruise ]; then
+  npm ci --ignore-scripts --no-audit --no-fund --silent
+fi
 node scripts/validate-skills.mjs --root skills
+npm run --silent boundaries
 node scripts/eval.mjs check --root skills > /dev/null
 node --test scripts/lib/evals/*.test.mjs > /dev/null
 node --test scripts/lib/*.test.mjs > /dev/null

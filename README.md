@@ -181,7 +181,9 @@ Peritia separates three questions and does not turn one into another:
 Run these checks from a checkout without a model or network:
 
 ```sh
+npm ci --ignore-scripts --no-audit --no-fund      # pinned dev tooling (no runtime deps)
 node scripts/validate-skills.mjs --root skills    # skill frontmatter, budget, drift
+npm run boundaries                                # dependency-cruiser architecture rules
 node scripts/eval.mjs check --root skills         # parse/validate/stage all eval cases
 node --test scripts/lib/evals/*.test.mjs          # eval harness unit tests (575)
 node --test scripts/lib/*.test.mjs                # repository/capability tests (319)
@@ -422,7 +424,9 @@ skill or eval case, the eval CLI, measuring, and the model-free gate list. Run
 the checks locally before opening a change:
 
 ```sh
+npm ci --ignore-scripts --no-audit --no-fund
 node scripts/validate-skills.mjs --root skills
+npm run boundaries
 node scripts/eval.mjs check --root skills
 node --test scripts/lib/evals/*.test.mjs
 node --test scripts/lib/*.test.mjs
@@ -432,8 +436,9 @@ node scripts/check-evidence.mjs
 node scripts/spec-check.mjs --spec docs/specs/active/<spec>.md
 ```
 
-With the pinned development tooling installed (`npm ci`), `npm run typecheck`
-checks the typed core. The repository keeps its own policy in
+With the pinned development tooling installed (`npm ci`), `npm run boundaries`
+enforces the architecture boundary rules (`.dependency-cruiser.mjs`, ADR-0008)
+and `npm run typecheck` checks the typed core. The repository keeps its own policy in
 [`docs/pipeline.md`](docs/pipeline.md); historical specs and evidence remain
 under [`docs/specs/`](docs/specs/) and [`docs/evals/`](docs/evals/). Material
 decisions live in [`docs/decisions/`](docs/decisions/README.md), and the

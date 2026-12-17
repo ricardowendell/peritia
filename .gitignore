@@ -5,6 +5,9 @@
 # Local scratch (if any)
 *.tmp
 
+# Installed development dependencies (pinned via package-lock.json)
+node_modules/
+
 # Local skill state (upstream installs tracked by the skills CLI)
 .skill-lock.json
 

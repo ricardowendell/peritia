@@ -388,10 +388,13 @@ pre-commit hook run `check-evidence`; CI cannot, because it has no eval store.
 `.github/workflows/skills.yml` runs, on Node 24:
 
 ```sh
+npm ci --ignore-scripts --no-audit --no-fund
 node scripts/validate-skills.mjs --root skills
+npm run boundaries
 node scripts/eval.mjs check --root skills
 node scripts/spec-check.mjs --spec <changed spec> --base <PR base sha>   # pull requests only
 node --test scripts/lib/evals/*.test.mjs
+node --test scripts/lib/*.test.mjs
 node --test skills/bootstrap-project-harness/scripts/*.test.mjs
 node scripts/check-sensor-parity.mjs
 ```
@@ -400,8 +403,11 @@ node scripts/check-sensor-parity.mjs
 its `files:` list is written against. A push to `main` has no per-spec base (it
 carries the cumulative local fan-in), so the step is skipped there and the local
 pre-merge run is the gate. The same commands are in `.githooks/pre-commit`,
-except `spec-check`. Behavioural runs stay local: they need a model provider and
-cost money.
+except `spec-check`; the hook installs the pinned dev dependencies only when
+`node_modules/.bin/depcruise` is absent. The `lint` policy gate in
+`docs/pipeline.md` also runs the boundary check with a self-contained `npm ci`;
+`selftest` stays dependency-free. Behavioural runs stay local: they need a model
+provider and cost money.
 
 ## Third-party skills
 

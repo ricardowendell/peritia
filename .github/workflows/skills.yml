@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # Boundary gate (ADR-0008): pinned dependency-cruiser dev dependency.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run boundaries
       # --root points discovery at the checkout (the scripts otherwise scan
       # HOME-based skill roots). Frontmatter, id/description budget, drift.
       - run: node scripts/validate-skills.mjs --root skills
