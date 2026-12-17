@@ -40,7 +40,7 @@ index row preserving every prior row and its order. Findings include
 `invalid-supersedes-target`, `missing-index`, `unappendable-index` and
 `adr-file-exists`.
 
-The optional transactional helper dries-run by default:
+The optional transactional helper dry-runs by default:
 
 ```sh
 node scripts/adr-transaction.mjs --decisions-dir docs/decisions \

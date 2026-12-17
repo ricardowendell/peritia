@@ -7,7 +7,7 @@
 
 ## Context
 
-Discovery sessions can contain consequential unresolved decisions or need to be resumed; persisting a decision frontier for every conversation would add a mandatory artifact and competing store. A fresh human-reviewed Peritia dogfooding session after SPEC-0141 asked whether persistence should be limited to those cases.
+A discovery session can contain consequential unresolved decisions or need to be resumed. The fresh Peritia dogfooding session after SPEC-0141 asked whether Peritia should persist a DecisionFrontier only in those cases rather than for every conversation (Q-1).
 
 ## Decision
 

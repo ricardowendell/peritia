@@ -66,9 +66,9 @@ export function validateDecisionRecord(record, { date = null } = {}) {
   }
   const status = normalize(record.status).toLowerCase()
   const kind = normalize(record.kind ?? record.type).toLowerCase()
-  if (CANDIDATE_STATUSES.includes(status) || kind === "candidate") {
-    error(findings, "candidate-not-decision", "status", "a candidate is not a DecisionRecord")
-  } else if (HYPOTHESIS_STATUSES.includes(status) || kind === "hypothesis") {
+  if (CANDIDATE_STATUSES.includes(status) || CANDIDATE_STATUSES.includes(kind)) {
+    error(findings, "candidate-not-decision", "status", "a candidate, proposed or open option is not a DecisionRecord")
+  } else if (HYPOTHESIS_STATUSES.includes(status) || HYPOTHESIS_STATUSES.includes(kind)) {
     error(findings, "hypothesis-not-decision", "status", "a hypothesis is not a DecisionRecord")
   } else if (status !== ACCEPTED_STATUS) {
     error(findings, "unaccepted-status", "status", "DecisionRecord status must be accepted")
@@ -129,7 +129,7 @@ export function validateGlossaryTerm(entry) {
   }
   const term = nonEmpty(entry.term) ? normalize(entry.term) : ""
   if (!term) error(findings, "missing-glossary-term", "term", "glossary term needs a term name")
-  const status = normalize(entry.status ?? "accepted").toLowerCase()
+  const status = nonEmpty(entry.status) ? normalize(entry.status).toLowerCase() : ""
   if (status === "candidate" || status === "proposed" || status === "unconfirmed") {
     error(findings, "candidate-not-accepted", "status", "a candidate term never enters the accepted glossary")
   } else if (status === "hypothesis") {

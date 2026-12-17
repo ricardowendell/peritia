@@ -421,6 +421,84 @@
           "invalid-supersedes"
         ]
       }
+    },
+    {
+      "name": "proposed-kind",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "kind": "proposed"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-decision"
+        ]
+      }
+    },
+    {
+      "name": "open-kind",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "kind": "open"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-decision"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-kind",
+      "input": {
+        "title": "Use SQLite for the local store",
+        "status": "accepted",
+        "context": "A single-user app needs a local store without an ops dependency.",
+        "decision": "Use SQLite instead of Postgres.",
+        "tradeoff": "No ops dependency for a single user; a multi-user deployment needs a migration.",
+        "alternatives": [
+          {
+            "option": "Postgres",
+            "reason": "adds an ops dependency"
+          }
+        ],
+        "authority": "human",
+        "approved_by": "maintainer",
+        "source": "docs/decisions/session.json",
+        "kind": "hypothesis"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-decision"
+        ]
+      }
     }
   ],
   "glossary_term_cases": [
@@ -566,6 +644,24 @@
         "ok": false,
         "codes": [
           "missing-glossary-term"
+        ]
+      }
+    },
+    {
+      "name": "missing-status",
+      "input": {
+        "term": "DecisionFrontier",
+        "meaning": "The fuller decision graph persisted only when needed.",
+        "provenance": {
+          "authority": "human",
+          "confirmed_by": "project owner",
+          "source": "docs/glossary.md"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unaccepted-glossary-term"
         ]
       }
     }

@@ -57,8 +57,8 @@ const baseFiles = () => ({
 test("the frozen decision and glossary fixtures cover valid and rejected branches", () => {
   assert.equal(fixture.schema_version, "1.0.0")
   assert.equal(SCHEMA_VERSION, "1.0.0")
-  assert.equal(fixture.decision_cases.length, 17)
-  assert.equal(fixture.glossary_term_cases.length, 8)
+  assert.equal(fixture.decision_cases.length, 20)
+  assert.equal(fixture.glossary_term_cases.length, 9)
   assert.equal(fixture.glossary_document_cases.length, 7)
   for (const item of fixture.decision_cases) {
     const before = clone(item.input)
@@ -243,6 +243,31 @@ test("recordAdr rolls back all earlier writes when a later write fails", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  }
+  const dir = tempDecisions()
+  try {
+    const fs = {
+      writeFileSync(path, content, encoding) {
+        if (String(path).endsWith("README.md")) throw new Error("forced index failure")
+        writeFileSync(path, content, encoding)
+      },
+      unlinkSync() {
+        throw new Error("forced unlink failure")
+      },
+    }
+    const result = recordAdr({
+      decisionsDir: dir,
+      input: { ...acceptedInput(), supersedes: "ADR-0004" },
+      date: "2026-12-16",
+      apply: true,
+      fs,
+    })
+    assert.equal(result.ok, false)
+    assert.equal(result.rolled_back, false)
+    assert.ok(result.findings.some((f) => f.code === "apply-failed"))
+    assert.ok(result.findings.some((f) => f.code === "rollback-failed"))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 

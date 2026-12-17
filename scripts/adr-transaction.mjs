@@ -5,6 +5,7 @@
 // write on failure. No model, network or hidden second writer.
 
 import {
+  existsSync,
   readFileSync,
   readdirSync,
   unlinkSync,
@@ -59,6 +60,7 @@ function readDirFiles(decisionsDir, fsOps) {
  */
 export function recordAdr({ decisionsDir, input, date = null, apply = false, fs = {} } = {}) {
   const fsOps = {
+    existsSync,
     readFileSync,
     readdirSync,
     writeFileSync,
@@ -83,19 +85,39 @@ export function recordAdr({ decisionsDir, input, date = null, apply = false, fs 
       }
     }
   } catch (cause) {
+    let rollbackFailed = false
     for (const action of [...applied].reverse()) {
-      try {
-        if (action.kind === "create") fsOps.unlinkSync(action.path)
-        else fsOps.writeFileSync(action.path, action.original, "utf8")
-      } catch {
-        // Keep rolling back the remaining writes; the error is reported below.
+      if (action.kind === "create") {
+        try {
+          if (!fsOps.existsSync(action.path)) continue
+          fsOps.unlinkSync(action.path)
+        } catch {
+          rollbackFailed = true
+        }
+      } else {
+        try {
+          const current = fsOps.readFileSync(action.path, "utf8")
+          if (current === action.original) continue
+          fsOps.writeFileSync(action.path, action.original, "utf8")
+        } catch {
+          rollbackFailed = true
+        }
       }
+    }
+    const findings = [{ level: "error", code: "apply-failed", path: "transaction", message: cause.message }]
+    if (rollbackFailed) {
+      findings.push({
+        level: "error",
+        code: "rollback-failed",
+        path: "transaction",
+        message: "rollback could not restore every earlier write",
+      })
     }
     return {
       ok: false,
-      findings: [{ level: "error", code: "apply-failed", path: "transaction", message: cause.message }],
+      findings,
       applied: false,
-      rolled_back: true,
+      rolled_back: !rollbackFailed,
       plan: planned.plan,
     }
   }

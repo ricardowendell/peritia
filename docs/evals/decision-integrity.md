@@ -11,7 +11,7 @@ paid draw, second writer, mandatory ceremony or review/PDLC change is made.
 | --- | --- |
 | Pure model | `scripts/lib/decision-integrity.mjs` (schema `1.0.0`, producer `decision-integrity`) |
 | Transactional helper | `scripts/adr-transaction.mjs` (`--decisions-dir`, `--input`, `--date`, `--apply`, `--json`, dry-run by default) |
-| Frozen fixtures | `scripts/lib/fixtures/decision-integrity.json` (17 decision cases, 8 glossary-term cases, 7 glossary-document cases) |
+| Frozen fixtures | `scripts/lib/fixtures/decision-integrity.json` (20 decision cases, 9 glossary-term cases, 7 glossary-document cases) |
 | Tests | `scripts/lib/decision-integrity.test.mjs` (8 tests) |
 | Skill update | `skills/record-decision/SKILL.md` + `references/decision-integrity.md`; record-decision has no controlled-language arm, so the frozen corpus is unchanged (`84058851…`) |
 | Staged eval case | `evals/record-decision/cases.md` #6 + `fixtures/6` (ready ADR-0001/0002 + index, bounded DecisionFrontier decision sample) |
@@ -53,7 +53,7 @@ node scripts/check-sensor-parity.mjs
   content/provenance, invalid alternatives/date/supersedes and trivial or
   reversible local choices (`ceremony-not-needed`). It does not mutate inputs.
 - `validateGlossaryTerm`/`parseGlossary`/`validateGlossaryDocument` validate
-  accepted terms and documents: accepted meaning, human `approved_by`/provenance,
+  accepted terms and documents: accepted meaning, human `confirmed_by`/provenance,
   rejected candidate/hypothesis markers, duplicate terms and missing meanings;
   the repository `docs/glossary.md` parses to **43 accepted terms** with 0
   findings and no candidate/unconfirmed entries.
@@ -66,8 +66,10 @@ node scripts/check-sensor-parity.mjs
 - `recordAdr`/`scripts/adr-transaction.mjs` dry-run by default and never write;
   `--apply` writes new ADR → old status update → index append and rolls back
   every earlier write on a forced failure, returning `rolled_back: true` with an
-  `apply-failed` finding. Tests prove exact byte restoration and removal of the
-  new ADR for failures on both the superseded status write and index append.
+  `apply-failed` finding; if a restore itself fails it reports `rollback-failed`
+  and `rolled_back: false` instead of claiming success. Tests prove exact byte
+  restoration and removal of the new ADR for failures on both the superseded
+  status write and index append, plus the rollback-failed signal.
 
 ## Fixture outcomes
 

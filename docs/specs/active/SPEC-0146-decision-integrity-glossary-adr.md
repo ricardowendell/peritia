@@ -165,7 +165,7 @@ review/pdlc/frozen-runner change. Added pure
 `nextAdrNumber`, `parseAdrStatus`, `setAdrStatus`, `renderAdr`,
 `renderIndexRow`, `planAdrRecording`) and transactional
 `scripts/adr-transaction.mjs` (`recordAdr`, dry-run CLI with `--apply`);
-17 decision/8 glossary-term/7 glossary-document frozen cases and 8 tests
+20 decision/9 glossary-term/7 glossary-document frozen cases and 8 tests
 including isolated-fixture success, byte-preserving supersession, append-only
 index, forced-failure rollback on status and index writes, CLI 0/1/2 exits,
 dry-run read-only, source-scan constraints and real repository glossary/ADR
