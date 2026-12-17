@@ -1,9 +1,10 @@
 ---
 id: TASK-179
 title: 'discovery: make find-blind-spots a micro-decision-first experience'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T14:39:00Z'
+updated_date: '2026-12-17T16:41:00Z'
 labels:
   - v2
   - discovery
