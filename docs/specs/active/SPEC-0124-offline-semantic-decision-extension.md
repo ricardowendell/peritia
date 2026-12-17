@@ -18,7 +18,37 @@ related_decisions: []
 depends_on: []
 blocks: []
 files:
-  - docs/analysis/semantic-decisions/extension/**
+  - docs/analysis/semantic-decisions/extension/cases/ext-ambi-01.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-ambi-02.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-ambi-03.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-ambi-04.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-diag-01.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-diag-02.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-diag-03.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-diag-04.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-enta-01.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-enta-02.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-enta-03.json
+  - docs/analysis/semantic-decisions/extension/cases/ext-enta-04.json
+  - docs/analysis/semantic-decisions/extension/contexts/ext-ambi-01.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-ambi-02.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-ambi-03.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-ambi-04.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-diag-01.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-diag-02.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-diag-03.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-diag-04.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-enta-01.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-enta-02.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-enta-03.md
+  - docs/analysis/semantic-decisions/extension/contexts/ext-enta-04.md
+  - docs/analysis/semantic-decisions/extension/manifest.json
+  - docs/analysis/semantic-decisions/extension/replay/manifest.json
+  - docs/analysis/semantic-decisions/extension/replay/payloads/injected-text.json
+  - docs/analysis/semantic-decisions/extension/replay/payloads/malformed.json
+  - docs/analysis/semantic-decisions/extension/replay/payloads/stale-digest.json
+  - docs/analysis/semantic-decisions/extension/replay/payloads/valid-abstain.json
+  - docs/analysis/semantic-decisions/extension/replay/payloads/valid-entails.json
   - docs/analysis/semantic-decisions/README.md
   - docs/evals/semantic-decisions-extension.md
   - scripts/check-decision-corpus.mjs

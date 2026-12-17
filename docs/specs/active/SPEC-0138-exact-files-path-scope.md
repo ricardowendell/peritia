@@ -141,4 +141,17 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws. `checkSpec` now treats `files:` as
+exact repo-relative paths, reports trailing-slash entries with
+`files-entry-is-a-directory` and glob entries (`*`, `?`, `[`, `]`) with
+`files-entry-is-a-glob` (including without a diff), matches only exact declared
+paths against the diff, and leaves untouched/undeclared/task/dependency/status
+rules unchanged. Updated the module comment and CLI usage, added the
+`CONTRIBUTING.md` Spec file scope rule, enumerated the three active specs that
+used `/**` (SPEC-0124: 36 files, SPEC-0125: 22, SPEC-0126: 17) without changing
+their Results, and added `docs/evals/spec-scope.md`. Tests replaced the subtree
+acceptance cases with directory/glob rejection and added an active-queue CLI
+check over all 23 specs. Gates: 26 speccheck tests, 575 eval-lib tests and 241
+lib tests pass; active spec-check 23/23, eval check 127 cases/125 runnable/2
+manual, validate-skills all clear, sensor parity 2/2. No pipeline, manifest,
+frozen eval-harness assertion/command, pdlc or historical evidence change.

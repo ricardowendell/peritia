@@ -13,10 +13,11 @@ import { taskFileNames } from "./lib/backlog-tasks.mjs"
 
 const USAGE = `Usage: node scripts/spec-check.mjs --spec <path> [--base <ref>] [--json]
 
-Check a spec's contract: files: against the diff, task: against backlog/tasks and
-backlog/archive/tasks, depends_on/blocks for dangling or asymmetric links, and the
-body requirements of status: ready and status: implemented. Without --base the
-diff rule is skipped.
+Check a spec's contract: exact files: paths against the diff, task: against
+backlog/tasks and backlog/archive/tasks, depends_on/blocks for dangling or
+asymmetric links, and the body requirements of status: ready and status:
+implemented. A trailing-slash directory or glob entry is an error. Without
+--base the diff rule is skipped.
 
 Warnings (a declared file the diff did not touch, an asymmetric dependency) print
 but do not fail; errors exit 1.

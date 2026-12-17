@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -88,39 +88,44 @@ test("files: reports a touched file the spec did not declare", () => {
   assert.match(findings[0].message, /c\.md/)
 })
 
-test("a trailing-slash entry covers every path under its subtree", () => {
+test("a trailing-slash entry is an error even without a diff", () => {
   const findings = checkSpec({
     text: specText({ files: ["evals/"] }),
     path: "spec.md",
-    diff: ["evals/review-code/cases.md", "evals/review-code/fixtures/1/git.json"],
     tasks,
     specs: [],
   })
-  assert.deepEqual(findings, [])
-})
-
-test("an undeclared file under a declared subtree is still an error", () => {
-  const findings = checkSpec({
-    text: specText({ files: ["evals/"] }),
-    path: "spec.md",
-    diff: ["evals/review-code/cases.md", "scripts/runner.mjs"],
-    tasks,
-    specs: [],
-  })
-  assert.deepEqual(findings.map((f) => [f.level, f.rule]), [["error", "files-touched-undeclared"]])
-  assert.match(findings[0].message, /scripts\/runner\.mjs/)
-})
-
-test("a declared subtree the diff does not touch is a warning", () => {
-  const findings = checkSpec({
-    text: specText({ files: ["evals/", "runner.mjs"] }),
-    path: "spec.md",
-    diff: ["runner.mjs"],
-    tasks,
-    specs: [],
-  })
-  assert.deepEqual(findings.map((f) => [f.level, f.rule]), [["warning", "files-declared-untouched"]])
+  assert.deepEqual(findings.map((f) => [f.level, f.rule]), [["error", "files-entry-is-a-directory"]])
   assert.match(findings[0].message, /evals\//)
+  assert.match(findings[0].message, /exact file path/)
+})
+
+test("a directory entry never covers files under it", () => {
+  const findings = checkSpec({
+    text: specText({ files: ["evals/"] }),
+    path: "spec.md",
+    diff: ["evals/review-code/cases.md"],
+    tasks,
+    specs: [],
+  })
+  assert.deepEqual(findings.map((f) => [f.level, f.rule]), [
+    ["error", "files-entry-is-a-directory"],
+    ["error", "files-touched-undeclared"],
+  ])
+  assert.match(findings[1].message, /evals\/review-code\/cases\.md/)
+})
+
+test("a glob entry is an error even without a diff", () => {
+  for (const entry of ["docs/**", "src/*.js", "src/[ab].js", "src/file?.js"]) {
+    const findings = checkSpec({
+      text: specText({ files: [entry] }),
+      path: "spec.md",
+      tasks,
+      specs: [],
+    })
+    assert.deepEqual(findings.map((f) => [f.level, f.rule]), [["error", "files-entry-is-a-glob"]], entry)
+    assert.ok(findings[0].message.includes(entry), entry)
+  }
 })
 
 test("an entry without the slash keeps exact equality", () => {
@@ -135,6 +140,18 @@ test("an entry without the slash keeps exact equality", () => {
     ["warning", "files-declared-untouched"],
     ["error", "files-touched-undeclared"],
   ])
+})
+
+test("the active spec queue uses exact files entries", () => {
+  const repoRoot = resolve(here, "..", "..", "..")
+  const active = join(repoRoot, "docs", "specs", "active")
+  for (const name of readdirSync(active).filter((n) => n.startsWith("SPEC-") && n.endsWith(".md")).sort()) {
+    const result = spawnSync(process.execPath, [cli, "--spec", join(active, name)], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    })
+    assert.equal(result.status, 0, `${name}\n${result.stdout}${result.stderr}`)
+  }
 })
 
 test("Results prose does not excuse a declared file the diff did not touch", () => {

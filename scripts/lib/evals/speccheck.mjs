@@ -16,10 +16,12 @@
 // error: that is the scope violation the rule exists to catch. Prose in Results
 // is not proof of intent and is not used to suppress either direction.
 //
-// One construct keeps a directory move reviewable: an entry ending in `/` names
-// a subtree and covers every path under that prefix. An undeclared file inside a
-// declared subtree is still an error, and a subtree the diff never touches is a
-// warning like any other declared entry (SPEC-0058).
+// `files:` entries are exact repo-relative file paths (SPEC-0138 / #32). A
+// trailing-slash directory and a glob pattern are errors with their own rule
+// codes because pdlc verify compares entries literally; directories and globs
+// must be enumerated by the spec author. Exact entries are compared with the
+// diff: an untouched declared file is a warning and an undeclared touched file
+// is an error.
 
 const LIST_KEYS = new Set(["files", "tests", "depends_on", "blocks", "source_docs", "related_decisions"])
 
@@ -138,10 +140,29 @@ export function checkSpec({ text, path = "spec", diff = null, specs = [], tasks 
   const status = String(data.status ?? "").toLowerCase()
   const results = section(body, "Results") ?? ""
 
-  // --- files: non-empty and equal to the diff, both directions -------------
+  // --- files: exact paths, non-empty and equal to the diff -----------------
   const files = asListForCorpus(data.files).map(normalizePath)
   if ((status === "ready" || status === "implemented") && files.length === 0) {
     add("files-empty", "files: is empty; the spec must declare what it changes")
+  }
+
+  const exactFiles = []
+  for (const file of files) {
+    if (file.endsWith("/")) {
+      add(
+        "files-entry-is-a-directory",
+        `files: entry "${file}" is a directory; list every exact file path instead`,
+      )
+      continue
+    }
+    if (/[*?\[\]]/.test(file)) {
+      add(
+        "files-entry-is-a-glob",
+        `files: entry "${file}" is a glob; list every exact file path instead`,
+      )
+      continue
+    }
+    exactFiles.push(file)
   }
 
   if (diff) {
@@ -152,24 +173,19 @@ export function checkSpec({ text, path = "spec", diff = null, specs = [], tasks 
     // `files:`, so dropping it from the diff changes nothing else.
     const touched = diff.map(normalizePath).filter((path) => path && !path.startsWith("backlog/"))
     const touchedSet = new Set(touched)
-    const declaredSet = new Set(files)
-    const subtrees = files.filter((file) => file.endsWith("/"))
-    const inSubtree = (file, prefix) => file.startsWith(prefix) && file !== prefix
-    // A declared file (or subtree) the diff did not touch is a warning: the spec
-    // may have planned a file the implementation did not need. Prose in Results
-    // is not proof of intent, so it is never used to suppress a finding.
-    for (const file of files) {
-      const touchedIt = file.endsWith("/")
-        ? touched.some((path) => inSubtree(path, file))
-        : touchedSet.has(file)
-      if (!touchedIt) {
+    const declaredSet = new Set(exactFiles)
+    // A declared exact file the diff did not touch is a warning: the spec may
+    // have planned a file the implementation did not need. Prose in Results is
+    // not proof of intent, so it is never used to suppress a finding.
+    for (const file of exactFiles) {
+      if (!touchedSet.has(file)) {
         add("files-declared-untouched", `files: declares ${file}, but the diff does not touch it`, "warning")
       }
     }
     // A touched file the spec did not declare is a scope violation, not a
-    // warning. A declared subtree covers every path under its prefix.
+    // warning. Matching is exact, like pdlc verify.
     for (const file of touched) {
-      if (!declaredSet.has(file) && !subtrees.some((prefix) => inSubtree(file, prefix))) {
+      if (!declaredSet.has(file)) {
         add("files-touched-undeclared", `the diff touches ${file}, but files: does not declare it`)
       }
     }

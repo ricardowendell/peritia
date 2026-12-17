@@ -24,7 +24,26 @@ depends_on:
   - SPEC-0121-shared-evidence-contract
 blocks: []
 files:
-  - docs/analysis/language-readiness/**
+  - docs/analysis/language-readiness/baseline.mjs
+  - docs/analysis/language-readiness/candidate.ts
+  - docs/analysis/language-readiness/fixtures/deny-failed-predicate.json
+  - docs/analysis/language-readiness/fixtures/duplicate-predicate.json
+  - docs/analysis/language-readiness/fixtures/invalid-digest.json
+  - docs/analysis/language-readiness/fixtures/malformed-missing-producer.json
+  - docs/analysis/language-readiness/fixtures/missing-required.json
+  - docs/analysis/language-readiness/fixtures/not-applicable-required.json
+  - docs/analysis/language-readiness/fixtures/ordering-invariance.json
+  - docs/analysis/language-readiness/fixtures/requires-approval.json
+  - docs/analysis/language-readiness/fixtures/stale-subject.json
+  - docs/analysis/language-readiness/fixtures/unknown-required.json
+  - docs/analysis/language-readiness/fixtures/unsupported-version.json
+  - docs/analysis/language-readiness/fixtures/untrusted-producer.json
+  - docs/analysis/language-readiness/fixtures/valid-ready.json
+  - docs/analysis/language-readiness/manifest.json
+  - docs/analysis/language-readiness/run-conformance.mjs
+  - docs/analysis/language-readiness/rust-assessor/Cargo.lock
+  - docs/analysis/language-readiness/rust-assessor/Cargo.toml
+  - docs/analysis/language-readiness/rust-assessor/src/main.rs
   - docs/evals/implementation-languages.md
   - docs/specs/active/SPEC-0125-typed-readiness-evaluator-spike.md
 tests:

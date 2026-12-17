@@ -345,6 +345,15 @@ node scripts/eval.mjs inspect ~/.local/share/opencode/evals/runs/<timestamp>--<l
   (`run-evals.mjs`/`replay-evals.mjs` included): they are history, not live
   instructions, and are not rewritten.
 
+## Spec file scope
+
+A spec's `files:` entries are exact repo-relative file paths. Directories and
+glob patterns are not expanded by pdlc or `spec-check`: enumerate every file
+that will change. `spec-check` rejects a trailing-slash directory
+(`files-entry-is-a-directory`) and a glob entry (`files-entry-is-a-glob`) with
+the offending entry named, so the failure lands at groom time instead of at the
+end of the cycle.
+
 ## Checking a publication
 
 Two model-free checks catch the mechanical review findings: a spec whose

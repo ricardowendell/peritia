@@ -26,7 +26,19 @@ files:
   - scripts/lib/review-gate.mjs
   - scripts/lib/review-gate.test.mjs
   - contracts/review/README.md
-  - contracts/review/fixtures/**
+  - contracts/review/fixtures/authorized-exception.json
+  - contracts/review/fixtures/blocking-finding-approve.json
+  - contracts/review/fixtures/changed-required-subject.json
+  - contracts/review/fixtures/forged-untrusted-receipt.json
+  - contracts/review/fixtures/healthy-diff.json
+  - contracts/review/fixtures/missing-ac-coverage.json
+  - contracts/review/fixtures/optional-check-failing.json
+  - contracts/review/fixtures/red-required-model-approve.json
+  - contracts/review/fixtures/scope-violation.json
+  - contracts/review/fixtures/semantic-reject-green.json
+  - contracts/review/fixtures/stale-output.json
+  - contracts/review/fixtures/unauthorized-exception.json
+  - contracts/review/fixtures/valid-reused-receipt.json
   - docs/specs/active/SPEC-0126-review-packet-gate.md
 tests:
   - node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0126-review-packet-gate.md
