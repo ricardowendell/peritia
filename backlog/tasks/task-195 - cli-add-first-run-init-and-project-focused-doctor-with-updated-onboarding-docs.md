@@ -3,9 +3,10 @@ id: TASK-195
 title: >-
   cli: add first-run init and project-focused doctor with updated onboarding
   docs
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T22:23:00Z'
+updated_date: '2026-12-17T23:10:00Z'
 labels:
   - v2
   - cli
@@ -32,7 +33,7 @@ Origin: installation/distribution UX grilled plan, V2.19.0 first-run UX + docs s
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 bin/peritia.mjs adds top-level init/doctor static dispatch, wrapper help/usage exit 2 no child, preserves CLI0-CLI4 parity and adds no business rules/shell/model/network; init defaults OpenCode+core, supports --project/--host/--profile/--skill/--json/--force, writes compact .peritia/profile.json with validation/refusal-overwrite/no-links/no-global; docs/cli.md documents commands/flags/outputs/write boundary.
-- [ ] #2 Peritia doctor is read-only profile-focused: selected/disabled/profile skills, project host roots, relevant global shadows/duplicates, readiness/recovery/profile errors, suppresses unrelated global skills, missing/malformed profile gives init hint/exit 2; capability doctor/list/show and activation plan unchanged; pure helpers in src/capabilities/profiles/first-run.ts + thin scripts with deterministic JSON/text and tests for init defaults/overwrite/force/hosts/profile/skills/unsupported/read-only and doctor scope/findings.
-- [ ] #3 README quickstart/getting-started/docs/cli/capabilities/service-blueprint and capability-transparency checker/tests are refreshed truthfully for init/doctor read-only vs explicit profile write (no destructive ln -sfn loop; apply/installer/registry/distribution remain planned); docs/evals/first-run.md records commands/results/limitations; only declared files change; typecheck/boundaries/lib tests/transparency/spec-check pass.
+- [x] #1 bin/peritia.mjs adds top-level init/doctor static dispatch, wrapper help/usage exit 2 no child, preserves CLI0-CLI4 parity and adds no business rules/shell/model/network; init defaults OpenCode+core, supports --project/--host/--profile/--skill/--json/--force, writes compact .peritia/profile.json with validation/refusal-overwrite/no-links/no-global; docs/cli.md documents commands/flags/outputs/write boundary.
+- [x] #2 Peritia doctor is read-only profile-focused: selected/disabled/profile skills, project host roots, relevant global shadows/duplicates, readiness/recovery/profile errors, suppresses unrelated global skills, missing/malformed profile gives init hint/exit 2; capability doctor/list/show and activation plan unchanged; pure helpers in src/capabilities/profiles/first-run.ts + thin scripts with deterministic JSON/text and tests for init defaults/overwrite/force/hosts/profile/skills/unsupported/read-only and doctor scope/findings.
+- [x] #3 README quickstart/getting-started/docs/cli/capabilities/service-blueprint and capability-transparency checker/tests are refreshed truthfully for init/doctor read-only vs explicit profile write (no destructive ln -sfn loop; apply/installer/registry/distribution remain planned); docs/evals/first-run.md records commands/results/limitations; only declared files change; typecheck/boundaries/lib tests/transparency/spec-check pass.
 <!-- AC:END -->
