@@ -1,9 +1,10 @@
 ---
 id: TASK-192
 title: 'exploration: define exploratory activity contracts and adaptive routing'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T21:21:00Z'
+updated_date: '2026-12-17T22:02:00Z'
 labels:
   - v2
   - exploration
@@ -28,7 +29,13 @@ Origin: #92 (P0 M6 EXP1), agreed V2.18.0 exploratory-engineering slice. Compose 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/analysis/exploration/routing.md defines minimal exploratory activity contracts/routing using existing capabilities (no new skill/code): prototype/PoC/spike/experiment/durable distinction, independent activity/durability/risk/evidence rigor, L0-L3 optional depth, minimal questions/scope/criteria/budget/disposition, no empty scaffolding, explicit unknowns/stop rules and unchanged safety/authorization.
-- [ ] #2 Routing examples and negative fixtures cover a quick prototype, technical PoC, spike, controlled experiment, durable feature and sensitive prototype, showing minimal artifacts and distinguishable readiness-to-explore vs readiness-to-ship; docs/evals/exploratory-routing.md records model-free direct/current/adaptive route comparison, time/questions/artifacts/overhead observations and honest limits/negative results without paid/live comparison.
-- [ ] #3 No new skill, executable code, runner, runtime dependency, paid draw, policy change or tag; only declared docs/evidence/spec files change; relevant gates and spec-check pass.
+- [x] #1 docs/analysis/exploration/routing.md defines minimal exploratory activity contracts/routing using existing capabilities (no new skill/code): prototype/PoC/spike/experiment/durable distinction, independent activity/durability/risk/evidence rigor, L0-L3 optional depth, minimal questions/scope/criteria/budget/disposition, no empty scaffolding, explicit unknowns/stop rules and unchanged safety/authorization.
+- [x] #2 Routing examples and negative fixtures cover a quick prototype, technical PoC, spike, controlled experiment, durable feature and sensitive prototype, showing minimal artifacts and distinguishable readiness-to-explore vs readiness-to-ship; docs/evals/exploratory-routing.md records model-free direct/current/adaptive route comparison, time/questions/artifacts/overhead observations and honest limits/negative results without paid/live comparison.
+- [x] #3 No new skill, executable code, runner, runtime dependency, paid draw, policy change or tag; only declared docs/evidence/spec files change; relevant gates and spec-check pass.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Delivered SPEC-0169 exploratory activity contracts/adaptive routing (model-free, existing composition, six scenarios, negative fixtures, honest comparison limits); reviewer APPROVE.
+<!-- SECTION:FINAL_SUMMARY:END -->
