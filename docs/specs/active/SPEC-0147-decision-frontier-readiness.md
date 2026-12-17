@@ -1,7 +1,7 @@
 ---
 id: SPEC-0147
 title: A narrowly persisted DecisionFrontier feeds unresolved blockers into spec readiness
-status: ready
+status: implemented
 priority: high
 task: TASK-169
 milestone: V2.9.0
