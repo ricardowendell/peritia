@@ -592,6 +592,19 @@ or tag. `#40` stays open only for budget-gated behavioral/experiment comparisons
 and later integration work; `#39`/TASK-126/TASK-164 remain closed. `V2.9.0` is
 closed; the next horizon awaits a human policy commit (CLI1 #86 remains open).
 
+## V2.10.0 — Evidence and review CLI (2026-12-17)
+
+`V2.9.0` closed after SPEC-0146–SPEC-0148. `V2.10.0` is the stretch horizon for
+M5 CLI1 (#86) with capabilities `pipeline`, `evidence` and `evals`:
+`SPEC-0149`/TASK-171 extends `bin/peritia.mjs` static dispatch with `review
+packet`, `review gate`, `evidence run` and `evidence audit` over the existing
+verified file/JSON contracts of `review-packet.mjs`, `check-review-gate.mjs`,
+`check-eval-run.mjs` and `check-evidence.mjs`, preserving legacy outputs, exits,
+signals and trust boundaries and distinguishing read-only assessment from the
+explicit fail-closed gate. Docs/tests/evidence and real review-fixture
+dogfooding only; no new schema, review engine, policy, legacy flag change,
+paid draw or tag.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
