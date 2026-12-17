@@ -1,7 +1,7 @@
 ---
 id: SPEC-0169
 title: Exploratory activity contracts and adaptive routing
-status: ready
+status: implemented
 priority: high
 milestone: V2.18.0
 capabilities:
@@ -175,4 +175,39 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented as docs/evidence only with the exact three declared files:
+
+- `docs/analysis/exploration/routing.md` — exploratory activity contract and
+  adaptive routing using existing capabilities only: prototype/PoC/spike/
+  experiment/durable distinction plus sensitive prototype scenario; independent
+  activity/durability/risk/evidence-rigor dimensions and mixed activities;
+  minimal question/scope/criteria/budget/disposition; optional `L0`–`L3` depth
+  with no mandatory stages or empty scaffolding; explicit unknowns/stop/safety/
+  authorization rules; readiness-to-explore vs readiness-to-ship; composition
+  mapping to `find-blind-spots`, bootstrap risk overlays/docs readiness,
+  `groom-backlog`, `write-implementation-prompt`/`implement-from-prompt` and the
+  existing evidence/evaluation protocol; six worked routes and seven negative
+  fixtures (including durable-mislabeled-disposable, sensitive prototype without
+  overlay, over-ceremony, missing budget/stop, unresolved unknown treated as
+  confirmed, experiment without predeclared oracle and empty scaffolding).
+- `docs/evals/exploratory-routing.md` — model-free direct/current/adaptive
+  comparison across all six scenarios with observable persisted-doc, field,
+  risk-overlay, question, authorization and disposition counts; table/document
+  differences; negative-fixture outcomes; honest limits and unmeasured
+  unknowns/time/tokens/human behavior without an approved live pilot; no
+  paid/live/draw or superiority claim.
+- `docs/specs/active/SPEC-0169-exploratory-routing.md` — status implemented and
+  this Results record.
+
+Verification:
+
+- `node scripts/check-evidence.mjs` — passed (no run dirs or paid/live session
+  added; eval document not a run citation).
+- `node --test scripts/lib/*.test.mjs` — passed.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0169-exploratory-routing.md --base HEAD~1`
+  — passed after commit, confirming exact three declared files.
+- No new skill, executable code, runner, runtime dependency, policy/horizon
+  change or paid draw; only the three declared files change. Negative finding
+  kept honest: adaptive does not reduce walkthrough questions/docs on the
+  durable feature case and adds contract fields/overlay checks whose real burden
+  and outcome benefit remain unmeasured without an authorized live pilot.
