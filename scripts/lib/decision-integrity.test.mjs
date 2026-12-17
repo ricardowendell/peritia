@@ -331,7 +331,7 @@ test("the ADR CLI is dry-run by default with 0/1/2 exits and no model/network", 
 test("the accepted repository glossary and ADRs satisfy the structural validators", () => {
   const glossary = readFileSync(join(repo, "docs", "glossary.md"), "utf8")
   const parsed = parseGlossary(glossary)
-  assert.equal(parsed.length, 47)
+  assert.equal(parsed.length, 49)
   const report = validateGlossaryDocument(glossary)
   assert.equal(report.ok, true, report.findings.map((f) => `${f.code} ${f.path}`).join("\n"))
   assert.equal(report.findings.length, 0)

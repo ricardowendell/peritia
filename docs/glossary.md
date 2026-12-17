@@ -188,6 +188,18 @@ service blueprint (Discover, Engineer, Assure, Explore, Improve); not a skill,
 installed profile or authority boundary.
 _Avoid_: capability, phase, profile
 
+**Host**:
+An agent CLI or harness that discovers and invokes skills, such as OpenCode,
+GitHub Copilot CLI or Claude Code, with its own discovery roots, precedence and
+opt-in behavior; host support is claimed separately from capability availability.
+_Avoid_: platform, runtime, harness (when the agent host is meant)
+
+**Evidence maturity**:
+A label describing how far recorded evidence supports a published capability
+claim — current, historical, stale, inconclusive or absent — kept distinct from
+availability and linked to its provenance.
+_Avoid_: confidence score, truth level, status
+
 ## Specification and implementation
 
 **SpecContract**:
