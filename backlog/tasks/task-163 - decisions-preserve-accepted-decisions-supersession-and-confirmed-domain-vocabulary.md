@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T00:06:00Z'
-updated_date: '2026-12-17T00:07:00Z'
+updated_date: '2026-12-17T02:45:00Z'
 labels:
   - v2
   - pipeline
@@ -16,6 +16,7 @@ dependencies: []
 references:
   - docs/milestones/V2.5.0.md
   - https://github.com/ricardowendell/peritia/issues/40
+  - docs/milestones/V2.9.0.md
 priority: high
 type: enhancement
 ordinal: 163000
@@ -43,6 +44,14 @@ created: 2026-12-17T00:40:41.296Z
 ---
 
 V2.6.0 M3 re-scope (2026-12-16): deferred with TASK-163 from V2.5.0 after the readiness baseline closed. Remains To Do for a later verified-specification/decision-formalization horizon; no work lost.
+
+---
+
+created: 2026-12-17T02:45:39.734Z
+
+---
+
+V2.9.0 activation (2026-12-16): owns SPEC-0146 DecisionRecord/accepted-only glossary/atomic ADR supersession. Dogfood: record fresh discovery decision as a real ADR and invalidate/validate glossary terms.
 
 ---
 <!-- COMMENTS:END -->

@@ -555,6 +555,21 @@ staged single-prompt workflow-overhead questions, never as gate/promotion or
 for multi-turn/CLI/external dogfooding. Review/pdlc/frozen eval-runner surfaces
 remain unchanged; no tag.
 
+## V2.9.0 — Decision integrity and verified specification formalization (2026-12-16)
+
+`V2.8.0` closed after SPEC-0144–SPEC-0145. `V2.9.0` is active for M3 #40
+remaining (P0) with capabilities `pipeline`, `evidence` and `evals`:
+`SPEC-0146`/TASK-163 adds accepted-only DecisionRecord/glossary validation and
+an optional transactional ADR/index supersession helper updating
+`record-decision`; `SPEC-0147`/TASK-169 adds a narrow optional persistent
+`DecisionFrontier` (only for consequential unresolved decisions or resume
+need), confirmed domain projection where a consumer benefits and readiness
+integration with `SpecReadinessReport`/`groom-backlog`. Dogfood the fresh
+discovery session decision as a real ADR via the helper, validate accepted
+glossary terms and prove readiness blocks a real spec with an unresolved
+blocker. No invented domain, mandatory ceremony, second ADR writer, paid draws,
+review/pdlc/frozen-runner change or tag.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents

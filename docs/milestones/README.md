@@ -39,6 +39,7 @@ commit**; a tag alone advances nothing.
 | [`V2.6.0.md`](V2.6.0.md) | `Capability M3` (planning) | #40, #65 coordination | `pipeline`, `design`, `evals` | Interactive engineering discovery evolves find-blind-spots with adaptive recommended questioning, progressive domain-modeling guidance and a model-free scripted/dogfooding protocol without new skills, persistence or paid draws |
 | [`V2.7.0.md`](V2.7.0.md) | `Capability M5` (planning) | #85 | `pipeline`, `evals` | A local dependency-free Peritia CLI exposes eval list/check and skill lint through static dispatch/argv forwarding, preserving legacy scripts, exits, gates and package scripts without registry or runtime changes |
 | [`V2.8.0.md`](V2.8.0.md) | `Capability M3` (planning) | #39 | `pipeline`, `evidence`, `evals` | M3 verifies implementation intent through a deterministic prompt contract and evidence-bound receipt, preserving REASONS, obligations, exact scope, exceptions and honest closeout without review/gate/runtime changes |
+| [`V2.9.0.md`](V2.9.0.md) | `Capability M3` (planning) | #40 | `pipeline`, `evidence`, `evals` | M3 formalizes accepted decisions, atomic ADR supersession, accepted-only glossary provenance, narrow persistent DecisionFrontier/confirmed domain projection and readiness integration without invented domain, ceremony or paid draws |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -61,8 +62,9 @@ SPEC-0135–SPEC-0137 shipped and merged); `V2.5.0` was the M3 readiness baselin
 engineering discovery hosting SPEC-0140–SPEC-0142 (#40, #65 coordination;
 shipped and merged and closed); `V2.7.0` was the composable CLI foundation
 hosting SPEC-0143 (#85) and is closed; `V2.8.0` was verified implementation
-contracts hosting SPEC-0144–SPEC-0145 (#39) and is closed; the next horizon
-awaits a human policy commit. GitHub
+contracts hosting SPEC-0144–SPEC-0145 (#39) and is closed; the active horizon
+is `V2.9.0`, decision integrity and verified specification formalization
+hosting SPEC-0146–SPEC-0147 (#40 remaining). GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
