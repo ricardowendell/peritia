@@ -3,9 +3,10 @@ id: TASK-184
 title: >-
   docs: make capability discovery and evidence transparency explicit and
   checkable
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T17:25:00Z'
+updated_date: '2026-12-17T18:38:00Z'
 labels:
   - v2
   - docs
@@ -32,7 +33,13 @@ Origin: issue #101 (P0 M5 PRODUCT2), agreed V2.15.0 static transparency slice. E
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/capabilities.md and the service-category map expose per-Engineering-capability interfaces, prerequisites, observable outcome, effect/authority, recovery limitations, and separate availability/evidence-maturity labels with provenance; Host and Evidence maturity glossary terms are recorded and planned features never appear available.
-- [ ] #2 A model-free claim/inventory check verifies skill/CLI references, required claim fields, evidence-maturity values and local links against skills.index.json, docs/cli.md and evidence records without adding a registry, schema, runtime dependency or CLI command; host priority order OpenCode -> GitHub Copilot CLI -> Claude is consistent.
-- [ ] #3 docs/evals/capability-transparency.md records the deterministic check results and a model-free human/agent selection walkthrough for at least three needs including an unsupported capability (effort/errors reported); no paid/model draws; only declared files change; gates and spec-check pass.
+- [x] #1 docs/capabilities.md and the service-category map expose per-Engineering-capability interfaces, prerequisites, observable outcome, effect/authority, recovery limitations, and separate availability/evidence-maturity labels with provenance; Host and Evidence maturity glossary terms are recorded and planned features never appear available.
+- [x] #2 A model-free claim/inventory check verifies skill/CLI references, required claim fields, evidence-maturity values and local links against skills.index.json, docs/cli.md and evidence records without adding a registry, schema, runtime dependency or CLI command; host priority order OpenCode -> GitHub Copilot CLI -> Claude is consistent.
+- [x] #3 docs/evals/capability-transparency.md records the deterministic check results and a model-free human/agent selection walkthrough for at least three needs including an unsupported capability (effort/errors reported); no paid/model draws; only declared files change; gates and spec-check pass.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Delivered SPEC-0161 static capability transparency: per-Engineering-capability claim tables with availability/evidence maturity and provenance, README host priority order, model-free claim/inventory check + 8 tests, and four-need selection evidence; reviewer APPROVE.
+<!-- SECTION:FINAL_SUMMARY:END -->

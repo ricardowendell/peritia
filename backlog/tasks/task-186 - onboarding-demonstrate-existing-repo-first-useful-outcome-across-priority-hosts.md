@@ -3,9 +3,10 @@ id: TASK-186
 title: >-
   onboarding: demonstrate existing-repo first useful outcome across priority
   hosts
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T17:25:00Z'
+updated_date: '2026-12-17T18:38:00Z'
 labels:
   - v2
   - onboarding
@@ -32,7 +33,13 @@ Origin: issue #100 (P0 M5 PRODUCT1), agreed V2.15.0 onboarding slice; depends on
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/analysis/onboarding/protocol.md freezes baseline vs candidate, the synthetic existing-repo find-blind-spots task, priority hosts OpenCode -> GitHub Copilot CLI -> Claude, timing/data collection separating wall-clock and active human time from model/tool wait, predeclared live-session cap, preservation/rollback/upgrade checks and existing-command-only diagnostic composition.
-- [ ] #2 docs/evals/onboarding-adoption.md records per-host journeys with elapsed wall-clock/active time, manual steps, interventions, errors/recovery, <=5 min hypothesis misses, file preservation, explicit activation authority, reversible uninstall/rollback, upgrade guidance and comparison against manual baseline; diagnostics assessment is included and no aggregate speed claim is made.
-- [ ] #3 docs/guides/getting-started.md provides a reproducible Copilot-prioritized guide (OpenCode -> GitHub Copilot CLI -> Claude) with measured limitations; no installer, doctor CLI, registry or new runtime; bounded sessions stay within predeclared cap and are not eval draws; only declared files change; gates and spec-check pass.
+- [x] #1 docs/analysis/onboarding/protocol.md freezes baseline vs candidate, the synthetic existing-repo find-blind-spots task, priority hosts OpenCode -> GitHub Copilot CLI -> Claude, timing/data collection separating wall-clock and active human time from model/tool wait, predeclared live-session cap, preservation/rollback/upgrade checks and existing-command-only diagnostic composition.
+- [x] #2 docs/evals/onboarding-adoption.md records per-host journeys with elapsed wall-clock/active time, manual steps, interventions, errors/recovery, <=5 min hypothesis misses, file preservation, explicit activation authority, reversible uninstall/rollback, upgrade guidance and comparison against manual baseline; diagnostics assessment is included and no aggregate speed claim is made.
+- [x] #3 docs/guides/getting-started.md provides a reproducible Copilot-prioritized guide (OpenCode -> GitHub Copilot CLI -> Claude) with measured limitations; no installer, doctor CLI, registry or new runtime; bounded sessions stay within predeclared cap and are not eval draws; only declared files change; gates and spec-check pass.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Delivered SPEC-0163 onboarding journey: frozen protocol and evidence for existing-repo find-blind-spots across OpenCode/Copilot/Claude (Claude live unavailable), 4 live sessions within cap, guide priority order/copy-paste fixes, diagnostics assessment; reviewer APPROVE.
+<!-- SECTION:FINAL_SUMMARY:END -->
