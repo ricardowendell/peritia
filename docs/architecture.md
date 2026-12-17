@@ -141,7 +141,7 @@ tooling in a later horizon (#91); nothing here creates a new gate.
 | Invariant | Observable rule | Baseline status (SPEC-0152) |
 | --- | --- | --- |
 | Pure domain has no ambient effects | Pure modules import no `fs`, process, network, clock or model APIs | Holds for the pure contract modules; enforce with fixtures when #91 lands |
-| Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt: `spec-contract`, `implementation-contract`, `implementation-receipt`, `review-collector`, `domain-projection` import `evals/speccheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` |
+| Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt: `spec-contract`, `implementation-contract`, `implementation-receipt`, `review-collector`, `domain-projection` import `evals/speccheck.mjs`; `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (8 edges, full list in the baseline) |
 | Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
 | CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding | Holds; static dispatch over existing scripts |
 | Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests; keep testing on new commands |

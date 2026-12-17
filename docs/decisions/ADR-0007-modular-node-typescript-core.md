@@ -12,9 +12,10 @@ Peritia is one private Node 24 ESM package (`agent-skills`, `1.0.0` per
 review/decision projections, a local CLI and an evaluation lab. The
 `SPEC-0152` baseline records 96 non-test modules, 34 non-test top-level
 scripts, a 554-line static CLI adapter, zero dependency cycles and zero npm
-dependencies, plus two coupling exceptions: several domain modules import the
-eval-lab `speccheck.mjs` helper, and `implementation-receipt.mjs` imports a
-skill-local bootstrap helper.
+dependencies, plus coupling exceptions: eight domain-to-eval-lab import edges
+(`speccheck.mjs`, `cache.mjs`, `runcheck.mjs`, `verdict.mjs`) and
+`implementation-receipt.mjs` importing a skill-local bootstrap helper (full
+list in the baseline).
 
 The repository needs a recorded direction for future shared code before more
 extraction (deferred CLI authority/apply, fitness checks, data/domain

@@ -135,7 +135,9 @@ The domain-to-lab imports are listed under dependency direction.
 
 Seven non-test helper modules and 10 test files across two skills (18 skill
 directories carry `SKILL.md`; the repository owns 155 skill files and 46
-bootstrap template files under `skills/bootstrap-project-harness/templates/`):
+bootstrap template files under `skills/bootstrap-project-harness/templates/`,
+including three `.mjs` templates under `templates/ts/` — `audit-gate.mjs`,
+`docs-check.mjs`, `spec-sha.mjs` — counted in the module graph scan below):
 
 | Skill | Helper | Ownership / effects |
 | --- | --- | --- |
@@ -202,10 +204,12 @@ gate definitions are consumed from these same entry points.
 ## Dependency direction and cycles
 
 A read-only relative-import scan over non-test `.mjs` files under `bin/`,
-`scripts/` and `skills/*/scripts/` (extracting `import ... from "./..."` /
-`"../..."` edges, ignoring built-ins, fixtures and tests) observed **96
-non-test modules** and **123 relative edges**. The relative-import graph has
-**0 cycles**.
+`scripts/` and `skills/` (the seven skill-local helpers plus the three template
+`.mjs` files under `skills/bootstrap-project-harness/templates/ts/`;
+`*.test.mjs` files are excluded; extracting
+`import ... from "./..."` / `"../..."` edges, ignoring built-ins, fixtures and
+tests) observed **96 non-test modules** and **123 relative edges**. The
+relative-import graph has **0 cycles**.
 
 Edge categories observed:
 
