@@ -1,11 +1,12 @@
 # Peritia CLI
 
-Status: **CLI2** (`V2.11.0`, issue #87) after CLI1 (`V2.10.0`, issue #86) and
-CLI0 (`V2.7.0`, issue #85). One local, dependency-free entry point forwarding
-existing model-free and explicit paid/model evaluation operations,
-evidence/review operations and the smallest model-free operations to the
+Status: **CLI3 read-only** (`V2.11.0`, issue #88) after CLI2 (`V2.11.0`, issue
+#87), CLI1 (`V2.10.0`, issue #86) and CLI0 (`V2.7.0`, issue #85). One local,
+dependency-free entry point forwarding existing evaluation/model-free and
+explicit paid/model operations, evidence/review operations, read-only
+spec/implementation/decision/domain helpers and bootstrap inspection to the
 existing scripts. The legacy `scripts/*.mjs` entry points remain authoritative
-and unchanged.
+and unchanged; authority/apply operations remain deferred.
 
 ## Runtime and entry point
 
@@ -21,21 +22,29 @@ and unchanged.
   - `peritia skill --help`, `peritia skill lint --help`
   - `peritia review --help`, `peritia review packet --help`, `peritia review gate --help`
   - `peritia evidence --help`, `peritia evidence run --help`, `peritia evidence audit --help`
+  - `peritia spec --help`, `peritia spec check --help`, `peritia spec contract --help`, `peritia spec frontier --help`, `peritia spec project --help`
+  - `peritia implementation --help`, `peritia implementation contract --help`, `peritia implementation receipt --help`
+  - `peritia bootstrap --help`, `peritia bootstrap state --help`, `peritia bootstrap rust --help`
 
 ## CLI contract
 
 - **Shape:** noun + verb (`peritia <noun> <verb> ...`), dispatched by a small
-  static table. Only the CLI0, CLI1 and CLI2 commands below are dispatched;
+  static table. Only the CLI0–CLI3 read-only commands below are dispatched;
   unsupported nouns and verbs fail with wrapper exit 2 on stderr without
   starting a child. Unknown options are forwarded to the legacy script, which
   validates them and preserves its exit 2/stderr (except `skill lint`, whose
-  `--root` validation stays wrapper-owned).
+  `--root` validation stays wrapper-owned, and `bootstrap state`, whose
+  `--json` requirement stays wrapper-owned).
 - **Forwarding:** argv arrays are passed to `process.execPath` with the existing
   scripts (`eval.mjs`, `audit-eval-economics.mjs`, `validate-skills.mjs`,
   `review-packet.mjs`, `check-review-gate.mjs`, `check-eval-run.mjs`,
-  `check-evidence.mjs`); no shell, no string interpolation, no flag rewriting,
-  no JSON wrapper. Child stdout/stderr are inherited unchanged; child exit codes
-  are preserved; a child signal is re-raised on the wrapper.
+  `check-evidence.mjs`, `spec-check.mjs`, `spec-contract.mjs`,
+  `decision-frontier.mjs`, `domain-projection.mjs`,
+  `implementation-contract.mjs`, `implementation-receipt.mjs`, and the
+  bootstrap skill's `harness-state.mjs`/`bootstrap-rust.mjs`); no shell, no
+  string interpolation, no flag rewriting, no JSON wrapper. Child stdout/stderr
+  are inherited unchanged; child exit codes are preserved; a child signal is
+  re-raised on the wrapper.
 - **Output:** help/version and successful child output go to stdout; wrapper
   diagnostics go to stderr. No banner, ANSI, prompt or extra JSON wrapper; no
   fake JSON on operations without a verified machine contract.
@@ -46,19 +55,35 @@ and unchanged.
   `validate-skills.mjs`. Use absolute paths when invoking from outside the
   repository. Legacy `eval run`/`eval compare` write run artifacts under the
   legacy store (`~/.local/share/opencode/evals` by default); the wrapper adds no
-  writes of its own.
+  writes of its own. `spec check` derives its git repository root from the
+  caller's cwd: `--base` reads that repo's diff, and invoking it from outside a
+  git repository preserves the legacy error even with an absolute `--spec`
+  path. Bootstrap script paths resolve relative to this checkout's entry point.
 - **Read-only/model-free vs explicit paid/model:** `eval list`, `eval check`,
   `eval inspect` status/`--replay`/`--leaks`, `eval compare <run-dir-a>
-  <run-dir-b>`, `eval economics`, `skill lint`, `review gate`, `evidence run`
-  and `evidence audit` never call a model or network. `eval run` and `eval
-  compare <skill> <n>` are **explicit paid/model operations** whose model/auth,
-  isolation, resume, cache, early-stopping, execution/grading identity and
-  artifact behavior is inherited unchanged from `eval.mjs`; `eval run --level
-  smoke` is staging-only and calls no model; `eval inspect --judge` is an
-  explicit model operation only when requested. The wrapper itself performs no
-  model, network, shell or filesystem writes. `review packet` follows the
-  legacy collector: it reads git/spec/receipt files and runs caller-supplied
-  check descriptors; the wrapper adds no trust.
+  <run-dir-b>`, `eval economics`, `skill lint`, `review gate`, `evidence run`,
+  `evidence audit` and all CLI3 spec/implementation/decision/domain/bootstrap
+  commands never call a model or network. `eval run` and `eval compare <skill>
+  <n>` are **explicit paid/model operations** whose model/auth, isolation,
+  resume, cache, early-stopping, execution/grading identity and artifact
+  behavior is inherited unchanged from `eval.mjs`; `eval run --level smoke` is
+  staging-only and calls no model; `eval inspect --judge` is an explicit model
+  operation only when requested. The wrapper itself performs no model, network,
+  shell or filesystem writes. `review packet` follows the legacy collector: it
+  reads git/spec/receipt files and runs caller-supplied check descriptors; the
+  wrapper adds no trust.
+- **CLI3 assessment vs authority:** `spec check`, `spec contract`, `spec
+  frontier`, `spec project`, `implementation contract`, `implementation
+  receipt`, `bootstrap state --json` and `bootstrap rust` are read-only
+  assessments/observations. They never grant merge/execution approval, change
+  policy or write. `implementation contract --stamp` prints to stdout and never
+  writes; `bootstrap rust --plan` is plan-only. `bootstrap state` requires
+  `--json` at the wrapper: missing `--json` fails with wrapper exit 2 without
+  starting a child, while `--json`, `--scope <relative-dir>` and optional `dir`
+  preserve the legacy exit 0 readable / 64 unreadable behavior. Legacy
+  `harness-state` default text mode can execute repository smoke commands
+  (`just smoke`, `node --check`, `python3 -m py_compile`) and is intentionally
+  not exposed through the wrapper.
 - **Cost and unknown boundary:** legacy JSON run/compare artifacts record
   per-draw `execution.cost` and token data, while the legacy text scorecard
   displays clean tokens median and duration rather than a cost aggregate; `eval
@@ -98,6 +123,27 @@ and unchanged.
 | `peritia eval inspect <run-dir>... [options]` | `scripts/eval.mjs inspect [...]` | stored status/`--replay`/`--leaks` are model-free read-only; `--judge <model|default>` is explicit model use; forwards `--root`, `--skill`, `--case`, `--json`, `--verbose`, `--judge`, `--judge-threshold`, `--dir`, `--replay`, `--leaks`, `--all`, `--changed`, `--host-root`; exits 0/1/2 preserved |
 | `peritia eval economics [options]` | `scripts/audit-eval-economics.mjs [...]` | **model-free, read-only economics audit** over stored eval runs; `--store <dir>`, `--json`; default store `~/.local/share/opencode/evals/runs`; missing store is an audit finding with exit 0; recorded tokens/timing reported, phases/cache telemetry unknown; no cost aggregate or writes |
 
+### CLI3 read-only commands
+
+| Command | Forwards to | Boundary and notes |
+| --- | --- | --- |
+| `peritia spec check [options]` | `scripts/spec-check.mjs [...]` | read-only spec contract check; forwards `--spec`, `--base`, `--json`; exit 0/1/2 preserved; git root comes from caller cwd (invoke inside repo), `--base` reads that repo's diff |
+| `peritia spec contract [options]` | `scripts/spec-contract.mjs [...]` | read-only `SpecContract`/`SpecReadinessReport` projection; `--spec`, `--json`; blocked/not-ready is exit-0 data, malformed/read/usage error exit 2; never writes or flips status |
+| `peritia spec frontier [options]` | `scripts/decision-frontier.mjs [...]` | read-only `DecisionFrontier` validation/projection/readiness bridge; `--frontier`, `--spec`, `--spec-id`, `--json`; exit 0/1/2 preserved; no writes/model/network |
+| `peritia spec project [options]` | `scripts/domain-projection.mjs [...]` | read-only confirmed domain projection; `--glossary` or `--domain`, `--consumer`, optional `--confirmed-by`/`--source`, `--json`; exit 0/1/2 preserved; Markdown remains source |
+| `peritia implementation contract [options]` | `scripts/implementation-contract.mjs [...]` | read-only implementation prompt contract validation; `--spec`, `--prompt`, `--root`, `--json`, `--stamp`; `--stamp` prints stdout and never writes; exit 0/1/2 preserved |
+| `peritia implementation receipt [options]` | `scripts/implementation-receipt.mjs [...]` | read-only implementation receipt validation; `--receipt`, `--context`, `--json`; exit 0/1/2 preserved; no writes/model/network |
+| `peritia bootstrap state --json [options]` | `skills/bootstrap-project-harness/scripts/harness-state.mjs [...]` | **read-only `RepositoryObservation` only**; wrapper requires `--json` (missing exits 2 without a child); forwards `--json`, `--scope <relative-dir>`, optional `dir`; exit 0 readable / 64 unreadable preserved; legacy default text smoke mode (which can execute `just smoke`/`py_compile`) is not exposed |
+| `peritia bootstrap rust [options]` | `skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs [...]` | read-only Rust profile detection or plan-only Rust bootstrap plan; `--json`, `--plan`, `--activity <activity>`, optional `dir`; exit 0/2/64 preserved; never writes/installs/executes cargo; `--plan` is not apply authority |
+
+**Deferred authority/apply operations.** Bootstrap `apply`, adapters for the
+pure-module `bootstrap-plan`/`bootstrap-readiness`/`bootstrap-operational`
+libraries (no existing CLI entry point), `adr-transaction --apply` and any
+approval/stale-plan authority operation are not exposed by CLI3 and exit 2 as
+unsupported wrapper verbs or remain direct legacy library surfaces. #88 remains
+open for a later authority slice only when an existing authority contract/CLI
+is exposed.
+
 **Cost/unknown limitation.** Paid `eval run`/`eval compare` inherit the legacy
 runner's recorded `execution.cost`/tokens in JSON artifacts and text scorecard
 (tokens median and duration, not cost). `eval economics` reports observed tokens
@@ -107,8 +153,11 @@ add a cost report or change legacy artifacts.
 **Assessment vs explicit gate.** `review packet` only collects evidence;
 `evidence run` and `evidence audit` report read-only findings/assessments and
 never authorize anything; only `review gate` computes the explicit fail-closed
-gate decision, and still only over caller-supplied trust/exceptions. None of
-the commands grants merge authority, changes policy or invents trust.
+gate decision, and still only over caller-supplied trust/exceptions. CLI3
+spec/implementation/decision/domain/bootstrap outputs are read-only
+assessments/observations (readiness is data, `--plan` is plan-only, `--stamp`
+prints only) and never grant authority. None of the commands grants merge
+authority, changes policy or invents trust.
 
 ### Consumer example
 
@@ -155,17 +204,34 @@ node bin/peritia.mjs eval run review-code 7 --root skills
 node bin/peritia.mjs eval compare review-code 7 --root skills
 ```
 
+CLI3 read-only spec/implementation/bootstrap operations (no model or writes):
+
+```sh
+node bin/peritia.mjs spec check --spec docs/specs/active/SPEC-0151-cli-spec-bootstrap-operations.md
+node bin/peritia.mjs spec contract --spec docs/specs/active/SPEC-0151-cli-spec-bootstrap-operations.md --json
+node bin/peritia.mjs spec frontier --frontier docs/decisions/frontier.json --json
+node bin/peritia.mjs spec project --glossary docs/glossary.md --consumer groom-backlog --confirmed-by "Peritia project glossary" --source docs/glossary.md --json
+node bin/peritia.mjs implementation contract --spec <spec.md> --prompt <prompt.md> --root . --json
+node bin/peritia.mjs implementation receipt --receipt <receipt.json> --context <context.json> --json
+node bin/peritia.mjs bootstrap state --json --scope . .
+node bin/peritia.mjs bootstrap rust --json .
+node bin/peritia.mjs bootstrap rust --plan .
+```
+
+`spec check` must run from inside the repository's git cwd; `bootstrap state`
+accepts only the pure `--json` observation interface (missing `--json` exits 2
+without a child).
+
 ## Legacy entry-point inventory (29 non-test top-level scripts at CLI0)
 
 Recorded before adding the CLI0 wrapper; all rows remain unchanged. After CLI0,
-five model-free public helpers were added by V2.8/V2.9 and are **not** wrapped
-by CLI1 (no duplicate command): `implementation-contract.mjs` (read-only prompt
-contract validator), `implementation-receipt.mjs` (read-only receipt
-validator), `decision-frontier.mjs` (read-only frontier/readiness validator),
-`domain-projection.mjs` (read-only confirmed-domain projector) and
-`adr-transaction.mjs` (dry-run by default; `--apply` writes ADR/index
-transactionally with rollback). `check-staleness.test.mjs`
-is the one top-level `*.test.mjs` and is a node:test file, not an entry point.
+five model-free public helpers were added by V2.8/V2.9: CLI3 wraps four of them
+through the commands above (`implementation-contract.mjs`,
+`implementation-receipt.mjs`, `decision-frontier.mjs`,
+`domain-projection.mjs`); `adr-transaction.mjs` remains **not** wrapped (its
+`--apply` writes ADR/index transactionally and is deferred authority).
+`check-staleness.test.mjs` is the one top-level `*.test.mjs` and is a node:test
+file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;
 **maintainer** = repository publication/CI/inventory/analysis helper;
 **experiment** = local research/measurement tool, not a promoted capability.
@@ -202,10 +268,11 @@ Classes: **public** = reusable capability/checker for maintainers or agents;
 | `stability-eval.mjs` | experiment | stability research | `--runs`, `--target`, `--model`, `--base-url`, `--json`, `--help`; report stdout; exit 0/1/2 | temp files; local HTTP model endpoint; no repo writes |
 | `validate-skills.mjs` | public | package lint, hooks, CI, docs, agents | `[--root <path>] [--max-desc <n>]`; report stdout; exit 0/1 | read-only roots; without `--root` scans user skill roots; `--root` enables git-tracked filter; no model/network |
 
-No duplicate tool or new evidence schema is added by CLI0 or CLI2; the wrapper
-owns only dispatch, help/version, root validation for `skill lint` and child
-lifecycle; CLI2 adds no new top-level script (`audit-eval-economics.mjs` is an
-existing row above).
+No duplicate tool or new evidence schema is added by CLI0–CLI3; the wrapper owns
+only dispatch, help/version, root validation for `skill lint`, the `--json`
+requirement for `bootstrap state` and child lifecycle. CLI2/CLI3 add no new
+top-level script (`audit-eval-economics.mjs`, the two bootstrap scripts and the
+four wrapped helpers are existing entry points).
 
 ## Migration map
 
@@ -213,10 +280,10 @@ existing row above).
 | --- | --- | --- | --- | --- |
 | CLI0 | #85 | shipped in `V2.7.0` | `peritia eval list`, `peritia eval check`, `peritia skill lint --root <path>` | `eval.mjs` list/check, `validate-skills.mjs` |
 | CLI1 | #86 | shipped in `V2.10.0` | `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit` with verified file/JSON contracts | `review-packet`, `check-review-gate`, `check-eval-run`, `check-evidence` |
-| CLI2 | #87 | shipped in `V2.11.0` (this slice) | `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics` with explicit paid/model boundaries and verified legacy flags/contracts | `eval.mjs` run/compare/inspect, `audit-eval-economics.mjs` |
-| CLI3 | #88 | later, own spec | spec/bootstrap read-only assessment then plan/apply only with authority | `spec-check`, `spec-contract`, bootstrap observe/plan/apply contracts (#39/#40/#52) |
+| CLI2 | #87 | shipped in `V2.11.0` | `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics` with explicit paid/model boundaries and verified legacy flags/contracts | `eval.mjs` run/compare/inspect, `audit-eval-economics.mjs` |
+| CLI3 | #88 | read-only slice shipped in `V2.11.0` (this slice; authority/apply deferred, #88 open) | `peritia spec check/contract/frontier/project`, `peritia implementation contract/receipt`, `peritia bootstrap state --json` and `bootstrap rust` read-only/plan-only | `spec-check`, `spec-contract`, `decision-frontier`, `domain-projection`, `implementation-contract`, `implementation-receipt`, `harness-state`, `bootstrap-rust` |
 | CLI4 | #89 | later, own spec | capability profiles/activation after #68–#71 evidence | distribution/activation backend only when selected |
 
-Legacy scripts remain the implementation and callers during and after CLI0–CLI2;
-later slices must add parity/authority tests and cannot silently change legacy
-flags, outputs or exit codes.
+Legacy scripts remain the implementation and callers during and after
+CLI0–CLI3; later slices must add parity/authority tests and cannot silently
+change legacy flags, outputs or exit codes.

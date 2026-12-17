@@ -16,6 +16,14 @@ const reviewPacketScript = join(repo, "scripts", "review-packet.mjs")
 const reviewGateScript = join(repo, "scripts", "check-review-gate.mjs")
 const checkEvalRunScript = join(repo, "scripts", "check-eval-run.mjs")
 const checkEvidenceScript = join(repo, "scripts", "check-evidence.mjs")
+const specCheckScript = join(repo, "scripts", "spec-check.mjs")
+const specContractScript = join(repo, "scripts", "spec-contract.mjs")
+const decisionFrontierScript = join(repo, "scripts", "decision-frontier.mjs")
+const domainProjectionScript = join(repo, "scripts", "domain-projection.mjs")
+const implementationContractScript = join(repo, "scripts", "implementation-contract.mjs")
+const implementationReceiptScript = join(repo, "scripts", "implementation-receipt.mjs")
+const harnessStateScript = join(repo, "skills", "bootstrap-project-harness", "scripts", "harness-state.mjs")
+const bootstrapRustScript = join(repo, "skills", "bootstrap-project-harness", "scripts", "bootstrap-rust.mjs")
 const packageJson = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"))
 
 function run(script, args, { cwd = repo, env = process.env } = {}) {
@@ -95,6 +103,17 @@ test("help and version are stable, model-free, stdout-only and exit 0", () => {
     [["evidence", "--help"], /Usage: peritia evidence <verb>/],
     [["evidence", "run", "--help"], /Usage: peritia evidence run/],
     [["evidence", "audit", "--help"], /Usage: peritia evidence audit/],
+    [["spec", "--help"], /Usage: peritia spec <verb>/],
+    [["spec", "check", "--help"], /Usage: peritia spec check/],
+    [["spec", "contract", "--help"], /Usage: peritia spec contract/],
+    [["spec", "frontier", "--help"], /Usage: peritia spec frontier/],
+    [["spec", "project", "--help"], /Usage: peritia spec project/],
+    [["implementation", "--help"], /Usage: peritia implementation <verb>/],
+    [["implementation", "contract", "--help"], /Usage: peritia implementation contract/],
+    [["implementation", "receipt", "--help"], /Usage: peritia implementation receipt/],
+    [["bootstrap", "--help"], /Usage: peritia bootstrap <verb>/],
+    [["bootstrap", "state", "--help"], /Usage: peritia bootstrap state/],
+    [["bootstrap", "rust", "--help"], /Usage: peritia bootstrap rust/],
   ]
   for (const [args, pattern] of cases) {
     const result = runCli(args)
@@ -132,6 +151,15 @@ test("invalid wrapper usage fails on stderr with exit 2 and never starts a child
     ["evidence"],
     ["evidence", "wat"],
     ["evidence", "lint"],
+    ["spec"],
+    ["spec", "wat"],
+    ["implementation"],
+    ["implementation", "wat"],
+    ["bootstrap"],
+    ["bootstrap", "wat"],
+    ["bootstrap", "state"],
+    ["bootstrap", "state", "skills"],
+    ["bootstrap", "state", "--scope", "skills"],
   ]
   for (const args of cases) {
     const result = runCli(args)
@@ -751,6 +779,285 @@ test("CLI2 paid-code paths work through a temp PATH opencode stub with run artif
     const spawnsAfterReuse = drawSpawns()
     assert.equal(spawnsAfterReuse, spawnsBeforeReuse)
     assert.equal(compareAgainRecord.arms.every((arm) => arm.reused === true), true)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+function materializeSnapshotFiles(root, files = []) {
+  for (const entry of files) {
+    const rel = typeof entry === "string" ? entry : entry.path
+    if (!rel) continue
+    const path = join(root, rel)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, "")
+  }
+}
+
+test("CLI3 read-only spec and implementation operations match legacy fixtures and leave inputs unchanged", () => {
+  const base = tempRoot("peritia cli3 spec ")
+  try {
+    const fixtureDir = join(repo, "scripts", "lib", "fixtures")
+    const specFixtures = JSON.parse(readFileSync(join(fixtureDir, "spec-contracts.json"), "utf8"))
+    const specByName = new Map(specFixtures.cases.map((item) => [item.name, item]))
+    const specPaths = {}
+    for (const [label, name] of [["ready", "ready-feature"], ["blocked", "blocking-question-ready-claim"]]) {
+      const item = specByName.get(name)
+      const file = join(base, `spec ${label}.md`)
+      writeFileSync(file, item.text)
+      specPaths[label] = file
+      const before = readFileSync(file, "utf8")
+      for (const extra of [["--json"], []]) {
+        const args = ["--spec", file, ...extra]
+        const direct = run(specContractScript, args, { cwd: base })
+        const wrapper = runCli(["spec", "contract", ...args], { cwd: base })
+        assertParity(wrapper, direct, `spec contract ${label} ${extra.join(" ")}`)
+        assert.equal(wrapper.status, 0)
+      }
+      assert.equal(readFileSync(file, "utf8"), before)
+    }
+    const blocked = runCli(["spec", "contract", "--spec", specPaths.blocked, "--json"], { cwd: base })
+    assert.equal(JSON.parse(blocked.stdout).readiness.status, "blocked")
+    const missingContract = run(specContractScript, ["--spec", join(base, "missing.md")], { cwd: base })
+    const wrapperContract = runCli(["spec", "contract", "--spec", join(base, "missing.md")], { cwd: base })
+    assertParity(wrapperContract, missingContract, "spec contract missing")
+    assert.equal(wrapperContract.status, 2)
+
+    const cleanSpec = join(base, "spec clean.md")
+    const badSpec = join(base, "spec bad.md")
+    writeFileSync(
+      cleanSpec,
+      "---\nid: SPEC-9000\ntitle: Demo clean\nstatus: draft\ntask: TASK-173\nfiles:\n  - docs/cli.md\n---\n# SPEC-9000: Demo clean\n",
+    )
+    writeFileSync(
+      badSpec,
+      "---\nid: SPEC-9001\ntitle: Broken\nstatus: draft\ntask: TASK-173\nfiles:\n  - src/\n---\n# SPEC-9001: Broken\n",
+    )
+    const beforeClean = readFileSync(cleanSpec, "utf8")
+    const beforeBad = readFileSync(badSpec, "utf8")
+    for (const [file, expected] of [[cleanSpec, 0], [badSpec, 1]]) {
+      for (const extra of [["--json"], []]) {
+        const args = ["--spec", file, ...extra]
+        const direct = run(specCheckScript, args, { cwd: repo })
+        const wrapper = runCli(["spec", "check", ...args], { cwd: repo })
+        assertParity(wrapper, direct, `spec check ${file.includes("bad") ? "bad" : "clean"} ${extra.join(" ")}`)
+        assert.equal(wrapper.status, expected)
+      }
+    }
+    for (const [cwd, args] of [
+      [repo, []],
+      [repo, ["--spec", join(base, "absent.md")]],
+      [base, ["--spec", cleanSpec]],
+    ]) {
+      const direct = run(specCheckScript, args, { cwd })
+      const wrapper = runCli(["spec", "check", ...args], { cwd })
+      assertParity(wrapper, direct, "spec check error/cwd")
+      assert.equal(wrapper.status, 2)
+    }
+    assert.equal(readFileSync(cleanSpec, "utf8"), beforeClean)
+    assert.equal(readFileSync(badSpec, "utf8"), beforeBad)
+
+    const frontierFixtures = JSON.parse(readFileSync(join(fixtureDir, "decision-frontiers.json"), "utf8"))
+    const validFrontier = frontierFixtures.validation_cases.find((item) => item.name === "valid-open")
+    const invalidFrontier = frontierFixtures.validation_cases.find((item) => item.name === "persistence-not-warranted")
+    const frontierPath = join(base, "frontier.json")
+    const invalidFrontierPath = join(base, "invalid frontier.json")
+    writeFileSync(frontierPath, JSON.stringify(validFrontier.frontier, null, 2))
+    writeFileSync(invalidFrontierPath, JSON.stringify(invalidFrontier.frontier, null, 2))
+    for (const [file, expected, extra] of [
+      [frontierPath, 0, ["--json"]],
+      [frontierPath, 0, ["--json", "--spec", cleanSpec]],
+      [invalidFrontierPath, 1, ["--json"]],
+    ]) {
+      const args = ["--frontier", file, ...extra]
+      const direct = run(decisionFrontierScript, args, { cwd: base })
+      const wrapper = runCli(["spec", "frontier", ...args], { cwd: base })
+      assertParity(wrapper, direct, "spec frontier")
+      assert.equal(wrapper.status, expected)
+    }
+
+    const domainFixtures = JSON.parse(readFileSync(join(fixtureDir, "domain-projections.json"), "utf8"))
+    const validDomain = domainFixtures.domain_cases.find((item) => item.name === "valid-full")
+    const invalidDomain = domainFixtures.domain_cases.find((item) => item.name === "candidate-item")
+    const domainPath = join(base, "domain.md")
+    const invalidDomainPath = join(base, "candidate domain.md")
+    writeFileSync(domainPath, validDomain.markdown)
+    writeFileSync(invalidDomainPath, invalidDomain.markdown)
+    for (const [scriptArgs, wrapperArgs, expected] of [
+      [
+        ["--domain", domainPath, "--consumer", "groom-backlog", "--json"],
+        ["spec", "project", "--domain", domainPath, "--consumer", "groom-backlog", "--json"],
+        0,
+      ],
+      [["--domain", invalidDomainPath, "--json"], ["spec", "project", "--domain", invalidDomainPath, "--json"], 1],
+      [
+        [
+          "--glossary", join(repo, "docs", "glossary.md"),
+          "--consumer", "groom-backlog",
+          "--confirmed-by", "Peritia project glossary",
+          "--source", "docs/glossary.md",
+          "--json",
+        ],
+        [
+          "spec", "project",
+          "--glossary", join(repo, "docs", "glossary.md"),
+          "--consumer", "groom-backlog",
+          "--confirmed-by", "Peritia project glossary",
+          "--source", "docs/glossary.md",
+          "--json",
+        ],
+        0,
+      ],
+    ]) {
+      const direct = run(domainProjectionScript, scriptArgs, { cwd: base })
+      const wrapper = runCli(wrapperArgs, { cwd: base })
+      assertParity(wrapper, direct, "spec project")
+      assert.equal(wrapper.status, expected)
+      if (expected === 0) assert.ok(JSON.parse(wrapper.stdout).projection.terms.length > 0)
+    }
+
+    const contractFixtures = JSON.parse(readFileSync(join(fixtureDir, "implementation-contracts.json"), "utf8"))
+    const contractByName = new Map(contractFixtures.cases.map((item) => [item.name, item]))
+    for (const name of ["valid", "stale-spec", "missing-read-dependency"]) {
+      const item = contractByName.get(name)
+      const root = join(base, `contract read root ${name}`)
+      mkdirSync(root, { recursive: true })
+      materializeSnapshotFiles(root, item.snapshot?.files ?? [])
+      const specFile = join(base, `contract spec ${name}.md`)
+      const promptFile = join(base, `contract prompt ${name}.md`)
+      writeFileSync(specFile, item.specText)
+      writeFileSync(promptFile, item.promptText)
+      const beforeSpec = readFileSync(specFile, "utf8")
+      const beforePrompt = readFileSync(promptFile, "utf8")
+      const beforeRoot = snapshotTree(root)
+      for (const extra of [["--json"], []]) {
+        const args = ["--spec", specFile, "--prompt", promptFile, "--root", root, ...extra]
+        const direct = run(implementationContractScript, args, { cwd: base })
+        const wrapper = runCli(["implementation", "contract", ...args], { cwd: base })
+        assertParity(wrapper, direct, `implementation contract ${name}`)
+        assert.equal(wrapper.status, item.expected.ok ? 0 : 1)
+      }
+      assert.equal(readFileSync(specFile, "utf8"), beforeSpec)
+      assert.equal(readFileSync(promptFile, "utf8"), beforePrompt)
+      assert.deepEqual(snapshotTree(root), beforeRoot)
+    }
+    const validContract = contractByName.get("valid")
+    const stampRoot = join(base, "contract stamp root")
+    mkdirSync(stampRoot, { recursive: true })
+    materializeSnapshotFiles(stampRoot, validContract.snapshot?.files ?? [])
+    const unstamped = validContract.promptText
+      .split("\n")
+      .filter((line) => !line.startsWith("contract_sha:"))
+      .join("\n")
+    const stampPrompt = join(base, "stamp prompt.md")
+    const stampSpec = join(base, "stamp spec.md")
+    writeFileSync(stampPrompt, unstamped)
+    writeFileSync(stampSpec, validContract.specText)
+    const beforeStamp = readFileSync(stampPrompt, "utf8")
+    const stampArgs = ["--spec", stampSpec, "--prompt", stampPrompt, "--root", stampRoot, "--stamp"]
+    const stampDirect = run(implementationContractScript, stampArgs, { cwd: base })
+    const stampWrapper = runCli(["implementation", "contract", ...stampArgs], { cwd: base })
+    assertParity(stampWrapper, stampDirect, "implementation contract stamp")
+    assert.equal(stampWrapper.status, 0)
+    assert.match(stampWrapper.stdout, /contract_sha:/)
+    assert.equal(readFileSync(stampPrompt, "utf8"), beforeStamp)
+
+    const receiptFixtures = JSON.parse(readFileSync(join(fixtureDir, "implementation-receipts.json"), "utf8"))
+    const receiptByName = new Map(receiptFixtures.cases.map((item) => [item.name, item]))
+    for (const [name, expected] of [["valid-red-green", 0], ["self-asserted-success", 1]]) {
+      const item = receiptByName.get(name)
+      const dir = join(base, `receipt ${name}`)
+      mkdirSync(dir, { recursive: true })
+      const receiptPath = join(dir, "receipt.json")
+      const contextPath = join(dir, "context.json")
+      writeFileSync(receiptPath, JSON.stringify(item.input.receipt, null, 2))
+      writeFileSync(contextPath, JSON.stringify(item.input.context, null, 2))
+      const before = snapshotTree(dir)
+      for (const extra of [["--json"], []]) {
+        const args = ["--receipt", receiptPath, "--context", contextPath, ...extra]
+        const direct = run(implementationReceiptScript, args, { cwd: base })
+        const wrapper = runCli(["implementation", "receipt", ...args], { cwd: base })
+        assertParity(wrapper, direct, `implementation receipt ${name}`)
+        assert.equal(wrapper.status, expected)
+      }
+      assert.deepEqual(snapshotTree(dir), before)
+    }
+    const brokenReceipt = join(base, "broken receipt.json")
+    writeFileSync(brokenReceipt, "{ not json")
+    const brokenArgs = ["--receipt", brokenReceipt, "--context", brokenReceipt]
+    const brokenDirect = run(implementationReceiptScript, brokenArgs, { cwd: base })
+    const brokenWrapper = runCli(["implementation", "receipt", ...brokenArgs], { cwd: base })
+    assertParity(brokenWrapper, brokenDirect, "implementation receipt broken json")
+    assert.equal(brokenWrapper.status, 2)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("CLI3 bootstrap state --json and bootstrap rust match legacy read-only observations", () => {
+  const base = tempRoot("peritia cli3 bootstrap ")
+  try {
+    const root = join(base, "bootstrap root")
+    mkdirSync(join(root, "sub"), { recursive: true })
+    writeFileSync(join(root, "pyproject.toml"), "[project]\nname = \"root\"\n")
+    writeFileSync(join(root, "sub", "package.json"), "{}")
+    const beforeRoot = snapshotTree(root)
+    for (const [args, expected] of [
+      [["--json", root], 0],
+      [["--json", "--scope", "sub", root], 0],
+      [["--json", "--scope", "missing", root], 64],
+      [["--json", join(root, "missing-dir")], 64],
+    ]) {
+      const direct = run(harnessStateScript, args, { cwd: base })
+      const wrapper = runCli(["bootstrap", "state", ...args], { cwd: base })
+      assertParity(wrapper, direct, `bootstrap state ${args.slice(1).join(" ")}`)
+      assert.equal(wrapper.status, expected)
+    }
+    for (const args of [[], [root], ["--scope", "sub", root]]) {
+      const result = runCli(["bootstrap", "state", ...args], { cwd: base })
+      assert.equal(result.status, 2)
+      assert.equal(result.stdout, "")
+      assert.match(result.stderr, /bootstrap state requires --json/)
+    }
+    const badStateFlag = ["--json", "--bogus", root]
+    const badStateDirect = run(harnessStateScript, badStateFlag, { cwd: base })
+    const badStateWrapper = runCli(["bootstrap", "state", ...badStateFlag], { cwd: base })
+    assertParity(badStateWrapper, badStateDirect, "bootstrap state bad flag")
+    assert.equal(badStateWrapper.status, 2)
+    assert.deepEqual(snapshotTree(root), beforeRoot)
+
+    const crate = join(base, "rust crate")
+    mkdirSync(join(crate, "src"), { recursive: true })
+    writeFileSync(
+      join(crate, "Cargo.toml"),
+      "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    writeFileSync(join(crate, "src", "lib.rs"), "pub fn demo() {}\n")
+    const beforeCrate = snapshotTree(crate)
+    for (const args of [
+      [crate],
+      ["--json", crate],
+      ["--plan", crate],
+      ["--plan", "--activity", "investigate_hypothesis", crate],
+    ]) {
+      const direct = run(bootstrapRustScript, args, { cwd: base })
+      const wrapper = runCli(["bootstrap", "rust", ...args], { cwd: base })
+      assertParity(wrapper, direct, `bootstrap rust ${args.join(" ")}`)
+      assert.equal(wrapper.status, 0)
+    }
+    assert.deepEqual(snapshotTree(crate), beforeCrate)
+    const empty = join(base, "empty rust")
+    mkdirSync(empty, { recursive: true })
+    for (const [args, expected] of [
+      [[join(base, "missing rust")], 64],
+      [[empty], 2],
+      [["--bogus", crate], 2],
+    ]) {
+      const direct = run(bootstrapRustScript, args, { cwd: base })
+      const wrapper = runCli(["bootstrap", "rust", ...args], { cwd: base })
+      assertParity(wrapper, direct, "bootstrap rust error")
+      assert.equal(wrapper.status, expected)
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

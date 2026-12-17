@@ -19,12 +19,21 @@ const REVIEW_PACKET_SCRIPT = resolve(REPO, "scripts", "review-packet.mjs")
 const REVIEW_GATE_SCRIPT = resolve(REPO, "scripts", "check-review-gate.mjs")
 const CHECK_EVAL_RUN_SCRIPT = resolve(REPO, "scripts", "check-eval-run.mjs")
 const CHECK_EVIDENCE_SCRIPT = resolve(REPO, "scripts", "check-evidence.mjs")
+const SPEC_CHECK_SCRIPT = resolve(REPO, "scripts", "spec-check.mjs")
+const SPEC_CONTRACT_SCRIPT = resolve(REPO, "scripts", "spec-contract.mjs")
+const DECISION_FRONTIER_SCRIPT = resolve(REPO, "scripts", "decision-frontier.mjs")
+const DOMAIN_PROJECTION_SCRIPT = resolve(REPO, "scripts", "domain-projection.mjs")
+const IMPLEMENTATION_CONTRACT_SCRIPT = resolve(REPO, "scripts", "implementation-contract.mjs")
+const IMPLEMENTATION_RECEIPT_SCRIPT = resolve(REPO, "scripts", "implementation-receipt.mjs")
+const BOOTSTRAP_DIR = resolve(REPO, "skills", "bootstrap-project-harness", "scripts")
+const HARNESS_STATE_SCRIPT = resolve(BOOTSTRAP_DIR, "harness-state.mjs")
+const BOOTSTRAP_RUST_SCRIPT = resolve(BOOTSTRAP_DIR, "bootstrap-rust.mjs")
 const PACKAGE_FILE = resolve(REPO, "package.json")
 
 const ROOT_HELP = `Usage: peritia <noun> <verb> [options]
 
-Local Peritia CLI (CLI0 + CLI1 + CLI2). Commands forward arguments to the
-existing scripts without a shell and preserve their stdout, stderr and exit
+Local Peritia CLI (CLI0 + CLI1 + CLI2 + CLI3). Commands forward arguments to
+the existing scripts without a shell and preserve their stdout, stderr and exit
 status.
 
 Commands:
@@ -40,6 +49,14 @@ Commands:
   review gate [options]      explicit fail-closed ReviewGateDecision
   evidence run <run-dir>...  read-only assessment of eval run directories
   evidence audit [options]   read-only audit of evidence documentation citations
+  spec check [options]       read-only spec contract check (spec-check.mjs)
+  spec contract [options]    read-only SpecContract/readiness projection
+  spec frontier [options]    read-only DecisionFrontier/readiness validation
+  spec project [options]     read-only confirmed domain projection
+  implementation contract [options]  read-only implementation prompt contract validator
+  implementation receipt [options]   read-only implementation receipt validator
+  bootstrap state --json [options]   read-only RepositoryObservation (requires --json)
+  bootstrap rust [options]           read-only Rust profile or plan-only plan
 
 Options:
   --help, -h            show help (this or a command-specific help)
@@ -50,7 +67,8 @@ Paths and roots:
   legacy installed-root discovery. skill lint requires --root <path>. Relative
   paths resolve from the caller's current directory, exactly as the legacy
   scripts do; use an absolute path when invoking from outside the repository.
-  Supported runtime: Node 24 (same as CI).
+  spec check derives its git root from the caller cwd; bootstrap script paths
+  resolve relative to this checkout's entry point. Supported runtime: Node 24.
 
 Boundaries: eval run and eval compare <skill> <n> are explicit paid/model
 operations whose isolation, resume, cache, early-stop and artifact behavior is
@@ -59,11 +77,118 @@ compare and eval economics are model-free. Legacy JSON artifacts record
 per-draw execution.cost/tokens; text output/economics show tokens and duration,
 not a new cost aggregate. review packet collects evidence only; review gate is
 the explicit fail-closed gate decision; evidence run/audit are read-only
-assessments, not gate decisions or permission. The wrapper adds no trust,
-approval, merge, shell, model, network, write or flag-rewriting behavior.
+assessments, not gate decisions or permission. CLI3 spec/implementation/decision
+and bootstrap operations are read-only assessments/observations, never
+authority; bootstrap state requires --json (legacy default text smoke mode is
+not exposed). The wrapper adds no trust, approval, merge, shell, model, network,
+write or flag-rewriting behavior.
 
-Commands not listed above (CLI3 spec/bootstrap operations, profiles or
-activation) are not part of CLI0–CLI2 and exit 2 without running a child.
+Commands not listed above (CLI4 profiles/activation or deferred bootstrap
+apply/authority operations) are not part of CLI0–CLI3 and exit 2 without running
+a child.
+`
+
+const SPEC_HELP = `Usage: peritia spec <verb> [options]
+
+Verbs:
+  check [options]     read-only spec contract check (spec-check.mjs)
+  contract [options]  read-only SpecContract/readiness projection (spec-contract.mjs)
+  frontier [options]  read-only DecisionFrontier/readiness validation (decision-frontier.mjs)
+  project [options]   read-only confirmed domain projection (domain-projection.mjs)
+
+Run 'peritia spec <verb> --help' for options. All four are read-only inputs; none
+writes, grants authority or changes policy. Other spec verbs exit 2 without a child.
+`
+
+const SPEC_CHECK_HELP = `Usage: peritia spec check --spec <path> [--base <ref>] [--json]
+
+Forwarded to scripts/spec-check.mjs unchanged. Checks exact paths, task and
+dependency links and spec body requirements; exit 0 no errors, 1 findings, 2
+usage/read/git error. Derives the repository root from the caller's cwd (git);
+--base reads that repo's diff, so invoke from inside the repository (an
+absolute --spec path alone does not supply a git root). Read-only; no model.
+`
+
+const SPEC_CONTRACT_HELP = `Usage: peritia spec contract --spec <path> [--json]
+
+Forwarded to scripts/spec-contract.mjs unchanged. Projects the existing spec
+Markdown/frontmatter into a read-only SpecContract and proportional readiness
+report; blocked/not-ready readiness is exit-0 data, usage/read/malformed spec is
+exit 2. Never writes, flips status or authorizes execution.
+`
+
+const SPEC_FRONTIER_HELP = `Usage: peritia spec frontier --frontier <path> [--spec <path>] [--spec-id <id>] [--json]
+
+Forwarded to scripts/decision-frontier.mjs unchanged. Validates a narrow
+DecisionFrontier, projects its OpenQuestionSet and optionally applies unresolved
+blockers to a spec readiness copy; exit 0 valid (readiness is data), 1 findings,
+2 usage/read error. Read-only; no model or network.
+`
+
+const SPEC_PROJECT_HELP = `Usage: peritia spec project --glossary <path> --consumer <name> [--confirmed-by <who>] [--source <path>] [--json]
+       peritia spec project --domain <path> [--consumer <name>] [--json]
+
+Forwarded to scripts/domain-projection.mjs unchanged. Projects only
+human-confirmed domain terms/invariants/examples/bounded contexts; Markdown
+remains the source. Exit 0 valid, 1 findings, 2 usage/read errors. Read-only; no
+model or network.
+`
+
+const IMPLEMENTATION_HELP = `Usage: peritia implementation <verb> [options]
+
+Verbs:
+  contract [options]  read-only implementation prompt contract validator
+  receipt [options]   read-only implementation receipt validator
+
+Run 'peritia implementation <verb> --help' for options. Both validate only and
+never write, call a model or grant authority. Other implementation verbs exit 2.
+`
+
+const IMPLEMENTATION_CONTRACT_HELP = `Usage: peritia implementation contract --spec <path> --prompt <path> [--root <dir>] [--json] [--stamp]
+
+Forwarded to scripts/implementation-contract.mjs unchanged. Validates an
+implementation prompt against its ready spec; --stamp prints the prompt with
+generated contract_sha to stdout and never writes. --root supplies the
+read-dependency snapshot root (default cwd); exit 0 valid, 1 findings, 2
+usage/read error. Read-only; no model or network.
+`
+
+const IMPLEMENTATION_RECEIPT_HELP = `Usage: peritia implementation receipt --receipt <path> --context <path> [--json]
+
+Forwarded to scripts/implementation-receipt.mjs unchanged. Validates an
+ImplementationReceipt against its observed context; exit 0 valid, 1 findings, 2
+usage/read error. Read-only JSON; no writes, model or network.
+`
+
+const BOOTSTRAP_HELP = `Usage: peritia bootstrap <verb> [options]
+
+Verbs:
+  state --json [options]  read-only RepositoryObservation (requires --json)
+  rust [options]          read-only Rust profile or plan-only Rust bootstrap plan
+
+Run 'peritia bootstrap state --help' or 'peritia bootstrap rust --help' for
+options. state requires --json; legacy default text state mode can execute
+repository smoke commands and is not exposed by the wrapper. rust --plan is
+plan-only; no apply/write authority is exposed.
+`
+
+const BOOTSTRAP_STATE_HELP = `Usage: peritia bootstrap state --json [--scope <relative-dir>] [dir]
+
+Forwarded to skills/bootstrap-project-harness/scripts/harness-state.mjs with
+--json. The wrapper requires --json and rejects its absence with exit 2 on
+stderr without starting a child; --json, --scope and optional dir are forwarded
+unchanged. Returns the pure read-only RepositoryObservation: exit 0 readable,
+64 unreadable/scope error. Legacy default text mode (which can run just smoke or
+py_compile) is intentionally not exposed. No writes, model or network.
+`
+
+const BOOTSTRAP_RUST_HELP = `Usage: peritia bootstrap rust [--json] [--plan] [--activity <activity>] [dir]
+
+Forwarded to skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs
+unchanged. Reads Cargo.toml and existing toolchain/hook/CI files; default prints
+the Rust profile summary, --json prints the RustProjectProfile, --plan prints a
+plan-only Rust bootstrap plan. Exit 0, 2 usage, 64 unreadable dir. Detection and
+planning never write, install, execute cargo or use the network.
 `
 
 const EVAL_HELP = `Usage: peritia eval <verb> [options]
@@ -359,6 +484,61 @@ async function main(argv) {
     const exit = await forward(verb === "run" ? CHECK_EVAL_RUN_SCRIPT : CHECK_EVIDENCE_SCRIPT, args)
     if (exit !== null) process.exitCode = exit
     return
+  }
+
+  if (noun === "spec") {
+    if (rest.length === 0) return fail("spec needs a verb: check, contract, frontier or project")
+    if (rest[0] === "--help" || rest[0] === "-h") return print(SPEC_HELP)
+    const verb = rest[0]
+    const args = rest.slice(1)
+    const table = {
+      check: [SPEC_CHECK_SCRIPT, SPEC_CHECK_HELP],
+      contract: [SPEC_CONTRACT_SCRIPT, SPEC_CONTRACT_HELP],
+      frontier: [DECISION_FRONTIER_SCRIPT, SPEC_FRONTIER_HELP],
+      project: [DOMAIN_PROJECTION_SCRIPT, SPEC_PROJECT_HELP],
+    }
+    if (!(verb in table)) return fail(`unknown spec verb '${verb}' (CLI3 supports check, contract, frontier and project only)`)
+    if (args.includes("--help") || args.includes("-h")) return print(table[verb][1])
+    const exit = await forward(table[verb][0], args)
+    if (exit !== null) process.exitCode = exit
+    return
+  }
+
+  if (noun === "implementation") {
+    if (rest.length === 0) return fail("implementation needs a verb: contract or receipt")
+    if (rest[0] === "--help" || rest[0] === "-h") return print(IMPLEMENTATION_HELP)
+    const verb = rest[0]
+    const args = rest.slice(1)
+    const table = {
+      contract: [IMPLEMENTATION_CONTRACT_SCRIPT, IMPLEMENTATION_CONTRACT_HELP],
+      receipt: [IMPLEMENTATION_RECEIPT_SCRIPT, IMPLEMENTATION_RECEIPT_HELP],
+    }
+    if (!(verb in table)) return fail(`unknown implementation verb '${verb}' (CLI3 supports contract and receipt only)`)
+    if (args.includes("--help") || args.includes("-h")) return print(table[verb][1])
+    const exit = await forward(table[verb][0], args)
+    if (exit !== null) process.exitCode = exit
+    return
+  }
+
+  if (noun === "bootstrap") {
+    if (rest.length === 0) return fail("bootstrap needs a verb: state or rust")
+    if (rest[0] === "--help" || rest[0] === "-h") return print(BOOTSTRAP_HELP)
+    const verb = rest[0]
+    const args = rest.slice(1)
+    if (verb === "state") {
+      if (args.includes("--help") || args.includes("-h")) return print(BOOTSTRAP_STATE_HELP)
+      if (!args.includes("--json")) return fail("bootstrap state requires --json")
+      const exit = await forward(HARNESS_STATE_SCRIPT, args)
+      if (exit !== null) process.exitCode = exit
+      return
+    }
+    if (verb === "rust") {
+      if (args.includes("--help") || args.includes("-h")) return print(BOOTSTRAP_RUST_HELP)
+      const exit = await forward(BOOTSTRAP_RUST_SCRIPT, args)
+      if (exit !== null) process.exitCode = exit
+      return
+    }
+    return fail(`unknown bootstrap verb '${verb}' (CLI3 supports state and rust only)`)
   }
 
   if (noun.startsWith("-")) return fail(`unknown option '${noun}'`)

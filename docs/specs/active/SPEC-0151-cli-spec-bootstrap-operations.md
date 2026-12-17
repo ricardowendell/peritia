@@ -1,7 +1,7 @@
 ---
 id: SPEC-0151
 title: The local Peritia CLI exposes read-only spec and bootstrap inspection operations over existing scripts
-status: ready
+status: implemented
 priority: high
 task: TASK-173
 milestone: V2.11.0
@@ -56,11 +56,10 @@ tests:
 
 # SPEC-0151: The local Peritia CLI exposes read-only spec and bootstrap inspection operations over existing scripts
 
-> **CLI3 read-only (#88), ready for `V2.11.0` (`pipeline`, `evidence`).** One
-> read-only static-dispatch slice over eight existing CLI entry points; no new
-> schema, PDLC/workflow engine, write/apply command, policy change, dependency
-> or paid/model draw. Groomed 2026-12-17 and promoted to `ready` by the
-> `V2.11.0` horizon activation; #88 stays open for the deferred authority/apply
+> **CLI3 read-only (#88), implemented for `V2.11.0` (`pipeline`, `evidence`).**
+> One read-only static-dispatch slice over eight existing CLI entry points; no
+> new schema, PDLC/workflow engine, write/apply command, policy change,
+> dependency or paid/model draw. #88 stays open for the deferred authority/apply
 > slice.
 
 ## Purpose
@@ -279,3 +278,40 @@ None.
   `node scripts/validate-skills.mjs --root skills`,
   `node scripts/eval.mjs check --root skills`, spec-check on this spec, sensor
   parity.
+
+## Results
+
+Implemented 2026-12-17 in the `pdlc/SPEC-0151-cli-spec-bootstrap-operations`
+worktree without changing legacy scripts, fixtures, schemas, policy,
+authority/apply behavior or any paid/model draw.
+
+- `docs/cli.md` now records CLI3 read-only status and the eight commands
+  (`spec check/contract/frontier/project`, `implementation contract/receipt`,
+  `bootstrap state --json`, `bootstrap rust`) with verified legacy flags,
+  stdio, exits, path/cwd semantics, `spec check` git-root behavior, `--json`-only
+  `bootstrap state` (legacy default text smoke excluded), plan-only
+  `bootstrap rust --plan`, assessment-not-authority boundaries, deferred
+  authority/apply operations, consumer examples, updated helper note and
+  migration map.
+- `bin/peritia.mjs` statically dispatches all eight commands with wrapper-owned
+  model-free help, unchanged argv forwarding (no shell/flag rewriting/JSON
+  wrapper), inherited stdio, preserved exits/signals including 64, unsupported
+  nouns/verbs exit 2 without a child, wrapper-owned `bootstrap state --json`
+  requirement (missing exits 2 without a child), and only the existing four
+  Node imports/no write/model/network/shell behavior.
+- `scripts/lib/cli.test.mjs` now has 19 tests (14 prior CLI0/CLI1 + 3 CLI2 + 2
+  CLI3): exact legacy parity over spec-contract/spec-check/frontier/domain,
+  implementation-contract (`--stamp` no-write)/receipt fixtures, blocked/
+  unknown/stale/invalid exits, bootstrap state `--json`/`--scope`/exit-64 and
+  missing-`--json` rejection, bootstrap rust default/`--json`/`--plan`/exit-64,
+  paths with spaces/outside repo where allowed, unchanged read-only targets,
+  help/version and source scan; all existing tests remain green.
+- `docs/evals/cli-spec-bootstrap.md` records pinned inputs, exact commands and
+  results, fixture decision table, consumer dogfooding and deferred-scope
+  limitations.
+- Gates: 19 CLI tests, 319 lib tests, 575 eval-lib tests, 90 bootstrap tests,
+  validate-skills clear (18 SKILL.md), eval check 135 cases (133 runnable/2
+  manual/133 fixtures) no findings, sensor parity 2/2, spec-check exit 0 with
+  only expected `depends_on-asymmetric` warnings. No paid draw, real model/
+  network call, new schema, legacy script change, authority/apply operation,
+  policy change or tag.
