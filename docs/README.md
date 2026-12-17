@@ -1,31 +1,39 @@
 # Peritia documentation
 
-This tree records changes to Peritia's capabilities, contracts, CLI and eval
-harness. It is not the product-doc tree that `/bootstrap` creates in a
-consuming project: there is no `product/`, `principles/`, `experience/`,
-`system/` or `WORKFLOW.md` here. `architecture.md` in this tree documents
-Peritia's own code architecture; it is not a consuming project's product
-architecture. The specs below describe edits to `skills/`, `scripts/`,
+This tree records Peritia's proposed product/service design baseline,
+capabilities, contracts, CLI, architecture and eval harness. The `product/`
+tree is the proposed product/service-design baseline for Peritia itself, not
+the product docs `/bootstrap` generates in a consuming project; `architecture.md`
+documents Peritia's own code architecture and is not a consuming project's
+product architecture. The canonical authorities remain
+[`architecture.md`](architecture.md), [`capabilities.md`](capabilities.md) and
+[`glossary.md`](glossary.md); the product baseline links to them rather than
+replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.13.0` (pinned dependency-cruiser boundary gate, narrow pure kernel
+through `V2.13.0` (pinned dependency-cruiser boundary gate, narrow pure-kernel
 Markdown/frontmatter parser extraction, and the V2.12 architecture baseline/
 ADR-0007 and bounded TypeScript pilot, on top of evidence contracts, review
 gate, bootstrap, spec/decision contracts and CLI0–CLI3). `V2.13.0` closed on
-2026-12-17 and the next horizon awaits a human policy commit. The local CLI is
-delivered through CLI3
-read-only/evaluation operations; authority/apply operations and CLI4
-profiles/activation remain deferred (#88/#89). `docs/roadmap.md` is the
-working plan, `docs/milestones/` is the horizon catalog and `docs/decisions/`
-holds accepted decisions.
+2026-12-17 and the next horizon awaits a human policy commit. The product
+vision, principles, service blueprint and focused guides are an explicit
+proposed baseline for maintainer review, not policy or a release claim. The
+local CLI is delivered through CLI3 read-only/evaluation operations;
+authority/apply operations and CLI4 profiles/activation remain deferred
+(#88/#89). `docs/roadmap.md` is the working plan, `docs/milestones/` is the
+horizon catalog and `docs/decisions/` holds accepted decisions.
 
 ## Map
 
 | Path | Holds |
 | --- | --- |
-| `architecture.md` | normative architecture rules for this repository's code (modular monolith, purity/effects, thin CLI, dependency direction, portability) |
-| `capabilities.md` | static capability value sheets: problem, when to use, neural judgment, symbolic constraints, verification, result, limitations and evidence links |
+| `product/` | proposed product/service-design baseline: vision, principles, service blueprint with service-category map and value/evidence model |
+| `guides/` | focused consumer guides (getting started, use cases); the detailed manual stays in README and CONTRIBUTING |
+| `diagrams/` | editable diagram sources and accessible text ownership |
+| `architecture.md` | canonical normative architecture rules for this repository's code (modular monolith, narrow pure kernel, purity/effects, thin CLI, dependency direction, portability) |
+| `capabilities.md` | canonical static capability value sheets: problem, when to use, neural judgment, symbolic constraints, verification, result, limitations and evidence links |
+| `glossary.md` | accepted domain terms, including Capability, Engineering capability and Service category |
 | `roadmap.md` | the release order and its claims; not a policy |
 | `decisions/` | ADRs for material project and architecture decisions (`docs/decisions/README.md`) |
 | `strategy/v2/` | proposed V2 strategy references, index and reconciliation against roadmap #83; not approved policy |
@@ -35,7 +43,7 @@ holds accepted decisions.
 | `specs/active/` | the pdlc work queue; `plan`, `prompt`, `verify` and `merge` read here |
 | `analysis/` | the instruments: the data-pipeline defect and contract corpus, the frozen prose corpus the semantic-preservation oracle reads, and the controlled-language arm corpus the #26 screen consumes |
 | `prompts/` | implementation prompts generated from `ready` specs |
-| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and the V2 evidence pages (`architecture-core.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`) |
+| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and the V2 evidence pages (`architecture-core.md`, `architecture-tooling.md`, `architecture-boundaries.md`, `architecture-kernel.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`) |
 | `../evals/` | the case corpus: `evals/<id>/cases.md` and `evals/<id>/fixtures/<n>/`, beside the skill roots and never staged |
 | `cli.md` | local composable Peritia CLI contract (CLI0–CLI3), entry-point inventory, paid/read-only boundaries and migration map |
 | `../scripts/eval.mjs` | the one eval CLI: `list`, `check`, `run`, `compare`, `inspect` |
@@ -71,17 +79,20 @@ move to `specs/` as the durable record, untouched by the cycle.
 
 1. [`README.md`](../README.md) — what Peritia provides, how to try it, the
    capability map, evidence and limitations.
-2. [`capabilities.md`](capabilities.md) — the value sheet for each core
-   capability, with evidence links and limits.
-3. [`cli.md`](cli.md) — the local CLI contract and boundaries.
-4. [`CONTRIBUTING.md`](../CONTRIBUTING.md) — adding a skill or a case, and how to
+2. [`capabilities.md`](capabilities.md) — the canonical value sheets for each
+   core capability, with evidence links and limits.
+3. [`guides/getting-started.md`](guides/getting-started.md) and
+   [`product/service-blueprint.md`](product/service-blueprint.md) — focused
+   onboarding and the proposed product/service-design baseline.
+4. [`cli.md`](cli.md) — the local CLI contract and boundaries.
+5. [`CONTRIBUTING.md`](../CONTRIBUTING.md) — adding a skill or a case, and how to
    measure it.
-5. [`evals/coverage.md`](evals/coverage.md) — which cases exist and which have
+6. [`evals/coverage.md`](evals/coverage.md) — which cases exist and which have
    evidence.
-6. [`evals/review-code-matrix.md`](evals/review-code-matrix.md),
+7. [`evals/review-code-matrix.md`](evals/review-code-matrix.md),
    [`evals/implement-from-prompt-matrix.md`](evals/implement-from-prompt-matrix.md),
    [`evals/write-implementation-prompt-matrix.md`](evals/write-implementation-prompt-matrix.md)
    and [`evals/pipeline-bookends-matrix.md`](evals/pipeline-bookends-matrix.md)
    — the published matrices.
-7. [`architecture.md`](architecture.md) — how this repository's code is
+8. [`architecture.md`](architecture.md) — how this repository's code is
    organized and which dependency/purity rules apply.

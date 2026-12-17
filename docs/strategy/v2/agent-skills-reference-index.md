@@ -23,3 +23,7 @@ Originally produced for the `agent-skills` project, these references now inform 
 - Validate one vertical slice before growing the infrastructure.
 
 New documents are consolidations of prior discussion; references were not freshly verified and no tests or repository changes were made. The proposal bodies are kept as written; baseline corrections, label disambiguations, overlaps with roadmap #83 and the V1.0 state are recorded in [reconciliation.md](reconciliation.md). If older examples conflict with newer proposals, treat the disagreement as an architectural decision to resolve, not an automatic migration instruction.
+
+## Product and service design synthesis
+
+The proposed [product vision](../../product/vision.md), [product principles](../../product/principles.md), [service blueprint](../../product/service-blueprint.md) and [value and evidence model](../../product/value-and-evidence.md) synthesize these references for consumers and maintainers. They are an explicit proposed baseline; they do not replace detailed proposals, accepted ADRs, canonical [architecture rules](../../architecture.md), [capability value sheets](../../capabilities.md) or dispatch policy. The original reconciliation is historical; consult the roadmap and current CLI contract for shipped state.

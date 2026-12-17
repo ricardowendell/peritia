@@ -31,6 +31,17 @@ on 2026-11-13; 0.7.x through 0.10.1 released on 2026-11-11..30 (see
 `CHANGELOG.md`). The data-product program (#13–#21) stays deliberately deferred:
 no release is assigned and #20/#21/#22 wait for a real consumer.
 
+## Service outcomes (proposed prioritization lens)
+
+The [service blueprint](product/service-blueprint.md) connects existing work to
+consumer outcomes. Use it when grooming #83, without changing the active horizon
+or issue priorities here: first useful result (#68, #69, #89); modular foundations
+(#90–91, with the V2.12 architecture baseline and the first V2.13 kernel and
+boundary-gate slice delivered and further kernel slices open); intent-to-verified-change
+(#40, #42, #52, #88); exploration (#92–95); outcome evidence (#65); and a bounded
+data vertical slice (#72–74). These are proposed outcome groupings, not
+additional milestones or dispatch permission.
+
 ## Release horizons (2026-11-27)
 
 The repository now runs with pdlc release horizons. The catalog is

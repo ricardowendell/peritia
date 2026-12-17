@@ -23,6 +23,33 @@ keeps Node 24 ESM and adopts strict incremental TypeScript only for new shared
 domain logic, behind evidence; [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md)
 bounds the narrow pure kernel used for shared contract primitives.
 
+## Capability model
+
+Peritia's product vocabulary is defined in
+[`docs/glossary.md`](glossary.md): an **Engineering capability** is a reusable
+engineering operation or composition that addresses a consumer need, a **Service
+category** is a presentation grouping of capabilities in the
+[service blueprint](product/service-blueprint.md), and **Capability** is the
+bootstrap/readiness term. A skill is one interface for applying knowledge, not
+the architectural boundary of a capability; a capability may combine procedural
+knowledge, sensors, contracts, evaluators, tool adapters and one or more
+interfaces. Reuse existing mechanisms; separate observation from judgment,
+evidence from authority and read-only assessment from explicit gate decisions.
+The service blueprint records the proposed consumer-facing model; this document
+remains the normative rule set for code and dependencies.
+
+```mermaid
+flowchart TD
+    Need[Engineering need] --> Resolve[Resolve activity and applicable obligations]
+    Resolve --> Knowledge[Knowledge and semantic judgment]
+    Resolve --> Contracts[Symbolic contracts and authority]
+    Knowledge --> Execute[Agent or deterministic operation]
+    Contracts --> Execute
+    Execute --> Verify[Independent observable checks]
+    Verify --> Evidence[Evidence and bounded outcome]
+    Verify -->|Correct or abstain| Knowledge
+```
+
 ## Rules
 
 ### 1. One Node 24 ESM package, modular monolith
@@ -154,17 +181,17 @@ These are the invariants future changes should preserve. The baseline records
 which already hold, which have known exceptions and which are enforced by the
 boundary gate introduced from ADR-0008; this document itself creates no gate.
 
-| Invariant | Observable rule | Baseline status (SPEC-0152) |
+| Invariant | Observable rule | Current status |
 | --- | --- | --- |
 | Pure domain and kernel have no ambient effects | Pure modules and `src/kernel/` import no `fs`, process, network, clock or model APIs; kernel imports no internal module outside itself | Holds for pure contract modules; kernel invariant is enforced by the boundary gate from its first slice |
 | Kernel stays narrow and inward | `src/kernel/` imports only kernel-internal modules and the allowed deterministic built-ins; capability/CLI/adapters may import kernel | Kernel rules are strict in the boundary gate; admission requires ≥2 consumers or debt removal (ADR-0008) |
-| Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt: `spec-contract`, `implementation-contract`, `implementation-receipt`, `review-collector`, `domain-projection` import `evals/speccheck.mjs`; `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (8 edges, full list in the baseline) |
+| Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt after `SPEC-0156`: `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (3 lab edges; the five `speccheck.mjs` edges were removed by the kernel parser slice) |
 | Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
 | CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding | Holds; static dispatch over existing scripts |
 | Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests; keep testing on new commands |
 | Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds by convention for wrapped helpers; no generic schema check yet |
-| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Runtime dependencies remain zero; pinned dev tooling (`typescript`, `@types/node`, and `dependency-cruiser` for the boundary gate) is recorded in package/lockfile and ADR-0008 |
-| No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules) |
+| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Runtime dependencies remain zero; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is recorded in package/lockfile and ADR-0008 |
+| No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules); the boundary gate enforces no cycles over the current production graph |
 
 ## Change checklist
 

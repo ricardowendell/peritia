@@ -161,7 +161,12 @@ description; the table is a map, not a routing rule.
 | `audit-code-quality` | Read-only coupling/duplication/debt audit with a ranked register, no score | `/quality-check` |
 
 The detailed value sheets for the core capabilities are in
-[`docs/capabilities.md`](docs/capabilities.md).
+[`docs/capabilities.md`](docs/capabilities.md). For the proposed consumer-facing
+baseline, see the [product vision](docs/product/vision.md),
+[principles](docs/product/principles.md),
+[service blueprint](docs/product/service-blueprint.md) and
+[focused guides](docs/guides/getting-started.md); they are an explicit proposed
+design baseline, not release claims or policy.
 
 ## Evidence
 
@@ -186,7 +191,7 @@ node scripts/validate-skills.mjs --root skills    # skill frontmatter, budget, d
 npm run boundaries                                # dependency-cruiser architecture rules
 node scripts/eval.mjs check --root skills         # parse/validate/stage all eval cases
 node --test scripts/lib/evals/*.test.mjs          # eval harness unit tests (575)
-node --test scripts/lib/*.test.mjs                # repository/capability tests (319)
+node --test scripts/lib/*.test.mjs                # repository/capability tests (327)
 node --test skills/bootstrap-project-harness/scripts/*.test.mjs  # bootstrap tests (90)
 node scripts/check-sensor-parity.mjs              # JS/Python docs sensor parity
 node scripts/check-evidence.mjs                   # cited evidence docs exist and match the store
@@ -263,10 +268,12 @@ Peritia makes the neuro-symbolic split explicit in each capability:
    the result is unknown or incomplete, never a silent pass.
 
 A capability can refuse. A skill that cannot refuse is just a prompt. The
-project's own architecture rules (modular monolith, pure domain vs explicit
-effects, thin CLI, dependency direction, portability) are recorded in
-[`docs/architecture.md`](docs/architecture.md) and
-[`ADR-0007`](docs/decisions/ADR-0007-modular-node-typescript-core.md).
+project's own architecture rules (modular monolith, narrow pure kernel, pure
+domain vs explicit effects, thin CLI, dependency direction, portability) are
+recorded in [`docs/architecture.md`](docs/architecture.md) with the accepted
+migration and kernel decisions in
+[`ADR-0007`](docs/decisions/ADR-0007-modular-node-typescript-core.md) and
+[`ADR-0008`](docs/decisions/ADR-0008-narrow-pure-kernel.md).
 
 ### Local CLI
 
@@ -374,8 +381,9 @@ dependencies remain zero.
   caller-supplied trust and exceptions; trust is not a signature scheme.
 - **Not implemented yet.** Contextual capability activation/profiles
   (#68/#69/#89), the deferred authority/apply CLI slice and bootstrap
-  plan/readiness/apply adapters (#88), architecture-boundary enforcement
-  (#91), exploratory-activity contracts (#92–#95), the data-engineering
+  plan/readiness/apply adapters (#88), further architecture/kernel slices
+  (#91 beyond the delivered dependency-cruiser boundary gate and parser
+  extraction), exploratory-activity contracts (#92–#95), the data-engineering
   vertical (#72–#74), and paid capability comparisons (#65) remain future work.
 - **Environment and cost boundaries.** Behavioral evals need `opencode` and a
   model provider and cost money; they are local, explicit and not run by CI.
@@ -426,6 +434,14 @@ spine. Current state:
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
 This is a working repository, not a promise that every open issue ships.
+
+## Documentation
+
+- [Documentation map](docs/README.md)
+- [Getting started](docs/guides/getting-started.md) and [use cases](docs/guides/use-cases/README.md)
+- [Product vision](docs/product/vision.md), [principles](docs/product/principles.md) and [service blueprint](docs/product/service-blueprint.md)
+- [Capability value sheets](docs/capabilities.md), [architecture](docs/architecture.md), [glossary](docs/glossary.md) and [CLI contract](docs/cli.md)
+- [Decisions](docs/decisions/README.md), [roadmap](docs/roadmap.md) and [V2 reconciliation](docs/strategy/v2/reconciliation.md)
 
 ## Contributing
 
