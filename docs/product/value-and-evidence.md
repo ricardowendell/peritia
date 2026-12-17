@@ -43,7 +43,9 @@ into one score. Establish thresholds from real baselines.
 A capability can be authored, conformance-tested, behaviourally supported or
 outcome-supported; availability and evidence maturity are separate. Promotion
 requires the appropriate evidence and maintainer decision. Revisit stale
-claims when implementation, oracle or environment changes.
+claims when implementation, oracle or environment changes. The shared minimal
+protocol for evaluation layers, clean draws and promotion/stop rules is
+[`evaluation-protocol.md`](../evals/evaluation-protocol.md).
 
 Sources: [capability value sheets](../capabilities.md), [coverage](../evals/coverage.md), [V2 capability reference](../strategy/v2/agent-skills-capability-reference.md),
 [evidence inventory](../strategy/v2/evidence-inventory.md) and [roadmap](../roadmap.md).
