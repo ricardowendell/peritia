@@ -1,7 +1,7 @@
 ---
 id: SPEC-0140
 title: Discovery baseline and a model-free scripted conversation protocol
-status: ready
+status: implemented
 priority: high
 task: TASK-165
 milestone: V2.6.0
