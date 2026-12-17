@@ -14,6 +14,10 @@ JSON only (no YAML parser or dependency). Project-local path:
 `.peritia/profile.json`. Unknown fields and wrong types are rejected with
 blocking diagnostics; a malformed profile fails closed with no plan.
 
+This repository dogfoods a minimal root `.peritia/profile.json` that extends
+`core` and targets the priority hosts OpenCode, GitHub Copilot CLI and Claude;
+it is plan-only and no links were applied.
+
 ```json
 {
   "version": 1,
