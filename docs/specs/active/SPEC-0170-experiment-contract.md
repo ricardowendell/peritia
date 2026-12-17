@@ -17,7 +17,7 @@ source_docs:
   - https://github.com/ricardowendell/peritia/issues/92
   - https://github.com/ricardowendell/peritia/issues/65
   - docs/evals/evaluation-protocol.md
-  - docs/evals/evidence-contract.md
+  - docs/evals/implementation-contracts.md
   - docs/glossary.md
   - docs/architecture.md
   - docs/decisions/ADR-0007-modular-node-typescript-core.md
