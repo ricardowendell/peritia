@@ -1,9 +1,10 @@
 ---
 id: TASK-187
 title: 'profiles: define capability profile model and deterministic pure resolver'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T19:05:00Z'
+updated_date: '2026-12-17T20:06:00Z'
 labels:
   - v2
   - profiles
@@ -30,7 +31,13 @@ Origin: #69 (P1 M5 C3-C4) plus #101 stable metadata coordination, agreed V2.16.0
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/analysis/profiles/README.md documents .peritia/profile.json format, minimal non-mandatory core/python/rust examples from existing skills, host roots/priority, profile composition/enable/disable/manual/required/pins semantics, installed/enabled/discoverable/ready/required distinctions, visibility vs required gate authority, idempotence and no-global-mutation boundaries.
-- [ ] #2 Pure strict TypeScript model/builtins/resolver under src/capabilities/profiles produce deterministic resolution/plan with dependency/conflict/missing/unsupported/version-pin diagnostics, unmanaged preservation, repeat-plan idempotence and no IO/process/network/clock; scripts/capability-profile.mjs is a thin read-only entry (exit 0/1/2) with no writes/apply/model; tests cover positive/negative fixtures and real skills.
-- [ ] #3 docs/evals/capability-profiles.md records commands/results and honest limitations; only declared files change; typecheck, boundaries, lib tests and spec-check pass.
+- [x] #1 docs/analysis/profiles/README.md documents .peritia/profile.json format, minimal non-mandatory core/python/rust examples from existing skills, host roots/priority, profile composition/enable/disable/manual/required/pins semantics, installed/enabled/discoverable/ready/required distinctions, visibility vs required gate authority, idempotence and no-global-mutation boundaries.
+- [x] #2 Pure strict TypeScript model/builtins/resolver under src/capabilities/profiles produce deterministic resolution/plan with dependency/conflict/missing/unsupported/version-pin diagnostics, unmanaged preservation, repeat-plan idempotence and no IO/process/network/clock; scripts/capability-profile.mjs is a thin read-only entry (exit 0/1/2) with no writes/apply/model; tests cover positive/negative fixtures and real skills.
+- [x] #3 docs/evals/capability-profiles.md records commands/results and honest limitations; only declared files change; typecheck, boundaries, lib tests and spec-check pass.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Delivered SPEC-0164: .peritia/profile.json v1 model, minimal core/python/rust examples, pure strict TS deterministic resolver/planner with distinct states/required gates/native roots/unmanaged preservation/diagnostics/idempotence, thin read-only capability-profile entry, docs/evidence; reviewer APPROVE.
+<!-- SECTION:FINAL_SUMMARY:END -->
