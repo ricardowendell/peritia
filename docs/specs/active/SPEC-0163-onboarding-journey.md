@@ -1,7 +1,7 @@
 ---
 id: SPEC-0163
 title: Existing-repo onboarding journey and measured onboarding guide
-status: ready
+status: implemented
 priority: high
 milestone: V2.15.0
 capabilities:
@@ -215,4 +215,40 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented as documentation/evidence only (no installer, CLI doctor,
+activation backend, runtime, schema, skill or policy change; no paid eval draw).
+Exact four declared files changed:
+
+- `docs/analysis/onboarding/protocol.md` — frozen before live sessions:
+  baseline vs candidate (manual symlink baseline retained per SPEC-0162 decision;
+  candidate adds updated guide + existing-command checklist), synthetic
+  `pricing-service` TypeScript/Node fixture with frozen ambiguous caching request
+  and no-write checks, host priority OpenCode → GitHub Copilot CLI → Claude,
+  timing/data sheet separating scripted-operator active time from model/tool
+  wait, predeclared 6-session / 150 s / US$1.50 cap, isolation/preservation/
+  rollback/upgrade checks, and existing-command-only diagnostics evaluation.
+- `docs/evals/onboarding-adoption.md` — executed evidence: host/tool versions
+  (OpenCode v2.6.1, Copilot CLI 1.0.114, Claude Code 2.1.339, Node v24.22.3),
+  4 live model sessions within cap (OpenCode and Copilot baseline/candidate,
+  all exit 0, useful first `find-blind-spots` micro-decision, no writes,
+  discovery verified model-free, rollback verified); Claude live sessions
+  unavailable due to missing authentication (model-free activation/discovery/
+  rollback verified); two Copilot pre-session flag rejections preserved as
+  error/recovery; per-case timings/steps and file preservation, protected real
+  root before/after hashes identical, simulated upgrade check, diagnostics
+  assessment (existing checklist sufficient for this journey; later doctor
+  justified for cross-host inventory/duplicates/readiness as #69/#89 input),
+  and honest non-interactive/single-sample/single-prompt limitations. No
+  aggregate speed claim.
+- `docs/guides/getting-started.md` — reproduced guide in host priority order
+  with explicit pre-activation checklist, destination guard (avoids `ln -s`
+  into an existing directory), verification/discovery, first useful
+  `find-blind-spots` interaction, preservation, rollback/upgrade guidance and
+  links to evidence/limitations; other hosts kept distinct; no mandatory
+  scaffold/bootstrap/migration.
+- `docs/specs/active/SPEC-0163-onboarding-journey.md` — status and Results.
+
+Gates run in the worktree before commit:
+`node scripts/validate-skills.mjs --root skills && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run --silent boundaries` → 18 skills all clear, boundaries clean (exit 0);
+`selftest` (`eval check` 137 cases/135 runnable, lib/evals + lib + bootstrap tests, sensor parity 2/2, `check-evidence` 6 documents 0 errors 0 warnings) → exit 0.
+`node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0163-onboarding-journey.md --base HEAD~1` and the listed `check-evidence`/`node --test scripts/lib/*.test.mjs` were verified after the local commit. No real global roots were mutated; all temporary fixtures/cases were removed; no push performed.
