@@ -1,7 +1,7 @@
 ---
 id: SPEC-0161
 title: Capability discovery and evidence transparency (static slice)
-status: draft
+status: ready
 priority: high
 milestone: V2.15.0
 capabilities:

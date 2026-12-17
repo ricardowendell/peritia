@@ -1,7 +1,7 @@
 ---
 id: SPEC-0163
 title: Existing-repo onboarding journey and measured onboarding guide
-status: draft
+status: ready
 priority: high
 milestone: V2.15.0
 capabilities:

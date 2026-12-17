@@ -1,6 +1,6 @@
 # Release horizons — manifest catalog
 
-**Planning emphasis (non-authorizing):** V2.14.0 delivered the micro-decision discovery, proposal-only handoff, minimal evaluation/promotion protocol and model-free DX protocol slice. The next agreed progression prioritizes adoption/onboarding (#100 + #68 with the static #101 transparency slice), then capability discovery/contextual composition (#101 + #69 + #89; #70 conditional), verified engineering (#102 + #42 + #52), and exploratory engineering (#92–#95); #98 persistence/apply remains open under #88 and #99 live comparison stays budget-gated. Retain the existing capability vocabulary and manifests; this is not a horizon activation or change to `docs/pipeline.md`.
+**Planning emphasis (non-authorizing):** `V2.15.0` is the active adoption/onboarding horizon: static #101 capability transparency (`SPEC-0161`), #68 cross-harness activation trial (`SPEC-0162`) and #100 onboarding journey (`SPEC-0163`, depends on `SPEC-0162`), prioritizing OpenCode -> GitHub Copilot CLI -> Claude. After it, the progression remains capability discovery/contextual composition (#101 + #69 + #89; #70 conditional), verified engineering (#102 + #42 + #52), and exploratory engineering (#92–#95); #98 persistence/apply remains open under #88 and #99 live comparison stays budget-gated. Retain the existing capability vocabulary and manifests; only the `docs/pipeline.md` policy block activates the horizon.
 
 One manifest per release horizon. This directory is the `milestones.directory`
 declared in the frontmatter of [`docs/pipeline.md`](../pipeline.md), and this
@@ -47,6 +47,7 @@ commit**; a tag alone advances nothing.
 | [`V2.12.0.md`](V2.12.0.md) | `Capability M5` (planning) | #90, #83 | `pipeline`, `evals` | Peritia records a reproducible modular-core inventory, normative architecture, ADR-0007 and migration protocol, proves strict Node 24 native TypeScript on one bounded tdd-signature pilot behind a legacy wrapper, and aligns the README and static capability value sheets with delivered V2 outcomes and evidence without blanket migration, runtime/package-identity change, new policy, paid draws or a tag (SPEC-0152–SPEC-0154 shipped; #90 closed) |
 | [`V2.13.0.md`](V2.13.0.md) | `Capability M5` (planning) | #90, #91 | `pipeline`, `evals` | Peritia enforces architecture boundaries through a pinned dependency-cruiser gate and extracts neutral Markdown/frontmatter parsing into the narrow pure kernel behind a legacy wrapper with parity, purity and budget evidence, without runtime dependencies, a broad migration, paid draws or a tag (SPEC-0155–SPEC-0156 shipped; #91 groundwork delivered) |
 | [`V2.14.0.md`](V2.14.0.md) | `Capability M3` (planning) | #97, #98, #99, #65 coordination | `pipeline`, `design`, `evals` | Peritia improves discovery developer experience with micro-decision-first find-blind-spots, proposal-only capture/handoff, a minimal shared evaluation/promotion protocol slice and model-free DX evaluation protocol/rubric/dogfooding, without persistent draft/apply, new runtime/schema/runner, paid draws or a tag (SPEC-0157–SPEC-0160 shipped; #97/#99 model-free and #65 slice delivered; #98 persistence/#99 live comparison/#65 remainder open) |
+| [`V2.15.0.md`](V2.15.0.md) | `Capability M5`, `M0` (planning) | #100, #68, #101 (static), #69/#89 coordination | `pipeline`, `evals` | Peritia makes capability availability/evidence maturity explicit and checkable, trials manual/Skillshare/Vercel Skills cross-harness activation before build, and measures existing-repo onboarding with `find-blind-spots` across OpenCode -> GitHub Copilot CLI -> Claude, without a new installer/resolver/CLI/runtime dependency, paid eval draws or a tag (SPEC-0161–SPEC-0163 active) |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -82,7 +83,10 @@ narrow-kernel and architecture-boundary-gate horizon (SPEC-0155–SPEC-0156,
 #90/#91) with capabilities `pipeline` and `evals`, and is closed; `V2.14.0` was the
 developer-experience and intent-capture horizon (SPEC-0157–SPEC-0160,
 #97–#99/#65 coordination) with capabilities `pipeline`, `design` and `evals`,
-and is closed; the next horizon awaits a human policy commit. GitHub
+and is closed; `V2.15.0` is the active adoption, onboarding and static
+capability-transparency horizon (SPEC-0161–SPEC-0163, #100/#68/#101 static,
+priority hosts OpenCode -> GitHub Copilot CLI -> Claude) with capabilities
+`pipeline` and `evals`. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).

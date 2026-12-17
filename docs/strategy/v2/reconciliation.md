@@ -885,3 +885,33 @@ eval-lib, 90 bootstrap tests; sensor parity 2/2; evidence audit 6 docs/0
 errors/0 warnings; boundaries 102 modules/304 dependencies/0; typecheck pass;
 spec-check contracts hold. V2.14.0 is closed; no paid draw, schema/runner
 rewrite or tag; the next progression awaits a separate human policy commit.
+
+## V2.15.0 — Adoption, onboarding and static capability transparency (2026-12-17)
+
+Human policy activation after grilled adoption/onboarding planning: `V2.15.0`
+is active for #100/#68 with the static #101 slice and capabilities `pipeline`
+and `evals`, prioritizing hosts OpenCode -> GitHub Copilot CLI -> Claude.
+Glossary terms **Host** and **Evidence maturity** are recorded in
+`docs/glossary.md`; existing **Engineering capability** and **Service category**
+remain canonical (no "offering" term). `SPEC-0161`/TASK-184 extends the
+existing static value sheets and service-category map with per-Engineering-
+capability interfaces, prerequisites, observable outcome, effect/authority,
+recovery limitations, availability and evidence maturity with provenance, plus
+a model-free claim/inventory check, tests and a three-need selection
+walkthrough including an unsupported capability; no registry/schema/resolver/
+CLI change. `SPEC-0162`/TASK-185 freezes and runs an isolated three-fixture
+trial comparing manual symlinks, Skillshare and Vercel Skills across priority
+hosts for discovery, duplicates/precedence/opt-out/disabled non-leak, dry-run/
+backup/rollback and no-global-mutation proof, then chooses reuse before build
+or retains manual with #69/#89 inputs; no installer. `SPEC-0163`/TASK-186
+(depends on `SPEC-0162`) freezes and records baseline-vs-candidate onboarding
+on a synthetic existing repo using `find-blind-spots` with no writes across
+priority hosts, separating wall-clock and active human time from model/tool
+wait, recording steps/interventions/errors/recovery, <=5-minute hypothesis
+misses, preservation, explicit activation authority, rollback/upgrade,
+existing-command diagnostics assessment and measured limitations, and updates
+the getting-started guide; bounded live sessions only, no paid eval draw,
+installer, doctor CLI, registry, new runtime or tag. `SPEC-0161` and
+`SPEC-0162` are independent; `SPEC-0163` follows `SPEC-0162`. #69/#89 follow
+#68 evidence, #70 stays conditional/later, #98 persistence/apply remains open
+under #88 and #99 live comparison remains budget-gated.
