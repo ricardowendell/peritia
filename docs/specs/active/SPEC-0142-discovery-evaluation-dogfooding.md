@@ -1,7 +1,7 @@
 ---
 id: SPEC-0142
 title: Discovery evaluation records deterministic checks and a fresh Peritia dogfooding session
-status: ready
+status: implemented
 priority: high
 task: TASK-167
 milestone: V2.6.0
