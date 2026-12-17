@@ -1,7 +1,7 @@
 ---
 id: SPEC-0141
 title: find-blind-spots adapts its interview and adds progressive domain modeling
-status: ready
+status: implemented
 priority: high
 task: TASK-166
 milestone: V2.6.0
