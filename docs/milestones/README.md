@@ -60,8 +60,9 @@ SPEC-0135–SPEC-0137 shipped and merged); `V2.5.0` was the M3 readiness baselin
 (#40, #32; SPEC-0138/SPEC-0139 shipped and merged); `V2.6.0` was interactive
 engineering discovery hosting SPEC-0140–SPEC-0142 (#40, #65 coordination;
 shipped and merged and closed); `V2.7.0` was the composable CLI foundation
-hosting SPEC-0143 (#85) and is closed; the active horizon is `V2.8.0`,
-verified implementation contracts hosting SPEC-0144–SPEC-0145 (#39). GitHub
+hosting SPEC-0143 (#85) and is closed; `V2.8.0` was verified implementation
+contracts hosting SPEC-0144–SPEC-0145 (#39) and is closed; the next horizon
+awaits a human policy commit. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).

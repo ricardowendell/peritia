@@ -548,7 +548,7 @@ authorized exceptions, updating `write-implementation-prompt` and arms 08–09;
 `SPEC-0145`/TASK-164 adds an evidence-bound implementation receipt/closeout
 rejecting fabricated/stale/unknown claims, supporting red-green,
 characterization, docs-only/spike and behavior-preserving refactor paths and
-reuse-default comparison, updating `implement-from-prompt` and arms 01–05.
+reuse-default comparison, updating `implement-from-prompt` and arms 01–03 (arms 04–05 keep unchanged fixture surfaces).
 Dogfood the prompt contract on SPEC-0145 and the receipt on actual diffs/tests;
 paid draws are authorized only within the 24-scored-draw screening cap for
 staged single-prompt workflow-overhead questions, never as gate/promotion or
@@ -569,3 +569,22 @@ remain unchanged; no tag.
   (TASK-146, issue #37), authorized by `docs/milestones/V2.0.0.md`.
 - First M1 spec: `docs/specs/active/SPEC-0126-review-packet-gate.md`
   (TASK-151, issue #38), authorized by `docs/milestones/V2.1.0.md`.
+
+## V2.8 closure (2026-12-16)
+
+`SPEC-0144`/TASK-126 (#39A) and `SPEC-0145`/TASK-164 (#39B) are merged.
+`docs/evals/implementation-contracts.md` and
+`docs/evals/implementation-receipts.md` record pinned inputs, exact commands,
+fixture outcomes and limitations: 17 contract fixtures/7 tests and 47 receipt
+fixtures/7 tests; 291 lib, 575 eval-lib and 46 controlled-language tests;
+controlled-language CLI 12 cases/0 findings with refreshed arms #08/#09
+(`451451ab…`) and #01–#03 (`84058851…`) while the historical 2026-11-28 screen
+(`b7344826…`) is untouched; validate-skills clear; eval check 132 cases
+(130 runnable/2 manual/130 fixtures) no findings; sensor parity 2/2; spec-check
+ok. Dogfooding exercised the updated prompt skill on SPEC-0145's own prompt
+(`contract_sha 3d1322c2…`) and the receipt validator as a self-check on the
+slice's real 18 changed files and observed test runs (ok, no findings,
+chronology unknown, `quality_claim: "not_claimed"`, not a gate). Review/pdlc/
+frozen eval-runner surfaces remain unchanged; no paid draw was needed or run;
+no tag. `#39` closes with this evidence; `#40` remaining formalization and
+CLI1 (#86) stay open for later horizons.
