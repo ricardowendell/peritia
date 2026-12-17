@@ -208,6 +208,10 @@ evidence, policies or active horizon.
   left open. It links existing authorities (`coverage.md`,
   `evaluation-economics.md`, `discriminating-cases.md`, discovery
   `protocol.md`, product value/evidence) without duplicating their inventories.
+  It preserves the denied-only draw distinction (a denied-only draw is clean and
+  has `deniedDraws` counted, unlike a contaminated read) and cites the
+  SPEC-0047 `bootstrap-project-harness` #19 four-clean-draw base as historical
+  recorded scope, not precedent for new claims.
 - `docs/product/value-and-evidence.md` links the protocol from Promotion
   without duplicating its text or changing proposed-baseline status.
 - Gates: `node scripts/check-evidence.mjs` 6 documents/0 errors/0 warnings;

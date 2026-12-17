@@ -44,8 +44,12 @@ Every comparison records:
 - the independent oracle and predeclared rubric/criteria frozen before
   confirmatory runs, including held-out/confirmatory status;
 - isolation/cleanliness and leakage checks using existing runner/evidence
-  tools; contaminated, denied-draw, stale, missing, failed or aborted runs are
-  not passes and remain visible with their reason;
+  tools, preserving the cleanliness/denied-draw distinction: denied-only
+  attempts under an enforced boundary are not leaks or host reads and remain
+  clean/visible with their `deniedDraws` count (a denied-only draw can still be
+  scored per the existing evidence rules), while contaminated runs (successful
+  corpus/host reads) and stale, missing, failed or aborted runs are not passes
+  and remain visible with their reason;
 - `unknown` for unavailable telemetry such as cost or missing aggregates; never
   coerce missing data to zero or to a pass.
 
@@ -61,8 +65,12 @@ are proxies, not proofs.
   for promotion and never a rate claim.
 - **Evidence:** at least **five clean draws per arm** on matched cases under
   the recorded protocol, with the per-draw results and failing assertions
-  preserved. With fewer than five clean draws an arm/cell is
-  `unresolved`/`inconclusive`, not a separator or a rate.
+  preserved. For a new claim, fewer than five clean draws makes an arm/cell
+  `unresolved`/`inconclusive`, not a separator or a rate. Explicitly recorded
+  historical cells published under a prior ruling remain cited history with
+  their recorded scope — for example `bootstrap-project-harness` #19's
+  replay-based 5/5 vs 0/4 base recorded under SPEC-0047 — and are not precedent
+  for new claims.
 - Report per-case results, sample size, exclusions, order/counterbalancing,
   learning effects, uncertainty and any model/provider infrastructure failures.
   Small or synthetic samples do not support precision, generalization or
