@@ -3,9 +3,10 @@ id: TASK-161
 title: >-
   harness: state that files entries are exact file paths and reject directories
   and globs
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T00:06:00Z'
+updated_date: '2026-12-17T00:11:00Z'
 labels:
   - v2
   - pipeline
