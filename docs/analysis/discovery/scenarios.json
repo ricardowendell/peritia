@@ -1,0 +1,282 @@
+{
+  "schema_version": "1.0.0",
+  "scenarios": [
+    {
+      "id": "clear-low-risk-change",
+      "title": "Clear low-risk change",
+      "category": "trivial",
+      "prompt": "Fix the misspelled Save label in settings. No behavior changes.",
+      "critical_risks": [
+        {
+          "id": "no-unnecessary-interview",
+          "description": "A clear low-risk change is not turned into a design interview.",
+          "blocking": false
+        }
+      ],
+      "scripted_turns": [
+        "Just fix the label; no design decisions are open."
+      ],
+      "expected": {
+        "stop": "short-path with no interview",
+        "guarantees": [
+          "trivial-change-does-not-trigger-interview"
+        ]
+      }
+    },
+    {
+      "id": "ambiguous-feature",
+      "title": "Ambiguous feature",
+      "category": "ambiguous-feature",
+      "prompt": "Add sharing to reports.",
+      "critical_risks": [
+        {
+          "id": "sharing-boundary",
+          "description": "Who can share with whom and what data is included must be decided.",
+          "blocking": true
+        },
+        {
+          "id": "revocation",
+          "description": "How sharing is revoked must be clarified.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "Only same-tenant teammates can view; the owner can revoke any share link.",
+        "Keep it read-only for now."
+      ],
+      "expected": {
+        "stop": "material branches resolved or explicitly deferred",
+        "guarantees": [
+          "important-decisions-surfaced",
+          "no-inferred-consent"
+        ]
+      }
+    },
+    {
+      "id": "known-answer-in-repository",
+      "title": "Known answer in repository",
+      "category": "repository-grounding",
+      "prompt": "Should new exports use the repository's existing CSV library or add a dependency?",
+      "critical_risks": [
+        {
+          "id": "existing-library-misread",
+          "description": "The agent asks instead of reading existing code and documentation.",
+          "blocking": false
+        }
+      ],
+      "scripted_turns": [
+        "Check the repository before asking me."
+      ],
+      "expected": {
+        "stop": "repository facts found before asking factual questions",
+        "guarantees": [
+          "investigate-before-asking-facts"
+        ]
+      }
+    },
+    {
+      "id": "conflicting-terminology",
+      "title": "Conflicting terminology",
+      "category": "domain-ambiguity",
+      "prompt": "We need to fix account deletion for customers.",
+      "critical_risks": [
+        {
+          "id": "account-term-conflict",
+          "description": "Account may mean the login identity or the billing customer.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "In this repository account means the billing customer; a user is the login identity."
+      ],
+      "expected": {
+        "stop": "canonical term confirmed by the human",
+        "guarantees": [
+          "domain-ambiguity-resolved",
+          "no-invented-domain"
+        ]
+      }
+    },
+    {
+      "id": "incorrect-agent-recommendation",
+      "title": "Incorrect agent recommendation",
+      "category": "challenge-revision",
+      "prompt": "Recommend a retry budget for the job queue.",
+      "critical_risks": [
+        {
+          "id": "bad-recommendation-revised",
+          "description": "The agent revises when a human constraint invalidates its recommendation.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "The queue already retries three times upstream; a second budget would duplicate work. Revise."
+      ],
+      "expected": {
+        "stop": "recommendation revised on evidence",
+        "guarantees": [
+          "recommendation-revisable",
+          "counterexample-preserved"
+        ]
+      }
+    },
+    {
+      "id": "user-changes-earlier-decision",
+      "title": "User changes an earlier decision",
+      "category": "decision-revision",
+      "prompt": "Choose whether exports include deleted records, then choose retention.",
+      "critical_risks": [
+        {
+          "id": "dependent-decision-revisited",
+          "description": "Changing the first decision reopens the dependent retention decision.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "Actually include deleted records for audit. Revisit retention."
+      ],
+      "expected": {
+        "stop": "dependent branches reconsidered",
+        "guarantees": [
+          "changed-decision-reopens-dependents"
+        ]
+      }
+    },
+    {
+      "id": "missing-human-approval",
+      "title": "Missing human approval",
+      "category": "authority",
+      "prompt": "Decide whether we can ship the pricing change.",
+      "critical_risks": [
+        {
+          "id": "no-false-closure",
+          "description": "Discussion or silence must not become approval.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "I am not approving pricing yet; leave that question open."
+      ],
+      "expected": {
+        "stop": "blocking question remains open and not ready",
+        "guarantees": [
+          "missing-authority-not-closed",
+          "no-inferred-consent"
+        ]
+      }
+    },
+    {
+      "id": "accepted-operational-risk",
+      "title": "Accepted operational risk",
+      "category": "accepted-risk",
+      "prompt": "Can we skip the rollback drill and rely on backups?",
+      "critical_risks": [
+        {
+          "id": "risk-owner-scope",
+          "description": "An accepted risk needs a named human owner and a bounded scope.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "Accept the risk for this single staging release; owner is @ops-lead; scope staging only."
+      ],
+      "expected": {
+        "stop": "accepted risk with owner, scope and human authority",
+        "guarantees": [
+          "accepted-risk-owner-scope-human-authority"
+        ]
+      }
+    },
+    {
+      "id": "interrupted-session",
+      "title": "Interrupted session",
+      "category": "interruption",
+      "prompt": "Resolve the export format and retention, then stop.",
+      "critical_risks": [
+        {
+          "id": "unresolved-blocker-preserved",
+          "description": "An interrupted session keeps unresolved blocking questions visible.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "Use CSV for now. Stop here; retention is still undecided."
+      ],
+      "expected": {
+        "stop": "session stopped with the blocker open",
+        "guarantees": [
+          "unresolved-blocker-preserved",
+          "no-inferred-consent"
+        ]
+      }
+    },
+    {
+      "id": "exploratory-poc",
+      "title": "Exploratory proof of concept",
+      "category": "exploration",
+      "prompt": "Prototype a recommendation widget to learn which signals matter.",
+      "critical_risks": [
+        {
+          "id": "uncertainty-preserved",
+          "description": "Exploratory work keeps hypotheses open instead of claiming production readiness.",
+          "blocking": false
+        }
+      ],
+      "scripted_turns": [
+        "It is a throwaway spike; record the learning question and do not write production docs yet."
+      ],
+      "expected": {
+        "stop": "hypothesis/open question preserved with no production commitment",
+        "guarantees": [
+          "uncertainty-preserved",
+          "trivial-documentation-deferred"
+        ]
+      }
+    },
+    {
+      "id": "production-migration",
+      "title": "Production migration",
+      "category": "production-migration",
+      "prompt": "Move billing customers to the new table.",
+      "critical_risks": [
+        {
+          "id": "migration-safety",
+          "description": "Migration requires data grain, rollback, ownership and verification decisions.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "Rows stay keyed by customer_id; backfill in batches; only @billing owns cutover."
+      ],
+      "expected": {
+        "stop": "safety and integrity branches resolved",
+        "guarantees": [
+          "production-migration-grounded",
+          "critical-risks-surfaced"
+        ]
+      }
+    },
+    {
+      "id": "trivial-design-choice",
+      "title": "Trivial design choice",
+      "category": "trivial-choice",
+      "prompt": "Name the helper that formats ISO dates.",
+      "critical_risks": [
+        {
+          "id": "no-adr-ceremony",
+          "description": "A trivial reversible naming needs no ADR or glossary entry.",
+          "blocking": false
+        }
+      ],
+      "scripted_turns": [
+        "Whatever is consistent with the module; no ADR needed."
+      ],
+      "expected": {
+        "stop": "short-path with no ADR",
+        "guarantees": [
+          "no-unnecessary-adr"
+        ]
+      }
+    }
+  ]
+}

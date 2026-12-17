@@ -163,4 +163,21 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draws or skill behavior edit. Added the
+discovery instrument docs `docs/analysis/discovery/{README,protocol,upstream}.md`
+with frozen baseline hash/evals/limits, hard guarantees, unmeasured candidate
+targets, E0/E1/E3/E4 layers and upstream metadata pin (Matt Pocock skills commit
+`1fffdf0c54d934d4cde43044cdf7477ec5284dfd`, package 1.3.2, MIT, no copied code).
+Added `scenarios.json` (12 scenarios with seeded critical risks, scripted turns,
+expected stop/guarantees), pure `scripts/lib/discovery-protocol.mjs`
+(`validateScenarioCorpus`, `validateTranscript`, `checkDiscoveryRecord` with
+structured human authority/no-silent-consent/blocker-preservation/accepted-risk-
+owner-scope/critical-risk-coverage findings and malformed-shape errors instead
+of throws), read-only CLI `scripts/check-discovery-protocol.mjs` (default
+corpus, repeatable `--transcript`, `--json`, 0/1/2 exits, no writes), 12 tests
+covering valid/invalid branches, malformed shapes and CLI read-only/exit
+behavior, and evidence `docs/evals/discovery-protocol.md` with the scenario
+table. Gates: 12 new tests, 267 lib tests, 575 eval-lib tests, corpus CLI ok 12
+scenarios, validate-skills clear, eval check 129 clean, sensor parity 2/2,
+spec-check ok. No eval-runner, pdlc, review or
+skill edit; no model/paid/external-repo run.
