@@ -93,10 +93,12 @@ _Avoid_: waiver, override
 ## Bootstrap and readiness
 
 **Capability**:
-A meaningful ability needed for a scope and **ProjectActivity**, named
-independently of the tool that supplies it, such as testing, linting or
-documentation sensing.
-_Avoid_: slot, feature, requirement
+A meaningful ability needed for a scope and **ProjectActivity** in the
+bootstrap/readiness context, named independently of the tool that supplies it,
+such as testing, linting or documentation sensing. This term is scoped to
+bootstrap/readiness; use **Engineering capability** for consumer-facing
+capabilities.
+_Avoid_: slot, feature, requirement, engineering capability
 
 **Provider**:
 A named tool or procedure that supplies one or more **Capability** values, with
@@ -170,6 +172,21 @@ The recorded outcome of one authorized bounded apply: applied and skipped
 operations, postimage/path verification and any partial-failure state or scoped
 rollback, separate from approval and readiness.
 _Avoid_: success log, mutation record
+
+
+## Product capabilities and kernel
+
+**Engineering capability**:
+A reusable engineering outcome an agent or workflow can invoke through one or
+more interfaces (skills, contracts, tools), independent of host harness and
+distinct from the evaluation lab or skill packaging.
+_Avoid_: offering, feature, service
+
+**Service category**:
+A presentation grouping of engineering capabilities by consumer job in the
+service blueprint (Discover, Engineer, Assure, Explore, Improve); not a skill,
+installed profile or authority boundary.
+_Avoid_: capability, phase, profile
 
 ## Specification and implementation
 

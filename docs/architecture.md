@@ -1,7 +1,9 @@
 # Peritia architecture
 
 Status: normative for code organization in this repository, recorded by
-`SPEC-0152` for `V2.12.0` (#90 ARCH1). [`docs/pipeline.md`](pipeline.md) remains
+`SPEC-0152` for `V2.12.0` (#90 ARCH1), and extended by
+[`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) for the narrow pure
+kernel. [`docs/pipeline.md`](pipeline.md) remains
 the process policy; [`docs/decisions/`](decisions/README.md) remains the record
 of accepted decisions; `AGENTS.md` is the routing contract. This document says
 where code belongs, which direction dependencies may point and where purity and
@@ -18,7 +20,8 @@ current layout, consumers, effects and the places where these concerns already
 meet. The bounded language spike (`SPEC-0125`) retained `.mjs` for the
 evaluator boundary and did not adopt a runtime; [`ADR-0007`](decisions/ADR-0007-modular-node-typescript-core.md)
 keeps Node 24 ESM and adopts strict incremental TypeScript only for new shared
-domain logic, behind evidence.
+domain logic, behind evidence; [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md)
+bounds the narrow pure kernel used for shared contract primitives.
 
 ## Rules
 
@@ -36,19 +39,30 @@ domain logic, behind evidence.
   existing cross-imports named in the baseline are debt to remove when a real
   migration touches them.
 
-### 2. Domain-oriented boundaries, no generic kernel
+### 2. Domain-oriented boundaries and the narrow pure kernel
 
 - A new shared module needs a real consumer and reuse. Do not create a generic
   kernel, plugin system, policy DSL, rule engine or framework in anticipation
   of future uses.
+- `src/kernel/` is the only kernel and is intentionally narrow (`ADR-0008`):
+  pure, deterministic, capability-neutral shared primitives admitted only when
+  at least two capabilities consume them or they remove an existing boundary
+  violation. Kernel modules have no filesystem/process/git/network/clock/
+  randomness/model access, make no policy or authority decisions, and do not
+  import capabilities, adapters, CLI, the eval lab, non-kernel scripts or
+  skills. Do not create speculative `diagnostics/` or `obligations/` folders;
+  `evidence-contract` and neutral parsing/digest primitives are candidates,
+  while `review-gate`, `spec-contract`, `implementation-contract` and
+  `tdd-signature` stay in capabilities.
 - Keep capability logic close to the capability that owns it. Shared contract
   primitives exist only when at least two concrete consumers need the same
   behavior and the boundary is named in a decision or spec.
-- The target layout direction is `src/capabilities/<capability>/` for migrated
-  shared domain logic, `src/adapters/` for shared effect adapters only when
-  reuse justifies them and `src/cli/` only if wrapper logic outgrows static
-  dispatch. This is a direction for bounded migrations, not a requirement to
-  move existing `scripts/` or skill-local helpers.
+- The target layout direction is `src/kernel/<primitive>/` for shared pure
+  primitives, `src/capabilities/<capability>/` for migrated shared domain
+  logic, `src/adapters/` for shared effect adapters only when reuse justifies
+  them and `src/cli/` only if wrapper logic outgrows static dispatch. This is
+  a direction for bounded migrations, not a requirement to move existing
+  `scripts/` or skill-local helpers.
 
 ### 3. Pure domain versus explicit effects
 
@@ -84,9 +98,11 @@ domain logic, behind evidence.
   functions; consumers import the library, not another entry point's internal
   helpers. Entry-point scripts own argv parsing, I/O and exit codes.
 - Dependency direction is: CLI/entry points -> capability/domain modules ->
-  shared contract modules. A domain module must not import an entry point, a
-  skill-local implementation detail or the evaluation lab. Pure modules must
-  not pull in effectful modules.
+  `src/kernel/` shared contract primitives. The kernel imports no internal
+  modules; adapters implement effects used by capabilities/entry points; the
+  evaluation lab may depend on kernel but not the reverse. A domain module must
+  not import an entry point, a skill-local implementation detail or the
+  evaluation lab. Pure modules must not pull in effectful modules.
 - Skill-local helpers under `skills/*/scripts/` are portable skill files. They
   must not import repository-only paths (`scripts/`, `bin/`, `docs/`) or assume
   the repository root as cwd; if a skill needs shared behavior, either keep the
@@ -135,18 +151,19 @@ domain logic, behind evidence.
 ## Architecture fitness invariants
 
 These are the invariants future changes should preserve. The baseline records
-which already hold, which have known exceptions and which await enforcement
-tooling in a later horizon (#91); nothing here creates a new gate.
+which already hold, which have known exceptions and which are enforced by the
+boundary gate introduced from ADR-0008; this document itself creates no gate.
 
 | Invariant | Observable rule | Baseline status (SPEC-0152) |
 | --- | --- | --- |
-| Pure domain has no ambient effects | Pure modules import no `fs`, process, network, clock or model APIs | Holds for the pure contract modules; enforce with fixtures when #91 lands |
+| Pure domain and kernel have no ambient effects | Pure modules and `src/kernel/` import no `fs`, process, network, clock or model APIs; kernel imports no internal module outside itself | Holds for pure contract modules; kernel invariant is enforced by the boundary gate from its first slice |
+| Kernel stays narrow and inward | `src/kernel/` imports only kernel-internal modules and the allowed deterministic built-ins; capability/CLI/adapters may import kernel | Kernel rules are strict in the boundary gate; admission requires ≥2 consumers or debt removal (ADR-0008) |
 | Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt: `spec-contract`, `implementation-contract`, `implementation-receipt`, `review-collector`, `domain-projection` import `evals/speccheck.mjs`; `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (8 edges, full list in the baseline) |
 | Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
 | CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding | Holds; static dispatch over existing scripts |
 | Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests; keep testing on new commands |
 | Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds by convention for wrapped helpers; no generic schema check yet |
-| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Holds today: zero runtime/dev dependencies; SPEC-0153 adds pinned dev tooling only if the pilot passes |
+| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Runtime dependencies remain zero; pinned dev tooling (`typescript`, `@types/node`, and `dependency-cruiser` for the boundary gate) is recorded in package/lockfile and ADR-0008 |
 | No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules) |
 
 ## Change checklist
@@ -155,7 +172,8 @@ tooling in a later horizon (#91); nothing here creates a new gate.
   focused test file; keep argv/I/O in the entry point.
 - Check dependency direction before importing: no pure module importing an
   effect module, no domain module importing the eval lab or skill internals, no
-  skill helper importing repository paths.
+  skill helper importing repository paths, and no kernel module importing
+  anything outside kernel/allowed built-ins.
 - Keep CLI changes model-free thin forwarding; prove parity and read-only
   behavior when touching `bin/peritia.mjs`.
 - Prefer a bounded migration behind a legacy `.mjs` wrapper over a big-bang
@@ -173,5 +191,7 @@ tooling in a later horizon (#91); nothing here creates a new gate.
   vocabulary.
 - [`ADR-0007`](decisions/ADR-0007-modular-node-typescript-core.md) — Node 24
   ESM, incremental strict TypeScript, alternatives and migration protocol.
+- [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) — narrow pure kernel,
+  admission rules, boundary gate and migration sequence.
 - [`docs/evals/architecture-core.md`](evals/architecture-core.md) —
   reproducible inventory and baseline behind this document.
