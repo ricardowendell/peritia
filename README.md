@@ -351,9 +351,11 @@ helpers are Node 24 ESM scripts.
 recorded in [`ADR-0001`](docs/decisions/ADR-0001-peritia-identity.md):
 renaming published package/command surfaces is deferred until external-consumer
 evidence justifies a breaking change. The repo is the only source; there is no
-registry package, global installer or marketplace distribution. V2.12.0 adds
+registry package, global installer or marketplace distribution. V2.12.0 added
 pinned development-only tooling (`typescript`, `@types/node`) for the bounded
-TypeScript core pilot; runtime dependencies remain zero.
+TypeScript core pilot and V2.13.0 added the pinned boundary-gate dev tooling
+(`dependency-cruiser`, with `@swc/core` as its TypeScript parser); runtime
+dependencies remain zero.
 
 ## Limitations
 
@@ -408,10 +410,18 @@ spine. Current state:
   consumer-oriented documentation plus static
   [`docs/capabilities.md`](docs/capabilities.md). No blanket migration or
   runtime dependency was added.
-- **Next candidates, not yet active:** architecture boundary/typecheck ratchets
-  (#91), deferred authority/apply slice (#88), capability activation/profiles
-  (#68/#69/#89), proportional exploratory contracts (#92–#95), and a first
-  data-engineering vertical case (#72–#74) only after the core is proven.
+- **Delivered in V2.13.0 (horizon closed 2026-12-17):** pinned
+  `dependency-cruiser` boundary gate wired into lint/CI/pre-commit and the first
+  narrow pure-kernel slice (`src/kernel/contracts/markdown.ts` behind the legacy
+  `speccheck.mjs` re-export, removing five boundary exceptions), with
+  parity/purity/import-budget evidence
+  ([`docs/evals/architecture-boundaries.md`](docs/evals/architecture-boundaries.md),
+  [`docs/evals/architecture-kernel.md`](docs/evals/architecture-kernel.md)).
+- **Next candidates, not yet active:** further architecture/kernel candidates
+  (#91: evidence-contract/digest slices and remaining debt edges), deferred
+  authority/apply slice (#88), capability activation/profiles (#68/#69/#89),
+  proportional exploratory contracts (#92–#95), and a first data-engineering
+  vertical case (#72–#74) only after the core is proven.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

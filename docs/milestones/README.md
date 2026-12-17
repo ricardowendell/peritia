@@ -43,7 +43,7 @@ commit**; a tag alone advances nothing.
 | [`V2.10.0.md`](V2.10.0.md) | `Capability M5` (planning) | #86 | `pipeline`, `evidence`, `evals` | The local Peritia CLI exposes evidence/review packet/gate/audit operations over verified existing contracts with preserved legacy behavior, explicit assessment-vs-gate distinction, tests/dogfooding and no new schema, policy or paid draws |
 | [`V2.11.0.md`](V2.11.0.md) | `Capability M0`, `M3` (planning) | #87, #88 | `pipeline`, `evidence`, `evals` | The local Peritia CLI exposes eval run/compare/inspect/economics and read-only spec/implementation/decision/domain/bootstrap inspection operations over existing scripts with preserved legacy behavior, explicit paid boundaries, read-only parity and no new schema, authority, policy or paid draws (SPEC-0150–SPEC-0151 shipped; #87 closed, #88 read-only slice shipped) |
 | [`V2.12.0.md`](V2.12.0.md) | `Capability M5` (planning) | #90, #83 | `pipeline`, `evals` | Peritia records a reproducible modular-core inventory, normative architecture, ADR-0007 and migration protocol, proves strict Node 24 native TypeScript on one bounded tdd-signature pilot behind a legacy wrapper, and aligns the README and static capability value sheets with delivered V2 outcomes and evidence without blanket migration, runtime/package-identity change, new policy, paid draws or a tag (SPEC-0152–SPEC-0154 shipped; #90 closed) |
-| [`V2.13.0.md`](V2.13.0.md) | `Capability M5` (planning) | #90, #91 | `pipeline`, `evals` | Peritia enforces architecture boundaries through a pinned dependency-cruiser gate and extracts neutral Markdown/frontmatter parsing into the narrow pure kernel behind a legacy wrapper with parity, purity and budget evidence, without runtime dependencies, a broad migration, paid draws or a tag (SPEC-0155–SPEC-0156 ready) |
+| [`V2.13.0.md`](V2.13.0.md) | `Capability M5` (planning) | #90, #91 | `pipeline`, `evals` | Peritia enforces architecture boundaries through a pinned dependency-cruiser gate and extracts neutral Markdown/frontmatter parsing into the narrow pure kernel behind a legacy wrapper with parity, purity and budget evidence, without runtime dependencies, a broad migration, paid draws or a tag (SPEC-0155–SPEC-0156 shipped; #91 groundwork delivered) |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -74,9 +74,10 @@ read-only CLI3 horizon (SPEC-0150–SPEC-0151; #87 closed, #88 read-only slice
 shipped and authority remaining) with capabilities `pipeline`, `evidence` and
 `evals`, and is closed; `V2.12.0` was the H1 product-clarity and
 technical-foundations horizon (SPEC-0152–SPEC-0154, #90/#83) with
-capabilities `pipeline` and `evals`, and is closed; `V2.13.0` is the active
+capabilities `pipeline` and `evals`, and is closed; `V2.13.0` was the
 narrow-kernel and architecture-boundary-gate horizon (SPEC-0155–SPEC-0156,
-#90/#91) with capabilities `pipeline` and `evals`. GitHub
+#90/#91) with capabilities `pipeline` and `evals`, and is closed; the next
+horizon awaits a human policy commit. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).

@@ -785,8 +785,9 @@ approval.
 
 ## V2.13.0 — Narrow kernel and architecture boundary gate (2026-12-17)
 
-Human policy activation after the grilled kernel design: `V2.13.0` is active
-for #90/#91 with capabilities `pipeline` and `evals`. `ADR-0008` (committed in
+Human policy activation after the grilled kernel design: `V2.13.0` was
+activated for #90/#91 with capabilities `pipeline` and `evals` and is closed
+after delivery of SPEC-0155–SPEC-0156. `ADR-0008` (committed in
 `df3fff8`) adopts a narrow pure `src/kernel/` layer, qualifies `ADR-0007`'s
 generic-kernel prohibition, records admission/dependency/language/budget rules
 and selects a pinned `dependency-cruiser` boundary gate with explicit
@@ -803,5 +804,33 @@ edges), and recording parity/purity/tsc/import-budget evidence (≤50 ms median)
 without behavior change or other migration. The `lint` policy gate now runs
 `validate-skills` followed by `npm ci --ignore-scripts --no-audit --no-fund
 --silent && npm run --silent boundaries`. PR #96 remains draft for later
-product-docs rework; no paid draws or tag are authorized by this activation.
+product-docs rework; no paid draws or tag were authorized by the activation.
+
+Delivered and closed: `SPEC-0155` (commit `ca8264d`, task/metrics `004bc30`)
+pins `dependency-cruiser@18.9.1` with `@swc/core@1.16.31` as the required TS
+parser, declares 14 error rules and 9 explicit per-edge debt exceptions, adds
+`node_modules/` to `.gitignore` and wires the approved self-contained
+lint/CI/pre-commit gate; `docs/evals/architecture-boundaries.md` records the
+clean-copy install/baseline, negative probes (domain->lab, exception-scope,
+kernel effect/outward, cycle, skill->repo, reverse repo->skill), latency
+(~0.75 s direct median) and rollback/limitations. `SPEC-0156` (commit
+`43a30b2`, task/metrics `ea03088`) extracts `parseFrontmatter`/`section`/
+`asListForCorpus` into strict pure `src/kernel/contracts/markdown.ts`, keeps
+`scripts/lib/evals/speccheck.mjs` as a re-export wrapper, switches five domain
+consumers, removes five exceptions (9 -> 4 remaining debt edges), adds 8
+parity/purity tests in `scripts/lib/kernel-contracts.test.mjs`, and records
+byte-identical old/new outputs (`ed9731ae…`), positive/negative tsc, temporary
+kernel-effect boundary probe (exit 2 then baseline 102 modules/304
+dependencies/0 violations), clean-copy native Node 24 execution and import
+overhead +24.0 ms wrapper / +25.1 ms direct over 48.8 ms pre-change median
+(within ≤50 ms budget; CLI within host noise) in
+`docs/evals/architecture-kernel.md`. Reviewers APPROVE both specs. Gates on
+main: validate-skills 18 clear; eval check 135 (133/2/133); 34 kernel+speccheck
+tests, 575 eval-lib, 327 lib, 90 bootstrap tests; sensor parity 2/2; evidence
+audit 6 docs/0 errors/0 warnings; typecheck and boundaries green; spec-check
+contracts hold. V2.13.0 is closed; #91 groundwork is delivered, further
+architecture/kernel candidates (evidence-contract/digest slices and remaining
+four debt edges) remain future work. PR #96 remains draft for later docs
+rework; paid screening budget remains unused; no tag or push without human
+approval.
 
