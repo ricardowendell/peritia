@@ -463,17 +463,19 @@ spine. Current state:
   updated getting-started guide across OpenCode -> GitHub Copilot CLI -> Claude
   with bounded live sessions and honest limitations (#100; SPEC-0161–SPEC-0163
   shipped).
-- **Active horizon V2.16.0 (capability discovery and contextual composition):**
-  `SPEC-0164`/TASK-187 Capability profile model and pure deterministic resolver
-  (`.peritia/profile.json`, native project roots, plan-only) and
-  `SPEC-0165`/TASK-188 read-only CLI capability discovery/doctor and activation
-  plan (depends on `SPEC-0164`), prioritizing hosts OpenCode -> GitHub Copilot
-  CLI -> Claude, are delivered as read-only/plan-only CLI4 operations;
-  apply/sync, installer, registry and distribution remain planned. After
-  this horizon: verified engineering (#102 + #42 + #52), and exploratory
-  engineering (#92–#95). Further architecture/kernel candidates (#91), deferred
-  authority/apply (#88), and a first data-engineering vertical (#72–#74)
-  remain later candidates.
+- **Delivered in V2.16.0 (horizon closed 2026-12-17):** capability discovery
+  and contextual composition — `.peritia/profile.json` v1 model, minimal
+  `core`/`python`/`rust` examples and pure deterministic resolver/planner with
+  native priority-host project roots, distinct installed/enabled/discoverable/
+  ready/required states and plan-only idempotence (#69), plus thin read-only
+  CLI4 `peritia capability list|show|doctor` and `peritia activation plan`
+  with truthful static availability claims (#89; #101 read-only discovery).
+  Apply/sync, installer, registry and distribution remain planned; #70 remains
+  conditional/later.
+- **Next progression (pending horizon activation):** verified engineering
+  (#102 + #42 + #52), and exploratory engineering (#92–#95). Further
+  architecture/kernel candidates (#91), deferred authority/apply (#88), and a
+  first data-engineering vertical (#72–#74) remain later candidates.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

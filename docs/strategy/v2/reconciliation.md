@@ -978,3 +978,34 @@ available; apply/installer/registry/distribution planned) and evidence.
 Project-local apply, backup/rollback, installer, registry, runtime dependency,
 global mutation, paid draws and tag are explicitly out of scope; #70 remains
 conditional/later, #98/#99 remainders stay open/budget-gated.
+
+Delivered and closed (2026-12-17): `SPEC-0164`/TASK-187 (commit `33f8cfa`)
+adds `.peritia/profile.json` v1 strict model, minimal non-mandatory `core`/
+`python`/`rust` built-ins from existing skills, pure strict TypeScript
+resolver/planner under `src/capabilities/profiles` with deterministic
+composition, enabled/disabled/manual/required, version pins with honest
+unknown/mismatch status, dependency/conflict/missing/unsupported diagnostics,
+distinct installed/enabled/discoverable/ready/required states, required gates
+surviving disable/manual, unmanaged preservation, explicit native project roots
+OpenCode `.opencode/skills` -> Copilot `.github/skills` -> Claude
+`.claude/skills`, shadow/precedence reporting and repeat-plan idempotence;
+thin read-only `scripts/capability-profile.mjs` entry with JSON/text/0-1-2
+exits, docs/analysis/profiles README and evidence; reviewer APPROVE after a
+doc-order correction. `SPEC-0165`/TASK-188 (commit `7039392`; depends on
+`SPEC-0164`) adds pure discovery rules `src/capabilities/profiles/discovery.ts`
+and read-only `scripts/capability-discovery.mjs`, thin CLI4 dispatch/help/usage
+in `bin/peritia.mjs` for `peritia capability list|show|doctor` and
+`peritia activation plan` (forwarding to SPEC-0164, plan-only, CLI0-CLI3 parity,
+no shell/model/business rules), truthful static availability updates in
+docs/capabilities.md/service blueprint/README and refined transparency claim
+rules/tests (read-only discovery/doctor/plan available; apply/installer/registry/
+distribution planned), and docs/evals/capability-discovery.md dogfooding/
+limitations; reviewer APPROVE. Gates on main: validate-skills 18 clear; eval
+check 137 cases; capability transparency 6 docs ok; 370 lib, 575 eval-lib, 90
+bootstrap tests; sensor parity 2/2; evidence audit 6 docs/0 errors/0 warnings;
+boundaries 110 modules/327 dependencies/0; typecheck pass; spec-check contracts
+hold. V2.16.0 is closed; #101 static/read-only discovery delivered, #69/#89
+resolver/plan/read-only CLI delivered while apply/backup/rollback/full sync,
+remaining #69 profile/trait work and #70 stay open/conditional; #98/#99
+remainders stay open/budget-gated; no installer/registry/distribution/runtime
+dependency/global mutation/paid draw/tag.

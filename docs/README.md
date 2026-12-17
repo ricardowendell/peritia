@@ -12,18 +12,17 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.15.0` (static capability/evidence transparency and host-priority
-claim checks, cross-harness activation trial retaining manual symlinks, and
-measured existing-repo onboarding across OpenCode -> GitHub Copilot CLI ->
-Claude, on top of V2.14 micro-decision-first discovery, proposal-only capture/
-handoff, minimal evaluation/promotion protocol and model-free discovery DX
-evaluation, the V2.13 pinned dependency-cruiser boundary gate, narrow
-pure-kernel parser extraction, V2.12 architecture baseline/ADR-0007 and
-bounded TypeScript pilot, evidence contracts, review gate, bootstrap,
-spec/decision contracts and CLI0–CLI3). `V2.15.0` closed on 2026-12-17;
-`V2.16.0` (capability discovery and contextual composition; SPEC-0164–SPEC-0165,
-priority hosts OpenCode -> GitHub Copilot CLI -> Claude, plan-only) is the active
-horizon. The product
+through `V2.16.0` (declarative Capability profile model and pure deterministic
+resolver, thin read-only CLI capability list/show/doctor and activation plan,
+on top of V2.15 static capability/evidence transparency, activation trial
+retaining manual symlinks and measured onboarding across OpenCode -> GitHub
+Copilot CLI -> Claude, V2.14 micro-decision-first discovery, proposal-only
+capture/handoff, minimal evaluation/promotion protocol and model-free discovery
+DX evaluation, the V2.13 pinned dependency-cruiser boundary gate, narrow
+pure-kernel parser extraction, V2.12 architecture baseline/ADR-0007 and bounded
+TypeScript pilot, evidence contracts, review gate, bootstrap, spec/decision
+contracts and CLI0–CLI4 read-only operations). `V2.16.0` closed on 2026-12-17
+and the next horizon awaits a human policy commit. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

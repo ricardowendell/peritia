@@ -1,6 +1,6 @@
 # Release horizons — manifest catalog
 
-**Planning emphasis (non-authorizing):** `V2.16.0` is the active capability discovery/contextual composition horizon: `SPEC-0164` pure Capability profile resolver/metadata (#69/#101 stable metadata) and `SPEC-0165` read-only capability discovery/doctor/activation-plan CLI (#89/#101 discovery), prioritizing hosts OpenCode -> GitHub Copilot CLI -> Claude. Plan-only: apply/installer/registry/distribution stay planned; #70 conditional/later. After it, the progression remains verified engineering (#102 + #42 + #52) and exploratory engineering (#92–#95); #98 persistence/apply remains open under #88 and #99 live comparison stays budget-gated. Retain existing canonical vocabulary/manifests; only the `docs/pipeline.md` policy block activates the horizon.
+**Planning emphasis (non-authorizing):** `V2.16.0` (capability discovery and contextual composition) is closed: `SPEC-0164` Capability profile model/pure deterministic resolver and `SPEC-0165` read-only CLI capability discovery/doctor/activation-plan shipped, plan-only with truthful static availability claims and no apply/installer/registry/runtime dependency/global mutation. Apply/backup/rollback/full sync, remaining #69 profile/trait work and #70 native adapters remain later/conditional; #101 static + read-only discovery acceptance is delivered. The next agreed progression is verified engineering (#102 + #42 + #52) and exploratory engineering (#92–#95); #98 persistence/apply remains open under #88 and #99 live comparison stays budget-gated. Retain canonical vocabulary/manifests; the next horizon activates only through the `docs/pipeline.md` policy block and a human commit.
 
 One manifest per release horizon. This directory is the `milestones.directory`
 declared in the frontmatter of [`docs/pipeline.md`](../pipeline.md), and this
@@ -48,7 +48,7 @@ commit**; a tag alone advances nothing.
 | [`V2.13.0.md`](V2.13.0.md) | `Capability M5` (planning) | #90, #91 | `pipeline`, `evals` | Peritia enforces architecture boundaries through a pinned dependency-cruiser gate and extracts neutral Markdown/frontmatter parsing into the narrow pure kernel behind a legacy wrapper with parity, purity and budget evidence, without runtime dependencies, a broad migration, paid draws or a tag (SPEC-0155–SPEC-0156 shipped; #91 groundwork delivered) |
 | [`V2.14.0.md`](V2.14.0.md) | `Capability M3` (planning) | #97, #98, #99, #65 coordination | `pipeline`, `design`, `evals` | Peritia improves discovery developer experience with micro-decision-first find-blind-spots, proposal-only capture/handoff, a minimal shared evaluation/promotion protocol slice and model-free DX evaluation protocol/rubric/dogfooding, without persistent draft/apply, new runtime/schema/runner, paid draws or a tag (SPEC-0157–SPEC-0160 shipped; #97/#99 model-free and #65 slice delivered; #98 persistence/#99 live comparison/#65 remainder open) |
 | [`V2.15.0.md`](V2.15.0.md) | `Capability M5`, `M0` (planning) | #100, #68, #101 (static), #69/#89 coordination | `pipeline`, `evals` | Peritia makes capability availability/evidence maturity explicit and checkable, trials manual/Skillshare/Vercel Skills cross-harness activation before build, and measures existing-repo onboarding with `find-blind-spots` across OpenCode -> GitHub Copilot CLI -> Claude, without a new installer/resolver/CLI/runtime dependency, paid eval draws or a tag (SPEC-0161–SPEC-0163 shipped; #68 trial chose manual baseline; #100 delivered; #101 static delivered, resolver/CLI stage remains open under #69/#89; #98/#99 remainders open) |
-| [`V2.16.0.md`](V2.16.0.md) | `Capability M5` (planning) | #69, #89, #101, #68/#100 evidence | `pipeline`, `evals` | Peritia defines a declarative Capability profile model and deterministic pure resolver with explicit native priority-host project roots and distinct installed/enabled/discoverable/ready/required states, then exposes read-only capability discovery/doctor and activation plan through thin CLI4 commands with truthful static availability claims, without apply/installer/registry/runtime dependency, global mutation, paid draws or a tag (SPEC-0164–SPEC-0165 active) |
+| [`V2.16.0.md`](V2.16.0.md) | `Capability M5` (planning) | #69, #89, #101, #68/#100 evidence | `pipeline`, `evals` | Peritia defines a declarative Capability profile model and deterministic pure resolver with explicit native priority-host project roots and distinct installed/enabled/discoverable/ready/required states, then exposes read-only capability discovery/doctor and activation plan through thin CLI4 commands with truthful static availability claims, without apply/installer/registry/runtime dependency, global mutation, paid draws or a tag (SPEC-0164–SPEC-0165 shipped; #101 static/read-only discovery delivered, #69/#89 apply/sync and remaining profile work open) |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -87,9 +87,9 @@ developer-experience and intent-capture horizon (SPEC-0157–SPEC-0160,
 and is closed; `V2.15.0` was the adoption, onboarding and static capability-transparency
 horizon (SPEC-0161–SPEC-0163, #100/#68/#101 static, priority hosts OpenCode ->
 GitHub Copilot CLI -> Claude) with capabilities `pipeline` and `evals`, and is
-closed; `V2.16.0` is the active capability discovery/contextual composition
-horizon (SPEC-0164–SPEC-0165, #69/#89/#101) with capabilities `pipeline` and
-`evals`. GitHub
+closed; `V2.16.0` was the capability discovery/contextual composition horizon
+(SPEC-0164–SPEC-0165, #69/#89/#101) with capabilities `pipeline` and `evals`,
+and is closed; the next horizon awaits a human policy commit. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
