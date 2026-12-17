@@ -37,6 +37,7 @@ commit**; a tag alone advances nothing.
 | [`V2.4.0.md`](V2.4.0.md) | `Capability M2` (planning) | #51, #35 | `pipeline`, `evidence`, `evals` | M2 completes with authorized bounded provisioning, operational test-runner/domain triggers and an optional Rust harness profile, refusing stale/unauthorized writes and preserving existing providers |
 | [`V2.5.0.md`](V2.5.0.md) | `Capability M3` (planning) | #40, #32 | `pipeline`, `evidence`, `evals` | M3 readiness baseline delivers exact file paths and a deterministic spec contract/proportional readiness report without mandatory ceremony or new gates; decision/implementation slices deferred |
 | [`V2.6.0.md`](V2.6.0.md) | `Capability M3` (planning) | #40, #65 coordination | `pipeline`, `design`, `evals` | Interactive engineering discovery evolves find-blind-spots with adaptive recommended questioning, progressive domain-modeling guidance and a model-free scripted/dogfooding protocol without new skills, persistence or paid draws |
+| [`V2.7.0.md`](V2.7.0.md) | `Capability M5` (planning) | #85 | `pipeline`, `evals` | A local dependency-free Peritia CLI exposes eval list/check and skill lint through static dispatch/argv forwarding, preserving legacy scripts, exits, gates and package scripts without registry or runtime changes |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -57,8 +58,8 @@ foundations and the optional Rust harness profile (#51, #35;
 SPEC-0135–SPEC-0137 shipped and merged); `V2.5.0` was the M3 readiness baseline
 (#40, #32; SPEC-0138/SPEC-0139 shipped and merged); `V2.6.0` was interactive
 engineering discovery hosting SPEC-0140–SPEC-0142 (#40, #65 coordination;
-shipped and merged) and is closed, remaining policy-active until the next human
-horizon commit. GitHub `Capability M0`–`M11` milestones are the
+shipped and merged and closed); the active horizon is `V2.7.0`, the composable
+CLI foundation hosting SPEC-0143 (#85). GitHub `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 

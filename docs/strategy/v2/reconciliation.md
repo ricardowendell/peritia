@@ -493,6 +493,35 @@ mandatory gate or tag. `V2.6.0` is closed and remains policy-active until the
 next human horizon commit; `#32` is delivered/closed, `#40` stays open for later
 formalization, and `#39`/deferred tasks wait for later horizons.
 
+## V2.7.0 — Composable CLI foundation (2026-12-16)
+
+`V2.6.0` closed after SPEC-0140–SPEC-0142. `V2.7.0` is the active horizon for
+M5 portfolio CLI0 (#85), capabilities `pipeline` and `evals`: a local,
+dependency-free Node 24 ESM `peritia` CLI entry point that migrates only
+`eval list`, `eval check` and `skill lint` through static dispatch and argv
+forwarding without shell. The slice keeps the `.mjs`/Node 24 toolchain from
+SPEC-0125/#56 (no Rust rewrite), preserves legacy scripts/flags/outputs/exits,
+and adds no registry/global install, new runtime, gate/policy change or paid
+model/network behavior. CLI1–CLI4 (#86–#89) remain later independently groomed
+slices.
+
+- **Reconciliation.** No local task or spec existed for CLI0; the issue was a
+  planning item with empty labels and M5 milestone. `TASK-168`/`SPEC-0143` were
+  created for this slice. The inventory covers the current 29 non-test
+  top-level `scripts/*.mjs` entry points (including the M3 additions) and
+  classifies public capability vs maintainer-only vs experiment; existing
+  `eval.mjs`, `validate-skills.mjs`, package scripts, hooks and CI remain
+  untouched. Root semantics are explicit: eval forwards `--root <path>` and
+  otherwise preserves legacy installed-root discovery; `skill lint` requires
+  `--root <path>`; relative paths resolve from the caller cwd as in legacy
+  scripts. Help/version are model-free and wrapper-owned; child output/exit/
+  signal semantics are inherited/spawned without reinterpretation.
+- **Evidence/limits.** `docs/cli.md` documents the inventory, contract,
+  migration map and consumer example; `docs/evals/cli-foundation.md` records
+  parity tests, startup samples and exact commands/results. No full CLI surface,
+  before/after benchmark claim, paid eval, skill edit, registry release or tag
+  is implied.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents
