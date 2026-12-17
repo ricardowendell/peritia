@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "external_run_id": "d3eb4adc-3d05-4f97-990f-073e696db6d1",
+  "slug": "SPEC-0140-discovery-baseline-protocol",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-17T00:42:45.340Z",
+      "ended_at": "2026-12-17T00:42:46.508Z",
+      "duration_ms": 1168,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "715199867100dfb67836ba8f103025b2e15fdab7363128e5dd8a810d572f4d93",
+        "head_sha": "e5ca1520e7d22e3b45e53223c49d0baf59603db2",
+        "policy_hash": "415e8f16838c281f1a9b192a9eb4d733dd666738a7c83cdc4db1d52a4bcd0333"
+      }
+    }
+  ]
+}
