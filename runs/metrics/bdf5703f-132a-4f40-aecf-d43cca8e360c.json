@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "external_run_id": "bdf5703f-132a-4f40-aecf-d43cca8e360c",
+  "slug": "SPEC-0139-spec-contract-readiness",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-17T00:13:26.408Z",
+      "ended_at": "2026-12-17T00:13:27.482Z",
+      "duration_ms": 1074,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "53e3d8b213243324cdff5844514cabb88b498057f71eacd4f05a217748133a79",
+        "head_sha": "3c2415787126404dcecee83bb9d6abaaa3172de5",
+        "policy_hash": "c08ce0d24d54d420d0e0357a7325d39a7270a90acceeaa4f6f7a0f60460da597"
+      }
+    }
+  ]
+}
