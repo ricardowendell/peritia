@@ -1,7 +1,7 @@
 ---
 id: SPEC-0171
 title: Exploration artifact disposition and explicit promotion protocol
-status: ready
+status: implemented
 priority: high
 milestone: V2.18.0
 capabilities:
@@ -173,4 +173,43 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented as docs/evidence only with the exact three declared files:
+
+- `docs/analysis/exploration/disposition.md` — exploration disposition and
+  explicit promotion protocol: defines `discard`, `iterate`, `retain evidence`
+  and `promote` with required scope/owner/rationale/provenance/authority;
+  separates reusable knowledge/fixtures/contracts/code/temporary resources;
+  reuses #39 implementation contracts/receipts, #52 gate lifecycle/risk controls
+  and the existing spec workflow without a duplicate lifecycle store;
+  proportionate promotion-gap inventory over debt/dependencies/licenses/
+  security/missing tests/assumptions/operational gaps; explicit human promotion
+  authorization, durable readiness and rewrite-vs-adopt path; rejected-finding
+  preservation and evidence-only retention; approved-path-only cleanup with
+  destructive-cleanup rejection for missing/stale approval; actionable minimal
+  promotion plan linked to original evidence; negative/rejection rules and
+  readiness-to-explore vs readiness-to-ship distinction.
+- `docs/evals/exploration-disposition.md` — model-free paper fixtures and
+  walkthrough outcomes: accepted discard-with-retained-findings, iteration,
+  evidence-only retention and explicitly approved durable slice/minimal promotion
+  plan; rejections for unauthorized promotion, stale artifacts/evidence, omitted
+  obligations, unresolved critical risk and destructive cleanup (missing and
+  stale/out-of-scope approval), plus supporting lost-finding/duplicate-store
+  cases; durable-gates-still-apply and no-production-mutation proof; exact
+  inputs/commands/results and honest limits/unknowns, no paid/model run or run
+  dir.
+- `docs/specs/active/SPEC-0171-exploration-disposition.md` — status implemented
+  and this Results record.
+
+Verification:
+
+- `node scripts/check-evidence.mjs` — passed (`6 documents, 0 errors,
+  0 warnings`; no run dirs/citations added).
+- `node --test scripts/lib/*.test.mjs` — passed (`370 tests, 370 pass, 0 fail`).
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0171-exploration-disposition.md --base HEAD~1`
+  — passed (`ok ... — contract holds`, exit 0) after the implementation commit,
+  confirming `git diff --name-only HEAD~1...HEAD` touches exactly the three
+  declared files.
+- No new skill, executable code/engine/lifecycle store, runtime dependency,
+  policy/receipt/gate/skill/history change, automatic promotion, merge,
+  production access/write, paid draw or tag; only the three declared files
+  change.
