@@ -476,6 +476,23 @@ further formalization.
   after implementation will be used. `docs/roadmap.md` active-horizon drift was
   corrected during this re-scope.
 
+### V2.6 closure (2026-12-16)
+
+`SPEC-0140` (baseline/protocol/corpus/checker), `SPEC-0141` (adaptive
+`find-blind-spots` + progressive domain-modeling reference) and `SPEC-0142`
+(post-baseline dogfood scenario + fresh human-reviewed Peritia session) are
+merged. Evidence: `docs/evals/discovery-protocol.md`,
+`docs/evals/adaptive-discovery.md` and `docs/evals/discovery-evaluation.md`;
+13 protocol tests, 268 lib tests, 575 eval-lib tests, corpus+session CLI valid
+(13 scenarios), validate-skills clear, eval check 130 clean, sensor parity 2/2.
+The fresh session recorded the explicit human decision to persist a
+`DecisionFrontier` only for consequential unresolved decisions or resume need;
+the skill remains portable Markdown and the instrument opt-in, with efficiency
+targets unmeasured and no paid draw, runner/skill change, persistent frontier,
+mandatory gate or tag. `V2.6.0` is closed and remains policy-active until the
+next human horizon commit; `#32` is delivered/closed, `#40` stays open for later
+formalization, and `#39`/deferred tasks wait for later horizons.
+
 ## Provenance
 
 - Strategy references: `agent-skills-reference-index.md` and the six documents

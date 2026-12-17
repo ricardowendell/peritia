@@ -55,9 +55,10 @@ documentation and B4 risk/readiness (#50, SPEC-0133/SPEC-0134 shipped and
 merged); `V2.4.0` completed M2 with B5 bounded provisioning, B6 operational
 foundations and the optional Rust harness profile (#51, #35;
 SPEC-0135–SPEC-0137 shipped and merged); `V2.5.0` was the M3 readiness baseline
-(#40, #32; SPEC-0138/SPEC-0139 shipped and merged) and the active horizon is
-`V2.6.0`, interactive engineering discovery hosting SPEC-0140–SPEC-0142 (#40,
-#65 coordination). GitHub `Capability M0`–`M11` milestones are the
+(#40, #32; SPEC-0138/SPEC-0139 shipped and merged); `V2.6.0` was interactive
+engineering discovery hosting SPEC-0140–SPEC-0142 (#40, #65 coordination;
+shipped and merged) and is closed, remaining policy-active until the next human
+horizon commit. GitHub `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).
 

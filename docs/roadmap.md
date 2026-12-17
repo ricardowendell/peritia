@@ -8,7 +8,8 @@ releases themselves are the record of what shipped.
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
 The pdlc active horizon is **V2.6.0** (interactive engineering discovery; #40
-adaptive/domain work with #65 evaluation coordination). The `V2.5.0` M3 readiness
+adaptive/domain work with #65 evaluation coordination), now closed and remaining
+policy-active until the next human horizon commit. The `V2.5.0` M3 readiness
 baseline closed with SPEC-0138/SPEC-0139; the legacy `V0.x` horizons are history: V0.12.0 and V0.13.0 shipped their skills
 inside 1.0.0 and keep parked measurement drafts (SPEC-0117, SPEC-0118); the
 V0.14.0 specs SPEC-0103/0114 are parked until a future horizon activates them.
@@ -46,7 +47,7 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V2.3.0** (shipped) | #50 | progressive documentation and risk-aware bootstrap readiness |
 | **V2.4.0** (shipped) | #51, #35 | M2 completion: bounded apply, operational foundations and Rust profile |
 | **V2.5.0** (closed) | #40, #32 | M3 readiness baseline: exact file scope and deterministic spec contract/readiness; later decision/implementation slices deferred |
-| **V2.6.0** (active) | #40, #65 coordination | interactive engineering discovery: adaptive find-blind-spots, progressive domain modeling and model-free scripted/dogfooding protocol |
+| **V2.6.0** (closed; policy-active) | #40, #65 coordination | interactive engineering discovery: adaptive find-blind-spots, progressive domain modeling and model-free scripted/dogfooding protocol (SPEC-0140–SPEC-0142 shipped; next horizon awaits human policy commit) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
@@ -81,8 +82,9 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. **V2.6.0 is the active horizon** (interactive
-engineering discovery, SPEC-0140–SPEC-0142 for #40 with #65 coordination);
+benchmark remains unauthorized. **V2.6.0 is closed and remains the
+policy-active horizon** (interactive engineering discovery, SPEC-0140–SPEC-0142
+for #40 with #65 coordination; next horizon awaits a human policy commit);
 `V2.5.0` closed the readiness baseline (SPEC-0138/SPEC-0139) and `V2.0.0`–`V2.4.0`
 shipped earlier v2 slices. The legacy V0.14.0 specs `SPEC-0103` and `SPEC-0114`
 are parked with V0.12.0/V0.13.0's remaining measurement specs (SPEC-0117,
