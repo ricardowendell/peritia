@@ -13,6 +13,41 @@ For the short overview, see the [README](../README.md#capabilities); for the
 case-by-case inventory and run identifiers, see
 [`evals/coverage.md`](evals/coverage.md).
 
+Every capability section below keeps its explanatory prose and ends with a
+compact **Consumer claim** table covering interfaces, prerequisites, observable
+outcome, effect and authority, recovery and limitations, availability, evidence
+maturity and provenance. Availability (`available` for delivered skills or CLI
+operations; `planned`/`not available` for unresolved future work such as
+profiles, resolver, doctor, registry or distribution) is kept separate from
+**Evidence maturity** (`current`, `historical`, `stale`, `inconclusive` or
+`absent`). Host support is documented separately in the
+[README integration table](../README.md#integration) (priority OpenCode ->
+GitHub Copilot CLI -> Claude Code) and is documented/untested in this static
+slice; no host trial evidence is claimed. This is a compact claim surface over
+existing authorities, not a registry, schema, profile model or generated
+catalogue. The claim check is
+[`scripts/check-capability-transparency.mjs`](../scripts/check-capability-transparency.mjs)
+and its model-free evidence is
+[`evals/capability-transparency.md`](evals/capability-transparency.md).
+
+## Capability and skill coverage map
+
+This presentation map covers every skill in
+[`skills.index.json`](../skills.index.json) once; service categories in the
+[service blueprint](product/service-blueprint.md#service-category-map) are
+separate presentation groupings, not profiles. Availability and evidence
+maturity are distinct axes, and the per-capability claim fields remain the
+consumer authority.
+
+| Engineering capability | Skills (from `skills.index.json`) | Availability | Evidence maturity |
+| --- | --- | --- | --- |
+| Engineering Discovery | `find-blind-spots` | `available` for the delivered skill and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` for the deterministic protocol and dogfooding baseline; `inconclusive` for behavioral or outcome benefit (no paid benchmark). |
+| Intent Preservation (verified specification and implementation) | `capture-idea`, `process-inbox`, `groom-backlog`, `write-implementation-prompt`, `implement-from-prompt`, `record-decision` | `available` for delivered skills, contracts and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` for deterministic contracts, fixtures and checks; `inconclusive` for general behavior or outcome beyond recorded cases. |
+| Continuous Engineering Assurance (verified review and audits) | `review-code`, `audit-docs`, `audit-code-quality`, `experience-review`, `tighten-harness` | `available` for delivered skills, review evidence and read-only assessments; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` for deterministic contracts, review-gate fixtures and audits; `inconclusive` for general behavior or outcome. |
+| Engineering Expertise (Luminaries) | `python-luminary`, `rust-luminary` | `available` for the two delivered skills and bundled scans; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `inconclusive` for Python behavior (partial cases including a recorded regression); `absent` for the rewritten Rust corpus (declared, not measured). |
+| Bootstrap and harness (supporting capability) | `bootstrap-project-harness`, `sync-branch`, `survey-inflight-work`, `report-project-status` | `available` for delivered skills, read-only inspection and plan-only operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` for deterministic observation, plan, apply and operational tests; `inconclusive` for several behavioral cells; `absent` for a paid Rust-profile run (declared, not measured). |
+| Local CLI and evaluation (supporting capability) | none (CLI and harness surface) | `available` for delivered CLI0–CLI3 commands and model-free harness operations; `planned`/`not available`: CLI4 profiles or activation, resolver, doctor, registry, distribution. | `current` for model-free CLI conformance, parity tests and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
+
 ## Engineering Discovery
 
 **Problem solved.** Building the wrong thing because an assumption, ambiguity
@@ -61,6 +96,19 @@ in V2.6.0/V2.12.0.
 [`specs/active/SPEC-0142-discovery-evaluation-dogfooding.md`](specs/active/SPEC-0142-discovery-evaluation-dogfooding.md),
 [`skills/find-blind-spots/SKILL.md`](../skills/find-blind-spots/SKILL.md),
 [`evals/coverage.md`](evals/coverage.md).
+
+### Consumer claim
+
+| Field | Claim |
+| --- | --- |
+| Interfaces | Skills: `find-blind-spots`; CLI operations: `peritia spec check`, `peritia spec contract`, `peritia spec frontier`, `peritia spec project`. |
+| Prerequisites | A Host that loads `SKILL.md`; Node 24 for CLI operations and repository helpers; repository files for grounding; a Host can run without Node when only the skill is used. `peritia spec frontier` needs an existing frontier JSON and `peritia spec project` a confirmed glossary or domain source. |
+| Observable outcome | A closed decision tree or explicit unresolved blockers and accepted risks, a decision frontier or readiness projection and a spec readiness report naming unresolved questions. |
+| Effect and authority | Interview and read-only assessments; advisory findings and readiness data only, never answer invention, spec status changes, merge approval or consent authority. |
+| Recovery and limitations | Missing Node or helpers report an explicit inability or advisory fallback; human answers cannot be invented; behavioral and outcome benefit is not benchmarked; contextual profiles, resolver, doctor, registry and distribution are planned and not available. |
+| Availability | `available` for the delivered skill and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. |
+| Evidence maturity | `current` for the deterministic protocol and dogfooding baseline; `inconclusive` for behavioral or outcome benefit (no paid benchmark). |
+| Provenance | [discovery protocol](evals/discovery-protocol.md), [adaptive discovery](evals/adaptive-discovery.md), [discovery evaluation](evals/discovery-evaluation.md), [coverage](evals/coverage.md). |
 
 ## Intent Preservation (verified specification and implementation)
 
@@ -129,6 +177,19 @@ claimed. The frozen contracts have fixtures/tests (`evals/implementation-contrac
 [`decisions/ADR-0005-spec-contracts-are-provenance-bound-projections.md`](decisions/ADR-0005-spec-contracts-are-provenance-bound-projections.md),
 [`evals/coverage.md`](evals/coverage.md).
 
+### Consumer claim
+
+| Field | Claim |
+| --- | --- |
+| Interfaces | Skills: `capture-idea`, `process-inbox`, `groom-backlog`, `write-implementation-prompt`, `implement-from-prompt`, `record-decision`; CLI operations: `peritia spec check`, `peritia spec contract`, `peritia spec frontier`, `peritia spec project`, `peritia implementation contract`, `peritia implementation receipt`. |
+| Prerequisites | A Host that loads `SKILL.md`; Node 24 for CLI operations and repository helpers; repository specs, inbox notes, prompts, ADR or glossary files as applicable; helper files are optional and degrade when absent. |
+| Observable outcome | Captured raw notes, classified docs, a ready spec with acceptance criteria, a scoped implementation prompt with digests, an implementation closeout receipt and accepted ADR or glossary records. |
+| Effect and authority | Proposal and local-write skills with explicit scope; CLI helpers are read-only assessments/validations; no automatic approval, spec status flip, merge authority or invented rationale. |
+| Recovery and limitations | Missing optional helpers or contracts fall back to advisory behavior and report gaps; ambiguity stops before editing; prompt and receipt helpers are advisory; some behavioral cells are stale or unresolved; contextual profiles, resolver, doctor, registry and distribution are planned and not available. |
+| Availability | `available` for delivered skills, contracts and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. |
+| Evidence maturity | `current` for deterministic contracts, fixtures and checks; `inconclusive` for general behavior or outcome beyond recorded cases, with stale or unresolved individual cells recorded in coverage. |
+| Provenance | [implementation contracts](evals/implementation-contracts.md), [implementation receipts](evals/implementation-receipts.md), [spec contracts](evals/spec-contracts.md), [decision integrity](evals/decision-integrity.md), [decision frontier](evals/decision-frontier.md), [domain projection](evals/domain-projection.md), [coverage](evals/coverage.md). |
+
 ## Continuous Engineering Assurance (verified review and audits)
 
 **Problem solved.** Approvals without evidence, changes that drift from their
@@ -189,6 +250,19 @@ measurements are case-specific in `evals/coverage.md`, not universal claims.
 [`skills/experience-review/SKILL.md`](../skills/experience-review/SKILL.md),
 [`skills/tighten-harness/SKILL.md`](../skills/tighten-harness/SKILL.md).
 
+### Consumer claim
+
+| Field | Claim |
+| --- | --- |
+| Interfaces | Skills: `review-code`, `audit-docs`, `audit-code-quality`, `experience-review`, `tighten-harness`; CLI operations: `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit`. |
+| Prerequisites | A Host that loads `SKILL.md`; Node 24 for CLI operations and repository helpers; a repository diff, spec, docs tree, DOM or browser evidence, review fixtures or local eval store for the chosen operation; optional DOM, axe or browser tooling for `experience-review`. |
+| Observable outcome | A verdict with file:line evidence and criterion coverage, a fail-closed `ReviewGateDecision` over explicit inputs, audit findings with scoped edits, certainty-labelled UX findings or one evidence-backed harness ratchet proposal. |
+| Effect and authority | Read-only review, audit and assessment skills except bounded config-only harness proposals; CLI operations are read-only assessments and one explicit fail-closed gate over caller-supplied trust; never merge, sign or authorize an exception. |
+| Recovery and limitations | Missing preview, DOM/axe evidence, fixtures or helpers yields explicit partial coverage or an honest unable-to-assess report; stale, missing or untrusted evidence yields incomplete or deny; trust is not a signature scheme; contextual profiles, resolver, doctor, registry and distribution are planned and not available. |
+| Availability | `available` for delivered skills, review evidence and read-only assessments; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. |
+| Evidence maturity | `current` for deterministic contracts, review-gate fixtures and audits; `inconclusive` for general behavior or outcome, with per-case separators, regressions and stale cells recorded in coverage. |
+| Provenance | [review packet collector](evals/review-packet-collector.md), [review gate integration](evals/review-gate-integration.md), [review enforcement behavior](evals/review-enforcement-behavior.md), [CLI evidence review](evals/cli-evidence-review.md), [coverage](evals/coverage.md). |
+
 ## Engineering Expertise (Luminaries)
 
 **Problem solved.** Generic code review misses language-level design
@@ -239,6 +313,19 @@ replace compiler/typing/security gates or to judge code it cannot inspect.
 [`skills/python-luminary/SKILL.md`](../skills/python-luminary/SKILL.md),
 [`skills/rust-luminary/SKILL.md`](../skills/rust-luminary/SKILL.md).
 
+### Consumer claim
+
+| Field | Claim |
+| --- | --- |
+| Interfaces | Skills: `python-luminary`, `rust-luminary`; CLI operations: none (the read-only scans are bundled in the skills). |
+| Prerequisites | A Host that loads `SKILL.md`; Python source or a Python project with `ruff` or `ty` available for deterministic scan depth; a Rust crate or workspace with a Rust toolchain for `cargo check`, clippy, fmt and tests; scans copy to temp and degrade when a toolchain is missing. |
+| Observable outcome | Prioritized language-specific findings with file:line and a scoped improvement path, or an explicit toolchain-missing or harness-missing report. |
+| Effect and authority | Read-only analysis, judgment and scans; never edits, fixes, installs tools, replaces compiler, typing, security or CI gates. |
+| Recovery and limitations | Missing `ruff`, `ty` or Rust toolchain yields an explicit missing-tool report instead of guesses; Python is scoped to codebase analysis with partial evidence; the rewritten Rust corpus is declared and not measured; no luminary covers other languages such as Java, Kotlin or Go, so fall back to `review-code` or `audit-code-quality`; contextual profiles, resolver, doctor, registry and distribution are planned and not available. |
+| Availability | `available` for the two delivered skills and bundled scans; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. |
+| Evidence maturity | `inconclusive` for Python behavior (partial cases including a recorded regression); `absent` for the rewritten Rust corpus (declared, not measured). |
+| Provenance | [coverage](evals/coverage.md), [rust luminary spec](specs/SPEC-0116-rust-luminary.md), [flat fixture accident spec](specs/SPEC-0120-flat-fixture-reads-as-accident.md). |
+
 ## Bootstrap and harness (supporting capability)
 
 **Problem solved.** Starting or retrofitting a project harness (docs tree,
@@ -288,6 +375,19 @@ implemented.
 [`specs/active/SPEC-0135-bootstrap-bounded-apply.md`](specs/active/SPEC-0135-bootstrap-bounded-apply.md),
 [`decisions/ADR-0004-bootstrap-observation-plan-boundary.md`](decisions/ADR-0004-bootstrap-observation-plan-boundary.md),
 [`skills/bootstrap-project-harness/SKILL.md`](../skills/bootstrap-project-harness/SKILL.md).
+
+### Consumer claim
+
+| Field | Claim |
+| --- | --- |
+| Interfaces | Skills: `bootstrap-project-harness`, `sync-branch`, `survey-inflight-work`, `report-project-status`; CLI operations: `peritia bootstrap state`, `peritia bootstrap rust`. |
+| Prerequisites | A Host that loads `SKILL.md`; Node 24 for CLI operations, repository helpers and bootstrap tests; a target repository with git and an optional remote for branch or in-flight surveys; Python 3 only when the bootstrap Python sensor fixture is exercised. |
+| Observable outcome | A right-sized harness plan or observation/readiness report, a safe branch synchronization report or stop-on-conflict delta, a survey of branches/worktrees/PRs and a one-page project status with at most three next steps. |
+| Effect and authority | Observation, readiness, plan-only and read-only survey/report outputs; bounded apply requires explicit caller approval matching the prepared plan, scope and fresh preimages; never force-pushes, resets --hard, installs tools or grants merge authority. |
+| Recovery and limitations | Missing tools, remotes, PR access or optional helpers produce explicit unknown or advisory boundaries; Rust profile and paid measurements are declared and not measured; bootstrap apply adapters and `adr-transaction --apply` are not available through the CLI today; contextual profiles, resolver, doctor, registry and distribution are planned and not available. |
+| Availability | `available` for delivered skills, read-only inspection and plan-only operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. |
+| Evidence maturity | `current` for deterministic observation, plan, apply and operational tests; `inconclusive` for several behavioral cells; `absent` for a paid Rust-profile run (declared, not measured). |
+| Provenance | [bootstrap baseline](evals/bootstrap-baseline.md), [bootstrap plan](evals/bootstrap-plan.md), [bootstrap readiness](evals/bootstrap-readiness.md), [bootstrap apply](evals/bootstrap-apply.md), [bootstrap operational](evals/bootstrap-operational.md), [bootstrap Rust](evals/bootstrap-rust.md), [coverage](evals/coverage.md). |
 
 ## Local CLI and evaluation (supporting capability)
 
@@ -343,3 +443,16 @@ be read with `evals/coverage.md`.
 [`evals/architecture-core.md`](evals/architecture-core.md),
 [`specs/active/SPEC-0143-composable-cli-foundation.md`](specs/active/SPEC-0143-composable-cli-foundation.md),
 [`specs/active/SPEC-0152-architecture-core-baseline.md`](specs/active/SPEC-0152-architecture-core-baseline.md).
+
+### Consumer claim
+
+| Field | Claim |
+| --- | --- |
+| Interfaces | Skills: none; CLI operations: `peritia eval list`, `peritia eval check`, `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics`, `peritia skill lint`, `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit`, `peritia spec check`, `peritia spec contract`, `peritia spec frontier`, `peritia spec project`, `peritia implementation contract`, `peritia implementation receipt`, `peritia bootstrap state`, `peritia bootstrap rust`. |
+| Prerequisites | Node 24 ESM; a local checkout or absolute script path; a model provider and explicit budget approval only for the paid `peritia eval run` and `peritia eval compare <skill> <n>` operations; a local eval store for evidence audits and economics reports. |
+| Observable outcome | Reproducible model-free listings, staging checks, lint reports, review/evidence assessments, spec/implementation/decision projections or bootstrap inspection, plus an explicit paid/model run or comparison when requested. |
+| Effect and authority | Local dependency-free adapter over existing scripts; model-free commands are read-only assessments, `review gate` is an explicit fail-closed gate over caller-supplied trust, and paid runs write local run artifacts; the wrapper adds no model, network, shell, trust, approval or merge authority. |
+| Recovery and limitations | Missing checkout paths, unsupported nouns or verbs or invalid wrapper options exit 2 with stderr; a missing eval store is an audit warning/finding, not a fake pass; CLI4 profiles/activation, resolver, doctor, registry and distribution are planned and not available; authority/apply operations remain deferred. |
+| Availability | `available` for delivered CLI0–CLI3 commands and model-free harness operations; `planned`/`not available`: CLI4 profiles or activation, resolver, doctor, registry, distribution. |
+| Evidence maturity | `current` for model-free CLI conformance, parity tests and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
+| Provenance | [CLI contract](cli.md), [CLI foundation](evals/cli-foundation.md), [CLI evaluation operations](evals/cli-evaluation-operations.md), [CLI spec bootstrap](evals/cli-spec-bootstrap.md), [capability transparency](evals/capability-transparency.md), [coverage](evals/coverage.md). |

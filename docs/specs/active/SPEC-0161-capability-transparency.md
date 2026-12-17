@@ -1,7 +1,7 @@
 ---
 id: SPEC-0161
 title: Capability discovery and evidence transparency (static slice)
-status: ready
+status: implemented
 priority: high
 milestone: V2.15.0
 capabilities:
@@ -232,4 +232,66 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented 2026-12-17 as a static, model-free transparency slice without a
+paid/model draw, live Host session, new runtime dependency, registry/schema/
+resolver, new CLI command, policy change or release tag.
+
+- `docs/capabilities.md` preserves the existing value-sheet prose and adds a
+  compact `### Consumer claim` table under all six capability sections
+  (interfaces, prerequisites, observable outcome, effect and authority,
+  recovery and limitations, availability, evidence maturity and provenance)
+  plus a `## Capability and skill coverage map` covering all 18 indexed skills
+  once. Availability (`available`; `planned`/`not available` for profiles,
+  resolver, doctor, registry and distribution) is separate from evidence
+  maturity (`current`, `historical`, `stale`, `inconclusive`, `absent`) with
+  local evidence links and honest limits (for example no paid discovery
+  benchmark, partial/regressed Python evidence, declared-not-measured Rust
+  corpus and unsupported languages).
+- `docs/product/service-blueprint.md` extends the service-category map with
+  claim-field links and separate Availability and Evidence maturity/limitation
+  columns, keeps service categories as presentation groupings, keeps
+  profiles/activation planned, and states the host-support boundary (OpenCode
+  -> GitHub Copilot CLI -> Claude Code, Codex further documented host,
+  documented/untested in this slice). `README.md` reorders the integration
+  table to the priority order with explicit priority and documented/untested
+  support status, adds the OpenCode quick-start example and the claim-check
+  command, updates current lib test count to 335, and keeps planned profiles
+  visibly unavailable. `docs/glossary.md` already recorded **Host** and
+  **Evidence maturity** with the 49 accepted terms, so it was not duplicated or
+  changed; **Engineering capability**/**Service category** remain intact and no
+  "offering" term is used.
+- `scripts/lib/capability-transparency.mjs` holds the pure claim/inventory
+  rules; `scripts/check-capability-transparency.mjs` is a dependency-free
+  read-only CLI. It validates required claim fields, skill references against
+  `skills.index.json`, completeness of the coverage map (no indexed skill
+  silently omitted), documented `peritia` commands against `docs/cli.md`,
+  availability/maturity vocabulary, per-claim local provenance links, glossary
+  **Host**/**Evidence maturity** terms and vocabulary, README host order and
+  priorities, relative Markdown links in changed docs, and that planned
+  features are not labelled `available`.
+- `scripts/lib/capability-transparency.test.mjs` adds 8 tests covering positive
+  and negative fixture roots, missing/empty fields, unknown skill/CLI command,
+  omitted indexed skill, availability/maturity/planned-label violations, host
+  order/priority/missing-host rules, relative-link resolution and the real
+  repository/CLI success and failure paths.
+- `docs/evals/capability-transparency.md` records pinned inputs, exact
+  commands/results, check semantics and a model-free author selection
+  walkthrough for four needs: spec-vs-diff review (Assurance), grooming/decision
+  preservation (Intent Preservation), Java/Kotlin language-specific judgment
+  (honest refusal with `review-code`/`audit-code-quality` fallback after adding
+  the unsupported-language limitation) and contextual profiles/resolver
+  (planned-only honest refusal with manual symlink/OpenCode fallback). It notes
+  the author-walkthrough limits and residual presentation-category ambiguity.
+- Verification: `node scripts/check-capability-transparency.mjs` -> ok
+  capability transparency (6 documents checked); `node --test
+  scripts/lib/capability-transparency.test.mjs` -> 8 pass / 0 fail;
+  `node scripts/validate-skills.mjs --root skills` -> 18 SKILL.md all clear;
+  `node scripts/eval.mjs check --root skills` -> 137 cases (135 runnable,
+  2 manual), 135 fixtures staged,
+  no findings; `node --test scripts/lib/*.test.mjs` -> 335 pass; eval-lib ->
+  575 pass; bootstrap -> 90 pass; sensor parity -> 2/2; boundaries -> 104
+  modules, 309 dependencies, no violations; `check-evidence` -> 6 documents,
+  0 errors, 0 warnings; `spec-check` -> contract holds. Only declared files
+  changed; no paid/model/network draw, dependency, CLI command, policy/
+  historical/frozen-doc edit or tag.
+

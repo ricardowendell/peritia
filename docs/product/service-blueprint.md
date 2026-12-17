@@ -30,23 +30,34 @@ internal interaction separates capability implementation from supporting systems
 ## Service-category map
 
 Service categories are presentation groupings, not installed profiles or new
-skills. Implementation availability is distinct from demonstrated efficacy; the
-canonical value sheets in [`docs/capabilities.md`](../capabilities.md) remain
-the capability authority.
+engineering capabilities. Implementation **availability** is separate from
+**Evidence maturity**; each category links to the per-capability claim fields
+(interfaces, prerequisites, observable outcome, effect/authority,
+recovery/limitations, availability, evidence maturity and provenance) in
+[`docs/capabilities.md`](../capabilities.md#capability-and-skill-coverage-map),
+which remains the capability authority and uses the accepted glossary terms.
+The availability labels `available`, `planned` and `not available` are kept
+distinct from the evidence maturity labels `current`, `historical`, `stale`,
+`inconclusive` and `absent`.
 
-| Service category | Consumer outcome | Available foundations | Maturity / limitation |
-| --- | --- | --- | --- |
-| Discover | Resolve material ambiguity and preserve scoped intent | `find-blind-spots`, `groom-backlog`, `record-decision`, CLI spec/decision/domain read-only operations | Discovery and decision/spec contracts delivered; outcome benefit not established |
-| Engineer | Apply contextual engineering judgment and carry obligations into code | `write-implementation-prompt`, `implement-from-prompt`, CLI implementation contract/receipt, `python-luminary`, `rust-luminary` | Contracts and receipts delivered; not a correctness guarantee. Python has partial case evidence; Rust's rewritten corpus is declared and not measured |
-| Assure | Produce evidence-backed review, audits and early invariant feedback | `review-code`, CLI review packet/gate, `audit-docs`, `audit-code-quality`, `experience-review`, boundary gate and sensors | Review packet/gate and audits delivered; dependency-cruiser boundary gate live from V2.13.0; continuous architecture assurance remains partial |
-| Explore | Enable valid learning and explicit disposition | Existing discovery and implementation composition | Dedicated experiment contracts and routing planned (#92–#95) |
-| Improve | Improve the project harness, environment and awareness | `bootstrap-project-harness`, `tighten-harness`, `survey-inflight-work`, `report-project-status`, `sync-branch`, `capture-idea`, `process-inbox` | Observation/planning/read-only foundations delivered; authority/apply CLI slice deferred (#88); feedback promotion planned (#24, #65) |
+| Service category | Consumer outcome | Capability claim fields | Available foundations | Availability | Evidence maturity / limitation |
+| --- | --- | --- | --- | --- | --- |
+| Discover | Resolve material ambiguity and preserve scoped intent | [Engineering Discovery](../capabilities.md#engineering-discovery) | `find-blind-spots`, `groom-backlog`, `record-decision`, CLI spec/decision/domain read-only operations | `available` for delivered skills and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` deterministic protocol, contracts and fixtures; `inconclusive` behavioral or outcome benefit (no paid benchmark). |
+| Engineer | Apply contextual engineering judgment and carry obligations into code | [Intent Preservation](../capabilities.md#intent-preservation-verified-specification-and-implementation), [Engineering Expertise](../capabilities.md#engineering-expertise-luminaries) | `write-implementation-prompt`, `implement-from-prompt`, CLI implementation contract/receipt, `python-luminary`, `rust-luminary` | `available` for delivered skills, contracts and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` deterministic contracts and partial Python case evidence; `inconclusive` general behavior or outcome; `absent` paid evidence for the rewritten Rust corpus (declared, not measured). |
+| Assure | Produce evidence-backed review, audits and early invariant feedback | [Continuous Engineering Assurance](../capabilities.md#continuous-engineering-assurance-verified-review-and-audits) | `review-code`, CLI review packet/gate, `audit-docs`, `audit-code-quality`, `experience-review`, boundary gate and sensors | `available` for delivered skills, evidence and read-only assessments; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` review packet/gate, audits and deterministic gates; `inconclusive` general behavior or outcome; dependency-cruiser boundary gate live from V2.13.0; continuous architecture assurance remains partial. |
+| Explore | Enable valid learning and explicit disposition | [Engineering Discovery](../capabilities.md#engineering-discovery), [Intent Preservation](../capabilities.md#intent-preservation-verified-specification-and-implementation) composition | Existing discovery and implementation composition | `available` for existing discovery and implementation composition only; `planned`/`not available`: dedicated experiment contracts and routing (#92–#95), profiles, resolver, doctor, registry, distribution. | `absent` dedicated Explore contracts and routing (planned); `inconclusive` composition outcome. |
+| Improve | Improve the project harness, environment and awareness | [Bootstrap and harness](../capabilities.md#bootstrap-and-harness-supporting-capability), [Local CLI and evaluation](../capabilities.md#local-cli-and-evaluation-supporting-capability) | `bootstrap-project-harness`, `tighten-harness`, `survey-inflight-work`, `report-project-status`, `sync-branch`, `capture-idea`, `process-inbox` | `available` for delivered skills, read-only foundations and plan-only operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution, later feedback promotion (#24, #65). | `current` deterministic observation/plan/read-only foundations and CLI conformance; `inconclusive` several behavioral cells; `absent` paid Rust-profile run (declared, not measured). |
 
 Two cross-cutting layers cut across these categories without forming extra
 service categories: **activation** exposes only relevant capabilities (manual
-on-demand today; profiles/activation planned in #68, #69, #89) and optional
-**domain extensions** can verify domain-specific semantics (a data-engineering
-extension is planned in #72–#74).
+on-demand today; contextual profiles and activation are `planned`/not available
+in #68, #69, #89) and optional **domain extensions** can verify domain-specific
+semantics (a data-engineering extension is planned in #72–#74). Host support is
+claimed separately from capability availability: host priority is OpenCode ->
+GitHub Copilot CLI -> Claude Code, with Codex a further documented host; in
+this slice host support is documented/untested and no host trial evidence is
+claimed. The [README integration table](../../README.md#integration) is the
+host-support view.
 
 [Skill inventory](../../skills.index.json) is the current technical list.
 [CLI contract](../cli.md) defines actual command availability and effects.

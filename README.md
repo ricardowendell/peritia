@@ -50,7 +50,7 @@ verifies and where its evidence stops is in
 Current installation is deliberately simple: the repository is the source and
 your machine holds symlinks or copies. There is no published package or
 registry install yet. Capability profiles and contextual/per-project activation
-are planned in #68/#69/#89 and are **not implemented** today; the manual
+are planned in #68/#69/#89 and are `planned`/not available today; the manual
 installation below exposes all 18 skills to a host. The full wiring details are
 in [`docs/integrations/opencode.md`](docs/integrations/opencode.md).
 
@@ -58,10 +58,10 @@ in [`docs/integrations/opencode.md`](docs/integrations/opencode.md).
 git clone https://github.com/ricardowendell/peritia.git ~/src/peritia
 SRC=~/src/peritia
 
-# Example for Claude Code; use your host's directory from the table below.
-mkdir -p ~/.claude/skills
+# Example for OpenCode (priority host); use your host's directory from the table below.
+mkdir -p ~/.config/opencode/skills
 for s in "$SRC"/skills/*/; do
-  ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"
+  ln -sfn "$s" ~/.config/opencode/skills/"$(basename "$s")"
 done
 ```
 
@@ -121,16 +121,18 @@ Peritia's communication unit is an engineering capability. Each value sheet in
 [`docs/capabilities.md`](docs/capabilities.md) records the problem solved, when
 to use it, the agent's semantic judgment, the symbolic constraints, the
 deterministic verification, the observable result, limitations and links to the
-specs/evidence.
+specs/evidence. Each capability also carries a **Consumer claim** table and the
+coverage map lists every indexed skill once. Availability and **Evidence
+maturity** are separate axes: availability never implies measured evidence.
 
-| Capability | What it covers | Status |
-| --- | --- | --- |
-| Engineering Discovery | Adaptive blind-spot interview, progressive domain modeling and a model-free protocol/dogfooding baseline | Delivered; staged/dogfooding evidence only (no pay-per-draw benchmark); see coverage |
-| Intent Preservation | Capture → process → groom → prompt → implementation contract/receipt; decision records, glossary provenance, DecisionFrontier and domain projection | Delivered; deterministic contracts and fixtures; prompt/receipt helpers are advisory and never grant authority |
-| Continuous Engineering Assurance | ReviewPacket/ReviewGate, verified `review-code`, doc-drift and code-quality audits, CLI read-only assessments, local model-free gates | Delivered; specific behavioral cases measured, not a general superiority claim |
-| Engineering Expertise | `python-luminary` and `rust-luminary` scan plus judgment above the compiler/interpreter | Draft; Python has partial case evidence, Rust's rewritten corpus is declared and not measured |
-| Bootstrap & harness | Stack detection, progressive docs, risk overlays, plan-only/bootstrap readiness, bounded approved apply, operational foundations and Rust profile | Delivered; approval/digest-checked writes, several cells unresolved as documented |
-| Local CLI & evaluation | Dependency-free `peritia` CLI over existing model-free scripts; local eval runner and coverage inventory | CLI0–CLI3 read-only/evaluation delivered; authority/apply and profiles deferred; behavioral eval harness frozen |
+| Capability | What it covers | Availability | Evidence maturity |
+| --- | --- | --- | --- |
+| Engineering Discovery | Adaptive blind-spot interview, progressive domain modeling and a model-free protocol/dogfooding baseline | `available` delivered skill and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` deterministic protocol/dogfooding baseline; `inconclusive` behavioral or outcome benefit (no paid benchmark). |
+| Intent Preservation | Capture → process → groom → prompt → implementation contract/receipt; decision records, glossary provenance, DecisionFrontier and domain projection | `available` delivered skills, contracts and read-only CLI operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` deterministic contracts and fixtures; `inconclusive` general behavior or outcome beyond recorded cases. |
+| Continuous Engineering Assurance | ReviewPacket/ReviewGate, verified `review-code`, doc-drift and code-quality audits, CLI read-only assessments, local model-free gates | `available` delivered skills, evidence and read-only assessments; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` deterministic contracts, review-gate fixtures and audits; `inconclusive` general behavior or outcome (no general superiority claim). |
+| Engineering Expertise | `python-luminary` and `rust-luminary` scan plus judgment above the compiler/interpreter | `available` the two delivered skills and bundled scans; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `inconclusive` Python partial cases including a regression; `absent` rewritten Rust corpus (declared, not measured). |
+| Bootstrap & harness | Stack detection, progressive docs, risk overlays, plan-only/bootstrap readiness, bounded approved apply, operational foundations and Rust profile | `available` delivered skills, read-only inspection and plan-only operations; `planned`/`not available`: profiles, resolver, doctor, registry, distribution. | `current` deterministic tests; `inconclusive` several behavioral cells; `absent` paid Rust-profile run (declared, not measured). |
+| Local CLI & evaluation | Dependency-free `peritia` CLI over existing model-free scripts; local eval runner and coverage inventory | `available` delivered CLI0–CLI3 and model-free harness operations; `planned`/`not available`: CLI4 profiles or activation, resolver, doctor, registry, distribution. | `current` model-free CLI conformance, parity tests and economics audit; `inconclusive` general behavior or outcome beyond per-case evidence. |
 
 ### Skills shipped
 
@@ -191,9 +193,10 @@ node scripts/validate-skills.mjs --root skills    # skill frontmatter, budget, d
 npm run boundaries                                # dependency-cruiser architecture rules
 node scripts/eval.mjs check --root skills         # parse/validate/stage all eval cases
 node --test scripts/lib/evals/*.test.mjs          # eval harness unit tests (575)
-node --test scripts/lib/*.test.mjs                # repository/capability tests (327)
+node --test scripts/lib/*.test.mjs                # repository/capability tests (335)
 node --test skills/bootstrap-project-harness/scripts/*.test.mjs  # bootstrap tests (90)
 node scripts/check-sensor-parity.mjs              # JS/Python docs sensor parity
+node scripts/check-capability-transparency.mjs    # capability claims, host order and local links
 node scripts/check-evidence.mjs                   # cited evidence docs exist and match the store
 ```
 
@@ -315,18 +318,25 @@ Peritia is independent of any host or orchestration system. Agents that load
 `SKILL.md` files can use the skills directly; the optional CLI and repository
 helpers are Node 24 ESM scripts.
 
-| Agent | Skills directory | Commands | Subagent |
-| --- | --- | --- | --- |
-| OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/agents/` |
-| Claude Code | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/agents/` |
-| Codex | `~/.codex/skills/` | call by name | — |
-| GitHub Copilot CLI | `~/.agents/skills/` (native) | call by name | custom agents, selected manually |
+Host priority is **OpenCode -> GitHub Copilot CLI -> Claude Code**, with Codex
+as a further documented host. Host support is claimed separately from capability
+availability: in this static slice every host is documented/untested and no live
+host trial evidence is claimed. Skills installation is manual and global today;
+contextual profiles and per-project activation are planned in #68/#69/#89 and
+are `planned`/not available.
+
+| Host | Priority | Skills directory | Commands | Subagent | Support status |
+| --- | --- | --- | --- | --- | --- |
+| OpenCode | 1 | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/agents/` | Documented; untested |
+| GitHub Copilot CLI | 2 | `~/.agents/skills/` (native) | call by name | custom agents, selected manually | Documented; untested |
+| Claude Code | 3 | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/agents/` | Documented; untested |
+| Codex | — | `~/.codex/skills/` | call by name | — | Documented; untested |
 
 - **Skills installation:** the current route is per-skill symlinks/copies into
   the host directory above, so `git pull` updates symlinked installs. This is a
   manual, global install of all skills; it is not contextual activation.
-  Per-project profiles/activation are future work (#68/#69/#89), not available
-  today.
+  Per-project profiles/activation are future work (#68/#69/#89), `planned`/not
+  available today.
 - **This repository's OpenCode setup:** `.opencode/opencode.json` declares
   `"skills": ["./skills"]` so OpenCode running in this checkout sees the 18
   skills without a global copy. This is repo-local configuration, not the
