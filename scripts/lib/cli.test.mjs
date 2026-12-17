@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -37,6 +37,24 @@ function makeSkillRoot(base, skillName, text) {
   mkdirSync(skill, { recursive: true })
   writeFileSync(join(skill, "SKILL.md"), text)
   return root
+}
+
+function snapshotTree(dir) {
+  const entries = []
+  const walk = (current, rel) => {
+    for (const entry of readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const path = join(current, entry.name)
+      const name = rel ? `${rel}/${entry.name}` : entry.name
+      if (entry.isDirectory()) {
+        entries.push([name, "dir"])
+        walk(path, name)
+      } else {
+        entries.push([name, "file", readFileSync(path, "utf8")])
+      }
+    }
+  }
+  walk(dir, "")
+  return entries
 }
 
 test("the package exposes a local peritia bin and Node 24 engine without changing scripts", () => {
@@ -181,12 +199,46 @@ test("commands work from outside the repository with an absolute root", () => {
   }
 })
 
-test("the wrapper is read-only and contains no model, network or shell behavior", () => {
+test("the wrapper is read-only and contains no model, network, shell or write behavior", () => {
   const source = readFileSync(cli, "utf8")
   assert.doesNotMatch(source, /node:(?:http|https|net|dgram|tls)/)
   assert.doesNotMatch(source, /\bfetch\s*\(/)
   assert.doesNotMatch(source, /shell\s*:\s*true/)
   assert.doesNotMatch(source, /--model|opencode/)
+  assert.doesNotMatch(
+    source,
+    /\b(?:writeFile|writeFileSync|appendFile|appendFileSync|mkdir|mkdirSync|rmSync|renameSync|unlinkSync|createWriteStream)\b/,
+  )
   const imports = [...source.matchAll(/^import .* from "([^"]+)"/gm)].map((match) => match[1]).sort()
   assert.deepEqual(imports, ["node:child_process", "node:fs", "node:path", "node:url"])
+})
+
+test("eval list/check and skill lint leave their target tree unchanged", () => {
+  const base = tempRoot("peritia read only ")
+  try {
+    const root = makeSkillRoot(
+      base,
+      "demo-skill",
+      "---\nname: demo-skill\ndescription: A compact test skill for the local CLI.\n---\n\n# Demo\n",
+    )
+    const casesDir = join(base, "evals", "demo-skill")
+    mkdirSync(join(casesDir, "fixtures", "1"), { recursive: true })
+    writeFileSync(join(casesDir, "fixtures", "1", "README.md"), "fixture\n")
+    writeFileSync(
+      join(casesDir, "cases.md"),
+      "# Evals\n\n1. **Demo case.**\n   - prompt: Do the demo.\n   - expect: Leaves the fixture alone.\n   - assert: unchanged README.md\n",
+    )
+    const before = snapshotTree(base)
+    for (const args of [
+      ["eval", "list", "--root", root, "--json"],
+      ["eval", "check", "--root", root],
+      ["skill", "lint", "--root", root],
+    ]) {
+      const result = runCli(args, { cwd: base })
+      assert.equal(result.status, 0, `${args.join(" ")}: ${result.stderr}`)
+    }
+    assert.deepEqual(snapshotTree(base), before)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
 })

@@ -11,7 +11,7 @@ tag.
 | Entry point | `bin/peritia.mjs` (Node ESM, executable, static dispatch, no dependencies) |
 | Package mapping | `package.json` `bin.peritia: "./bin/peritia.mjs"`, `engines.node: ">=24"`, `private: true`; name/version/scripts unchanged |
 | Inventory/contract | `docs/cli.md` (29 non-test top-level `scripts/*.mjs`: 9 public, 10 maintainer-only, 10 experiment; callers/flags/IO/exit/side effects/root/model-network) |
-| Tests | `scripts/lib/cli.test.mjs` (8 node:test cases) |
+| Tests | `scripts/lib/cli.test.mjs` (9 node:test cases) |
 | Docs map | `docs/README.md` lists `cli.md` |
 | Node | v24.22.3 |
 
@@ -19,10 +19,10 @@ tag.
 
 ```sh
 node --test scripts/lib/cli.test.mjs
-# 8 tests, 8 pass, 0 fail
+# 9 tests, 9 pass, 0 fail
 
 node --test scripts/lib/*.test.mjs
-# 276 tests, 276 pass, 0 fail
+# 277 tests, 277 pass, 0 fail
 
 node --test scripts/lib/evals/*.test.mjs
 # 575 tests, 575 pass, 0 fail
@@ -61,8 +61,10 @@ node scripts/check-sensor-parity.mjs
 - a temp root path containing spaces works for both valid and broken skill lint,
   and absolute-root commands work from outside the repository;
 - wrapper source imports only `node:child_process`, `node:fs`, `node:path`,
-  `node:url`; no `fetch`, HTTP/net module, `--model`/opencode reference or
-  `shell: true`; `eval list/check` and `skill lint` are read-only/model-free.
+  `node:url`; no `fetch`, HTTP/net module, `--model`/opencode reference,
+  `shell: true` or filesystem write API; `eval list/check` and `skill lint`
+  leave a temp skill/evals target tree byte-for-byte unchanged, proving
+  read-only/model-free behavior for the exposed commands.
 
 Root semantics: `eval` forwards all trailing arguments unchanged (`--root`
 selects a root; omission preserves legacy installed-root discovery); `skill
