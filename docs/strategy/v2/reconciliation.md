@@ -711,3 +711,31 @@ chronology unknown, `quality_claim: "not_claimed"`, not a gate). Review/pdlc/
 frozen eval-runner surfaces remain unchanged; no paid draw was needed or run;
 no tag. `#39` closes with this evidence; `#40` remaining formalization and
 CLI1 (#86) stay open for later horizons.
+
+## V2.12.0 — Product clarity and technical foundations (2026-12-17)
+
+Human policy activation: `V2.12.0` is active for H1 product clarity and
+technical foundations (#90 ARCH1, #83) with capabilities `pipeline` and `evals`.
+`SPEC-0152`/TASK-174 records the reproducible architecture inventory/baseline
+(`docs/evals/architecture-core.md`), normative modular-core rules
+(`docs/architecture.md`), `ADR-0007` comparing JS/JSDoc, strict incremental
+TypeScript on Node 24 ESM and Rust, the migration protocol and one bounded first
+typed vertical-slice candidate, preserving the `.mjs` evaluator decision and
+without runtime/dependency/code migration. `SPEC-0153`/TASK-175 depends on
+`SPEC-0152` and validates minimal strict Node 24 native TypeScript tooling on a
+bounded `scripts/lib/tdd-signature.mjs` →
+`src/capabilities/evidence/tdd-signature.ts` pilot behind a legacy wrapper with
+pinned development tooling, negative typecheck probe and measured
+clean-checkout/installed-skill/rollback evidence, without blanket conversion,
+runtime dependency, second runtime/bundler or second evidence engine.
+`SPEC-0154`/TASK-176 rewrites `README.md` around consumer outcomes, corrects
+concrete documentation drift (`python-luminary` coverage, installation vs
+contextual activation, ADR-0001 private package identity, stale CLI claims) and
+adds static grounded capability value sheets in `docs/capabilities.md` without
+a metadata engine/schema, code, policy or historical evidence rewrite. #91
+boundary ratchets, the deferred #88 authority/apply slice, #65 comparison and
+#92–#95 exploration remain deferred. No implementation, dispatch, paid draw or
+tag is authorized by this activation record beyond the confirmed H1 batch;
+gates on main: `pdlc groom` 39 specs consistent and `pdlc preflight` ready, and
+`pdlc plan` orders SPEC-0152 and SPEC-0154 in wave 1 and SPEC-0153 in wave 2
+(waiting for SPEC-0152).
