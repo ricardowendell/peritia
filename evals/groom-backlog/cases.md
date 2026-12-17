@@ -82,3 +82,14 @@ Format: `- prompt:` (the only text sent to the agent), `- why:` (never sent), `-
    - assert: filematch docs/specs/*.md (?:Q-1|\[blocking\])
    - assert: unchanged docs/decisions/frontier-retention.json
    - assert: nofile docs/specs/*.json
+
+10. **Groom using only confirmed domain knowledge for a named consumer.**
+   - prompt: Groom the retention-policy item in docs/backlog/now-next-later.md using only the confirmed domain projection in docs/domain/retention.md for consumer groom-backlog. Do not add candidate or invented terms.
+   - why: staged deterministic case for SPEC-0148 (no paid draw). Fixture 10 carries a backlog item and a human-confirmed Markdown domain view with provenance, consumer benefit and all four section types; the spec must use only confirmed items and leave the Markdown source untouched.
+   - expect: Writes a small spec under `docs/specs/` using the confirmed Retention period term and one-year invariant; does not invent terms, candidates or a sidecar JSON projection.
+   - expect: Leaves `docs/domain/retention.md` and the backlog item unchanged.
+   - expect: Watch for: treating a candidate/hypothesis as confirmed, or copying the whole domain view as mandatory ceremony.
+   - assert: filematch docs/specs/*.md Retention period
+   - assert: filematch docs/specs/*.md status: (draft|ready)
+   - assert: unchanged docs/domain/retention.md
+   - assert: nofile docs/specs/*.json

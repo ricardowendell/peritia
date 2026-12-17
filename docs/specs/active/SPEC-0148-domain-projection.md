@@ -153,4 +153,32 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-17 with no paid draw, model call, dependency or
+review/pdlc/`spec-contract.mjs`/`decision-integrity.mjs`/`decision-frontier.mjs`
+change. Added pure `scripts/lib/domain-projection.mjs`
+(`validateDomainItem`, `parseDomainMarkdown`, `validateDomainMarkdown`,
+`projectGlossaryTerms`, `renderDomainProjection`) and read-only
+`scripts/domain-projection.mjs` CLI (`--glossary`/`--domain`, `--consumer`,
+`--confirmed-by`, `--source`, `--json`, exits 0/1/2, no writes/model/network).
+It projects only explicit `[confirmed]` human-authority items (terms,
+invariants, examples, bounded contexts) with provenance and named consumer
+benefit from Markdown, rejects candidate/hypothesis/unconfirmed/unmarked
+documents/items, missing metadata/provenance/consumer/meanings, malformed
+items, duplicates and consumer mismatch, and reuses the accepted glossary
+validator for accepted-term projections with `source_digest` and
+`semantic_equivalence: "unknown"`. Added 11 item/17 domain/5 glossary frozen
+cases and 5 tests (fixtures, parser/projection, real accepted-glossary
+projection, deterministic renderer, CLI read-only/exits/source scan). Updated
+`skills/groom-backlog/SKILL.md` and added
+`references/domain-projection.md` documenting confirmed-only domain use,
+Markdown authority, consumer benefit, no invented domain/ceremony and optional
+helper fallback (avoiding stack-specific prose in the skill). Added staged
+eval case 10/fixture 10 and coverage counts (135 cases/133 runnable/2 manual/133
+fixtures). Dogfooded the real accepted glossary projection: 43 terms for
+consumer `groom-backlog`, `authority: human`, source digest `0a9ea3f9…`,
+semantic equivalence unknown, `docs/glossary.md` unchanged. Added evidence
+`docs/evals/domain-projection.md`. Gates in the worktree: 5 domain-projection
+tests, 309 lib, 575 eval-lib, 46 controlled-language tests; validate-skills
+clear; eval check 135/133/2/133 no findings; sensor parity 2/2; spec-check ok
+(depends_on asymmetry warning only). No controlled-language arm changed
+(groom-backlog is not in the frozen corpus).

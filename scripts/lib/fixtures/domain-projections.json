@@ -1,0 +1,495 @@
+{
+  "schema_version": "1.0.0",
+  "item_cases": [
+    {
+      "name": "valid-term",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "confirmed",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "valid-bounded-context",
+      "item": {
+        "type": "bounded_context",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "confirmed",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "candidate-item",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "candidate",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-confirmed"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-item",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "hypothesis",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-confirmed"
+        ]
+      }
+    },
+    {
+      "name": "unconfirmed-item",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unconfirmed-domain-item"
+        ]
+      }
+    },
+    {
+      "name": "missing-authority",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "confirmed",
+        "authority": "model",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-human-authority"
+        ]
+      }
+    },
+    {
+      "name": "missing-provenance",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "confirmed",
+        "authority": "human",
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain-provenance"
+        ]
+      }
+    },
+    {
+      "name": "missing-consumer",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "confirmed",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": ""
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-consumer-benefit"
+        ]
+      }
+    },
+    {
+      "name": "missing-name",
+      "item": {
+        "type": "term",
+        "name": "",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "confirmed",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain-name"
+        ]
+      }
+    },
+    {
+      "name": "missing-statement",
+      "item": {
+        "type": "term",
+        "name": "Retention period",
+        "statement": "",
+        "status": "confirmed",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain-meaning"
+        ]
+      }
+    },
+    {
+      "name": "invalid-type",
+      "item": {
+        "type": "rumor",
+        "name": "Retention period",
+        "statement": "How long exported reports are kept before automatic deletion.",
+        "status": "confirmed",
+        "authority": "human",
+        "provenance": {
+          "confirmed_by": "product lead",
+          "source": "session turn 2"
+        },
+        "consumer": "groom-backlog"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "invalid-domain-type"
+        ]
+      }
+    }
+  ],
+  "domain_cases": [
+    {
+      "name": "valid-full",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": true,
+        "codes": [],
+        "counts": {
+          "terms": 1,
+          "invariants": 1,
+          "examples": 1,
+          "bounded_contexts": 1
+        }
+      }
+    },
+    {
+      "name": "valid-consumer-match",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": "groom-backlog",
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "consumer-mismatch",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": "record-decision",
+      "expected": {
+        "ok": false,
+        "codes": [
+          "consumer-mismatch"
+        ]
+      }
+    },
+    {
+      "name": "candidate-document",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: candidate\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-confirmed"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-document",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: hypothesis\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-confirmed"
+        ]
+      }
+    },
+    {
+      "name": "unconfirmed-document",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unconfirmed-domain-item"
+        ]
+      }
+    },
+    {
+      "name": "missing-authority",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-human-authority"
+        ]
+      }
+    },
+    {
+      "name": "missing-provenance",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain-provenance"
+        ]
+      }
+    },
+    {
+      "name": "missing-domain",
+      "markdown": "---\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain"
+        ]
+      }
+    },
+    {
+      "name": "missing-consumer",
+      "markdown": "---\ndomain: retention\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-consumer-benefit"
+        ]
+      }
+    },
+    {
+      "name": "no-items",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain-items"
+        ]
+      }
+    },
+    {
+      "name": "candidate-item",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [candidate] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-confirmed"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-item",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [hypothesis] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-confirmed"
+        ]
+      }
+    },
+    {
+      "name": "unmarked-item",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unconfirmed-domain-item"
+        ]
+      }
+    },
+    {
+      "name": "malformed-item",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] Retention period is a mystery\n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "malformed-domain-item"
+        ]
+      }
+    },
+    {
+      "name": "missing-meaning",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — \n\n## Invariants\n- [confirmed] **Inv-1** — exported reports older than the retention period are deleted.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain-meaning"
+        ]
+      }
+    },
+    {
+      "name": "duplicate-item",
+      "markdown": "---\ndomain: retention\nconsumer: groom-backlog\nstatus: confirmed\nauthority: human\nconfirmed_by: product lead\nsource: session turn 2\n---\n# Domain: Retention\n\n## Terms\n- [confirmed] **Retention period** — how long exported reports are kept before automatic deletion.\n\n## Invariants\n- [confirmed] **Retention period** — a duplicate name.\n\n## Examples\n- [confirmed] **Ex-1** — a report exported 30 days ago survives a one-year policy.\n\n## Bounded contexts\n- [confirmed] **Retention** — report lifecycle inside the local store.\n",
+      "consumer": null,
+      "expected": {
+        "ok": false,
+        "codes": [
+          "duplicate-domain-item"
+        ]
+      }
+    }
+  ],
+  "glossary_cases": [
+    {
+      "name": "valid-glossary",
+      "markdown": "# Glossary\n\n**Retention period**:\nHow long exported reports are kept.\n_Avoid_: storage age\n\n**DecisionFrontier**:\nThe fuller decision graph persisted only when needed.\n_Avoid_: open questions file\n",
+      "options": {
+        "consumer": "groom-backlog",
+        "confirmed_by": "project glossary",
+        "source": "docs/glossary.md"
+      },
+      "expected": {
+        "ok": true,
+        "codes": [],
+        "terms": 2
+      }
+    },
+    {
+      "name": "missing-consumer",
+      "markdown": "# Glossary\n\n**Retention period**:\nHow long exported reports are kept.\n_Avoid_: storage age\n\n**DecisionFrontier**:\nThe fuller decision graph persisted only when needed.\n_Avoid_: open questions file\n",
+      "options": {
+        "consumer": "",
+        "confirmed_by": "project glossary",
+        "source": "docs/glossary.md"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-consumer-benefit"
+        ]
+      }
+    },
+    {
+      "name": "missing-provenance",
+      "markdown": "# Glossary\n\n**Retention period**:\nHow long exported reports are kept.\n_Avoid_: storage age\n\n**DecisionFrontier**:\nThe fuller decision graph persisted only when needed.\n_Avoid_: open questions file\n",
+      "options": {
+        "consumer": "groom-backlog",
+        "confirmed_by": "project glossary",
+        "source": ""
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-domain-provenance"
+        ]
+      }
+    },
+    {
+      "name": "candidate-glossary",
+      "markdown": "# Glossary\n\n**Guess**:\nA guess.\n_Status_: candidate\n",
+      "options": {
+        "consumer": "groom-backlog",
+        "confirmed_by": "project glossary",
+        "source": "docs/glossary.md"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "candidate-not-accepted"
+        ]
+      }
+    },
+    {
+      "name": "hypothesis-glossary",
+      "markdown": "# Glossary\n\n**Maybe**:\nMaybe.\n_Status_: hypothesis\n",
+      "options": {
+        "consumer": "groom-backlog",
+        "confirmed_by": "project glossary",
+        "source": "docs/glossary.md"
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "hypothesis-not-accepted"
+        ]
+      }
+    }
+  ]
+}

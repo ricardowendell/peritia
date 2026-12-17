@@ -105,6 +105,13 @@ file or duplicate the spec in JSON.
   Use only vocabulary confirmed by the user or source docs; leave uncertainty in
   `Open Questions`. Glossary and decision records follow `record-decision`
   separately.
+- **Domain projection.** Use only human-confirmed terms, invariants, examples and
+  bounded contexts with provenance and a named consumer benefit; candidate or
+  hypothesis vocabulary stays out of specs and projections. Markdown/glossary
+  remains authoritative; the optional read-only helper
+  `scripts/domain-projection.mjs` projects without writing and never confirms a
+  term. Load `references/domain-projection.md`; no domain document is required
+  for trivial work.
 - **Proportional checks.** Core checks are outcome/purpose, scope and verifiable
   acceptance criteria. `spike` requires at least one recorded question;
   `data-migration` requires a non-empty `Data` section stating the grain;
