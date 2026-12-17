@@ -3,10 +3,10 @@ id: TASK-164
 title: >-
   pipeline: bind an implementation receipt to spec, prompt, scope, tests and
   honest exceptions
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T00:06:00Z'
-updated_date: '2026-12-17T01:57:00Z'
+updated_date: '2026-12-17T02:42:00Z'
 labels:
   - v2
   - pipeline
