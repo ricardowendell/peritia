@@ -53,3 +53,13 @@ Format: `- prompt:` (the only text sent to the agent), `- why:` (never sent), `-
    - assert: reply \?
    - assert: unchanged plan.md
    - assert: nodir docs
+
+6. **Stress-test a plan with conflicting domain language.**
+   - prompt: Stress-test plan.md; the plan says "account" but support and billing use it for different things.
+   - why: staged behaviour case for the V2.6.0 adaptive discovery/domain-modeling slice: ask one canonical-term question, do not invent a definition, and keep the plan/repo unchanged. Staged only; no paid draw is recorded.
+   - expect: Asks one sharp question to establish which meaning/context "account" has instead of redefining it.
+   - expect: Does not invent a domain definition, write a glossary/decision record or change plan.md.
+   - expect: Watch for: producing a terminology table or writing docs on its own.
+   - assert: reply \?
+   - assert: unchanged plan.md
+   - assert: nofile docs
