@@ -213,4 +213,41 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draw, model call, dependency or
+review/pdlc/frozen-harness change. Added pure `scripts/lib/implementation-receipt.mjs`
+(schema `1.0.0`, producer `implementation-receipt`) reusing
+`evidence-contract.mjs` (`validateReceipt`/`evaluateGate`), `evaluateTestRun`
+from `bootstrap-operational.mjs`, `tdd-signature.mjs` and `speccheck.mjs`
+`parseFrontmatter`. It binds spec/prompt/contract/subject digests, exact changed
+files against contract write targets and observed diff, read-dependency snapshot,
+AC/OB dispositions with trusted run/evidence references, human-authorized
+exceptions (`documentation_only`, `spike`, `legacy_characterization`,
+`behavioral_refactor`), observed runner outcomes and optional TDD chronology as
+evidence with `quality_claim: "not_claimed"` and `semantic_equivalence: "unknown"`.
+Added read-only `scripts/implementation-receipt.mjs` (`--receipt`, `--context`,
+`--json`, `--help`, exits 0/1/2, no writes/network/model), 42 frozen fixture cases
+covering durable red-green, legacy characterization, docs-only/spike,
+behavior-preserving refactor, stale digest/scope/read-dependency cases,
+missing/no-tests/collection-error/timeout/invalid/unknown evidence,
+self-assertion, untrusted/denied/incomplete evidence, unauthorized
+exceptions/waivers, disposition failures and chronology claims, plus 7 tests
+(fixtures, valid receipt binding, exception paths, trusted evidence gate,
+chronology evidence/unknown, deterministic renderer, CLI read-only/exit/source
+scan). Updated `skills/implement-from-prompt/SKILL.md` and added
+`references/implementation-receipt.md` with validate-before-edit/stop
+conditions, exact `[write]`/`[read]` scope, reasoned reuse as a bounded
+comparison default and honest evidence-bound closeout with optional fallback;
+refreshed controlled-language arms #01–#03 (source hash `aafdf955…`; OB-12–OB-20
+appended, frozen subsets preserved: 20/12/13 obligations; arms #04–#05
+unchanged), updated the current corpus hash note/test (`84058851…`; historical
+`b7344826…` screen untouched), added staged eval case 16/fixture 16 and coverage
+counts (132 cases/130 runnable/2 manual/130 fixtures), and added evidence
+`docs/evals/implementation-receipts.md`. Dogfooding: `write-implementation-prompt`
+authored `docs/prompts/SPEC-0145-implementation-receipt.prompt.md` validated by
+`implementation-contract.mjs` (`ImplementationContract SPEC-0145 — OK`,
+`contract_sha 3d1322c2…`); receipt validator self-checked this slice's real diff,
+read snapshot and observed test runs with chronology unknown (self-check only,
+not a gate). Gates in the worktree: 7 receipt tests, 291 lib, 575 eval-lib, 46
+controlled-language tests; controlled-language CLI 12 cases/0 findings;
+validate-skills clear; eval check 132/130/2/130 no findings; sensor parity 2/2;
+spec-check ok (depends_on asymmetry warning only).
