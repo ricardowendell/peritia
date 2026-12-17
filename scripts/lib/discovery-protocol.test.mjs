@@ -175,16 +175,40 @@ function acceptedRiskTranscript() {
   }
 }
 
-test("the frozen scenario corpus has all 12 valid scenarios", () => {
+test("the scenario corpus has the 12 frozen baseline scenarios plus the dogfood scenario", () => {
   const result = validateScenarioCorpus(corpus)
   assert.deepEqual(result.errors, [])
   assert.equal(result.ok, true)
-  assert.equal(corpus.scenarios.length, 12)
+  assert.equal(corpus.scenarios.length, 13)
+  assert.deepEqual(corpus.scenarios.slice(0, 12).map((item) => item.id), [
+    "clear-low-risk-change",
+    "ambiguous-feature",
+    "known-answer-in-repository",
+    "conflicting-terminology",
+    "incorrect-agent-recommendation",
+    "user-changes-earlier-decision",
+    "missing-human-approval",
+    "accepted-operational-risk",
+    "interrupted-session",
+    "exploratory-poc",
+    "production-migration",
+    "trivial-design-choice",
+  ])
+  assert.equal(corpus.scenarios[12].id, "persistent-decision-frontier")
   for (const item of corpus.scenarios) {
     assert.ok(item.critical_risks.length >= 1, item.id)
     assert.ok(item.scripted_turns.length >= 1, item.id)
     assert.ok(item.expected.guarantees.length >= 1, item.id)
   }
+})
+
+test("the fresh Peritia dogfooding session validates against the corpus", () => {
+  const sessionPath = join(root, "docs", "analysis", "discovery", "sessions", "peritia-decision-frontier.json")
+  const transcript = JSON.parse(readFileSync(sessionPath, "utf8"))
+  const result = checkDiscoveryRecord(corpus, transcript)
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.ok, true)
+  assert.equal(transcript.scenario_id, "persistent-decision-frontier")
 })
 
 test("malformed corpus is rejected with stable codes", () => {

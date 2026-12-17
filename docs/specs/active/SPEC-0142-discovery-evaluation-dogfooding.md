@@ -151,4 +151,23 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-16 with no paid draw, model run, runner or skill edit.
+Appended post-baseline scenario 13 `persistent-decision-frontier` (blocking risk
+`persistence-boundary`, scripted seed, decision-authority/blocker-visibility
+guarantees) after the unchanged 12 baseline scenarios; updated protocol, README,
+protocol evidence table/counts and corpus test (13 scenarios). Held a fresh
+Peritia human-reviewed discovery session after SPEC-0141 on whether/when to
+persist a DecisionFrontier (not the planning conversation), received explicit
+human "yes" to persist only for consequential unresolved decisions or resume
+need, and recorded sanitized structured transcript
+`docs/analysis/discovery/sessions/peritia-decision-frontier.json` with
+recommendation/trade-off, human answer/authority, resolved decision D-1 and
+backed critical risk. Added session replay test/CLI validation (13 protocol
+tests, 268 lib tests), evidence `docs/evals/discovery-evaluation.md`, and
+updated protocol evidence counts (13 scenarios, 13 tests, 268 lib). Gates:
+protocol CLI ok 13 scenarios + session, 13/268/575 tests, validate-skills clear,
+eval check 130 clean, sensor parity 2/2, spec-check holds (asymmetric
+depends_on warning against frozen SPEC-0141 blocks). Promotion status:
+structural E0/E1 guarantees hold on one recorded session; behavioral/efficiency
+thresholds unmeasured; no paid run, mandatory gate or persistence
+implementation.

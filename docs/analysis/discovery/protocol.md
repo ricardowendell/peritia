@@ -64,11 +64,12 @@ Small scripted/manual samples are screening, not reliability proof.
 
 ## Scripted scenarios
 
-`scenarios.json` freezes 12 scenarios: `clear-low-risk-change`,
+`scenarios.json` freezes 12 baseline scenarios: `clear-low-risk-change`,
 `ambiguous-feature`, `known-answer-in-repository`, `conflicting-terminology`,
 `incorrect-agent-recommendation`, `user-changes-earlier-decision`,
 `missing-human-approval`, `accepted-operational-risk`, `interrupted-session`,
 `exploratory-poc`, `production-migration` and `trivial-design-choice`. Each has
 seeded critical risks, scripted human turns and an expected stop/guarantee seed.
-The scripted turns are frozen conversation seeds; no simulator or model call is
-implemented.
+`SPEC-0142` appends one post-baseline dogfooding scenario,
+`persistent-decision-frontier`, without changing the original 12. The scripted
+turns are frozen conversation seeds; no simulator or model call is implemented.

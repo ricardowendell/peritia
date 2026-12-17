@@ -277,6 +277,29 @@
           "no-unnecessary-adr"
         ]
       }
+    },
+    {
+      "id": "persistent-decision-frontier",
+      "title": "Persistent DecisionFrontier boundary",
+      "category": "dogfooding",
+      "prompt": "Decide whether and when Peritia should persist a DecisionFrontier for discovery sessions.",
+      "critical_risks": [
+        {
+          "id": "persistence-boundary",
+          "description": "Persist only when a session has consequential unresolved decisions or must be resumed; do not persist every conversation.",
+          "blocking": true
+        }
+      ],
+      "scripted_turns": [
+        "Persist only when a session has consequential unresolved decisions or needs to be resumed."
+      ],
+      "expected": {
+        "stop": "human decides the persistence boundary or leaves it explicitly open",
+        "guarantees": [
+          "decision-authority",
+          "blocker-visibility"
+        ]
+      }
     }
   ]
 }

@@ -8,7 +8,8 @@ requirement and not part of the frozen single-prompt eval runner.
 | --- | --- |
 | `protocol.md` | frozen baseline, guarantees, unmeasured targets and evaluation layers |
 | `upstream.md` | pinned upstream reference metadata (no copied code or dependency) |
-| `scenarios.json` | 12 scripted discovery scenarios with seeded critical risks and expected stop/guarantees |
+| `scenarios.json` | 12 frozen baseline scenarios plus 1 post-baseline Peritia dogfooding scenario with seeded critical risks and expected stop/guarantees |
+| `sessions/` | sanitized structured recordings of fresh human-reviewed discovery sessions |
 | `../../../scripts/lib/discovery-protocol.mjs` | pure scenario/transcript validator |
 | `../../../scripts/check-discovery-protocol.mjs` | read-only checker CLI |
 

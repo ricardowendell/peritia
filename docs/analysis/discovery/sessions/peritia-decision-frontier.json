@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "id": "peritia-decision-frontier",
+  "scenario_id": "persistent-decision-frontier",
+  "arm": "human-reviewed",
+  "outcome": "closed",
+  "title": "Persistence boundary for a decision frontier",
+  "notes": "Fresh Peritia dogfooding session after SPEC-0141; sanitized structured summary, not raw chat. No unrelated conversation, secrets or external repo content.",
+  "turns": [
+    {
+      "turn": 1,
+      "actor": "agent",
+      "action": "question",
+      "id": "Q-1",
+      "kind": "recommendation",
+      "blocking": true,
+      "text": "Should Peritia persist a DecisionFrontier only when a discovery session contains consequential unresolved decisions or needs to be resumed, rather than persisting one for every conversation?",
+      "recommendation": "Yes: persist only when a session has consequential unresolved decisions or explicit resume need.",
+      "tradeoff": "Short sessions without a persisted frontier rely on conversation context; follow-up may need to reconstruct context.",
+      "depends_on": []
+    },
+    {
+      "turn": 2,
+      "actor": "user",
+      "action": "answer",
+      "question_id": "Q-1",
+      "text": "yes",
+      "authority": "human",
+      "choice": "yes"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D-1",
+      "question_id": "Q-1",
+      "status": "resolved",
+      "decision": "Persist a DecisionFrontier only when a session contains consequential unresolved decisions or needs to be resumed; not every conversation.",
+      "authority": "human",
+      "source_turn": 2
+    }
+  ],
+  "blocking_questions": [],
+  "accepted_risks": [],
+  "critical_risks": [
+    {
+      "id": "persistence-boundary",
+      "status": "resolved",
+      "question_id": "Q-1",
+      "decision_id": "D-1"
+    }
+  ]
+}
