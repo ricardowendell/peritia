@@ -1,7 +1,7 @@
 ---
 id: SPEC-0138
 title: Spec files entries are exact file paths and the gate rejects directories and globs
-status: ready
+status: implemented
 priority: high
 task: TASK-161
 milestone: V2.5.0
