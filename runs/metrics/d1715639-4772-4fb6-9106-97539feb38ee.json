@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "external_run_id": "d1715639-4772-4fb6-9106-97539feb38ee",
+  "slug": "SPEC-0142-discovery-evaluation-dogfooding",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-17T00:55:58.702Z",
+      "ended_at": "2026-12-17T00:55:59.784Z",
+      "duration_ms": 1082,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "48a837824cd2737becfbe4bbd121d29dd52098cfd97cfb15f744bd177f0bdb37",
+        "head_sha": "2ee4b04a67c73466e8aab817bf0df51e3c942707",
+        "policy_hash": "415e8f16838c281f1a9b192a9eb4d733dd666738a7c83cdc4db1d52a4bcd0333"
+      }
+    }
+  ]
+}
