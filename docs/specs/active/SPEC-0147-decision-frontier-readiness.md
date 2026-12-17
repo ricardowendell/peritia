@@ -157,4 +157,34 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-17 with no paid draw, model call, dependency or
+review/pdlc/`spec-contract.mjs` change. Added pure
+`scripts/lib/decision-frontier.mjs` (`shouldPersistFrontier`,
+`validateDecisionFrontier`, `projectUnresolvedQuestions`,
+`applyFrontierToReadiness`, `renderDecisionFrontier`) and read-only
+`scripts/decision-frontier.mjs` CLI (`--frontier`, `--spec`, `--spec-id`,
+`--json`, exits 0/1/2, no writes/model/network). It enforces narrow persistence
+(consequential unresolved or resume need), stable Q-n nodes/options/dependencies
+with cycle/unknown/self/unresolved-dependency checks, closed dispositions with
+human authority/answer/evidence/owner/scope/reason, no silent blocker drops,
+the OpenQuestionSet readiness view and a copy-only SpecReadinessReport bridge
+that forces blocked status/findings for matching unresolved blockers without
+mutating inputs or flipping spec status. Added 25 validation/4 projection/6
+readiness frozen cases and 5 tests (fixtures, narrow persistence/bridge
+immutability, deterministic renderer, CLI read-only/exits/source scan, real
+spec dogfooding). Updated `skills/groom-backlog/SKILL.md` and added
+`references/decision-frontier.md` documenting how to consult a persisted
+frontier, keep unresolved blockers out of ready, never invent answers or
+silently drop blockers, and use the optional helper/fallback. Added staged eval
+case 9/fixture 9 and coverage counts (134 cases/132 runnable/2 manual/132
+fixtures). Dogfooded the read-only CLI against the real active SPEC-0147 spec
+with an unresolved blocking frontier question: readiness became `blocked` with
+`frontier_blockers ["Q-1"]`, `blocking_questions ["Q-1"]`,
+`unresolved-frontier-blocker` finding and `authorization: false`; a
+non-blocking version stayed `ready`. Added evidence
+`docs/evals/decision-frontier.md`. Gates in the worktree: 5 frontier tests, 304
+lib, 575 eval-lib, 46 controlled-language tests; validate-skills clear; eval
+check 134/132/2/132 no findings; sensor parity 2/2; spec-check ok
+(depends_on asymmetry warning only). No controlled-language arm changed
+(groom-backlog is not in the frozen corpus); no domain projection included
+(next spec).

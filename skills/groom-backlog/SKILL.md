@@ -75,7 +75,7 @@ Concept names below are stable; literal paths are illustrative. If the repo's la
     - [ ] User-visible copy reviewed against voice.md or flagged pending.
     - [ ] Security boundaries noted in Safeguards (if data is involved).
     - [ ] All AC are independently verifiable.
-    - [ ] No unresolved blocking question, question cycle or unknown question dependency remains, and every accepted risk has an owner and scope.
+    - [ ] No unresolved blocking question, question cycle or unknown question dependency remains, no matching unresolved blocking DecisionFrontier question remains, and every accepted risk has an owner and scope.
     - [ ] Normative obligations carry closed modality where they constrain implementation; the optional profile fits the task and trivial changes carry no empty optional ceremony.
     - [ ] All `depends_on` specs are `implemented`, or the dependency risk is documented.
     - [ ] No unresolved cross-spec scope conflicts.
@@ -110,6 +110,7 @@ file or duplicate the spec in JSON.
   `data-migration` requires a non-empty `Data` section stating the grain;
   `trivial` needs no optional non-goals/entity/glossary sections, ADR or
   decision record. Never create empty sections or invented answers.
+- **Decision frontier.** A persistent `DecisionFrontier` is optional and narrow: consult one only when the project already persisted it for consequential unresolved decisions or resume need. Treat its unresolved blocking nodes like blocking questions — keep the spec out of `ready`/`draft` until a human resolves them or owns and scopes an accepted risk; never invent an answer, silently drop a blocker or turn the frontier into a second store. The projected `OpenQuestionSet` is a readiness view. Load `references/decision-frontier.md`; the optional read-only helper `scripts/decision-frontier.mjs` can validate and apply the bridge without writing.
 - **Optional helper.** When the host repo provides the optional spec-contract
   helper, run its read-only `--spec <path>` check to inspect the projection and
   readiness report, then fix blocking findings in the spec. It reports and

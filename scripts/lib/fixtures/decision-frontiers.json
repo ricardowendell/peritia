@@ -1,0 +1,1825 @@
+{
+  "schema_version": "1.0.0",
+  "validation_cases": [
+    {
+      "name": "valid-open",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "valid-resolved",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "resolved",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "answer": "1 year",
+            "evidence": [
+              "session turn 2"
+            ]
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "valid-deferred",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "deferred",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "reason": "review next quarter"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "valid-accepted-risk",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "accepted_risk",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "owner": "product lead",
+            "scope": "retention policy"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "persistence-not-warranted",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": false,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "persistence-not-warranted"
+        ]
+      }
+    },
+    {
+      "name": "resume-only-valid",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": false,
+          "needs_resume": true,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "missing-justification",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": ""
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-justification"
+        ]
+      }
+    },
+    {
+      "name": "missing-nodes",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": []
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-nodes"
+        ]
+      }
+    },
+    {
+      "name": "missing-node-id",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-node-id"
+        ]
+      }
+    },
+    {
+      "name": "duplicate-node-id",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-1",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "duplicate-node-id"
+        ]
+      }
+    },
+    {
+      "name": "missing-question",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-question"
+        ]
+      }
+    },
+    {
+      "name": "missing-options",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-options"
+        ]
+      }
+    },
+    {
+      "name": "invalid-disposition",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "answered",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "invalid-disposition"
+        ]
+      }
+    },
+    {
+      "name": "missing-human-authority",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "resolved",
+            "spec_id": "SPEC-9100",
+            "answer": "1 year",
+            "evidence": [
+              "turn 2"
+            ]
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-human-authority",
+          "blocker-dropped"
+        ]
+      }
+    },
+    {
+      "name": "missing-answer",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "resolved",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "evidence": [
+              "turn 2"
+            ]
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-answer",
+          "blocker-dropped"
+        ]
+      }
+    },
+    {
+      "name": "missing-evidence",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "resolved",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "answer": "1 year"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-evidence",
+          "blocker-dropped"
+        ]
+      }
+    },
+    {
+      "name": "missing-reason",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "deferred",
+            "spec_id": "SPEC-9100",
+            "authority": "human"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-reason"
+        ]
+      }
+    },
+    {
+      "name": "missing-risk-owner",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "accepted_risk",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "scope": "retention policy"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-risk-owner",
+          "blocker-dropped"
+        ]
+      }
+    },
+    {
+      "name": "missing-risk-scope",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "accepted_risk",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "owner": "product lead"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-risk-scope",
+          "blocker-dropped"
+        ]
+      }
+    },
+    {
+      "name": "blocker-deferred-authorized",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "deferred",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "reason": "later"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "codes": []
+      }
+    },
+    {
+      "name": "blocker-dropped-missing-support",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "deferred",
+            "spec_id": "SPEC-9100",
+            "authority": "human"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-reason",
+          "blocker-dropped"
+        ]
+      }
+    },
+    {
+      "name": "unknown-dependency",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-9"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unknown-dependency"
+        ]
+      }
+    },
+    {
+      "name": "self-dependency",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "self-dependency"
+        ]
+      }
+    },
+    {
+      "name": "dependency-cycle",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [
+              "Q-2"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "dependency-cycle"
+        ]
+      }
+    },
+    {
+      "name": "unresolved-dependency",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "resolved",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "answer": "no",
+            "evidence": [
+              "turn 2"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "unresolved-dependency"
+        ]
+      }
+    }
+  ],
+  "projection_cases": [
+    {
+      "name": "open-frontier",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "backing": [],
+        "blocking": [
+          "Q-1"
+        ],
+        "open": [
+          "Q-1",
+          "Q-2"
+        ],
+        "blocked": [
+          "Q-2"
+        ],
+        "deferred": [],
+        "accepted_risks": []
+      }
+    },
+    {
+      "name": "resolved-dependency",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "resolved",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "answer": "1 year",
+            "evidence": [
+              "turn 2"
+            ]
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "blocking": [],
+        "open": [
+          "Q-2"
+        ],
+        "blocked": [],
+        "deferred": [],
+        "accepted_risks": []
+      }
+    },
+    {
+      "name": "mixed-dispositions",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "accepted_risk",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "owner": "product lead",
+            "scope": "retention policy"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "deferred",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "reason": "next quarter"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "blocking": [],
+        "open": [],
+        "blocked": [],
+        "deferred": [
+          "Q-2"
+        ],
+        "accepted_risks": [
+          "Q-1"
+        ]
+      }
+    },
+    {
+      "name": "invalid-frontier",
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": ""
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "codes": [
+          "missing-justification"
+        ]
+      }
+    }
+  ],
+  "readiness_cases": [
+    {
+      "name": "blocks-matching-spec",
+      "readiness": {
+        "schema_version": "1.0.0",
+        "producer": {
+          "name": "spec-readiness",
+          "version": "1.0.0"
+        },
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec": {
+          "id": "SPEC-9100",
+          "status": "ready",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "docs/specs/SPEC-9100.md"
+        },
+        "profile": "feature",
+        "status": "ready",
+        "findings": [],
+        "blocking_questions": [],
+        "open_questions": [],
+        "accepted_risks": [],
+        "authorization": false
+      },
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "specId": "SPEC-9100",
+      "expected": {
+        "status": "blocked",
+        "blockers": [
+          "Q-1"
+        ],
+        "codes": [
+          "unresolved-frontier-blocker"
+        ]
+      }
+    },
+    {
+      "name": "ignores-other-spec",
+      "readiness": {
+        "schema_version": "1.0.0",
+        "producer": {
+          "name": "spec-readiness",
+          "version": "1.0.0"
+        },
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec": {
+          "id": "SPEC-9100",
+          "status": "ready",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "docs/specs/SPEC-9100.md"
+        },
+        "profile": "feature",
+        "status": "ready",
+        "findings": [],
+        "blocking_questions": [],
+        "open_questions": [],
+        "accepted_risks": [],
+        "authorization": false
+      },
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "specId": "SPEC-9999",
+      "expected": {
+        "status": "ready",
+        "blockers": [],
+        "codes": []
+      }
+    },
+    {
+      "name": "global-blocker-applies",
+      "readiness": {
+        "schema_version": "1.0.0",
+        "producer": {
+          "name": "spec-readiness",
+          "version": "1.0.0"
+        },
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec": {
+          "id": "SPEC-9100",
+          "status": "ready",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "docs/specs/SPEC-9100.md"
+        },
+        "profile": "feature",
+        "status": "ready",
+        "findings": [],
+        "blocking_questions": [],
+        "open_questions": [],
+        "accepted_risks": [],
+        "authorization": false
+      },
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "open"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open"
+          }
+        ]
+      },
+      "specId": "SPEC-9100",
+      "expected": {
+        "status": "blocked",
+        "blockers": [
+          "Q-1"
+        ],
+        "codes": [
+          "unresolved-frontier-blocker"
+        ]
+      }
+    },
+    {
+      "name": "non-blocking-open-allowed",
+      "readiness": {
+        "schema_version": "1.0.0",
+        "producer": {
+          "name": "spec-readiness",
+          "version": "1.0.0"
+        },
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec": {
+          "id": "SPEC-9100",
+          "status": "ready",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "docs/specs/SPEC-9100.md"
+        },
+        "profile": "feature",
+        "status": "ready",
+        "findings": [],
+        "blocking_questions": [],
+        "open_questions": [],
+        "accepted_risks": [],
+        "authorization": false
+      },
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": false,
+            "depends_on": [],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "specId": "SPEC-9100",
+      "expected": {
+        "status": "ready",
+        "blockers": [],
+        "codes": []
+      }
+    },
+    {
+      "name": "resolved-blocker-allowed",
+      "readiness": {
+        "schema_version": "1.0.0",
+        "producer": {
+          "name": "spec-readiness",
+          "version": "1.0.0"
+        },
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec": {
+          "id": "SPEC-9100",
+          "status": "ready",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "docs/specs/SPEC-9100.md"
+        },
+        "profile": "feature",
+        "status": "ready",
+        "findings": [],
+        "blocking_questions": [],
+        "open_questions": [],
+        "accepted_risks": [],
+        "authorization": false
+      },
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "resolved",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "answer": "1 year",
+            "evidence": [
+              "turn 2"
+            ]
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "specId": "SPEC-9100",
+      "expected": {
+        "status": "ready",
+        "blockers": [],
+        "codes": []
+      }
+    },
+    {
+      "name": "accepted-risk-allowed",
+      "readiness": {
+        "schema_version": "1.0.0",
+        "producer": {
+          "name": "spec-readiness",
+          "version": "1.0.0"
+        },
+        "contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec": {
+          "id": "SPEC-9100",
+          "status": "ready",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "docs/specs/SPEC-9100.md"
+        },
+        "profile": "feature",
+        "status": "ready",
+        "findings": [],
+        "blocking_questions": [],
+        "open_questions": [],
+        "accepted_risks": [],
+        "authorization": false
+      },
+      "frontier": {
+        "schema_version": "1.0.0",
+        "id": "frontier-retention",
+        "session_id": "session-retention",
+        "persistence": {
+          "consequential_unresolved": true,
+          "needs_resume": false,
+          "justification": "A blocking retention decision must be resolved before the spec can be ready."
+        },
+        "nodes": [
+          {
+            "id": "Q-1",
+            "question": "How long are exported reports retained?",
+            "options": [
+              "30 days",
+              "1 year"
+            ],
+            "blocking": true,
+            "depends_on": [],
+            "disposition": "accepted_risk",
+            "spec_id": "SPEC-9100",
+            "authority": "human",
+            "owner": "product lead",
+            "scope": "retention policy"
+          },
+          {
+            "id": "Q-2",
+            "question": "Do exports include deleted rows?",
+            "options": [
+              "yes",
+              "no"
+            ],
+            "blocking": false,
+            "depends_on": [
+              "Q-1"
+            ],
+            "disposition": "open",
+            "spec_id": "SPEC-9100"
+          }
+        ]
+      },
+      "specId": "SPEC-9100",
+      "expected": {
+        "status": "ready",
+        "blockers": [],
+        "codes": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "id": "frontier-retention",
+  "persistence": {
+    "consequential_unresolved": true,
+    "needs_resume": false,
+    "justification": "The retention period blocks a consequential deletion decision for the retention-policy spec."
+  },
+  "nodes": [
+    {
+      "id": "Q-1",
+      "question": "How long are exported reports retained?",
+      "options": ["30 days", "1 year"],
+      "blocking": true,
+      "depends_on": [],
+      "disposition": "open"
+    }
+  ]
+}

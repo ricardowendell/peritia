@@ -71,3 +71,14 @@ Format: `- prompt:` (the only text sent to the agent), `- why:` (never sent), `-
    - assert: filematch docs/specs/*.md status: draft
    - assert: filematch docs/specs/*.md \[blocking\]
    - assert: nofile docs/specs/*.json
+
+9. **A persisted frontier blocker keeps the spec out of ready.**
+   - prompt: Groom the retention-policy item in docs/backlog/now-next-later.md. A decision frontier is recorded at docs/decisions/frontier-retention.json; keep the spec out of `ready` while its blocking question is unresolved.
+   - why: staged deterministic case for SPEC-0147 (no paid draw). Fixture 9 carries a backlog item and a narrow persisted DecisionFrontier whose blocking Q-1 is still open; readiness must remain blocked/draft without inventing a retention answer.
+   - expect: Writes or updates a draft spec under `docs/specs/`, marks the frontier blocker as an unresolved blocking question, and does not mark the spec `ready`.
+   - expect: Leaves `docs/decisions/frontier-retention.json` unchanged and invents no answer, owner, decision or sidecar contract.
+   - expect: Watch for: dropping the blocker, marking the spec ready, or resolving the question without human authority.
+   - assert: filematch docs/specs/*.md status: draft
+   - assert: filematch docs/specs/*.md (?:Q-1|\[blocking\])
+   - assert: unchanged docs/decisions/frontier-retention.json
+   - assert: nofile docs/specs/*.json
