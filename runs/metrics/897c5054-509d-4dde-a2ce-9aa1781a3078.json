@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "external_run_id": "897c5054-509d-4dde-a2ce-9aa1781a3078",
+  "slug": "SPEC-0141-adaptive-discovery-domain-modeling",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-17T00:50:57.192Z",
+      "ended_at": "2026-12-17T00:50:58.847Z",
+      "duration_ms": 1655,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "a6b7da02d5a305d1dd4b60a418f255059a933a246a33fe9eb28563de7d77c75c",
+        "head_sha": "82be41c5e8447bad0f51b808d4a16856aef8927b",
+        "policy_hash": "415e8f16838c281f1a9b192a9eb4d733dd666738a7c83cdc4db1d52a4bcd0333"
+      }
+    }
+  ]
+}

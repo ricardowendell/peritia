@@ -3,9 +3,10 @@ id: TASK-166
 title: >-
   discovery: evolve find-blind-spots into adaptive discovery with progressive
   domain modeling
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-17T00:39:00Z'
+updated_date: '2026-12-17T00:50:00Z'
 labels:
   - v2
   - pipeline
