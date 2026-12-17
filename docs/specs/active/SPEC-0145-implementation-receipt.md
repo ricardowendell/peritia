@@ -1,7 +1,7 @@
 ---
 id: SPEC-0145
 title: Implementation receipts bind spec prompt scope evidence and honest closeout
-status: ready
+status: implemented
 priority: high
 task: TASK-164
 milestone: V2.8.0
