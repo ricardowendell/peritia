@@ -1,7 +1,7 @@
 ---
 id: SPEC-0165
 title: Read-only capability discovery, doctor and activation plan CLI
-status: draft
+status: ready
 priority: high
 milestone: V2.16.0
 capabilities:

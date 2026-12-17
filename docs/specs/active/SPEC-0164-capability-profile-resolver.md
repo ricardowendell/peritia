@@ -1,7 +1,7 @@
 ---
 id: SPEC-0164
 title: Capability profile model and deterministic pure resolver
-status: draft
+status: ready
 priority: high
 milestone: V2.16.0
 capabilities:

@@ -20,8 +20,10 @@ handoff, minimal evaluation/promotion protocol and model-free discovery DX
 evaluation, the V2.13 pinned dependency-cruiser boundary gate, narrow
 pure-kernel parser extraction, V2.12 architecture baseline/ADR-0007 and
 bounded TypeScript pilot, evidence contracts, review gate, bootstrap,
-spec/decision contracts and CLI0–CLI3). `V2.15.0` closed on 2026-12-17 and the
-next horizon awaits a human policy commit. The product
+spec/decision contracts and CLI0–CLI3). `V2.15.0` closed on 2026-12-17;
+`V2.16.0` (capability discovery and contextual composition; SPEC-0164–SPEC-0165,
+priority hosts OpenCode -> GitHub Copilot CLI -> Claude, plan-only) is the active
+horizon. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

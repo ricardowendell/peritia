@@ -450,10 +450,14 @@ spine. Current state:
   updated getting-started guide across OpenCode -> GitHub Copilot CLI -> Claude
   with bounded live sessions and honest limitations (#100; SPEC-0161–SPEC-0163
   shipped).
-- **Next progression (pending horizon activation):** capability
-  discovery/contextual composition (#101 full + #69 + #89; #70 conditional),
-  verified engineering (#102 + #42 + #52), and exploratory engineering
-  (#92–#95). Further architecture/kernel candidates (#91), deferred
+- **Active horizon V2.16.0 (capability discovery and contextual composition):**
+  `SPEC-0164`/TASK-187 Capability profile model and pure deterministic resolver
+  (`.peritia/profile.json`, native project roots, plan-only) and
+  `SPEC-0165`/TASK-188 read-only CLI capability discovery/doctor and activation
+  plan (depends on `SPEC-0164`), prioritizing hosts OpenCode -> GitHub Copilot
+  CLI -> Claude. Apply/installer/registry/distribution remain planned. After
+  this horizon: verified engineering (#102 + #42 + #52), and exploratory
+  engineering (#92–#95). Further architecture/kernel candidates (#91), deferred
   authority/apply (#88), and a first data-engineering vertical (#72–#74)
   remain later candidates.
 

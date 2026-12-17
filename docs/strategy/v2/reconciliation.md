@@ -950,3 +950,31 @@ dependencies/0; typecheck pass; spec-check contracts hold. V2.15.0 is closed;
 #68 and #100 delivered, #101 remains open for its resolver/CLI stage under
 #69/#89; #98/#99 remainders stay open/budget-gated; no installer, resolver,
 CLI doctor, registry, runtime dependency, paid eval draw, global mutation or tag.
+
+## V2.16.0 — Capability discovery and contextual composition (2026-12-17)
+
+Human policy activation after grilled capability-discovery planning: `V2.16.0`
+is active for #69/#89/#101 with capabilities `pipeline` and `evals`,
+prioritizing hosts OpenCode -> GitHub Copilot CLI -> Claude, plan-only. New
+glossary term **Capability profile** is recorded in `docs/glossary.md` as a
+declarative selection/configuration of Engineering capability interfaces for a
+project, explicitly distinct from bootstrap **ProjectProfile**, **Service
+category**, installed state and authority. `SPEC-0164`/TASK-187 defines
+`.peritia/profile.json` v1 (JSON, no YAML dependency) with minimal
+non-mandatory `core`/`python`/`rust` examples from existing skills only, pure
+strict TypeScript model/builtins/resolver under `src/capabilities/profiles`
+(deterministic composition, enable/disable/manual/required, version pins with
+honest unknown metadata, dependency/conflict/missing/unsupported diagnostics,
+distinct installed/enabled/discoverable/ready/required, unmanaged preservation,
+required gates independent of visibility, explicit native project roots
+OpenCode `.opencode/skills`, Copilot `.github/skills`, Claude
+`.claude/skills`, idempotent repeat plans), and a thin read-only
+`scripts/capability-profile.mjs` plan entry. `SPEC-0165`/TASK-188 (depends on
+`SPEC-0164`) adds pure discovery rules and read-only
+`scripts/capability-discovery.mjs` plus thin CLI4 dispatch for
+`peritia capability list|show|doctor` and `peritia activation plan`, truthful
+static availability/claim-check updates (read-only discovery/doctor/plan
+available; apply/installer/registry/distribution planned) and evidence.
+Project-local apply, backup/rollback, installer, registry, runtime dependency,
+global mutation, paid draws and tag are explicitly out of scope; #70 remains
+conditional/later, #98/#99 remainders stay open/budget-gated.
