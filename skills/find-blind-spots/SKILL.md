@@ -37,3 +37,24 @@ Interview the user relentlessly about a plan or design until reaching shared und
    - Decisions that look solid
    - Risks that are accepted vs. unresolved
    - The one thing that would cause you to rethink the whole plan
+
+## Question graph and accepted risks
+
+- Treat each significant branch as a question and close it by resolution or an
+  explicit deferral with a reason. Separate blocking questions (they prevent a
+  matching spec from being `ready`) from non-blocking ones.
+- When a spec records questions, use `[blocking]` or `[non-blocking]` in
+  `Open Questions`; an unmarked item defaults to blocking. Use
+  `(depends on Q-n)` for branch dependencies; a cycle or unknown dependency is
+  unresolved. A clear trivial or local change takes the short path with no
+  glossary, ADR or decision ceremony.
+- Keep the distinction sharp: an option under discussion is a **candidate**, an
+  uncertain statement is a **hypothesis**, and only the user's explicit choice
+  with a trade-off is a **decision**. Do not invent domain terms or definitions.
+- An accepted risk needs a named human owner and a bounded scope; otherwise it
+  stays unresolved. Ask one sharp question at a time as above.
+- This skill interviews and writes no files unless the user asks another skill
+  to record a decision or update a spec. When the host repo provides
+  `scripts/spec-contract.mjs`, use it read-only to check the question and risk
+  shape; it never flips status or grants authority. Load
+  `references/question-graph.md` when recording or validating the graph.

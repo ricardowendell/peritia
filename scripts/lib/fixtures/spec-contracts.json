@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0.0",
+  "cases": [
+    {
+      "name": "ready-feature",
+      "text": "---\nid: SPEC-9001\ntitle: Export summary\nstatus: draft\nprofile: feature\ndepends_on: []\nblocks: []\n---\n# SPEC-9001: Export summary\n\n## User Outcome\nA teammate can inspect a weekly summary.\n\n## Scope\n- The summary MUST include the period label.\n- The reader MUST NOT receive raw secrets.\n- When an export is requested, the server SHOULD record the request id (AC-3).\n- The format MAY be Markdown (AC-1).\n\n## Non-Goals\n- The writer MUST NOT send email.\n\n## Acceptance Criteria\n1. A summary renders the period and item count.\n2. Raw secret values are absent.\n3. Request ids are recorded when available.\n\n## Open Questions\n- [non-blocking] Should the label use the user timezone?\n\n## Accepted Risks\n- Large exports may be slow; owner: @ops; scope: weekly summaries over one year.\n",
+      "expected": {
+        "status": "ready",
+        "profile": "feature",
+        "criteria": 3,
+        "obligations": [
+          "MUST",
+          "MUST NOT",
+          "SHOULD",
+          "MAY",
+          "MUST NOT"
+        ],
+        "condition": "an export is requested",
+        "should_criteria": [
+          "AC-3"
+        ],
+        "may_criteria": [
+          "AC-1"
+        ],
+        "blocking_questions": [],
+        "open_questions": [
+          "Q-1"
+        ],
+        "risk_owner": "@ops",
+        "risk_scope": "weekly summaries over one year",
+        "codes": [
+          "non-blocking-question"
+        ]
+      }
+    },
+    {
+      "name": "blocking-question-ready-claim",
+      "text": "---\nid: SPEC-9002\ntitle: Retention export\nstatus: ready\nprofile: feature\n---\n# SPEC-9002: Retention export\n\n## User Outcome\nExports can be downloaded.\n\n## Scope\n- The export MUST include the period.\n\n## Acceptance Criteria\n1. The export downloads successfully.\n\n## Open Questions\n- Which retention term applies to deleted accounts?\n",
+      "expected": {
+        "status": "blocked",
+        "codes": [
+          "blocking-question",
+          "status-ready-unmet"
+        ],
+        "blocking_questions": [
+          "Q-1"
+        ]
+      }
+    },
+    {
+      "name": "question-cycle",
+      "text": "---\nid: SPEC-9003\ntitle: Caching layer\nstatus: draft\nprofile: feature\n---\n# SPEC-9003: Caching layer\n\n## User Outcome\nReads get faster.\n\n## Scope\n- The cache MUST be optional.\n\n## Acceptance Criteria\n1. Disabling the cache keeps reads correct.\n\n## Open Questions\n- [blocking] Should we cache summaries? (depends on Q-2)\n- [blocking] Is the cache bounded? (depends on Q-1)\n",
+      "expected": {
+        "status": "blocked",
+        "codes": [
+          "blocking-question",
+          "question-cycle"
+        ]
+      }
+    },
+    {
+      "name": "unknown-question-dependency",
+      "text": "---\nid: SPEC-9004\ntitle: Unknown dependency\nstatus: draft\nprofile: feature\n---\n# SPEC-9004: Unknown dependency\n\n## User Outcome\nA user can retry a failed export.\n\n## Scope\n- The retry MUST reuse the same input.\n\n## Acceptance Criteria\n1. Retry uses the original input.\n\n## Open Questions\n- [blocking] Is retry budget bounded? (depends on Q-9)\n",
+      "expected": {
+        "status": "blocked",
+        "codes": [
+          "blocking-question",
+          "question-dependency-unknown"
+        ]
+      }
+    },
+    {
+      "name": "risk-missing-owner-scope",
+      "text": "---\nid: SPEC-9005\ntitle: Table migration\nstatus: draft\nprofile: data-migration\n---\n# SPEC-9005: Table migration\n\n## User Outcome\nOld rows are available in the new table.\n\n## Scope\n- The backfill MUST preserve row ids.\n\n## Data\nOrders are keyed by order_id; backfill runs in bounded batches.\n\n## Acceptance Criteria\n1. Row ids match before and after backfill.\n\n## Accepted Risks\n- Backfill may briefly raise database load; owner: @ops.\n- Rollback window is short; scope: staging rollout.\n",
+      "expected": {
+        "status": "blocked",
+        "codes": [
+          "risk-missing-scope",
+          "risk-missing-owner"
+        ]
+      }
+    },
+    {
+      "name": "trivial-minimal",
+      "text": "---\nid: SPEC-9006\ntitle: Fix typo\nstatus: draft\nprofile: trivial\n---\n# SPEC-9006: Fix typo\n\n## Purpose\nCorrect a misspelled label.\n\n## Scope\n- Rename the label in one component.\n\n## Acceptance Criteria\n1. The rendered label has the correct spelling.\n",
+      "expected": {
+        "status": "ready",
+        "profile": "trivial",
+        "obligations": [],
+        "questions": [],
+        "accepted_risks": []
+      }
+    },
+    {
+      "name": "spike-without-question",
+      "text": "---\nid: SPEC-9007\ntitle: Cache spike\nstatus: draft\nprofile: spike\n---\n# SPEC-9007: Cache spike\n\n## Purpose\nLearn whether a cache is worth building.\n\n## Scope\n- A prototype MAY be deleted after the spike.\n\n## Acceptance Criteria\n1. Findings are recorded in the decision record.\n",
+      "expected": {
+        "status": "incomplete",
+        "codes": [
+          "spike-question-missing"
+        ]
+      }
+    },
+    {
+      "name": "data-migration-without-data",
+      "text": "---\nid: SPEC-9008\ntitle: Backfill\nstatus: draft\nprofile: data-migration\n---\n# SPEC-9008: Backfill\n\n## Purpose\nMove old records.\n\n## Scope\n- The backfill MUST preserve ids.\n\n## Acceptance Criteria\n1. Every record has the same id.\n",
+      "expected": {
+        "status": "incomplete",
+        "codes": [
+          "data-section-missing"
+        ]
+      }
+    },
+    {
+      "name": "data-migration-ready",
+      "text": "---\nid: SPEC-9009\ntitle: Backfill with data grain\nstatus: draft\nprofile: data-migration\n---\n# SPEC-9009: Backfill with data grain\n\n## Purpose\nMove old records.\n\n## Scope\n- The backfill MUST preserve ids.\n\n## Data\nRecords are keyed by record_id and belong to one tenant.\n\n## Acceptance Criteria\n1. Every record has the same id.\n",
+      "expected": {
+        "status": "ready",
+        "profile": "data-migration"
+      }
+    },
+    {
+      "name": "invalid-profile",
+      "text": "---\nid: SPEC-9010\ntitle: Bad profile\nstatus: draft\nprofile: platform\n---\n# SPEC-9010: Bad profile\n\n## Purpose\nTest invalid profile.\n\n## Scope\n- The value MUST be rejected.\n\n## Acceptance Criteria\n1. Projection throws.\n",
+      "expected": {
+        "throws": "invalid profile"
+      }
+    }
+  ]
+}

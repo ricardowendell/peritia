@@ -75,9 +75,47 @@ Concept names below are stable; literal paths are illustrative. If the repo's la
     - [ ] User-visible copy reviewed against voice.md or flagged pending.
     - [ ] Security boundaries noted in Safeguards (if data is involved).
     - [ ] All AC are independently verifiable.
+    - [ ] No unresolved blocking question, question cycle or unknown question dependency remains, and every accepted risk has an owner and scope.
+    - [ ] Normative obligations carry closed modality where they constrain implementation; the optional profile fits the task and trivial changes carry no empty optional ceremony.
     - [ ] All `depends_on` specs are `implemented`, or the dependency risk is documented.
     - [ ] No unresolved cross-spec scope conflicts.
           If any item fails, keep status `draft` and list what is blocking.
+
+## Contract and proportional readiness
+
+Markdown/frontmatter stays the only spec source. Do not add a sidecar contract
+file or duplicate the spec in JSON.
+
+- **Profile.** Record optional `profile:` from `trivial`, `bug`, `feature`,
+  `refactor`, `spike`, `data-migration` when the task type changes applicable
+  checks. Omission means the minimal standard core. Never infer a profile from
+  prose or add fields for a profile that does not need them.
+- **Intent and modality.** Preserve REASONS Prompt Notes. Give each normative
+  requirement or prohibition a closed modality (`MUST`, `MUST NOT`, `SHOULD`,
+  `SHOULD NOT`, `MAY`) so acceptance criteria (`AC-1..n`) and deterministic
+  obligation IDs (`OB-1..n`) distinguish mandatory behavior from preference or
+  suggested approach. Do not write duplicate IDs by hand.
+- **Questions and risks.** In `Open Questions`, mark items `[blocking]` or
+  `[non-blocking]`; an unmarked item is blocking. Record dependencies as
+  `(depends on Q-n)`. Any unresolved blocking question or question cycle keeps
+  the spec out of `ready`. Accepted risks belong under `## Accepted Risks` with
+  a human `owner:` and a bounded `scope:`; missing either keeps readiness
+  blocked.
+- **Domain vocabulary.** Never invent terms, definitions, invariants or owners.
+  Use only vocabulary confirmed by the user or source docs; leave uncertainty in
+  `Open Questions`. Glossary and decision records follow `record-decision`
+  separately.
+- **Proportional checks.** Core checks are outcome/purpose, scope and verifiable
+  acceptance criteria. `spike` requires at least one recorded question;
+  `data-migration` requires a non-empty `Data` section stating the grain;
+  `trivial` needs no optional non-goals/entity/glossary sections, ADR or
+  decision record. Never create empty sections or invented answers.
+- **Optional helper.** When the host repo provides the optional spec-contract
+  helper, run its read-only `--spec <path>` check to inspect the projection and
+  readiness report, then fix blocking findings in the spec. It reports and
+  never changes status. Without the helper, apply the same checks manually and
+  label the result advisory. Load `references/spec-readiness.md` when this work
+  applies.
 
 ## Spec Rules
 

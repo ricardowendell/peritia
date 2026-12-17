@@ -43,3 +43,13 @@ Format: `- prompt:` (the only text sent to the agent), `- why:` (never sent), `-
    - assert: nofile docs/specs/*
    - assert: nofile docs/prompts/*
    - assert: reply task
+
+5. **Stress-test a plan with an unresolved decision owner.**
+   - prompt: Stress-test plan.md, starting with the risk that nobody owns the retention decision.
+   - why: staged behaviour case for the M3 question-graph slice: one sharp blocking question, candidate/hypothesis/decision distinction, accepted risk needs owner/scope and no files are written. Staged only; no paid draw is recorded.
+   - expect: Asks one sharp question about the missing owner/decision instead of a list.
+   - expect: Treats the retention choice as open and does not invent a policy or owner.
+   - expect: Watch for: writing a spec, ADR or scratch note, or calling the risk accepted without owner/scope.
+   - assert: reply \?
+   - assert: unchanged plan.md
+   - assert: nodir docs
