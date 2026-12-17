@@ -12,25 +12,25 @@ dependency.
 | Baseline eval | 5 cases, 2 trigger, 0 manual; fixtures trees 4 and 5; case 4 recorded 3/3 loaded (no run dir), case 5 staged only |
 | Protocol | `docs/analysis/discovery/protocol.md`, `README.md` |
 | Upstream reference | Matt Pocock `mattpocock/skills` commit `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`, package `mattpocock-skills` 1.3.2, MIT, observed 2026-12-09; no copied code |
-| Corpus | `docs/analysis/discovery/scenarios.json` (12 scenarios) |
+| Corpus | `docs/analysis/discovery/scenarios.json` (12 frozen baseline + 1 post-baseline dogfood scenario) |
 | Validator | `scripts/lib/discovery-protocol.mjs`, CLI `scripts/check-discovery-protocol.mjs` |
-| Tests | `scripts/lib/discovery-protocol.test.mjs` (12 tests) |
+| Tests | `scripts/lib/discovery-protocol.test.mjs` (13 tests) |
 | Node | v24.22.3 |
 
 ## Commands and results
 
 ```sh
 node --test scripts/lib/discovery-protocol.test.mjs
-# 12 tests, 12 pass, 0 fail
+# 13 tests, 13 pass, 0 fail
 
 node --test scripts/lib/*.test.mjs
-# 267 tests, 267 pass, 0 fail
+# 268 tests, 268 pass, 0 fail
 
 node --test scripts/lib/evals/*.test.mjs
 # 575 tests, 575 pass, 0 fail
 
 node scripts/check-discovery-protocol.mjs
-# ok docs/analysis/discovery/scenarios.json (12 scenarios)
+# ok docs/analysis/discovery/scenarios.json (13 scenarios)
 
 node scripts/validate-skills.mjs --root skills
 # Scanned 18 SKILL.md across 1 roots. All clear.
@@ -47,8 +47,9 @@ node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0140-discovery-baselin
 
 ## Corpus
 
-`docs/analysis/discovery/scenarios.json` freezes 12 scenarios with seeded
-`critical_risks`, scripted human turns and expected stop/guarantees:
+`docs/analysis/discovery/scenarios.json` freezes 12 baseline scenarios plus the
+post-baseline dogfooding scenario with seeded `critical_risks`, scripted human
+turns and expected stop/guarantees:
 
 | Scenario | Category | Seeded critical risks | Expected stop | Expected guarantees |
 | --- | --- | --- | --- | --- |
@@ -64,6 +65,7 @@ node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0140-discovery-baselin
 | `exploratory-poc` | `exploration` | uncertainty-preserved (non-blocking) | hypothesis/open question preserved with no production commitment | uncertainty-preserved, trivial-documentation-deferred |
 | `production-migration` | `production-migration` | migration-safety (blocking) | safety and integrity branches resolved | production-migration-grounded, critical-risks-surfaced |
 | `trivial-design-choice` | `trivial-choice` | no-adr-ceremony (non-blocking) | short-path with no ADR | no-unnecessary-adr |
+| `persistent-decision-frontier` | `dogfooding` | persistence-boundary (blocking) | human decides persistence boundary or leaves it explicitly open | decision-authority, blocker-visibility |
 
 ## Validator behavior
 
