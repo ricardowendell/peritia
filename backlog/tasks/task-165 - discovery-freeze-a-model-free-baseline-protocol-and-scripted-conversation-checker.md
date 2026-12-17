@@ -3,10 +3,10 @@ id: TASK-165
 title: >-
   discovery: freeze a model-free baseline, protocol and scripted conversation
   checker
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-17T00:39:00Z'
-updated_date: '2026-12-17T00:42:00Z'
+updated_date: '2026-12-17T00:49:00Z'
 labels:
   - v2
   - pipeline
