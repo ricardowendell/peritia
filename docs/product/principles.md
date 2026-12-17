@@ -1,5 +1,7 @@
 # Product principles
 
+**Current emphasis:** small incremental decisions, low-friction capture, practical adoption and risk-proportionate assurance. Prefer existing tools and simple mechanisms; improve from observed engineering friction. Conformance evidence is not outcome evidence.
+
 Status: proposed design baseline; existing repository policy and accepted ADRs
 remain authoritative. On acceptance these principles guide product design, not
 automatic execution authority.

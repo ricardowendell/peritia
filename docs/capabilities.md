@@ -1,5 +1,7 @@
 # Capability value sheets
 
+**Composition boundary:** capabilities work independently and optionally compose with external delegated execution. Peritia produces evidence and evaluates its contracts; the consuming runtime owns transition authorization. Semantic augmentation is capability-specific and evidence-driven, not a mandatory service.
+
 Static documentation, authored by `SPEC-0154` (V2.12.0) from existing specs,
 ADRs and evidence pages. It is not generated from a metadata schema or new
 engine; there is no machine-readable capability registry yet. Every claim below

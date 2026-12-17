@@ -1,5 +1,7 @@
 # Release horizons — manifest catalog
 
+**Planning emphasis (non-authorizing):** prioritize #97–102 (micro-decisions, handoff, adoption and outcome evidence), then practical CLI/profiles/experimentation and assurance based on consumers. Retain the existing capability vocabulary and manifests; this is not a horizon activation or change to `docs/pipeline.md`.
+
 One manifest per release horizon. This directory is the `milestones.directory`
 declared in the frontmatter of [`docs/pipeline.md`](../pipeline.md), and this
 README is documentation: the resolver ignores `README.md`, so only `<id>.md`

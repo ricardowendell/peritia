@@ -1,5 +1,7 @@
 # Service blueprint
 
+**Feedback loop:** observe real engineering journeys, identify friction, derive sanitized reproducible cases, compare alternatives and promote validated improvements. Start with issues #97–102; preserve read-only and approval boundaries. No transcript collection or analytics platform is required for adoption.
+
 Status: target-state design for review, not validated customer research.
 See [vision](vision.md), [principles](principles.md), the canonical
 [capability value sheets](../capabilities.md) and the
