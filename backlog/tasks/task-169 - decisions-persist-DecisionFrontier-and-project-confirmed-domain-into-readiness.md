@@ -3,9 +3,10 @@ id: TASK-169
 title: >-
   decisions: persist DecisionFrontier and project confirmed domain into
   readiness
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T02:45:00Z'
+updated_date: '2026-12-17T03:10:00Z'
 labels:
   - v2
   - pipeline
