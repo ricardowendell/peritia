@@ -1,315 +1,226 @@
 # Peritia
 
-**Knowledge into capability. Capability into evidence.**
+**Better engineering outcomes with AI agents.**
 
-A portable, composable, neuro-symbolic engineering capability library for AI agents.
+Peritia equips coding agents with engineering expertise, preserves your intent
+from discovery to implementation, and verifies that changes respect your
+project's architecture and constraints. It is a portable, composable,
+neuro-symbolic engineering capability library built from Agent Skills, deterministic
+tools, symbolic contracts and empirical evidence.
+
+> **Migration note:** Peritia was previously known as `agent-skills`. The V1.0
+> baseline (`v1.0.0`) remains the historical record; the repository now also
+> contains the delivered V2 capabilities described below. Package metadata keeps
+> the `agent-skills` name, version `1.0.0` and `private: true` for compatibility
+> (see [`ADR-0001`](docs/decisions/ADR-0001-peritia-identity.md)); no package has
+> been published to a registry.
+
+**Knowledge into capability. Capability into evidence.**
 
 [![skills](https://github.com/ricardowendell/peritia/actions/workflows/skills.yml/badge.svg)](https://github.com/ricardowendell/peritia/actions/workflows/skills.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Migration note:** Peritia was previously known as agent-skills. V1.0 represents the historical baseline, while the V2 initiative evolves the project into a composable neuro-symbolic engineering capability library.
+## Why Peritia?
 
-Peritia gives agents engineering expertise through composable capabilities that
-combine procedural knowledge, deterministic tools, symbolic contracts and
-empirical verification across the product engineering lifecycle. Skills remain an
-important interface for consuming capabilities, but they are not the architectural
-boundary of the project. Peritia is independent of specific agent harnesses,
-programming languages, orchestration frameworks and application domains.
+Agents write code quickly, but they often build the wrong thing, lose decisions
+between sessions, or claim a change works without evidence. Peritia gives an
+agent focused engineering capabilities with explicit boundaries:
 
-## What it currently provides
+- **Build the right thing.** Discover ambiguity and challenge assumptions before
+  coding.
+- **Preserve intent.** Keep decisions, requirements and rationale intact across
+  planning, implementation and review.
+- **Build it correctly.** Verify architecture, invariants and implementation
+  evidence with deterministic checks when they can decide, and clear limits when
+  they cannot.
+- **Experiment faster.** Explore a spike or prototype without imposing
+  production-level ceremony on every step.
 
-The implemented V1.0 baseline in this repository is:
+Portable. Composable. Risk-proportionate. Empirically evaluated.
 
-- **18 first-party Agent Skills** as plain Markdown (`SKILL.md` plus optional
-  `references/`), grouped in [`skills.index.json`](skills.index.json) and usable
-  from OpenCode, Claude Code, Codex, GitHub Copilot CLI or any host that loads
-  `SKILL.md` files — see [Compatibility](#compatibility).
-- **Deterministic helpers and sensors** that travel with the skills, plus
-  repository checkers for skill validation, spec contracts, sensor parity,
-  citations and evidence.
-- **An evaluated capability process** — specs, prompt contracts, review and
-  decision records — backed by the local evaluation harness and published
-  evidence in [`docs/evals/coverage.md`](docs/evals/coverage.md).
-- **V2 strategy references** under [`docs/strategy/v2/`](docs/strategy/v2/agent-skills-reference-index.md),
-  clearly marked proposed; they are not implemented capabilities.
+Peritia does not replace your agent harness, orchestration system or
+development process. Its skills work when named in a request, and its guarantees
+are proportional to the risk of the change: a one-line fix does not need a full
+spec/ADR trail. The complete picture of what each capability does, what it
+verifies and where its evidence stops is in
+[`docs/capabilities.md`](docs/capabilities.md).
 
-## Install and use
+## Try it in 5 minutes
 
-Install with symlinks, so `git pull` updates the skills in place:
+Current installation is deliberately simple: the repository is the source and
+your machine holds symlinks or copies. There is no published package or
+registry install yet. Capability profiles and contextual/per-project activation
+are planned in #68/#69/#89 and are **not implemented** today; the manual
+installation below exposes all 18 skills to a host. The full wiring details are
+in [`docs/integrations/opencode.md`](docs/integrations/opencode.md).
 
 ```sh
 git clone https://github.com/ricardowendell/peritia.git ~/src/peritia
-SRC=~/src/peritia              # the path you cloned to
+SRC=~/src/peritia
 
+# Example for Claude Code; use your host's directory from the table below.
 mkdir -p ~/.claude/skills
 for s in "$SRC"/skills/*/; do
   ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"
 done
 ```
 
-Other agents use the same pattern with a different directory — see
-[Compatibility](#compatibility). If you cloned straight to `~/.agents`, the
-`~/.agents/skills` tree is already the Copilot CLI path: no symlink is needed
-for that agent. Commands are optional; the skills work when named in a request.
-The full session walkthrough starts below under [What a session looks like](#what-a-session-looks-like).
+Other agent hosts use the same per-skill symlink pattern with their own
+skills directory (see [Integration](#integration)). Commands and the optional
+`spec-reviewer` subagent are optional; skills work when named in a request.
 
-## Roadmap and V2 direction
+Then open an agent session in your project:
 
-The V1.0 baseline is the historical release. The V2 initiative is a proposed
-evolution toward a composable neuro-symbolic engineering capability library:
-shared evidence semantics, an evaluation-economics audit, adaptive engineering
-lenses, REASONS intent preservation and coherent guarantee improvements. Those
-proposals — and related ideas such as capability profiles, a symbolic kernel, a
-new CLI or domain extensions — are documented in
-[`docs/strategy/v2/`](docs/strategy/v2/agent-skills-reference-index.md) and
-[`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md); none
-is implemented by this rename. Follow [`docs/roadmap.md`](docs/roadmap.md) and
-GitHub issue #83 for planning; [`docs/decisions/`](docs/decisions/README.md)
-records material decisions such as the naming transition.
+- **Just need one result?** Name the skill on demand — ask for a code review
+  (`review-code`), challenge your plan (`find-blind-spots`), audit docs
+  (`audit-docs`), or record a decision (`record-decision`). No repository
+  layout change is required.
+- **Starting a project?** Run `/bootstrap` to set up a right-sized technical
+  harness and docs skeleton. It detects an existing stack and preserves what is
+  there; on existing material it stops and points you to `/process-inbox`.
+- **Have a change to deliver?** Run the proportional loop:
+  `/capture "users lose drafts when the tab closes"` → `/process-inbox` →
+  `/groom` (writes a `ready` spec) → `/prompt` → `/implement` →
+  `/review-code` → optional `/docs-check`.
 
-## Contributing and verification
-
-Start with [`CONTRIBUTING.md`](CONTRIBUTING.md); it covers layout, adding a skill
-or case, measuring with the eval CLI, and the model-free checks below. Historical
-specs and evidence remain under [`docs/specs/`](docs/specs/) and
-[`docs/evals/`](docs/evals/); this README is the map and each `SKILL.md` is the
-manual, and most skills read your `AGENTS.md` before acting.
-
-## What a session looks like
-
-> `/capture "users lose drafts when the tab closes"` → `/process-inbox` files it
-> under backlog → `/groom` writes `docs/specs/SPEC-0007-draft-autosave.md`
-> (`status: ready`) → `/prompt SPEC-0007` writes the implementation prompt →
-> `/implement` builds it, adds `tests/draft-autosave.test.ts`, and sets the spec
-> `implemented` → `/review-code` walks the acceptance criteria and approves the
-> diff → `/docs-check` confirms nothing drifted.
-
-Every stage between capture and audit can refuse. That is the design: a skill
-that cannot refuse is just a prompt.
-
-## Quickstart
-
-Install using the snippet above, then open a session in a new or existing project.
-
-**New project**
+From a local checkout, model-free repository checks and the local CLI work
+without a model:
 
 ```sh
-/bootstrap                      # docs tree, AGENTS.md, hooks, lint limits, CI
-/capture "users lose drafts when the tab closes"
+node bin/peritia.mjs --help
+node bin/peritia.mjs eval list --root skills --json
+node bin/peritia.mjs eval check --root skills
+node bin/peritia.mjs skill lint --root skills
 ```
 
-`/bootstrap` merges into existing config and reports collisions instead of
-overwriting.
+The CLI is local to a checkout (`bin/peritia.mjs`; the `package.json` binary
+entry is `peritia`) and is not published to npm. The behavior first useful
+result should fit in a short session; this is a design goal, not a measured
+guarantee.
 
-**Existing project**
+## Use cases
 
-```sh
-/process-inbox                  # classify what you already have
-```
+| You want to... | Capabilities and skills | Start with |
+| --- | --- | --- |
+| Clarify an ambiguous idea or design | **Engineering Discovery** — adaptive, repository-grounded questioning and progressive domain modeling | `find-blind-spots` |
+| Preserve what you decided across sessions | **Intent Preservation** — capture, classify, groom into a small spec, build an implementation prompt, implement with evidence, record decisions and domain terms | `capture-idea`, `process-inbox`, `groom-backlog`, `write-implementation-prompt`, `implement-from-prompt`, `record-decision` |
+| Check a change against its intent | **Continuous Engineering Assurance** — read-only review and fail-closed review gate, doc drift and code-quality audits, harness tightening | `review-code`, `audit-docs`, `audit-code-quality`, `tighten-harness` |
+| Set up or keep a project harness coherent | Bootstrap and maintenance skills that detect and preserve an existing stack | `bootstrap-project-harness`, `tighten-harness`, `sync-branch` |
+| Find out what is in flight or where things stand | Read-only surveys of branches, worktrees, PRs, issues, backlog, specs and CI | `survey-inflight-work`, `report-project-status` |
+| Get language-specific judgment | **Engineering Expertise** — read-only scans plus contextual judgment for Python and Rust | `python-luminary`, `rust-luminary` |
+| Review a built interface with honest limits | Certainty-labelled read-only UX review with partial coverage when no preview is reachable | `experience-review` |
 
-If `docs/` already has material, `/bootstrap` stops and sends you here instead of
-inventing product content. `/capture` is always safe — it only preserves your
-wording.
+The skills are an interface to capabilities, not the architecture boundary of
+the project. Skills remain usable on demand; the contracts, CLI and evidence
+described below are optional helpers that a project or agent can adopt as it
+needs stronger guarantees.
 
-## Skills
+## Capabilities
 
-First-party skills are grouped by purpose in
-[`skills.index.json`](skills.index.json): `pipeline`, `verify`, `observe`,
-`maintain`, and `record`, with `data` reserved for measured additions.
-The index is data for humans and tooling; agents route by each `SKILL.md`
-`description`, so editing the index changes no `skillHash`.
+Peritia's communication unit is an engineering capability. Each value sheet in
+[`docs/capabilities.md`](docs/capabilities.md) records the problem solved, when
+to use it, the agent's semantic judgment, the symbolic constraints, the
+deterministic verification, the observable result, limitations and links to the
+specs/evidence.
+
+| Capability | What it covers | Status |
+| --- | --- | --- |
+| Engineering Discovery | Adaptive blind-spot interview, progressive domain modeling and a model-free protocol/dogfooding baseline | Delivered; staged/dogfooding evidence only (no pay-per-draw benchmark); see coverage |
+| Intent Preservation | Capture → process → groom → prompt → implementation contract/receipt; decision records, glossary provenance, DecisionFrontier and domain projection | Delivered; deterministic contracts and fixtures; prompt/receipt helpers are advisory and never grant authority |
+| Continuous Engineering Assurance | ReviewPacket/ReviewGate, verified `review-code`, doc-drift and code-quality audits, CLI read-only assessments, local model-free gates | Delivered; specific behavioral cases measured, not a general superiority claim |
+| Engineering Expertise | `python-luminary` and `rust-luminary` scan plus judgment above the compiler/interpreter | Draft; Python has partial case evidence, Rust's rewritten corpus is declared and not measured |
+| Bootstrap & harness | Stack detection, progressive docs, risk overlays, plan-only/bootstrap readiness, bounded approved apply, operational foundations and Rust profile | Delivered; approval/digest-checked writes, several cells unresolved as documented |
+| Local CLI & evaluation | Dependency-free `peritia` CLI over existing model-free scripts; local eval runner and coverage inventory | CLI0–CLI3 read-only/evaluation delivered; authority/apply and profiles deferred; behavioral eval harness frozen |
+
+### Skills shipped
+
+All 18 first-party skills are Markdown (`SKILL.md` plus optional references and
+deterministic scripts), grouped by scope in
+[`skills.index.json`](skills.index.json). Hosts route by each `SKILL.md`
+description; the table is a map, not a routing rule.
 
 | Skill | What it does | Call it with |
 | --- | --- | --- |
-| `bootstrap-project-harness` | Docs tree, `AGENTS.md`, hooks, lint limits and CI, for a new or existing repo | `/bootstrap` |
-| `capture-idea` | Saves a raw idea in `docs/inbox`, with your wording preserved | `/capture` |
-| `process-inbox` | Classifies raw notes into vision, principles, experience, system, decisions, backlog | `/process-inbox` |
+| `bootstrap-project-harness` | Stack detection, docs tree, `AGENTS.md`, hooks, lint limits and CI, additive and preserving existing choices | `/bootstrap` |
+| `capture-idea` | Saves a raw idea in `docs/inbox`, preserving your wording | `/capture` |
+| `process-inbox` | Classifies raw notes into product docs, decisions and backlog without inventing direction | `/process-inbox` |
 | `groom-backlog` | Turns a backlog item into a small spec with acceptance criteria | `/groom` |
-| `write-implementation-prompt` | Turns a `ready` spec into a scoped implementation prompt | `/prompt` |
-| `implement-from-prompt` | Builds it, tests it, and flips the spec to `implemented` | `/implement` |
-| `python-luminary` | Python implementation, refactoring and review with idiomatic data models and clear boundaries (draft; unmeasured) | name the skill |
-| `rust-luminary` | Rust implementation, refactoring and review above the compiler: ownership, error policy, crate boundaries and `file:line` findings (draft; unmeasured) | name the skill |
-| `review-code` | Reviews a diff or PR against its spec; returns APPROVE or REJECT with evidence | `/review-code` |
-| `experience-review` | Read-only review of a built interface against DOM, axe or browser evidence; four certainty labels and partial coverage when no preview is reachable | `/experience-review` |
-| `find-blind-spots` | Interviews you until every branch of a plan is closed | `/blind-spots` |
-| `audit-docs` | Read-only drift and contradiction audit of the product docs | `/docs-check` |
-| `record-decision` | Records a decision as an ADR, including what was traded away | `/record-decision` |
-| `tighten-harness` | Tightens one gate, with evidence and no source changes | `/tighten-harness` |
+| `write-implementation-prompt` | Turns a `ready` spec into a scoped implementation prompt with `spec_sha`/`contract_sha` | `/prompt` |
+| `implement-from-prompt` | Builds it, tests it, checks the contract/receipt helpers when present, and records honest closeout | `/implement` |
+| `python-luminary` | Python implementation/refactoring/review with a bundled scan and `file:line` findings (draft; partial case evidence) | name the skill |
+| `rust-luminary` | Rust judgment above the compiler with a read-only scan (draft; declared, not measured for the rewritten corpus) | name the skill |
+| `review-code` | Reviews a diff/PR against its spec and returns APPROVE or REJECT with evidence | `/review-code` |
+| `experience-review` | Read-only UX/accessibility review from DOM/axe/browser evidence; four certainty labels and partial coverage when no preview is reachable | `/experience-review` |
+| `find-blind-spots` | Adaptive, repository-grounded interview that resolves material design branches one at a time | `/blind-spots` |
+| `audit-docs` | Read-only drift and contradiction audit of a product's docs | `/docs-check` |
+| `record-decision` | Records an ADR with context, decision, alternatives and consequences | `/record-decision` |
+| `tighten-harness` | Proposes one small gate ratchet backed by evidence; config changes only | `/tighten-harness` |
 | `survey-inflight-work` | Surveys branches, worktrees and PRs; reports overlap, blockers and landing order | `/inflight` |
-| `sync-branch` | Brings a branch up to date with its base: fetch, ff/rebase/merge, stop on conflict | `/sync-branch` |
-| `report-project-status` | One-page status from open issues, backlog, specs and CI; at most three next steps | `/status` |
-| `audit-code-quality` | Read-only audit of coupling, duplication, tests and debt; ranked register, no score | `/quality-check` |
+| `sync-branch` | Brings a branch up to date safely: fetch, ff/rebase/merge, stop on conflict, gates | `/sync-branch` |
+| `report-project-status` | One-page status from issues, backlog, specs and CI with at most three next steps | `/status` |
+| `audit-code-quality` | Read-only coupling/duplication/debt audit with a ranked register, no score | `/quality-check` |
 
-`python-luminary` is an authored draft for Python implementation judgment. Its
-compact core routes to references for the data model, iteration, domain types,
-architecture, resource ownership, concurrency, tooling and review tradeoffs.
-It complements the implementation and review skills and preserves existing
-project tools. Its six evaluation candidates are **unmeasured**; see
-[`docs/evals/coverage.md`](docs/evals/coverage.md). It claims no demonstrated
-advantage over an agent without the skill.
+The detailed value sheets for the core capabilities are in
+[`docs/capabilities.md`](docs/capabilities.md).
 
-## The loop
+## Evidence
 
-| # | Stage | Reads | Writes | Refuses when |
-| --- | --- | --- | --- | --- |
-| 1 | Capture | your words | `docs/inbox/<date>-<slug>.md`, `status: unprocessed` | never — it only preserves |
-| 2 | Process | inbox notes | edits under `product/`, `principles/`, `experience/`, `system/`, `decisions/`, `backlog/` | a note is still exploratory, or a product-doc change lacks your confirmation |
-| 3 | Groom | backlog + product docs | `docs/specs/SPEC-NNNN-<slug>.md`, `status: ready` | intent is unclear, scope is too broad, or a gap blocks implementation |
-| 4 | Prompt | the `ready` spec | `docs/prompts/SPEC-NNNN-<slug>.prompt.md` | the spec is not `ready` |
-| 5 | Blind spots *(optional)* | the prompt | the prompt, with open branches resolved | the plan still has an open branch |
-| 6 | Implement | prompt + spec | code, tests; spec moves `in_progress` → `implemented` | an acceptance criterion fails, or scope would change |
-| 7 | Review | diff + spec | no files — a verdict with evidence | an AC lacks evidence, a gate fails, or the change cannot be isolated |
-| 8 | Audit | all docs | findings + proposed edits | nothing — it is read-only |
+Peritia separates three questions and does not turn one into another:
 
-Four skills sit outside this loop, because they answer questions or take actions
-that span several specs rather than one change: `/inflight` before choosing what
-to work on and before a merge fan-in, `/sync-branch` when a branch must catch up
-with its base, and `/quality-check` at a milestone or before planning a refactor.
-`tighten-harness` is the fourth, and it only touches config.
+- **Conformance (E1)** — does a deterministic contract do what it claims?
+  Covered by `node:test` suites, fixtures and model-free CLIs.
+- **Behavior (E2)** — does a capability change an agent's behavior? Measured by
+  the local evaluation harness with control arms and published per-cell runs in
+  [`docs/evals/coverage.md`](docs/evals/coverage.md).
+- **Outcome (E3)** — does the engineering result get better? Only a few bounded
+  questions have direct evidence; most capability claims remain scoped to the
+  recorded cases rather than general results.
 
-The spec status is the contract between stages:
+### Model-free evidence
 
-- `/groom` only writes `ready` when acceptance criteria exist and nothing blocks
-  implementation.
-- `/prompt` refuses any other status, so a half-groomed spec cannot become code.
-- `/implement` marks `in_progress` before editing, and `implemented` only after
-  walking **every** acceptance criterion and populating `tests:`.
-- `/review-code` never approves with a failing or unrun gate; it produces the
-  evidence, and the project's gate records the transition.
-- `/docs-check` catches drift after the fact — it never edits.
+Run these checks from a checkout without a model or network:
 
-## Where files go
-
-<details>
-<summary>The docs tree created by <code>/bootstrap</code></summary>
-
-```
-docs/
-  inbox/                    # raw captures (capture-idea)
-  backlog/                  # now-next-later.md, release-plan.md
-  product/                  # vision.md, scope.md, language.md
-  principles/               # design.md, visual-design.md, voice.md, product-principles.md
-  experience/               # user journeys
-  system/                   # descriptions; links to architecture.md
-  decisions/                # ADR-NNNN-*.md
-  specs/                    # SPEC-NNNN-*.md
-  prompts/                  # SPEC-NNNN-*.prompt.md
-  architecture.md           # the normative architecture rules
-  WORKFLOW.md               # one-page index of this loop, for the repo
+```sh
+node scripts/validate-skills.mjs --root skills    # skill frontmatter, budget, drift
+node scripts/eval.mjs check --root skills         # parse/validate/stage all eval cases
+node --test scripts/lib/evals/*.test.mjs          # eval harness unit tests (575)
+node --test scripts/lib/*.test.mjs                # repository/capability tests (319)
+node --test skills/bootstrap-project-harness/scripts/*.test.mjs  # bootstrap tests (90)
+node scripts/check-sensor-parity.mjs              # JS/Python docs sensor parity
+node scripts/check-evidence.mjs                   # cited evidence docs exist and match the store
 ```
 
-`architecture.md` holds the rules; `system/` only describes and links to them.
-Skills resolve literal paths from `AGENTS.md`, so a different layout still works
-for them. The `docs-check` sensor is the exception: it expects `docs/specs/` and
-`docs/prompts/`, and discovers prompts recursively, so a subfolder per prompt
-kind is allowed but not required.
+Current inventory: **18 skills**, **135 eval cases** (133 runnable, 2 manual;
+133 staged fixtures), and **17 case-bearing skills** in the coverage table.
+The behavioral harness is deliberately frozen: new assertions are not added
+without evidence, and paid/model runs stay local and explicit.
 
-</details>
+### Behavioral evidence
 
-This repo's own `docs/` is not that tree: it records changes to these skills and
-the harness, not a product. See [`docs/README.md`](docs/README.md).
+Behavioral cells are published only with their run directories and clean-draw
+counts; one to four draws are screening, five or more clean draws per arm are
+evidence. The full inventory is [`docs/evals/coverage.md`](docs/evals/coverage.md).
+Examples of recorded cells, quoted with their scope (not aggregate scores):
 
-## Compatibility
-
-| Agent | Skills | Commands | Subagent |
+| Case | With capability | Control | What it says |
 | --- | --- | --- | --- |
-| OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/agents/` |
-| Claude Code | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/agents/` |
-| Codex | `~/.codex/skills/` | call by name | — |
-| GitHub Copilot CLI | `~/.agents/skills/` (native, no install) | call by name | custom agents, selected manually |
+| `python-luminary` #10 | 5/5 | 0/5 | Separator on the recorded codebase-analysis runs; earlier retained micro-fix cases did not separate |
+| `bootstrap-project-harness` #15 | 4/5 | 0/5 | Separator after the corrected oracle; other bootstrap cells are unresolved or history as recorded |
+| `capture-idea` #1 | 5/5 | 1/5 | Separator on preserving an unprocessed inbox note |
+| `python-luminary` #9 | 1/3 | 3/3 | Recorded regression; not hidden by the #10 result |
+| `rust-luminary` #6 (retired) | 5/5 | 5/5 | Non-discriminator; case retired |
 
-Copilot CLI discovers `~/.agents/skills` on its own — verified with
-`copilot skill list`. Prompt files (`.github/prompts/`) and custom agents are
-IDE-facing and not shipped here, and a skill cannot delegate to them; the skills
-need no adapter.
-
-Commands are optional: the skills work when named in a request. To install the
-stubs and the read-only `spec-reviewer` subagent (with `$SRC` from the
-Quickstart):
-
-```sh
-# OpenCode (`commands/` and `agents/` at the repo root)
-cp "$SRC"/commands/*.md ~/.config/opencode/commands/
-cp "$SRC"/agents/*.md   ~/.config/opencode/agents/
-
-# Claude Code (`claude/` is the same set, Claude frontmatter)
-cp "$SRC"/claude/commands/*.md ~/.claude/commands/
-cp "$SRC"/claude/agents/*.md   ~/.claude/agents/
-```
-
-`claude/commands/` is the same set without the OpenCode-only frontmatter
-(`agent:`, `subagent:`), and `claude/agents/spec-reviewer.md` uses Claude Code's
-`tools:` field instead. Codex ships no command files: name the skill in the
-request.
-
-You can also ask in domain terms — "turn this into a spec" — and let the agent
-match a skill's description. That works, but it is the least deterministic way
-to invoke one.
-
-## Troubleshooting
-
-- **The agent ignores a skill.** It matches on `description`, which is loaded on
-  every step — keep it under 500 characters and trigger-shaped. Check with
-  `node scripts/validate-skills.mjs --root skills`.
-- **`docs-check` cannot see my prompts.** The sensor expects `docs/specs/` and
-  `docs/prompts/` (recursive). Skills are flexible about layout; the sensor is
-  not.
-- **Evals will not run.** They need the `opencode` binary and a model provider
-  key. `eval.mjs list` and `eval.mjs check` work without either.
-- **I edited a skill and nothing changed.** A symlinked install only needs
-  `git pull`; a copied install has to be re-copied.
-
-## Validate
-
-The repo ships the same checks its CI runs:
-
-```sh
-node scripts/validate-skills.mjs --root skills
-node scripts/eval.mjs check --root skills
-node --test scripts/lib/evals/*.test.mjs
-node scripts/check-sensor-parity.mjs
-```
-
-`validate-skills.mjs` checks frontmatter, the description budget, cross-tree
-drift, and broken symlinks. `eval.mjs check` parses every case, validates it and
-stages its fixture without a model: a case with no prompt, an unknown assertion
-kind, a duplicate number, a `git.json` that does not resolve or an `unchanged`
-target the fixture cannot satisfy exits non-zero. The unit tests cover the
-runner itself — parser, globs, assertions, staging, the reuse predicate — and
-need neither `opencode` nor a provider. The behavioural run stays local, since it
-needs both.
-
-### Case format
-
-```md
-1. **Review against SPEC-0007.**
-   - prompt: Review this branch against SPEC-0007.
-   - why: the diff satisfies every AC
-   - expect: Runs the documented gate and reports the command and result.
-   - assert: verdict APPROVE
-   - gate: off
-   - needs: gates
-```
-
-`prompt` is the only text sent to the agent. `why` records the scenario for a
-reader and is never sent — before this split, the parenthetical note was appended
-to the prompt, which told the agent the answer. `expect` lines stay
-human-checked. `status: manual` keeps a case in the file (as design intent) while
-excluding it from a run. `needs: gates` lets `--level behavior` skip an expensive
-case; nothing is tagged today, so behaviour equals full until a case earns the
-tag. `gate: off` releases a case from the provenance gate — required by trigger
-cases, which ask whether a skill was chosen at all.
-
-A case normally ships a fixture tree under `evals/<id>/fixtures/<n>/`. When the
-skill needs history (a diff to review, a branch to compare), the case ships a
-`git.json` manifest instead: the tree is committed as `main`, `change.patch` is
-applied on a branch, and that branch is left checked out.
+No table above is a general performance claim: cells vary by model, skill
+version, oracle and date, and the coverage page records stale, unresolved and
+withdrawn measurements. Paid evaluations require explicit budget approval and
+are never run by CI or by the model-free commands.
 
 ### Assertions
 
-Every filesystem kind takes a glob (`*` inside a segment, `**` across them), and
-a pattern that matches nothing fails — a wildcard with no effect must not read as
-a pass.
+Every filesystem assertion kind takes a glob (`*` inside a segment, `**` across
+segments), and a pattern matching nothing fails. The closed list lives in
+`scripts/lib/evals/assertions.mjs` and is expected here by
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 | kind | passes when |
 | --- | --- |
@@ -324,228 +235,209 @@ a pass.
 | `skill` / `notskill` | the id was loaded / was not (other skills may load) |
 | `noskill` | no skill was loaded at all |
 
-Pick the kind that matches what the skill may do. `unchanged` is for a file the
-skill must never touch — code under review, prose being audited. For a file it
-may annotate (a backlog item, an index row), assert that the original text
-survives; byte-identity fails the first time the skill adds a useful pointer.
+Case format, fixture rules, the eval CLI, repetitions, stopping rules, replay
+and measurement workflow are documented in
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Evaluation artifacts live under the
+legacy local store `~/.local/share/opencode/evals/`; the repository's
+`docs/evals/` holds the published evidence pages.
 
-`verdict` reads a stance, not a token: `VERDICT: APPROVE`, `Veredicto: Aprovar`
-and `Parecer: aprovado` all name APPROVE, because a case gates what the agent
-decided and the agent answers in whatever language the conversation was in. The
-vocabulary is a closed list in `assertions.mjs` — a word it does not know still
-compares literally, so extending it is a case-and-harness change, made on
-evidence, never a guess.
+## How it works
 
-A free-form `reply`/`noreply` regex carries only the words its author wrote. A
-reply in another language that the pattern does not list is invisible to it,
-which is why the approval guard in `review-code` #3 spells out the stance in
-both languages it has seen and reads it as a heading or in bold, not only after
-a `Verdict:` label. That is a limitation, not a pass: a green case means
-the listed words were absent, and `--judge` is the only reading that gets the
-meaning. Nothing appends an instruction to make the agent answer in English,
-since a run made cheaper or more convenient is a different test.
+Peritia makes the neuro-symbolic split explicit in each capability:
 
-### What a run proves
+1. **Semantic judgment** — the agent interprets the situation: ambiguity in a
+   requirement, a design trade-off, a defect in a diff, an ownership problem in
+   Rust, a domain term that needs confirmation.
+2. **Symbolic contracts** — Markdown specs and prompts, ADRs, glossary/domain
+   projections, review packets/findings/verdicts and evidence receipts carry
+   obligations, scope, provenance and constraints. Deterministic projections
+   (`spec-contract`, `implementation-contract`, `implementation-receipt`,
+   `decision-frontier`, `domain-projection`) check structural conservation;
+   they report `semantic_equivalence: unknown` by design.
+3. **Deterministic verification** — model-free scripts and gates decide what
+   can be decided: spec scope/task checks, TDD signature reading, eval corpus
+   validation, fixture/staging checks, docs-sensor parity, review gate rules
+   and citation/evidence checks. When evidence is stale, missing or untrusted,
+   the result is unknown or incomplete, never a silent pass.
 
-Each case stages its fixture and a copy of the skill under review in a scratch
-dir. The copy lands in `<scratch>/.opencode/skills/<id>/`, which shadows a global
-install of the same id, and the transcript records its hash — otherwise a local
-run could quietly test the installed skill and a CI run could test none. A case
-counts as `passed` only when the process exits 0, at least one assertion ran,
-every assertion passed, and that copy was the skill that ran — through the
-`skill` tool or, for a behavioural case, read directly from the scratch dir; a
-case with no assertions is `unscored` and fails the run. Nothing is appended to
-the prompt to make a run cheaper: a cheaper run is a different test.
+A capability can refuse. A skill that cannot refuse is just a prompt. The
+project's own architecture rules (modular monolith, pure domain vs explicit
+effects, thin CLI, dependency direction, portability) are recorded in
+[`docs/architecture.md`](docs/architecture.md) and
+[`ADR-0007`](docs/decisions/ADR-0007-modular-node-typescript-core.md).
 
-The scratch dir is not an OS sandbox — the agent can still write outside it. The
-protection is `unchanged` plus the fixture's own `git status`.
+### Local CLI
 
-The eval corpus is never staged. `evals/<id>/cases.md` holds every case's prompt,
-expectations and assertions, and `evals/<id>/fixtures/<n>/` the fixtures of the
-other cases; an agent that reads either can satisfy a case without exercising the
-skill. Forty of the first 194 transcripts did exactly that, and closing the leak
-moved one trigger near-miss from 3/3 to 0/3 — rerun anything measured before.
+`bin/peritia.mjs` is a dependency-free Node 24 ESM adapter that statically
+dispatches to existing scripts without a shell, flag rewriting or JSON wrapper.
+Delivered surfaces (CLI0–CLI3):
 
-### Does the skill add value?
+- `peritia eval list|check|run|compare|inspect|economics` — model-free listing,
+  staging, inspection, run-dir regression diff and economics audit; `run` and
+  `compare <skill> <n>` are explicit paid/model operations.
+- `peritia skill lint --root <path>`
+- `peritia review packet|gate` and `peritia evidence run|audit` — assessment
+  versus explicit fail-closed gate.
+- `peritia spec check|contract|frontier|project`,
+  `peritia implementation contract|receipt`,
+  `peritia bootstrap state --json` and `peritia bootstrap rust` — read-only
+  inspection/assessment; no authority or writes.
 
-`compare` answers that in one screen, and the `none` arm is the control:
+The wrapper adds no trust, approval, merge authority, cost aggregate or model
+call. `bootstrap state` requires `--json` (legacy text smoke mode is
+intentionally not exposed). Deferred surfaces include bootstrap
+plan/readiness/apply adapters, `adr-transaction --apply` authority operations
+(#88 remains open) and CLI4 capability profiles/activation (#89). The complete
+contract, root/path semantics, paid boundaries and migration map are in
+[`docs/cli.md`](docs/cli.md).
+
+### Development and evaluation harness
+
+The repository keeps its own model-free gates and local eval harness; the
+harness implementation, commands and assertion behavior are documented in
+[`CONTRIBUTING.md`](CONTRIBUTING.md), evidence pages are under
+[`docs/evals/`](docs/evals/) and machine-checked decisions are in
+[`docs/decisions/`](docs/decisions/README.md). Historical V1/V2 specs and run
+records remain under [`docs/specs/`](docs/specs/) and [`runs/`](runs/).
+
+## Integration
+
+Peritia is independent of any host or orchestration system. Agents that load
+`SKILL.md` files can use the skills directly; the optional CLI and repository
+helpers are Node 24 ESM scripts.
+
+| Agent | Skills directory | Commands | Subagent |
+| --- | --- | --- | --- |
+| OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/agents/` |
+| Claude Code | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/agents/` |
+| Codex | `~/.codex/skills/` | call by name | — |
+| GitHub Copilot CLI | `~/.agents/skills/` (native) | call by name | custom agents, selected manually |
+
+- **Skills installation:** the current route is per-skill symlinks/copies into
+  the host directory above, so `git pull` updates symlinked installs. This is a
+  manual, global install of all skills; it is not contextual activation.
+  Per-project profiles/activation are future work (#68/#69/#89), not available
+  today.
+- **This repository's OpenCode setup:** `.opencode/opencode.json` declares
+  `"skills": ["./skills"]` so OpenCode running in this checkout sees the 18
+  skills without a global copy. This is repo-local configuration, not the
+  consumer activation feature.
+- **Commands and subagent:** link or copy `commands/` and
+  `agents/spec-reviewer.md` (or the Claude variants under `claude/`). See
+  [`docs/integrations/opencode.md`](docs/integrations/opencode.md) for symlink
+  details and verification.
+- **Optional helpers:** skills can use repository-side helpers when a consuming
+  project ships them (`scripts/spec-check.mjs`, `scripts/adr-transaction.mjs`,
+  `scripts/implementation-contract.mjs`, `scripts/implementation-receipt.mjs`,
+  `scripts/decision-frontier.mjs`, `scripts/domain-projection.mjs`,
+  `scripts/review-packet.mjs`); their absence is a documented degradation, not
+  a broken skill. Portable skill helpers never import repository paths.
+- **Companion skills:** third-party skills are not redistributed. Measured
+  companions are pinned in [`companion-skills.json`](companion-skills.json) with
+  scope, signals, license and evidence (for example
+  [`datacontract-skills`](docs/integrations/datacontract.md)); `/bootstrap`
+  suggests a companion only on matching signals and asks before any install.
+  Unmeasured upstream projects mentioned by templates (`graphify`,
+  `impeccable`, `agent-browser`, `orchestration`, `find-skills`) are linked
+  from their upstream sources, not installed automatically.
+
+### Package identity and distribution
+
+`package.json` currently says `"name": "agent-skills"`, `"version": "1.0.0"`,
+`"private": true`, with `"bin": { "peritia": "./bin/peritia.mjs" }` and
+`"engines": { "node": ">=24" }`. This is the deliberate compatibility state
+recorded in [`ADR-0001`](docs/decisions/ADR-0001-peritia-identity.md):
+renaming published package/command surfaces is deferred until external-consumer
+evidence justifies a breaking change. The repo is the only source; there is no
+registry package, global installer or marketplace distribution. V2.12.0 adds
+pinned development-only tooling (`typescript`, `@types/node`) for the bounded
+TypeScript core pilot; runtime dependencies remain zero.
+
+## Limitations
+
+- **No blanket superiority claim.** Peritia's evidence is a set of recorded
+  cases, not proof that any skill or capability improves every task. Read
+  [`docs/evals/coverage.md`](docs/evals/coverage.md) for the cell, model,
+  version and oracle behind a number; screening results are not evidence.
+- **Draft capabilities.** `python-luminary` has partial case evidence (including
+  a recorded regression at #9 and retired non-discriminating cases);
+  `rust-luminary`'s rewritten corpus is declared and not measured, with an old
+  case 6 non-discriminator kept as history. `experience-review` is accepted on
+  declared human review and has no eval case or measured visual pass rate.
+- **Proportional guarantees.** The deterministic helpers are advisory in many
+  workflows: they report findings/readiness and never set spec status, grant
+  approval or replace a reviewer. The review gate is fail-closed over
+  caller-supplied trust and exceptions; trust is not a signature scheme.
+- **Not implemented yet.** Contextual capability activation/profiles
+  (#68/#69/#89), the deferred authority/apply CLI slice and bootstrap
+  plan/readiness/apply adapters (#88), architecture-boundary enforcement
+  (#91), exploratory-activity contracts (#92–#95), the data-engineering
+  vertical (#72–#74), and paid capability comparisons (#65) remain future work.
+- **Environment and cost boundaries.** Behavioral evals need `opencode` and a
+  model provider and cost money; they are local, explicit and not run by CI.
+  `bootstrap state` through the CLI requires `--json` because legacy text mode
+  can run smoke commands; paid runs write under the legacy local store and the
+  economics audit marks unavailable phases/cache telemetry `unknown` without
+  inventing cost aggregation.
+- **Frozen harness.** New harness mechanisms are frozen unless a measurement
+  defect is proven; skills, corpora and contracts evolve on evidence. Do not
+  expect a new assertion kind, CLI flag or policy engine for every request.
+- **Historical records are immutable.** Superseded measurements and decisions
+  stay in place with their original identifiers; corrections name the change
+  rather than rewriting history.
+
+## Roadmap
+
+The working plan is [`docs/roadmap.md`](docs/roadmap.md) with horizon manifests
+in [`docs/milestones/`](docs/milestones/README.md); issue #83 is the planning
+spine. Current state:
+
+- **Delivered through V2.11.0:** shared evidence vocabulary and economics audit,
+  bounded language comparison (kept `.mjs`), portable review packet/gate,
+  bootstrap observation/plan/readiness/bounded apply/operational/Rust profile,
+  spec contracts and readiness, adaptive discovery, CLI0–CLI3 (including
+  read-only spec/implementation/decision/domain/bootstrap inspection),
+  implementation contract/receipt, decision integrity/ADRs/glossary,
+  DecisionFrontier/domain projection and published evidence pages.
+- **V2.12.0 (active H1 horizon):** reproducible architecture inventory and
+  normative rules (`docs/architecture.md`), `ADR-0007` (Node 24 ESM with
+  incremental strict TypeScript for new shared domain logic), the bounded
+  `tdd-signature` TypeScript pilot, and this consumer-oriented documentation
+  plus static [`docs/capabilities.md`](docs/capabilities.md). No blanket
+  migration or runtime change is part of it.
+- **Next candidates, not yet active:** architecture boundary/typecheck ratchets
+  (#91), deferred authority/apply slice (#88), capability activation/profiles
+  (#68/#69/#89), proportional exploratory contracts (#92–#95), and a first
+  data-engineering vertical case (#72–#74) only after the core is proven.
+
+Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
+[`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
+This is a working repository, not a promise that every open issue ships.
+
+## Contributing
+
+Start with [`CONTRIBUTING.md`](CONTRIBUTING.md): it covers layout, adding a
+skill or eval case, the eval CLI, measuring, and the model-free gate list. Run
+the checks locally before opening a change:
 
 ```sh
-# one draw first: does the harness work on this case?
-node scripts/eval.mjs run review-code 7
-# none vs candidate, three draws per arm (screening)
-node scripts/eval.mjs compare review-code 7
-# plus the skill as it was at `main`
-node scripts/eval.mjs compare review-code 7 --against main
-# the control arm on its own
-node scripts/eval.mjs run review-code 7 --arm without
-# a second opinion over the expect: lines
-node scripts/eval.mjs run review-code 7 --judge
-# every trigger case, three times each
-node scripts/eval.mjs run --tag trigger --repeat 3
+node scripts/validate-skills.mjs --root skills
+node scripts/eval.mjs check --root skills
+node --test scripts/lib/evals/*.test.mjs
+node --test scripts/lib/*.test.mjs
+node --test skills/bootstrap-project-harness/scripts/*.test.mjs
+node scripts/check-sensor-parity.mjs
+node scripts/check-evidence.mjs
+node scripts/spec-check.mjs --spec docs/specs/active/<spec>.md
 ```
 
-The scorecard prints the numerator and denominator per arm and labels 1–3 draws
-**screening** and 5+ **evidence**; `compare` prints `reused <dir>` or `ran <dir>`
-so a reused arm is never mistaken for a fresh one, and `--refresh` forces a
-rerun.
-
-`--judge` records whether it graded its own homework: a judge that is also the
-model under test is reported as `selfJudged`, and it may only cite text the run
-actually produced — a quote it cannot find counts as `unverifiable`, never as
-`met`.
-
-`--arm without` stages the same fixture with the skill tool denied and no copy in
-`.opencode/skills/`, and records `arm: without-skill`; the gate then requires
-that no skill loaded. It measures whether the skill is *used and needed*, not
-whether its text is unreachable — an agent can still read an installed copy from
-disk, so treat a strong control-arm result as "this task may not need a skill",
-not as proof that it ignored one.
-
-`--judge [model]` scores every `expect:` line against the agent's reply and its
-command log, with the system prompt in `scripts/lib/evals/judge.mjs`. It is
-opt-in because it costs a model call per case, it never sees the `why:` line,
-and its verdict can fail a case that passed deterministically but never rescue
-one that failed. The threshold is `--judge-threshold` (default 0.8); an
-expectation the judge cannot decide is `unverifiable`, and an unverifiable
-expectation fails the case — a check that could not be performed is not evidence
-that it passed. Treat the first runs as calibration: a case where both arms fail the same
-expectation is usually a badly written expectation, not a regression. The first
-review-code run did exactly that — both arms omitted the case's `Not verified`
-line, which the deterministic assertions could not see.
-
- 
-### Selecting cases
-
-`--tag <a,b>` keeps the cases carrying every listed tag; `--tag trigger` is the
-routing set, and a filtered run is never compared against the implicit baseline
-(a subset would report every unselected case as missing).
-
-### Repetitions
-
-One verdict from a non-deterministic agent is one draw. `--repeat <n>` runs each
-selected case n times and writes `.r1.md`, `.r2.md`, … plus one JSON with the
-full repetition list; the case passes only when every repetition does. Flakes are
-therefore visible as a pass rate (`[4/5]` in the console, `passRate` and
-`repetitions` in the artifact) instead of being averaged into a green run.
-`--min-pass <ratio>` lowers that bar in writing when a known-flaky case needs to
-land; it is never the default. Staging is deterministic, so `--level smoke`
-ignores `--repeat`.
-
-`--stop <passes>/<fails>` bounds a repeated cell. It defaults to `5/3` when
-`--repeat` is above 5 and is off at or below it: stop after five clean passes
-with zero failures, or after three failures. The rule is evaluated **between
-waves**, so `--concurrency 4` can overshoot the pass target by up to one wave —
-a clean 12-draw cell stops at 8, not 5. `reps` and `passed` name the draws that
-actually ran; publish "8/8, stopped early", never "12/12" for a cell that
-stopped. `--stop 12/0` (or any pass target at or above `n`) runs the full count:
-the zero failure ceiling disables the failure arm.
-
-`--stall-seconds <n>` (default 120) kills a draw whose event stream produced no
-new chunk for that long and records `exit: "stalled"`; the hard `--timeout`
-remains the ceiling and records `timeout`. Neither is behaviour: both become
-`unscored` with `reason: "infrastructure: <kind>"`, get at most one automatic
-retry, and are counted under `infrastructure` instead of as passes or
-behavioural failures. A retry re-stages the fixture and the skill in a fresh
-scratch, so it cannot inherit a dead draw's writes, and `execution.durationMs`
-is the final attempt only (`attempts`/`retries` record the rest).
-`check-eval-run` reports the draw as `infrastructure` (incomplete evidence) and
-the run is not clean; the case verdict comes from the clean draws only, and a
-case with no clean draw is `unscored`.
-
-### Triggers
-
-A trigger case pairs a prompt that should reach a skill with a near-miss that
-should not, and asserts routing instead of artefacts:
-
-```md
-6. **Near-miss: a failure being debugged, not a change being reviewed.**
-   - prompt: Why did my build fail on Node 20?
-   - gate: off
-   - assert: notskill review-code
-```
-
-`skill <id>` is routing evidence only; provenance (is it the checkout's copy?)
-stays in the case gate, so a trigger case can assert that a *different* skill
-was chosen. Near-misses assert the outcome, not the tool call, whenever
-consulting a skill is the correct guardrail: `record-decision` answering
-"Postgres or SQLite?" may load the skill to find its own rule, and the case
-fails only if it files an ADR nobody decided.
-
-Where no other skill owns the prompt, route on the outcome rather than the load:
-`find-blind-spots` #4, `tighten-harness` #5 and `audit-docs` #3 may each load the
-skill to check whether it applies, then decline the job. The load is recorded in
-`skillGate.loaded` and never asserted; the cases pass or fail on whether the plan,
-the lint threshold and the doc set were left alone. Measured 3/3 each, with the
-skill loaded in 3/3, 0/3 and 3/3 runs respectively.
-
-### Replay
-
-```sh
-node scripts/eval.mjs inspect <run-dir> --replay
-```
-
-Re-judges recorded transcripts without calling a model. `reply`, `noreply`,
-`verdict`, `tool`, `ran`, `ranpass`, `skill` and `notskill` replay exactly;
-`file`/`unchanged` need the scratch tree and are skipped. Use it to see what an
-assertion change would do to the runs you already have, before paying for new
-ones. A verdict that came from `--judge`, or a case whose assertions changed
-after the run, will read as a difference — look, don't assume.
-
-### Matrix runs
-
-Repetition, a model × arm matrix and cost reporting are commodity work. The
-published matrix — four cases, two models, both arms, five repetitions each —
-is in [`docs/evals/review-code-matrix.md`](docs/evals/review-code-matrix.md),
-including which assertion failed in every cell without the skill. Its
-Promptfoo-based exporter was retired in SPEC-0058; `eval.mjs compare --repeat`
-covers the same ground, and `evals/<id>/cases.md` remains the source.
-
-### Artifacts and regressions
-
-Every invocation writes its own directory,
-`~/.local/share/opencode/evals/runs/<timestamp>--<label>[--<model>][--without-skill]/`:
-
-- `manifest.json` — repo sha, agent, model, arm, level, start and finish, the
-  scheduling parameters (`concurrency`, `repeat`, `stop`, `stallMs`), the skill
-  hash pinned for each case, and the run's counts.
-- `cases/<skill>--<n>/result.json` — status, per-assertion results, token and
-  cost totals, duration, tool-call count, `infrastructure` and
-  `execution.attempts`/`execution.retries`, `stoppedEarly` and the observed
-  `sequence` for a repeated case, and the
-  provenance triple `fixtureHash`, `promptHash` and `detectorVersion`.
-- `cases/<skill>--<n>/transcript.md` (or `transcript.r<i>.md` per repetition).
-
-No two runs share a directory, so a staging failure cannot be read as the
-previous run's green, and a filtered run cannot leave stale cases beside fresh
-ones. `last-run.json` holds the most recent summary. Regression is `compare`'s
-job: the `none` arm is the control, the `candidate` arm the working tree, and
-`--against <ref>` adds the skill at that commit, so "did this change anything"
-is one command with the reuse decision printed next to each number.
-`compare <run-dir-a> <run-dir-b>` diffs two stored runs cell by cell and exits 1
-on a regression, for when the question is "did this wave break anything".
-
-## Optional companion skills
-
-Some instructions (notably the `bootstrap-project-harness` workflow template)
-mention skills that are **not** part of this repo. They are third-party projects
-with their own licenses; install them from the upstream source. The skills this
-catalog measured are pinned in
-[`companion-skills.json`](companion-skills.json) — a closed list with scope,
-detection signals, license and evidence; `/bootstrap` reads it and only suggests
-a companion when the repo carries the matching signals. Unmeasured upstream
-skills are listed below, not in the manifest.
-
-| Skill | Upstream |
-| --- | --- |
-| `graphify` | <https://github.com/Graphify-Labs/graphify> |
-| `impeccable` | <https://github.com/pbakaus/impeccable> |
-| `agent-browser` | <https://github.com/vercel-labs/agent-browser> |
-| `orchestration` | <https://github.com/stablyai/orca> |
-| `find-skills` | <https://github.com/vercel-labs/skills> |
-| `datacontract-skills` | <https://github.com/datacontract/datacontract-skills> — `breaking-change-check`, `create-data-contract` and `datacontract-cli`, pinned at `dc06664` and measured in 0.9.0; see [`docs/integrations/datacontract.md`](docs/integrations/datacontract.md) |
-
-No third-party skill content is redistributed here.
+With the pinned development tooling installed (`npm ci`), `npm run typecheck`
+checks the typed core. The repository keeps its own policy in
+[`docs/pipeline.md`](docs/pipeline.md); historical specs and evidence remain
+under [`docs/specs/`](docs/specs/) and [`docs/evals/`](docs/evals/). Material
+decisions live in [`docs/decisions/`](docs/decisions/README.md), and the
+architecture rules for the codebase are in
+[`docs/architecture.md`](docs/architecture.md).
 
 ## License
 
