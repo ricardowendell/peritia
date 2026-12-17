@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -64,6 +64,16 @@ test("a ready feature projects stable criteria, obligations, modality, provenanc
   assert.deepEqual(report.blocking_questions, expected.blocking_questions)
   assert.deepEqual(report.open_questions.map((question) => question.id), expected.open_questions)
   assert.deepEqual(codes(report), expected.codes)
+})
+
+test("wrapped prose is joined and multiple modal clauses keep their own modality and quote", () => {
+  const item = caseNamed("wrapped-multi-modality")
+  const contract = project("wrapped-multi-modality")
+  const report = evaluateSpecReadiness(contract)
+  assert.equal(report.status, item.expected.status)
+  assert.deepEqual(contract.obligations.map((obligation) => obligation.modality), item.expected.obligations)
+  assert.deepEqual(contract.obligations.map((obligation) => obligation.quote), item.expected.quotes)
+  assert.notEqual(contract.obligations[0].quote, contract.obligations[1].quote)
 })
 
 test("TRIVIAL profile needs only the core and does not force optional ceremony", () => {
@@ -178,6 +188,8 @@ test("the CLI is read-only and prints JSON or text; malformed input exits 2", ()
   try {
     const specPath = join(dir, "spec.md")
     writeFileSync(specPath, item.text)
+    const before = readFileSync(specPath, "utf8")
+    const entriesBefore = readdirSync(dir).sort()
     const json = spawnSync(process.execPath, [cli, "--spec", specPath, "--json"], { encoding: "utf8" })
     assert.equal(json.status, 0, json.stderr)
     const parsed = JSON.parse(json.stdout)
@@ -190,6 +202,9 @@ test("the CLI is read-only and prints JSON or text; malformed input exits 2", ()
     assert.equal(missing.status, 2)
     const absent = spawnSync(process.execPath, [cli, "--spec", join(dir, "absent.md")], { encoding: "utf8" })
     assert.equal(absent.status, 2)
+    assert.equal(readFileSync(specPath, "utf8"), before)
+    assert.deepEqual(readdirSync(dir).sort(), entriesBefore)
+    assert.deepEqual(entriesBefore, ["spec.md"])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

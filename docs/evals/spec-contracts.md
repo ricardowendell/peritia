@@ -11,8 +11,8 @@ eval-harness change; no paid draws.
 | --- | --- |
 | Projection/readiness | `scripts/lib/spec-contract.mjs` (contract/readiness schema `1.0.0`) |
 | Read-only CLI | `scripts/spec-contract.mjs --spec <path> [--json]` |
-| Frozen fixtures | `scripts/lib/fixtures/spec-contracts.json` (10 cases) |
-| Tests | `scripts/lib/spec-contract.test.mjs` (13 tests) |
+| Frozen fixtures | `scripts/lib/fixtures/spec-contracts.json` (11 cases) |
+| Tests | `scripts/lib/spec-contract.test.mjs` (14 tests) |
 | Skill updates | `skills/groom-backlog/SKILL.md` + `references/spec-readiness.md`; `skills/find-blind-spots/SKILL.md` + `references/question-graph.md` |
 | Staged eval cases | `evals/groom-backlog/cases.md` #8 + fixture 8; `evals/find-blind-spots/cases.md` #5 + fixture 5 |
 | Node | v24.22.3 |
@@ -21,7 +21,7 @@ eval-harness change; no paid draws.
 
 ```sh
 node --test scripts/lib/spec-contract.test.mjs
-# 13 tests, 13 pass, 0 fail
+# 14 tests, 14 pass, 0 fail
 
 node --test scripts/lib/*.test.mjs
 # 254 tests, 254 pass, 0 fail
@@ -94,18 +94,20 @@ behavioral-rate claim is made. Coverage is now 129 total cases (127 runnable,
 ## Read-only dogfooding sample
 
 Running the CLI read-only over all 24 specs in `docs/specs/active/` yields:
-2 ready (SPEC-0138, SPEC-0139) and 22 blocked. Twenty-one legacy specs carry
+2 ready (SPEC-0138, SPEC-0139) and 22 blocked. All 22 legacy blocked specs carry
 unmarked `Open Questions` prose, which defaults fail-closed to blocking, and one
-legacy spec has no User Outcome/Purpose section (`outcome-missing`). This is a
-documented migration limitation, not a gate: existing specs are not rewritten
-and readiness stays advisory during M3. The first two M3 specs pass because
-their questions are `None` and their sections/modalities follow the contract.
+of them (SPEC-0130) also has no User Outcome/Purpose section
+(`outcome-missing`). This is a documented migration limitation, not a gate:
+existing specs are not rewritten and readiness stays advisory during M3. The
+first two M3 specs pass because their questions are `None` and their
+sections/modalities follow the contract.
 
 ## Limits and unknowns
 
-- Obligation extraction is line/sentence-based on closed uppercase modalities and
-  does not infer semantic obligations from imperative prose or detect prose
-  contradictions; meaning beyond the recorded quote remains `unknown`.
+- Obligation extraction joins wrapped logical blocks and splits multiple modal
+  clauses on closed uppercase modalities; it does not infer semantic obligations
+  from imperative prose or detect prose contradictions; meaning beyond the
+  recorded quote remains `unknown`.
 - Accepted-risk parsing expects the documented `owner:`/`scope:` labels; free-
   form risk prose without labels fails closed as missing owner/scope.
 - The helper is not wired into `spec-check`, CI or pdlc, never grants authority

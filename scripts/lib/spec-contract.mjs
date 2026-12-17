@@ -135,33 +135,82 @@ function parseCriteria(section) {
   return criteria
 }
 
+function logicalBlocks(section) {
+  const blocks = []
+  let current = null
+  const flush = () => {
+    if (current && normalize(current.text)) blocks.push({ text: normalize(current.text), line: current.line })
+    current = null
+  }
+  for (const line of section.lines) {
+    if (line.fence) {
+      flush()
+      continue
+    }
+    const raw = line.text
+    const trimmed = raw.trim()
+    if (!trimmed || trimmed.startsWith("|") || trimmed.startsWith(">")) {
+      flush()
+      continue
+    }
+    const listItem = raw.match(/^\s*(?:[-*+]|\d+\.)\s+(.*)$/)
+    if (listItem) {
+      flush()
+      current = { text: listItem[1], line: line.number }
+    } else if (current) {
+      current.text += ` ${trimmed}`
+    } else {
+      current = { text: trimmed, line: line.number }
+    }
+  }
+  flush()
+  return blocks
+}
+
+function splitModalClauses(sentence) {
+  const tokens = sentence.split(/(\s+(?:and|but|or)\s+|;\s*|,\s+)/i)
+  const clauses = []
+  let current = ""
+  for (let i = 0; i < tokens.length; i += 2) {
+    const fragment = tokens[i] ?? ""
+    const separator = i > 0 ? tokens[i - 1] : ""
+    if (MODALITY_RE.test(fragment) && MODALITY_RE.test(current) && separator) {
+      if (normalize(current)) clauses.push(normalize(current))
+      current = fragment
+    } else {
+      current = current ? `${current}${separator || " "}${fragment}` : fragment
+    }
+  }
+  if (normalize(current)) clauses.push(normalize(current))
+  return clauses.filter((clause) => MODALITY_RE.test(clause))
+}
+
 function parseObligations(sections, { path, status, profile }) {
   const obligations = []
   for (const section of sections) {
     if (OBLIGATION_EXCLUDED.has(section.name.toLowerCase())) continue
-    for (const line of section.lines) {
-      if (line.fence) continue
-      const raw = line.text.trim()
-      if (!raw || raw.startsWith("|") || raw.startsWith(">")) continue
-      const content = raw.replace(/^(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/, "")
+    for (const block of logicalBlocks(section)) {
+      const content = block.text.replace(/^(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/, "")
       for (const rawSentence of content.split(/(?<=[.!?])\s+/)) {
-        const quote = normalize(rawSentence)
-        if (!quote) continue
-        const match = quote.match(MODALITY_RE)
-        if (!match) continue
-        const condition = quote.match(/^When ([^,]+), /)
-        obligations.push({
-          id: `OB-${obligations.length + 1}`,
-          modality: match[1],
-          quote,
-          text_digest: sha256Digest(quote),
-          source: { path, section: section.name, line: line.number },
-          authority: { kind: "spec", status: status ?? "unknown" },
-          applicability: { condition: condition ? condition[1].trim() : null, profile },
-          verification: {
-            criteria: [...new Set(quote.match(/\bAC-\d+\b/g) ?? [])],
-          },
-        })
+        const sentence = normalize(rawSentence)
+        if (!sentence) continue
+        for (const quote of splitModalClauses(sentence)) {
+          const match = quote.match(MODALITY_RE)
+          if (!match) continue
+          const condition = quote.match(/^When ([^,]+), /)
+          obligations.push({
+            id: `OB-${obligations.length + 1}`,
+            modality: match[1],
+            quote,
+            text_digest: sha256Digest(quote),
+            source: { path, section: section.name, line: block.line },
+            authority: { kind: "spec", status: status ?? "unknown" },
+            applicability: { condition: condition ? condition[1].trim() : null, profile },
+            verification: {
+              criteria: [...new Set(quote.match(/\bAC-\d+\b/g) ?? [])],
+            },
+          })
+        }
       }
     }
   }

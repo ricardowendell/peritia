@@ -198,8 +198,9 @@ refactor/spike/data-migration), AC/OB IDs, closed modality, source provenance/
 authority, applicability/condition, AC refs, blocking/dependency questions,
 accepted-risk owner/scope, profile-specific spike/data checks, status-ready
 mismatch and `authorization:false` with no writes/status flips. Added read-only
-CLI `scripts/spec-contract.mjs`, 10 frozen fixture cases and 13 tests covering
-all branches, determinism/no mutation, renderers and CLI. Updated
+CLI `scripts/spec-contract.mjs`, 11 frozen fixture cases and 14 tests covering
+all branches, wrapped multi-modality clauses, determinism/no mutation, renderers
+and read-only CLI unchanged-file assertions. Updated
 `groom-backlog` with a readiness/contract section, gate checks and
 `references/spec-readiness.md`; updated `find-blind-spots` with question-graph/
 accepted-risk rules and `references/question-graph.md`; both stay portable with
@@ -207,6 +208,6 @@ optional helper use. Added staged eval cases/fixtures for both skills (not
 executed), coverage now 129 cases/127 runnable/2 manual/127 fixtures, and
 evidence `docs/evals/spec-contracts.md` including a read-only sample of all 24
 active specs (2 ready, 22 legacy blocked by unmarked questions/one missing
-outcome, not retrofitted). Gates: 13 new tests, 254 lib tests, 575 eval-lib
+outcome, not retrofitted). Gates: 14 new tests, 255 lib tests, 575 eval-lib
 tests, validate-skills all clear, eval check 129 clean, sensor parity 2/2,
 spec-check ok. No mandatory gate, pdlc/review/harness change or paid draw.

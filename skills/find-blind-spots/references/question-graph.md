@@ -34,6 +34,16 @@ Missing owner or scope means it is still unresolved — ask, do not fill it in.
 A trivial or local change takes the short path with no glossary, ADR or
 decision ceremony.
 
+## Stop condition
+
+Stop when every material branch is resolved or explicitly deferred with a
+reason, remaining risks are recorded as accepted with a named human owner and
+bounded scope, or the change is trivial/local and needs no further interview.
+Do not use a fixed question quota or manufacture ceremony. If the user stops
+early, leave unresolved blocking questions open (they still prevent readiness)
+rather than treating silence as closure. End with solid decisions, accepted vs
+unresolved risks and the one thing that would change the plan.
+
 ## Domain language
 
 Use only terms confirmed by the user or source docs. If a term is ambiguous or
