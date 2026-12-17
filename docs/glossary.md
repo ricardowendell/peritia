@@ -208,6 +208,13 @@ distinct from bootstrap **ProjectProfile**, **Service category**, an installed
 state and any authority to run or waive mandatory gates.
 _Avoid_: project profile (bootstrap), service category, installed profile, permission
 
+**Activation**:
+The explicit, authorized placement of selected **Capability profile** interfaces
+into project-local **Host** discovery roots; it grants visibility only, never
+authority, gate waiver or global configuration change, and is distinct from
+obtaining or installing the Peritia CLI or checkout.
+_Avoid_: CLI install, global setup, sync, permission
+
 **Exploratory activity**:
 An activity such as prototype (value/usability), PoC (feasibility), spike
 (uncertainty), experiment (hypothesis) or durable work (reliable delivery),
