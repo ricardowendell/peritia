@@ -3,9 +3,10 @@ id: TASK-170
 title: >-
   decisions: project only confirmed domain terms invariants examples and bounded
   contexts
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-17T03:11:00Z'
+updated_date: '2026-12-17T03:17:00Z'
 labels:
   - v2
   - pipeline
