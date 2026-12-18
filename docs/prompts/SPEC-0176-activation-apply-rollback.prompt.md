@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0176
-spec_sha: 13566e58d8e662a45481fc5261e27070f4ef37e171d57c591f019a4e2fe2bbba
-contract_sha: 2c1a15300a3e14d16349f2b42b1a9dc67a0277ff7519e9bc714a68d6f81ec6c3
+spec_sha: df6ff6bcf12dab6c1787e30ba1bf73464393a3286d5dc3fe03eecbe06e0eb657
+contract_sha: 9c5f8b4e99db2b1dcbd484a4b8ea612283e70459339f7f577203fbfe7af0bfe7
 ---
 
 # Implementation Prompt: SPEC-0176 Authorized project-local activation apply with backups, receipts and rollback
@@ -35,6 +35,7 @@ contract_sha: 2c1a15300a3e14d16349f2b42b1a9dc67a0277ff7519e9bc714a68d6f81ec6c3
 
 - [write] `src/capabilities/profiles/activation.ts` (source: SPEC-0176 files)
 - [write] `scripts/lib/activation-io.mjs` (source: SPEC-0176 files)
+- [write] `scripts/capability-profile.mjs` (source: SPEC-0176 files)
 - [write] `scripts/activation-apply.mjs` (source: SPEC-0176 files)
 - [write] `scripts/activation-rollback.mjs` (source: SPEC-0176 files)
 - [write] `scripts/lib/activation.test.mjs` (source: SPEC-0176 files)
@@ -72,7 +73,7 @@ contract_sha: 2c1a15300a3e14d16349f2b42b1a9dc67a0277ff7519e9bc714a68d6f81ec6c3
 - [required] Step 2 (pure model): implement `src/capabilities/profiles/activation.ts` with strict TS pure approval/validation/apply/backup/receipt/rollback/idempotence helpers over existing resolver/model facts and caller-supplied timestamps/digests; no fs/process/clock/randomness/network/model. (source: SPEC-0176 Scope F0, AC-1)
 - [required] Step 3 (effectful scripts + CLI): implement `scripts/lib/activation-io.mjs` with realpath containment, atomic backup/receipt/symlink writes, preimage-before-mutation, auto-restore, unmanaged preservation and rollback drift checks; implement thin `scripts/activation-apply.mjs`/`activation-rollback.mjs` argv parsing/output/exit contracts (0/1/2) and add static `peritia activation apply`/`rollback` dispatch/help in `bin/peritia.mjs` preserving `activation plan` and CLI0–CLI4 parity. (source: SPEC-0176 Scope F1, AC-2–AC-3)
 - [required] Step 4 (docs/claims/evidence): write `docs/analysis/profiles/activation.md` and `docs/evals/activation-apply.md`; update README/getting-started/CLI/profile/capabilities/service-blueprint docs and capability transparency checker/tests/script truthfully (project-local apply/rollback available; installer/registry/tarball/npm/#70 planned); update spec Results/status implemented. (source: SPEC-0176 Scope F2, AC-4)
-- [required] Step 5 (verify): run `node --test scripts/lib/activation.test.mjs`, `node --test scripts/lib/cli.test.mjs`, `node --test scripts/lib/capability-transparency.test.mjs`, `node scripts/check-capability-transparency.mjs`, `npx tsc --noEmit`, `npm run --silent boundaries`, `node --test scripts/lib/*.test.mjs`, `node scripts/check-evidence.mjs`, `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0176-activation-apply-rollback.md --base HEAD~1`; confirm only 19 declared files change and update spec Results/status. (source: SPEC-0176 AC-4)
+- [required] Step 5 (verify): run `node --test scripts/lib/activation.test.mjs`, `node --test scripts/lib/cli.test.mjs`, `node --test scripts/lib/capability-transparency.test.mjs`, `node scripts/check-capability-transparency.mjs`, `npx tsc --noEmit`, `npm run --silent boundaries`, `node --test scripts/lib/*.test.mjs`, `node scripts/check-evidence.mjs`, `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0176-activation-apply-rollback.md --base HEAD~1`; confirm only 20 declared files change and update spec Results/status. (source: SPEC-0176 AC-4)
 
 ## Norms
 
@@ -82,13 +83,13 @@ contract_sha: 2c1a15300a3e14d16349f2b42b1a9dc67a0277ff7519e9bc714a68d6f81ec6c3
 ## Safeguards
 
 - [required] Never mutate global/personal roots or `.agents`; never overwrite/remove unmanaged files/symlinks or borrow unmanaged paths; never follow symlinked state/host roots outside project; no shell/network/model/paid draw/runtime dependency/schema/policy/CI/tag; restore temp projects/files; no signing/PKI/sandbox claim; preserve CLI0–CLI4 and existing plan behavior (source: SPEC-0176 Non-Goals/Safeguards).
-- [required] Do not change resolver/model semantics, existing scripts/evidence contracts/schema or frozen artifacts; do not add installer/registry/tarball/npm/#70/runtime dependency, arbitrary file migration or automatic/contextual activation; only the 19 declared files change (source: SPEC-0176 Non-Goals).
+- [required] Do not change resolver/model semantics, existing scripts/evidence contracts/schema or frozen artifacts; do not add installer/registry/tarball/npm/#70/runtime dependency, arbitrary file migration or automatic/contextual activation; only the 20 declared files change (source: SPEC-0176 Non-Goals).
 
 ## Verification
 
 - [required] [AC-1] Verify pure `activation.ts` exact plan-digest + `--yes` + non-blocking/conflict-free validation, deterministic create-link/replace-managed transaction/backup/postimage/receipt/rollback/idempotence, stale/missing/approval/conflict/unmanaged/unknown/escape refusal, skip-only/repeat no-op, rollback postimage/drift/restoration rules, and effect-free/digest-stable behavior (source: SPEC-0176 AC-1).
 - [required] [AC-2] Verify temp-project integration with `activation-io.mjs`/apply/rollback scripts creates/replaces only project-local native symlinks, writes preimage backup before mutation and deterministic receipt, preserves unmanaged/conflict targets, is idempotent, auto-restores partial failures, rollback removes/restores only applied/replaced managed targets, refuses drift/missing receipt, and never writes/removes outside project or global roots (source: SPEC-0176 AC-2).
 - [required] [AC-3] Verify `bin/peritia.mjs` static dispatch/help/usage/parity for `activation apply`/`rollback` preserving `activation plan`/CLI0–CLI4; apply exits 0 applied/no-op, 1 refused/stale/conflict/failure, 2 usage/read/parse; rollback exits 0 restored/no-op, 1 missing/drift/failure, 2 usage/read/parse/malformed; fixed `--created-at` deterministic JSON/text; no shell/model/network/global mutation (source: SPEC-0176 AC-3).
-- [required] [AC-4] Verify README/getting-started/CLI/profile/capabilities/service-blueprint/transparency checker/tests truthfully mark apply/rollback available vs distribution/adapters planned; verify `docs/analysis/profiles/activation.md` and `docs/evals/activation-apply.md` protocol/commands/results/limits; run listed tests, full lib tests, typecheck, boundaries, `check-evidence`, `spec-check`; confirm only 19 declared files change and update spec Results/status (source: SPEC-0176 AC-4).
+- [required] [AC-4] Verify README/getting-started/CLI/profile/capabilities/service-blueprint/transparency checker/tests truthfully mark apply/rollback available vs distribution/adapters planned; verify `docs/analysis/profiles/activation.md` and `docs/evals/activation-apply.md` protocol/commands/results/limits; run listed tests, full lib tests, typecheck, boundaries, `check-evidence`, `spec-check`; confirm only 20 declared files change and update spec Results/status (source: SPEC-0176 AC-4).
 
 Done when every acceptance criterion passes, listed gates are green with only declared files changed, and this spec's Results and status are updated.
