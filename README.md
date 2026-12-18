@@ -550,12 +550,16 @@ spine. Current state:
   [`docs/evals/first-run.md`](docs/evals/first-run.md) (SPEC-0172 shipped).
   Apply/rollback, installer, release tarball/npm/registry publication and
   distribution remain later slices.
-- **Active horizon V2.20.0 (evidence integrity):** `SPEC-0173` explicit enforced
-  review boundary/provenance/authority (ADR-0009), `SPEC-0174` relevant evidence
-  binding and schema/lineage parity (depends on 0173), and `SPEC-0175` collector
-  path/read/fingerprint/effect hardening; model-free with #106 schema/typing
-  inventory coordination and no PKI/sandbox/new dependency/schema migration/
-  frozen-artifact rewrite/paid draw/tag.
+- **Delivered in V2.20.0 (horizon closed 2026-12-17):** evidence integrity —
+  explicit enforced review boundary with protected local observation/handover,
+  producer provenance classification, caller authority, expiry/time rules and
+  documented assessment vs enforced exits (ADR-0009; #107 I1/I2/I5), caller/
+  observed evidence relevance and semantic support with evidence schema/runtime
+  parity and immutable-parent lineage (#107 I3/I6), and hardened review
+  collector paths/read failures/fingerprints/effect boundaries (#107 I4;
+  SPEC-0173–SPEC-0175 shipped). `#106` schema/typing inventory remains open; no
+  PKI/sandbox/new dependency/schema version migration/frozen-artifact rewrite/
+  paid draw.
 - **Next progression (pending horizon activation):** queued installation and
   other remainders — authorized project-local activation apply/rollback
   (#89/#69), #71 GitHub release tarball distribution (npm/npx later), #70 native

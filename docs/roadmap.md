@@ -7,8 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The active pdlc horizon is **V2.20.0** (evidence integrity; SPEC-0173–SPEC-0175,
-#107, #106 coordination). `V2.19.0` (first-run installation experience;
+The latest pdlc horizon **V2.20.0** (evidence integrity; SPEC-0173–SPEC-0175,
+#107, #106 coordination) is closed; the next horizon awaits a human policy commit.
+`V2.19.0` (first-run installation experience;
 SPEC-0172 init/doctor/docs, apply/tarball later) is closed. `V2.18.0`
 (exploratory engineering; #92–#94,
 #95 deferred, model-free with live/paid screens budget-gated) is closed.
@@ -51,7 +52,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.20.0 active, 2026-12-17)
+## Consumer-value progression (V2.20.0 closed, 2026-12-17)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -103,13 +104,14 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
    authorized project-local apply/rollback, GitHub release tarball distribution
    (npm/npx later), host adapters (#70); Node 24+ baseline and existing
    read-only/manual limits preserved.
-7. **Evidence integrity — #107 (V2.20.0 active).** Packages `SPEC-0173`
-   enforced review boundary/provenance/authority (ADR-0009), `SPEC-0175`
-   collector path/read/effect hardening, and `SPEC-0174` (depends on 0173)
-   relevant evidence binding + schema/lineage parity; the schema/typing
-   inventory for other evidence families is a #106 deliverable. Model-free; no
-   PKI/sandbox/new dependency/schema migration/paid draw; queued next are
-   project-local apply/rollback (#89/#69) → #71 tarball → #70 adapters.
+7. **Evidence integrity — #107 (V2.20.0 closed 2026-12-17).** Packaged
+   `SPEC-0173` enforced review boundary/provenance/authority (ADR-0009),
+   `SPEC-0175` collector path/read/effect hardening, and `SPEC-0174` (depends
+   on 0173) relevant evidence binding + schema/lineage parity; the schema/
+   typing inventory for other evidence families is a #106 deliverable.
+   Model-free; no PKI/sandbox/new dependency/schema migration/paid draw;
+   queued next installation slices remain project-local apply/rollback
+   (#89/#69) → #71 tarball → #70 adapters.
 
 These groupings are proposed prioritization, not dispatch permission; horizons
 activate only through the policy block in `docs/pipeline.md`.
@@ -155,11 +157,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 
 | **V2.19.0** (closed) | #89/#100/#71/#101 coordination | installation experience: explicit `peritia init` and project-focused read-only `peritia doctor`, refreshed README/getting-started/CLI/capability docs and transparency checks; no apply/symlink writes, global mutation, installer, tarball/npm/registry or runtime dependency (SPEC-0172 shipped) |
 
-| **V2.20.0** (active) | #107; #106 coordination | evidence integrity: explicit enforced review boundary/provenance/authority (ADR-0009), relevant evidence binding + schema/lineage parity, collector path/read/effect hardening; no PKI/sandbox/new dependency/schema migration/frozen-artifact rewrite/paid draw/tag (SPEC-0173–SPEC-0175) |
+| **V2.20.0** (closed) | #107; #106 coordination | evidence integrity: explicit enforced review boundary/provenance/authority (ADR-0009), relevant evidence binding + schema/lineage parity, collector path/read/effect hardening; no PKI/sandbox/new dependency/schema migration/frozen-artifact rewrite/paid draw/tag (SPEC-0173–SPEC-0175 shipped) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.20.0`, active). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.20.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -190,7 +192,7 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.20.0` is active for evidence integrity
+benchmark remains unauthorized. `V2.20.0` closed evidence integrity
 (SPEC-0173–SPEC-0175/#107, #106 coordination); `V2.19.0` closed first-run installation experience
 (SPEC-0172/#89/#100/#71/#101 coordination); `V2.18.0` closed exploratory
 engineering (SPEC-0169–SPEC-0171/#92–#94; #95 deferred); `V2.17.0` closed verified engineering

@@ -1217,3 +1217,32 @@ service, sandbox, new runtime dependency/framework/skill, frozen review/E3 or
 historical-artifact rewrite, schema version migration, paid/model/network draw,
 policy/CI mutation or tag is authorized; queued installation slices remain
 separate future activation.
+
+Delivered and closed (2026-12-17): `SPEC-0173`/TASK-196 (commit `76a03de`)
+preserves pure assessment for 13 frozen fixtures/E3 and adds provenance classes
+(allowlist as compatibility), protected caller-controlled handover, an explicit
+enforced review boundary/CLI mode with fresh local observation, fixture
+authority exclusion, exits 0/1/2, `--now`/expiry enforcement and threat/evidence
+docs (reviewer APPROVE no findings). `SPEC-0175`/TASK-198 (commit `02bd94a`,
+merge `d46c8b4`) hardens collector exact paths/ordering/framing, read failure/
+closure semantics, realpath containment, timeout/output bounds, optional
+`effect_class` defaulting to explicit `unknown`, mutation/non-sandbox tests and
+hashing measurements (reviewer APPROVE with two low documentation/naming
+findings). `SPEC-0174`/TASK-197 (commit `989a44e`, merge `d4d8ace`) binds
+implementation/review evidence to current subject/policy/input/oracle,
+caller/observed eligibility and explicit semantic support, resolves review
+coverage evidence refs, aligns schema/runtime parity for absent base/timestamps/
+derived_from/unknown fields/duplicate-predicate semantic boundary with 14
+differential fixtures/15 golden vectors, and requires immutable-parent
+digest/identity/artifact lineage for regrades while rejecting unknown-to-
+equivalent inference (first review REJECTed prototype-key refs, non-passing
+receipt coverage, timestamp calendar parity, unknown-identity regrade and
+duplicate-predicate schema honesty; fixed commit APPROVEd no findings). Gates on
+main: validate-skills 18 clear; eval check 137 cases; capability transparency 6
+docs; 429 lib/575 eval-lib/90 bootstrap tests; sensor parity 2/2; evidence 6/0/0;
+boundaries 115 modules/350 deps/0; typecheck; spec-check/preflight; plan empty.
+V2.20.0 is closed; #106 schema/typing inventory remains a required deliverable;
+queued installation slices (apply/rollback #89/#69 → #71 tarball → #70 adapters)
+require separate human activation; #42/#52/#102/#95/#98/#99 remainders stay
+open/conditional/budget-gated; no PKI/sandbox/new dependency/schema version
+migration/frozen-artifact rewrite/paid draw/tag.
