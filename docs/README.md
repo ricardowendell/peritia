@@ -44,8 +44,10 @@ after delivering schema/typing inventory and tooling evaluation (SPEC-0177–SPE
 activation recovery integrity and the model-free check catalog/CI enforcement
 (SPEC-0179–SPEC-0180, #109/#110); `V2.24.0` closed on 2026-12-18 after
 delivering the security baseline, durable activation recovery protocol and
-cooperative project lock/race hardening (SPEC-0181–SPEC-0183, #111/#109); the
-next horizon awaits a human policy commit. The product
+cooperative project lock/race hardening (SPEC-0181–SPEC-0183, #111/#109);
+`V2.25.0` is the active portable release readiness horizon
+(SPEC-0184–SPEC-0185, #71/#110/#111/#116 first slices) with capabilities
+`pipeline`, `evidence` and `evals`. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

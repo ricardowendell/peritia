@@ -718,17 +718,32 @@ spine. Current state:
   dependency/lockfile, GitHub admin/security settings, new CI jobs/scanners,
   DB/daemon/network/global lock, sandbox/PKI claim, global mutation, policy/CI
   change, paid draw or tag.
-- **Next progression (pending horizon activation):** #110 follow-ups (CI job
-  design/matrix, coverage/lint ratchets, rulesets/release workflow), remaining
-  #111 supply-chain/scanner slices, #112 read-only architecture/readiness
-  assessment, TASK-203 strict TypeScript target/ADR-0007 evolution/migration
-  inventory, TASK-204 DDD/interfaces/quality scenarios/activation decomposition
-  gate (TASK-202 unadopted), #117–#119 evidence lifecycle/store/discovery/
-  bundles, #113–#116 docs/diagrams/contributor/quality baselines, #71 GitHub
-  release tarball/#70 adapters, deferred optional tool mini-spikes, #42 EKC,
-  #52 applied gates, #102 live outcomes, #91 architecture/kernel, #88
-  authority/apply and #72–#74 data vertical. A new horizon requires a separate
-  human policy commit.
+- **Active horizon V2.25.0 (portable release readiness):** `SPEC-0184` adds a
+  deterministic Node-builtins-only portable release archive with explicit
+  runtime allowlist, manifest/SHA-256 checksums, fail-closed artifact-security/
+  tamper/path/format checks, clean-consumer smoke from extracted archive and
+  fresh no-dev-deps checkout, mandatory validate-job `release:check` with
+  catalog parity, and a tag-triggered `v*` workflow that uploads archive/
+  checksum/CHANGELOG notes to a **draft** GitHub Release for human publication
+  (no auto-publish/tag/version bump, npm/registry/installer/binaries/typed-core
+  replacement, secrets, signing/PKI or new dependency). `SPEC-0185` (depends
+  0184) defines one model-free quality-attribute baseline protocol over existing
+  commands and records measured raw samples/p50/p95 baselines for CLI/archive/
+  activation/compatibility/resources/developer-feedback/reliability scenarios,
+  validated by a deterministic test with advisory-only budgets (no new runner/
+  dashboard/CI threshold, paid/model claim or production certification).
+- **Next progression (pending horizon activation):** #113 README redesign and
+  #115 contributor onboarding (after archive/release surface), remaining #110
+  CI job design/matrix/coverage/lint/rulesets follow-ups, remaining #111
+  supply-chain/advisory/scanning/admin slices, #112 read-only architecture/
+  readiness assessment, TASK-203 strict TypeScript target/ADR-0007 evolution/
+  migration inventory, TASK-204 DDD/interfaces/quality scenarios/activation
+  decomposition gate (TASK-202 unadopted), #117–#119 evidence lifecycle/store/
+  discovery/bundles, #114 diagrams/docs assurance, remaining #71 published-
+  release/typed-core decision and #70 adapters, deferred optional tool
+  mini-spikes, #42 EKC, #52 applied gates, #102 live outcomes, #91
+  architecture/kernel, #88 authority/apply and #72–#74 data vertical. A new
+  horizon requires a separate human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
