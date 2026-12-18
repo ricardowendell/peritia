@@ -1,0 +1,1313 @@
+{
+  "schema_version": "1.0.0",
+  "schema_path": "contracts/evidence/evidence.schema.json",
+  "description": "Differential canonical structural fixtures, documented structural-vs-semantic boundary and golden canonical digest vectors for the evidence receipt contract (SPEC-0174). No runtime JSON Schema dependency; tests read the published schema.",
+  "cases": [
+    {
+      "name": "valid-explicit-digest-base",
+      "description": "base digest is explicit and accepted by schema and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": true,
+        "runtime_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "valid-explicit-null-base",
+      "description": "base:null is explicitly allowed by schema oneOf and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": null,
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": true,
+        "runtime_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "absent-subject-base",
+      "description": "absent subject.base is rejected by both schema required and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "missing_subject_base"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "valid-created-at-no-millis",
+      "description": "second-precision ISO timestamp is accepted by schema pattern and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": true,
+        "runtime_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "invalid-created-at",
+      "description": "non ISO timestamp fails schema pattern and runtime format",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15 00:00:00",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "malformed_created_at"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "invalid-created-at-month",
+      "description": "regex-shaped timestamp with invalid month 13 fails schema pattern and runtime calendar validation",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-13-15T00:00:00Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "malformed_created_at"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "invalid-created-at-calendar-day",
+      "description": "timestamp passing numeric range pattern but invalid calendar day fails date-time format validation and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-02-30T00:00:00Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "malformed_created_at"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "derived-grading-missing-derived-from",
+      "description": "derived_grading requires a parent reference object",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "invalid_derived_from"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "derived-grading-null-derived-from",
+      "description": "derived_grading cannot use a null parent",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "invalid_derived_from"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "execution-with-derived-from",
+      "description": "non derived_grading receipt cannot carry a parent object",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": {
+          "kind": "receipt",
+          "id": "receipt-parent-001",
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "invalid_derived_from"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "execution-with-null-derived-from",
+      "description": "non derived_grading receipt may carry explicit null derived_from",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": true,
+        "runtime_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "valid-derived-grading-artifact",
+      "description": "derived_grading with one artifact parent object is valid",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": {
+          "kind": "artifact",
+          "id": "artifact-execution-001",
+          "digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": true,
+        "runtime_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "unknown-receipt-field",
+      "description": "unknown receipt field is rejected by additionalProperties and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ],
+        "confidence": "high"
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "unknown_field"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "unknown-subject-field",
+      "description": "unknown subject field is rejected by schema and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "extra": "x"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "unknown_field"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "unknown-identity-field",
+      "description": "unknown execution identity field is rejected by schema and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown",
+          "extra": "x"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": false,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "unknown_field"
+        ],
+        "boundary": "structural"
+      }
+    },
+    {
+      "name": "duplicate-predicate-id",
+      "description": "standard JSON Schema 2020-12 accepts duplicate predicate ids structurally; runtime rejects duplicate_predicate as a separate cross-field semantic rule",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass"
+          },
+          {
+            "id": "run-provenance",
+            "result": "fail"
+          }
+        ]
+      },
+      "expected": {
+        "schema_valid": true,
+        "runtime_valid": false,
+        "runtime_codes": [
+          "duplicate_predicate"
+        ],
+        "boundary": "semantic"
+      }
+    }
+  ],
+  "regrade_cases": [
+    {
+      "name": "valid-known-identity-regrade",
+      "description": "known complete execution identity, resolved parent digest, sufficient artifact and unchanged context permit compatible regrade",
+      "original": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "model-a@1",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "prompt-context@1",
+          "fixtures_skills": "fixtures-skills@1",
+          "isolation": "isolation@1",
+          "environment": "environment@1"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "regraded": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "model-a@1",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "prompt-context@1",
+          "fixtures_skills": "fixtures-skills@1",
+          "isolation": "isolation@1",
+          "environment": "environment@1"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": {
+          "kind": "receipt",
+          "id": "receipt-valid-001",
+          "digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "original_digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228",
+      "artifact_sufficient": true,
+      "expected": {
+        "status": "compatible",
+        "eligible": true,
+        "reason": "grading_identity_changed"
+      }
+    },
+    {
+      "name": "unknown-execution-identity-regrade",
+      "description": "explicit unknown execution identity fields are not inferred equivalent and are ineligible for consequential reuse",
+      "original": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "regraded": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": {
+          "kind": "receipt",
+          "id": "receipt-valid-001",
+          "digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "original_digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228",
+      "artifact_sufficient": true,
+      "expected": {
+        "status": "incompatible",
+        "eligible": false,
+        "reason": "unknown_execution_identity",
+        "unknown_fields": [
+          "model",
+          "prompt_context",
+          "isolation",
+          "environment"
+        ]
+      }
+    }
+  ],
+  "golden_vectors": [
+    {
+      "name": "valid-explicit-digest-base",
+      "case": "valid-explicit-digest-base",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490"
+    },
+    {
+      "name": "valid-explicit-null-base",
+      "case": "valid-explicit-null-base",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":null,\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "d6f47fc3b7363ec70c91e656688183b6bb1a769b42fb10382ccc83f5677eacd5"
+    },
+    {
+      "name": "absent-subject-base",
+      "case": "absent-subject-base",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "14c1b013089e37b139f82f8c616914a97cf34269231dae3ecd6ea88805b6ae93"
+    },
+    {
+      "name": "valid-created-at-no-millis",
+      "case": "valid-created-at-no-millis",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "caa707cc718106cab928fa3099d2c729d592af9837980396388962eea1839029"
+    },
+    {
+      "name": "invalid-created-at",
+      "case": "invalid-created-at",
+      "canonical": "{\"created_at\":\"2026-12-15 00:00:00\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "965969a834913e38ecf52200d51a012480e44d442239d0ec9e45f6bbdcd804c1"
+    },
+    {
+      "name": "invalid-created-at-month",
+      "case": "invalid-created-at-month",
+      "canonical": "{\"created_at\":\"2026-13-15T00:00:00Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "7fc13a8ff6993654aae20be6703b861f26b9e249c2ad571ed5da9b0e2dde382a"
+    },
+    {
+      "name": "invalid-created-at-calendar-day",
+      "case": "invalid-created-at-calendar-day",
+      "canonical": "{\"created_at\":\"2026-02-30T00:00:00Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "0c5b36f45e53964948f30de571f9aa0d9e3e8916cd09595dd3d0c899005f483f"
+    },
+    {
+      "name": "derived-grading-missing-derived-from",
+      "case": "derived-grading-missing-derived-from",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"evidence_basis\":\"derived_grading\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"oracle@2\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"regrade-policy@2\"},\"id\":\"receipt-regraded-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "f1fcb90bde04207eb7d9e9b5ebaa4352f4b1ec5c814f4056228cd96d01f01220"
+    },
+    {
+      "name": "derived-grading-null-derived-from",
+      "case": "derived-grading-null-derived-from",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"derived_grading\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"oracle@2\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"regrade-policy@2\"},\"id\":\"receipt-regraded-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "784ee5eb956ce132e707d1dddbdf3a8bdc202466b0d50d34fedad01cb5821f39"
+    },
+    {
+      "name": "execution-with-derived-from",
+      "case": "execution-with-derived-from",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":{\"digest\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"id\":\"receipt-parent-001\",\"kind\":\"receipt\"},\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "c2aa0f204f40bbf7912b480ae199f34439c243d991854b5a2dbc76097b761b9b"
+    },
+    {
+      "name": "execution-with-null-derived-from",
+      "case": "execution-with-null-derived-from",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490"
+    },
+    {
+      "name": "valid-derived-grading-artifact",
+      "case": "valid-derived-grading-artifact",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":{\"digest\":\"sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228\",\"id\":\"artifact-execution-001\",\"kind\":\"artifact\"},\"evidence_basis\":\"derived_grading\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"oracle@2\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"regrade-policy@2\"},\"id\":\"receipt-regraded-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "925de72609cee5356499b7931979fbc2f7fd81a358307bf8e7d6d2eb41833acb"
+    },
+    {
+      "name": "unknown-receipt-field",
+      "case": "unknown-receipt-field",
+      "canonical": "{\"confidence\":\"high\",\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "26a19ecef45b519b8b5d44842f699ca883cf753e8c6872ab0a71c7803bb9af94"
+    },
+    {
+      "name": "unknown-subject-field",
+      "case": "unknown-subject-field",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"extra\":\"x\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "304322e14839b7559b4288c0f01f2362490df4f8b64b06f25080ce4f5a6928b1"
+    },
+    {
+      "name": "unknown-identity-field",
+      "case": "unknown-identity-field",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"extra\":\"x\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "330efc588b607556c6e40367b837b0e9fb61e8badecc35ec4965e777d654ea01"
+    },
+    {
+      "name": "duplicate-predicate-id",
+      "case": "duplicate-predicate-id",
+      "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"result\":\"pass\"},{\"id\":\"run-provenance\",\"result\":\"fail\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+      "sha256": "c41abd6246d950bd529f406b1e35255aa5b642f45e15d68c75ca4b788a8ac1b7"
+    },
+    {
+      "name": "canonical-key-order-invariance",
+      "input": {
+        "z": 1,
+        "a": {
+          "c": 3,
+          "b": 2
+        },
+        "list": [
+          "b",
+          "a"
+        ]
+      },
+      "canonical": "{\"a\":{\"b\":2,\"c\":3},\"list\":[\"b\",\"a\"],\"z\":1}",
+      "sha256": "82f2433aef19edeeebf622bd4e9a3f2f0836e7cfc873a37dcbfc95a55da9aeea"
+    }
+  ]
+}

@@ -24,6 +24,50 @@ predicate results; duplicate or conflicting predicate ids fail closed.
   `derived_grading` receipt must name one immutable parent via `derived_from`
   (`{kind, id, digest}`); missing/multiple/empty parents are rejected.
 
+## Structural vs contextual validation
+
+`validateReceiptStructure(receipt)` implements the structural rules the JSON
+Schema states; `validateReceipt(receipt, context)` calls it first and then adds
+caller-supplied trust and subject/policy/input contextual checks. Structural
+validity never grants trust or context match.
+
+The published schema and runtime structural rules agree on:
+
+- **Absent `subject.base`** — both require an explicit `base` property that is
+  either a sha256 digest or `null`; absence is rejected with the named
+  structural diagnostic `missing_subject_base`, never treated as implicit null.
+- **Timestamps** — `created_at` must match the ISO-8601 numeric-range pattern
+  and calendar validity (`format: "date-time"`; runtime
+  `isValidReceiptTimestamp` validates the same fields/calendar including leap
+  days; `malformed_created_at`). Regex-shaped but invalid months/days such as
+  `2026-13-15T00:00:00Z` or `2026-02-30T00:00:00Z` are rejected by both.
+- **`derived_from` conditionals** — `evidence_basis: derived_grading` requires
+  one `{kind, id, digest}` parent object; other evidence bases permit only an
+  absent or explicit `null` `derived_from` (`invalid_derived_from`).
+- **Unknown fields** — `additionalProperties: false` on the receipt, subject,
+  observations, results, identities, producer and parent; runtime reports
+  `unknown_field`.
+- **Duplicate predicate ids** — runtime rejects `duplicate_predicate` as a
+  cross-field semantic rule. JSON Schema 2020-12 cannot express per-field
+  uniqueness on array items, so the standard schema structurally accepts
+  duplicate ids; the schema `$comment` documents this boundary and
+  `schema-parity.json` marks the case `boundary: "semantic"` with
+  `schema_valid: true, runtime_valid: false`. No private schema keyword is
+  claimed to enforce it and no schema version is changed.
+
+`contracts/evidence/fixtures/schema-parity.json` records 16 differential cases
+with expected schema/runtime validity, named runtime codes and structural vs
+semantic boundary, plus 17 canonical golden vectors (canonical string and
+SHA-256) and 2 regrade cases. `scripts/lib/evidence-contract.test.mjs` reads the
+published `evidence.schema.json` with a small test-only schema reader for the
+standard keywords it uses (including `format: date-time`); duplicate predicate
+ids are asserted as the documented standard-schema-accepts/runtime-rejects
+semantic boundary, not as a schema rejection. No JSON Schema runtime dependency
+is added. Separate structural validity from semantic or contextual trust: a
+structurally valid receipt can still fail `untrusted_producer`, `stale_subject`,
+`policy_mismatch`, `missing_input`, `mismatched_input` or `duplicate_predicate`,
+and those checks are never implied by the schema.
+
 ## Trust and regrading limits
 
 Schema validity never establishes authenticity, authority, model judgment,
@@ -34,11 +78,55 @@ a producer outside it is rejected as `untrusted_producer`. A producer's
 caller's requirement explicitly marks it optional/inapplicable — producers
 report, the requirement decides obligation.
 
-Changed grading identity with unchanged execution identity may produce a derived
-grading receipt only when the immutable execution artifact is sufficient and
-`derived_from` names it. Changed execution identity invalidates reuse. An
-insufficient artifact yields `unknown` or requires a fresh execution; historical
-results are never silently rewritten.
+`regradeEligibility({original, regraded, artifactSufficient, originalDigest})`
+requires consequential reuse to have all of:
+
+1. structurally valid original and derived receipts (`unverifiable_parent` /
+   `invalid_regraded_receipt`);
+2. a sufficient execution artifact (`insufficient_execution_artifact` yields
+   `unknown`, never eligible);
+3. complete matching `execution_identity` and `grading_identity` — changed
+   identity or unknown-vs-concrete identity is `execution_identity_changed`;
+   empty/incomplete identities are not inferred equivalent;
+4. unchanged relevant execution context: subject, policy digest and input
+   closure match (`parent_subject_changed`, `parent_policy_changed`,
+   `parent_inputs_changed`);
+5. `evidence_basis: derived_grading`, one valid `derived_from` parent object
+   (`missing_derived_from`, `derived_from_mismatch`), and a caller-resolved
+   immutable parent digest supplied as `originalDigest` (absent ->
+   `unresolved_parent_digest`; mismatch -> `derived_from_digest_mismatch`); and
+6. no explicit `"unknown"` value in any execution-identity field on either
+   receipt — unknown execution identity is rejected as
+   `unknown_execution_identity` with `unknown_fields`, never inferred equivalent
+   for consequential reuse (a compatible case requires a complete known
+   execution identity, as in `schema-parity.json` `regrade_cases`).
+
+Compatible regrades report `semantic_equivalence: "unknown"` and
+`execution_identity_equivalence: "declared_equal"`. Historical fixtures with
+explicit unknown execution identity (such as the existing
+`valid-receipt.json` / `regraded-same-execution.json` pair) remain valid and
+readable but are ineligible for consequential reuse; nothing is silently
+rehashed or rewritten and the contract schema version stays `1.0.0` pending #106
+coordination.
+
+## Legacy advisory limits and relevance
+
+`evaluateReviewGate` remains a pure offline assessment gate: it validates
+packets/findings/verdicts and the existing receipts but does not resolve
+criteria coverage evidence refs. `evaluateEnforcedReviewBoundary` resolves
+`criteria_coverage.evidence_refs` against observed current checks, observed
+handover receipt results, explicit observations or caller-authority semantic
+judgments for declared subjective criteria; whole-receipt refs require a
+non-empty all-pass result set, observation field lookup is own-property (prototype
+keys never resolve), unresolved/invalid deterministic support fails to
+`incomplete`/`deny`, and legacy coverage entries without `evidence_refs` are
+preserved with a `coverage_evidence_unresolved` disclosure instead of pretending
+they were resolved. Implementation receipts require
+caller-context binding (`subject`, `policyDigest`, `inputs`, `oracle`) and a
+caller-owned AC/OB eligibility map to deterministic run/predicate refs or an
+explicitly labelled semantic judgment; semantic support is never promoted to
+deterministic proof. See `docs/analysis/evidence/relevance-lineage.md` and
+`docs/evals/evidence-lineage.md`.
 
 ## Bound producer and consumer
 

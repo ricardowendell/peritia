@@ -30,7 +30,7 @@ function validate(item) {
 
 test("the frozen receipt fixtures cover valid, exception and invalid branches", () => {
   assert.equal(fixture.schema_version, "1.0.0")
-  assert.equal(fixture.cases.length, 47)
+  assert.equal(fixture.cases.length, 56)
   assert.equal(SCHEMA_VERSION, "1.0.0")
   assert.equal(PRODUCER.name, "implementation-receipt")
   assert.deepEqual([...EXCEPTION_KINDS], [
@@ -109,6 +109,80 @@ test("trusted evidence receipts flow through validateReceipt/evaluateGate", () =
     const result = validate(cases.get(name))
     assert.equal(result.ok, false, name)
   }
+})
+
+test("unrelated passing runs and missing/stale/ineligible evidence bindings cannot satisfy AC/OB claims", () => {
+  const casesByCode = {
+    "unrelated-green-run": "ineligible-evidence-ref",
+    "missing-eligibility": "missing-eligibility",
+    "invalid-eligibility-shape": "invalid-eligibility",
+    "unresolved-eligibility-ref": "unresolved-eligibility-ref",
+    "unbound-run": "unverified-run-binding",
+    "stale-run-binding": "stale-run-binding",
+    "oracle-mismatch-run": "oracle-mismatch",
+  }
+  for (const [name, code] of Object.entries(casesByCode)) {
+    const result = validate(cases.get(name))
+    assert.equal(result.ok, false, name)
+    assert.ok(
+      result.findings.some((finding) => finding.code === code && finding.level === "error"),
+      `${name}: expected error ${code}, got ${result.findings.map((f) => f.code).join(",")}`,
+    )
+  }
+
+  const base = cases.get("valid-red-green")
+  const stalePolicy = clone(base.input)
+  stalePolicy.context.policyDigest = `sha256:${"9".repeat(64)}`
+  const stalePolicyResult = projectImplementationReceipt(stalePolicy)
+  assert.equal(stalePolicyResult.ok, false)
+  assert.ok(stalePolicyResult.findings.some((finding) => finding.code === "stale-run-binding"))
+
+  const staleInput = clone(base.input)
+  staleInput.context.runs[1].inputs = [{ ref: "src/shared.mjs", digest: `sha256:${"9".repeat(64)}` }]
+  const staleInputResult = projectImplementationReceipt(staleInput)
+  assert.equal(staleInputResult.ok, false)
+  assert.ok(staleInputResult.findings.some((finding) => finding.code === "stale-run-binding"))
+
+  const missingOracle = clone(base.input)
+  delete missingOracle.context.oracle
+  delete missingOracle.context.runs[0].oracle
+  delete missingOracle.context.runs[1].oracle
+  const missingOracleResult = projectImplementationReceipt(missingOracle)
+  assert.equal(missingOracleResult.ok, false)
+  assert.ok(missingOracleResult.findings.some((finding) => finding.code === "missing-binding-context"))
+
+  const evidenceBase = cases.get("valid-trusted-evidence")
+  const oracleMismatch = clone(evidenceBase.input)
+  oracleMismatch.context.oracle.harness = "other-harness"
+  const oracleMismatchResult = projectImplementationReceipt(oracleMismatch)
+  assert.equal(oracleMismatchResult.ok, false)
+  assert.ok(oracleMismatchResult.findings.some((finding) => finding.code === "oracle-mismatch"))
+
+  const evidenceInput = clone(evidenceBase.input)
+  evidenceInput.receipt.evidence[0].inputs.push({
+    ref: "unobserved/extra.txt",
+    digest: `sha256:${"8".repeat(64)}`,
+  })
+  const evidenceInputResult = projectImplementationReceipt(evidenceInput)
+  assert.equal(evidenceInputResult.ok, false)
+  assert.ok(evidenceInputResult.findings.some((finding) => finding.code === "unverified-evidence-input"))
+})
+
+test("explicit semantic eligibility is accepted with honest labels and never promoted to deterministic proof", () => {
+  const mixed = validate(cases.get("valid-semantic-judgment"))
+  assert.equal(mixed.ok, true, mixed.findings.map((f) => f.code).join(","))
+  assert.ok(mixed.findings.some((finding) => finding.code === "semantic-support" && finding.level === "info"))
+  assert.equal(mixed.receipt.support_summary.criteria["AC-1"], "deterministic")
+  assert.equal(mixed.receipt.support_summary.criteria["AC-2"], "semantic")
+  assert.equal(mixed.receipt.quality_claim, "not_claimed")
+  assert.equal(mixed.receipt.semantic_equivalence, "unknown")
+
+  const semanticOnly = validate(cases.get("valid-semantic-only"))
+  assert.equal(semanticOnly.ok, true, semanticOnly.findings.map((f) => f.code).join(","))
+  assert.ok(semanticOnly.findings.some((finding) => finding.code === "semantic-support-only" && finding.level === "info"))
+  assert.equal(semanticOnly.receipt.support_summary.criteria["AC-1"], "semantic")
+  assert.equal(semanticOnly.receipt.support_summary.obligations["OB-1"], "semantic")
+  assert.equal(semanticOnly.receipt.quality_claim, "not_claimed")
 })
 
 test("chronology is optional evidence and never a pass condition", () => {

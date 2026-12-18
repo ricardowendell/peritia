@@ -102,6 +102,164 @@ function checkRepoPath(findings, value, pathLabel) {
   return path
 }
 
+function normalizeInputs(raw, findings = null, label = "context.inputs") {
+  if (raw === undefined || raw === null) return null
+  const entries = Array.isArray(raw)
+    ? raw
+    : isObject(raw)
+      ? Object.entries(raw).map(([ref, digest]) => ({ ref, digest }))
+      : null
+  if (!entries) {
+    if (findings) error(findings, "invalid-evidence", label, "observed inputs must be an array or object of ref/digest")
+    return null
+  }
+  const map = new Map()
+  for (const entry of entries) {
+    if (!isObject(entry) || !nonEmpty(entry.ref)) {
+      if (findings) error(findings, "invalid-evidence", label, "each observed input needs a ref and sha256 digest")
+      continue
+    }
+    const digest = normalizeDigest(entry.digest)
+    if (!digest || !DIGEST.test(digest)) {
+      if (findings) error(findings, "invalid-evidence", `${label}.${entry.ref}`, "observed input digest must be sha256")
+      continue
+    }
+    if (map.has(entry.ref) && map.get(entry.ref) !== digest) {
+      if (findings) error(findings, "invalid-evidence", `${label}.${entry.ref}`, "conflicting observed input digests")
+      continue
+    }
+    map.set(entry.ref, digest)
+  }
+  return map
+}
+
+const ORACLE_KEYS = Object.freeze(["id", "provider", "command", "harness", "oracle_assertions"])
+
+function normalizeOracle(value) {
+  if (!isObject(value)) return null
+  const oracle = {}
+  for (const key of ORACLE_KEYS) {
+    if (value[key] !== undefined) {
+      if (!nonEmpty(value[key])) return null
+      oracle[key] = value[key]
+    }
+  }
+  return Object.keys(oracle).length > 0 ? oracle : null
+}
+
+function oracleMatchesRun(oracle, run) {
+  if (!oracle || !isObject(run.oracle)) return false
+  if (!nonEmpty(oracle.provider) || !nonEmpty(oracle.command)) return false
+  if (run.oracle.provider !== oracle.provider || run.oracle.command !== oracle.command) return false
+  if (run.provider !== oracle.provider || run.command !== oracle.command) return false
+  if (oracle.id !== undefined && run.oracle.id !== undefined && run.oracle.id !== oracle.id) return false
+  return true
+}
+
+function oracleMatchesEvidence(oracle, receipt) {
+  if (!oracle) return false
+  const harness = receipt.execution_identity?.harness
+  const oracleAssertions = receipt.grading_identity?.oracle_assertions
+  if (oracle.harness === undefined && oracle.oracle_assertions === undefined) return false
+  if (oracle.harness !== undefined && harness !== oracle.harness) return false
+  if (oracle.oracle_assertions !== undefined && oracleAssertions !== oracle.oracle_assertions) return false
+  return true
+}
+
+function normalizeEligibilitySection(raw, findings, kind) {
+  const map = new Map()
+  if (raw === undefined || raw === null) return map
+  if (!isObject(raw)) {
+    error(findings, "invalid-eligibility", `eligibility.${kind}`, `eligibility.${kind} must be an object keyed by AC/OB id`)
+    return map
+  }
+  for (const [id, entry] of Object.entries(raw)) {
+    const path = `eligibility.${kind}.${id}`
+    if (!isObject(entry)) {
+      error(findings, "invalid-eligibility", path, "eligibility entry must be an object with deterministic refs or a semantic judgment")
+      continue
+    }
+    for (const key of Object.keys(entry)) {
+      if (!["deterministic", "semantic"].includes(key)) {
+        error(findings, "invalid-eligibility", `${path}.${key}`, `unknown eligibility field ${key}`)
+      }
+    }
+    const deterministic = []
+    if (entry.deterministic !== undefined) {
+      if (!Array.isArray(entry.deterministic) || entry.deterministic.some((ref) => !nonEmpty(ref))) {
+        error(findings, "invalid-eligibility", `${path}.deterministic`, "deterministic must be an array of evidence refs")
+      } else {
+        for (const ref of entry.deterministic) {
+          if (deterministic.includes(ref)) {
+            error(findings, "invalid-eligibility", `${path}.deterministic`, `duplicate eligible ref ${ref}`)
+            continue
+          }
+          deterministic.push(ref)
+        }
+      }
+    }
+    const semantic = []
+    const rawSemantic = entry.semantic === undefined || entry.semantic === null ? [] : Array.isArray(entry.semantic) ? entry.semantic : [entry.semantic]
+    if (entry.semantic !== undefined && entry.semantic !== null && !Array.isArray(entry.semantic) && !isObject(entry.semantic)) {
+      error(findings, "invalid-eligibility", `${path}.semantic`, "semantic must be a judgment object or array of judgment objects")
+    } else {
+      const seenIds = new Set()
+      for (const [index, judgment] of rawSemantic.entries()) {
+        const jPath = Array.isArray(entry.semantic) ? `${path}.semantic[${index}]` : `${path}.semantic`
+        if (!isObject(judgment) || !nonEmpty(judgment.id)) {
+          error(findings, "invalid-eligibility", jPath, "semantic judgment needs a non-empty id")
+          continue
+        }
+        const statement = nonEmpty(judgment.statement)
+          ? judgment.statement
+          : nonEmpty(judgment.rationale)
+            ? judgment.rationale
+            : nonEmpty(judgment.reason)
+              ? judgment.reason
+              : null
+        if (!statement) {
+          error(findings, "invalid-eligibility", `${jPath}.statement`, "semantic judgment needs an explicit statement or rationale")
+          continue
+        }
+        if (judgment.label !== undefined && judgment.label !== "semantic") {
+          error(findings, "invalid-eligibility", `${jPath}.label`, "semantic judgment label must be semantic")
+          continue
+        }
+        if (seenIds.has(judgment.id)) {
+          error(findings, "invalid-eligibility", `${jPath}.id`, `duplicate semantic judgment id ${judgment.id}`)
+          continue
+        }
+        seenIds.add(judgment.id)
+        semantic.push({ id: judgment.id, statement, label: "semantic" })
+      }
+    }
+    if (deterministic.length === 0 && semantic.length === 0) {
+      error(findings, "invalid-eligibility", path, "eligibility entry needs deterministic refs or an explicit semantic judgment")
+      continue
+    }
+    map.set(id, { deterministic, semantic })
+  }
+  return map
+}
+
+function normalizeEligibility(raw, findings) {
+  if (raw === undefined || raw === null) return { criteria: new Map(), obligations: new Map(), present: false }
+  if (!isObject(raw)) {
+    error(findings, "invalid-eligibility", "context.eligibility", "context.eligibility must be an object")
+    return { criteria: new Map(), obligations: new Map(), present: true }
+  }
+  for (const key of Object.keys(raw)) {
+    if (!["criteria", "obligations"].includes(key)) {
+      error(findings, "invalid-eligibility", `context.eligibility.${key}`, `unknown eligibility section ${key}`)
+    }
+  }
+  return {
+    criteria: normalizeEligibilitySection(raw.criteria, findings, "criteria"),
+    obligations: normalizeEligibilitySection(raw.obligations, findings, "obligations"),
+    present: true,
+  }
+}
+
 function normalizeSnapshot(snapshot, findings = null) {
   const map = new Map()
   if (snapshot === undefined || snapshot === null) return map
@@ -400,6 +558,15 @@ function resolveRef(ref, runs, predicates) {
   if (ref.startsWith("run:")) {
     const entry = runs.get(ref.slice(4))
     if (!entry) return { ok: false, reason: "unresolved-evidence" }
+    if (!entry.bound) {
+      return {
+        ok: false,
+        reason: "unverified-run-binding",
+        kind: "run",
+        outcome: entry.outcome,
+        code: outcomeCode(entry.outcome),
+      }
+    }
     return { ok: entry.outcome === "passed", kind: "run", outcome: entry.outcome, code: outcomeCode(entry.outcome) }
   }
   if (ref.startsWith("evidence:")) {
@@ -410,25 +577,94 @@ function resolveRef(ref, runs, predicates) {
   return { ok: false, reason: "unresolved-evidence" }
 }
 
-function checkRefs(findings, refs, path, runs, predicates, { requireEvidence = true } = {}) {
-  if (refs.length === 0) {
-    if (requireEvidence) error(findings, "self-asserted-success", path, "pass/satisfied disposition needs evidence_refs")
-    return false
+function semanticRefId(ref) {
+  return ref.startsWith("semantic:") ? ref.slice("semantic:".length) : null
+}
+
+function validateEligibilityRefs(findings, eligibility, runs, predicates, contractIds, kind) {
+  for (const [id, entry] of eligibility) {
+    const path = `eligibility.${kind}.${id}`
+    if (contractIds && !contractIds.has(id)) {
+      error(findings, "unknown-eligibility", path, `${id} is not part of the projected contract`)
+    }
+    for (const ref of entry.deterministic) {
+      const resolved = resolveRef(ref, runs, predicates)
+      if (!resolved.ok) {
+        if (resolved.reason === "unresolved-evidence") {
+          error(findings, "unresolved-eligibility-ref", path, `eligible deterministic reference ${ref} does not resolve to observed evidence`)
+        } else if (resolved.reason) {
+          error(findings, resolved.reason, path, `eligible deterministic reference ${ref} is not bound observed evidence`)
+        } else {
+          error(findings, "ineligible-eligibility-ref", path, `eligible deterministic reference ${ref} has non-passing outcome ${resolved.outcome}`)
+        }
+      }
+    }
   }
-  let sawPassing = false
+}
+
+function checkSupport(findings, refs, path, id, {
+  runs,
+  predicates,
+  eligibility,
+  requireEvidence = true,
+} = {}) {
+  const entry = eligibility.get(id)
+  let sawDeterministic = false
+  let sawSemantic = false
+  const usedSemantic = []
+  if (!entry) {
+    error(findings, "missing-eligibility", path, `${id} pass/satisfied claim needs caller-context eligibility mapping`)
+  }
+  if (refs.length === 0 && (!entry || entry.semantic.length === 0)) {
+    if (requireEvidence) error(findings, "self-asserted-success", path, "pass/satisfied disposition needs evidence_refs")
+    return { support: "none", deterministic: 0, semantic: 0 }
+  }
   for (const ref of refs) {
-    const resolved = resolveRef(ref, runs, predicates)
-    if (!resolved.ok) {
-      if (resolved.reason) error(findings, resolved.reason, path, `evidence reference ${ref} does not resolve to observed evidence`)
-      else error(findings, resolved.code ?? "invalid-evidence", path, `evidence reference ${ref} has non-passing outcome ${resolved.outcome}`)
+    const semanticId = semanticRefId(ref)
+    if (semanticId !== null) {
+      if (!entry || !entry.semantic.some((judgment) => judgment.id === semanticId)) {
+        error(findings, "ineligible-evidence-ref", path, `semantic reference ${ref} is not an explicit eligible semantic judgment for ${id}`)
+        continue
+      }
+      sawSemantic = true
+      usedSemantic.push(semanticId)
       continue
     }
-    sawPassing = true
+    if (entry && !entry.deterministic.includes(ref)) {
+      error(findings, "ineligible-evidence-ref", path, `evidence reference ${ref} is not eligible for ${id} under caller-context eligibility`)
+      continue
+    }
+    const resolved = resolveRef(ref, runs, predicates)
+    if (!resolved.ok) {
+      if (resolved.reason) error(findings, resolved.reason, path, `evidence reference ${ref} does not resolve to bound observed evidence`)
+      if (resolved.code) error(findings, resolved.code, path, `evidence reference ${ref} has non-passing outcome ${resolved.outcome}`)
+      if (!resolved.reason && !resolved.code) error(findings, "invalid-evidence", path, `evidence reference ${ref} has non-passing outcome ${resolved.outcome}`)
+      continue
+    }
+    sawDeterministic = true
   }
-  if (!sawPassing && refs.length > 0) {
-    error(findings, "missing-test-evidence", path, "no evidence reference resolved to a passing run or trusted predicate")
+  if (entry && entry.semantic.length > 0 && !sawSemantic && refs.length === 0) {
+    // Explicit caller-context semantic judgment without a synthetic test proof.
+    sawSemantic = true
+    for (const judgment of entry.semantic) usedSemantic.push(judgment.id)
   }
-  return sawPassing
+  if (!sawDeterministic && !sawSemantic) {
+    if (refs.length > 0) {
+      error(findings, "missing-test-evidence", path, "no eligible evidence reference resolved to a passing run or trusted predicate")
+    }
+    return { support: "none", deterministic: 0, semantic: 0 }
+  }
+  if (sawSemantic) {
+    for (const semanticId of [...new Set(usedSemantic)]) {
+      info(findings, "semantic-support", path, `${id} supported by explicit semantic judgment ${semanticId}; not deterministic proof`)
+    }
+  }
+  const support = sawDeterministic && sawSemantic ? "mixed" : sawSemantic ? "semantic" : "deterministic"
+  return {
+    support,
+    deterministic: sawDeterministic ? 1 : 0,
+    semantic: sawSemantic ? 1 : 0,
+  }
 }
 
 function exceptionCovers(exception, id) {
@@ -525,6 +761,24 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
     error(findings, "stale-subject", "subject", "receipt subject does not match the observed subject")
   }
 
+  // Current binding context for observed runs and evidence receipts.
+  const observedPolicy = normalizeDigest(context.policyDigest)
+  const policyDigestBound = Boolean(observedPolicy && DIGEST.test(observedPolicy))
+  const inputClosure = normalizeInputs(context.inputs, findings, "context.inputs")
+  const observedOracle = normalizeOracle(context.oracle)
+  const hasRunObservations = Array.isArray(context.runs) && context.runs.length > 0
+  if (hasRunObservations || normalized.evidence.length > 0) {
+    if (!policyDigestBound) {
+      error(findings, "missing-binding-context", "context.policyDigest", "current policy digest is required to bind observed evidence")
+    }
+    if (!inputClosure || inputClosure.size === 0) {
+      error(findings, "missing-binding-context", "context.inputs", "observed current input closure is required to bind observed evidence")
+    }
+    if (!observedOracle) {
+      error(findings, "missing-binding-context", "context.oracle", "expected oracle/command identity is required to bind observed evidence")
+    }
+  }
+
   // ---- exact changed files ------------------------------------------------
   const writeTargets = new Set(
     (Array.isArray(contract?.write_targets) ? contract.write_targets : []).map(normalizePath),
@@ -597,7 +851,54 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
         error(findings, "invalid-evidence", `context.runs.${evaluated.id}`, `duplicate run id ${evaluated.id}`)
         return
       }
-      runs.set(evaluated.id, evaluated)
+      const runPath = `context.runs.${evaluated.id}`
+      let bound = true
+      const runSubject = normalizeSubject(run.subject)
+      if (!runSubject) {
+        error(findings, "unverified-run-binding", `${runPath}.subject`, "observed run needs bound subject base/tree digests")
+        bound = false
+      } else if (
+        !observedSubject ||
+        runSubject.tree !== observedSubject.tree ||
+        runSubject.base !== observedSubject.base
+      ) {
+        error(findings, "stale-run-binding", `${runPath}.subject`, "observed run subject does not match the current observed subject")
+        bound = false
+      }
+      const runPolicy = normalizeDigest(run.policy_digest)
+      if (!runPolicy || !DIGEST.test(runPolicy)) {
+        error(findings, "unverified-run-binding", `${runPath}.policy_digest`, "observed run needs a bound policy_digest")
+        bound = false
+      } else if (policyDigestBound && runPolicy !== observedPolicy) {
+        error(findings, "stale-run-binding", `${runPath}.policy_digest`, "observed run policy_digest does not match the current policy")
+        bound = false
+      } else if (!policyDigestBound) {
+        bound = false
+      }
+      const runInputs = normalizeInputs(run.inputs, findings, `${runPath}.inputs`)
+      if (!runInputs || runInputs.size === 0) {
+        error(findings, "unverified-run-binding", `${runPath}.inputs`, "observed run needs bound input digests")
+        bound = false
+      } else if (!inputClosure || inputClosure.size === 0) {
+        bound = false
+      } else {
+        for (const [ref, digest] of runInputs) {
+          if (!inputClosure.has(ref) || inputClosure.get(ref) !== digest) {
+            error(findings, "stale-run-binding", `${runPath}.inputs.${ref}`, `observed run input ${ref} does not match the current input closure`)
+            bound = false
+          }
+        }
+      }
+      if (!isObject(run.oracle)) {
+        error(findings, "unverified-run-binding", `${runPath}.oracle`, "observed run needs an explicit oracle/command identity")
+        bound = false
+      } else if (observedOracle && !oracleMatchesRun(observedOracle, run)) {
+        error(findings, "oracle-mismatch", `${runPath}.oracle`, "observed run oracle/provider/command does not match the expected oracle")
+        bound = false
+      } else if (!observedOracle) {
+        bound = false
+      }
+      runs.set(evaluated.id, { ...evaluated, bound })
     })
   }
 
@@ -608,12 +909,15 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
       : []
   const predicates = new Map()
   const evidenceSubject = observedSubject ?? normalized.subject
+  const bindingInputs = inputClosure
+    ? [...inputClosure.entries()].map(([ref, digest]) => ({ ref, digest }))
+    : context.inputs
   normalized.evidence.forEach((evidenceReceipt, index) => {
     const checked = validateReceipt(evidenceReceipt, {
       trustedProducers,
       subject: evidenceSubject,
-      policyDigest: context.policyDigest,
-      inputs: context.inputs,
+      policyDigest: policyDigestBound ? observedPolicy : context.policyDigest,
+      inputs: bindingInputs,
     })
     if (!checked.ok) {
       for (const item of checked.errors) {
@@ -626,6 +930,18 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
         error(findings, code, `evidence[${index}].${item.field}`, item.message)
       }
       return
+    }
+    if (observedOracle && !oracleMatchesEvidence(observedOracle, evidenceReceipt)) {
+      error(findings, "oracle-mismatch", `evidence[${index}].oracle`, "evidence receipt harness/oracle_assertions does not match the expected oracle")
+    }
+    if (inputClosure) {
+      for (const input of evidenceReceipt.inputs) {
+        if (!inputClosure.has(input.ref)) {
+          error(findings, "unverified-evidence-input", `evidence[${index}].inputs.${input.ref}`, "evidence receipt input is not in the current observed input closure")
+        } else if (inputClosure.get(input.ref) !== input.digest) {
+          error(findings, "stale-evidence", `evidence[${index}].inputs.${input.ref}`, "evidence receipt input digest does not match the current input closure")
+        }
+      }
     }
     for (const result of evidenceReceipt.results) {
       if (!predicates.has(result.id)) {
@@ -663,15 +979,31 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
   const waiverKinds = new Set(normalized.exceptions.map((exception) => exception.kind))
   const testWaiver = TEST_WAIVER_KINDS.some((kind) => waiverKinds.has(kind))
 
+  const eligibility = normalizeEligibility(context.eligibility, findings)
+  validateEligibilityRefs(findings, eligibility.criteria, runs, predicates, criteriaIds, "criteria")
+  validateEligibilityRefs(findings, eligibility.obligations, runs, predicates, obligationsIds, "obligations")
+
+  const supportSummary = { criteria: {}, obligations: {} }
+  let semanticSupportUsed = false
+
   for (const [id, entry] of criteriaById) {
     const path = `criteria.${id}`
     if (entry.status === "pass") {
-      checkRefs(findings, entry.evidence_refs, path, runs, predicates)
+      const support = checkSupport(findings, entry.evidence_refs, path, id, {
+        runs,
+        predicates,
+        eligibility: eligibility.criteria,
+      })
+      supportSummary.criteria[id] = support.support
+      if (support.semantic > 0) semanticSupportUsed = true
     } else if (entry.status === "fail") {
+      supportSummary.criteria[id] = "failed"
       error(findings, "criterion-failed", path, `${id} did not pass`)
     } else if (entry.status === "unknown") {
+      supportSummary.criteria[id] = "unknown"
       error(findings, "criterion-unknown", path, `${id} outcome is unknown`)
     } else if (entry.status === "waived") {
+      supportSummary.criteria[id] = "waived"
       const covering = normalized.exceptions.filter(
         (exception) => TEST_WAIVER_KINDS.includes(exception.kind) && exceptionCovers(exception, id),
       )
@@ -686,12 +1018,21 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
   for (const [id, entry] of obligationsById) {
     const path = `obligations.${id}`
     if (entry.disposition === "satisfied") {
-      checkRefs(findings, entry.evidence_refs, path, runs, predicates)
+      const support = checkSupport(findings, entry.evidence_refs, path, id, {
+        runs,
+        predicates,
+        eligibility: eligibility.obligations,
+      })
+      supportSummary.obligations[id] = support.support
+      if (support.semantic > 0) semanticSupportUsed = true
     } else if (entry.disposition === "violated") {
+      supportSummary.obligations[id] = "violated"
       error(findings, "obligation-violated", path, `${id} disposition is violated`)
     } else if (entry.disposition === "unknown") {
+      supportSummary.obligations[id] = "unknown"
       error(findings, "obligation-unknown", path, `${id} disposition is unknown`)
     } else if (entry.disposition === "waived") {
+      supportSummary.obligations[id] = "waived"
       const covering = normalized.exceptions.filter((exception) => exceptionCovers(exception, id))
       if (covering.length === 0) {
         error(findings, "unauthorized-waiver", path, `${id} waiver needs an authorized exception`)
@@ -705,7 +1046,11 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
   const passingRun = [...runs.values()].some((run) => run.outcome === "passed")
   const passingPredicate = [...predicates.values()].some((predicate) => predicate.result === "pass")
   if (!passingRun && !passingPredicate && !testWaiver) {
-    error(findings, "missing-test-evidence", "evidence", "no observed passing test run or trusted passing predicate")
+    if (semanticSupportUsed) {
+      info(findings, "semantic-support-only", "evidence", "no deterministic passing test evidence; dispositions rely on explicit semantic judgment, not deterministic proof")
+    } else {
+      error(findings, "missing-test-evidence", "evidence", "no observed passing test run or trusted passing predicate")
+    }
   }
   if (waiverKinds.has("documentation_only")) {
     for (const file of normalized.changed_files) {
@@ -769,6 +1114,8 @@ export function projectImplementationReceipt({ receipt, context = {} } = {}) {
         .map((run) => ({ id: run.id, outcome: run.outcome, passed: run.passed }))
         .sort((a, b) => a.id.localeCompare(b.id)),
     },
+    support_summary: supportSummary,
+    advisory_limits: "semantic support is an explicit judgment, not deterministic proof; quality_claim stays not_claimed",
     chronology: observedChronology ?? {
       test_first: "unknown",
       red_before_implementation: "unknown",

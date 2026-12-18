@@ -440,6 +440,227 @@ test("enforced boundary requires external exception authority and valid independ
   assert.equal(isValidReviewTimestamp("not-a-timestamp"), false)
 })
 
+test("enforced coverage resolves evidence_refs to observed checks, predicates, receipts and observations", () => {
+  const data = fixture("healthy-diff")
+  const healthy = enforced(data, observationsFor(data.packet), authorityFor(data))
+  assert.equal(healthy.decision, "allow", JSON.stringify(healthy.reasons))
+  assert.ok(
+    healthy.disclosures.some(
+      (item) => item.code === "coverage_support" && item.criterion === "AC-1" && item.support === "deterministic",
+    ),
+  )
+
+  const refs = [
+    "check:lint",
+    "receipt:receipt-review-001#unit-tests",
+    "predicate:lint",
+    "receipt:receipt-review-001",
+    "observation:diff",
+  ]
+  const alternate = clone(data)
+  alternate.findings.criteria_coverage[0].evidence_refs = refs.slice(0, 1)
+  alternate.findings.criteria_coverage[1].evidence_refs = refs.slice(1)
+  rebind(alternate)
+  const resolved = enforced(alternate, observationsFor(alternate.packet), authorityFor(alternate))
+  assert.equal(resolved.decision, "allow", JSON.stringify(resolved.reasons))
+
+  const unresolved = clone(data)
+  unresolved.findings.criteria_coverage[0].evidence_refs = ["not-observed-check"]
+  rebind(unresolved)
+  const unresolvedResult = enforced(unresolved, observationsFor(unresolved.packet), authorityFor(unresolved))
+  assert.equal(unresolvedResult.decision, "incomplete", JSON.stringify(unresolvedResult.reasons))
+  assert.ok(reasonCodes(unresolvedResult).includes("unresolved_coverage_evidence"))
+  assert.ok(disclosureCodes(unresolvedResult).includes("coverage_support_unknown"))
+
+  const emptyRefs = clone(data)
+  emptyRefs.findings.criteria_coverage[0].evidence_refs = []
+  rebind(emptyRefs)
+  const emptyResult = enforced(emptyRefs, observationsFor(emptyRefs.packet), authorityFor(emptyRefs))
+  assert.equal(emptyResult.decision, "incomplete")
+  assert.ok(reasonCodes(emptyResult).includes("missing_coverage_evidence"))
+
+  // Legacy advisory coverage entries without evidence_refs are preserved as a
+  // disclosure limit instead of claiming resolved evidence.
+  const legacy = clone(data)
+  delete legacy.findings.criteria_coverage[0].evidence_refs
+  rebind(legacy)
+  const legacyResult = enforced(legacy, observationsFor(legacy.packet), authorityFor(legacy))
+  assert.equal(legacyResult.decision, "allow")
+  assert.ok(disclosureCodes(legacyResult).includes("coverage_evidence_unresolved"))
+
+  // Invalid deterministic support: the observed predicate failed.
+  const failingObs = observationsFor(data.packet, {
+    receipts: [{ ...clone(data.packet.evidence[0]), results: [{ id: "lint", result: "fail" }, { id: "unit-tests", result: "pass" }] }],
+  })
+  const invalid = enforced(data, failingObs, authorityFor(data))
+  assert.equal(invalid.decision, "deny", JSON.stringify(invalid.reasons))
+  assert.ok(reasonCodes(invalid).includes("invalid_coverage_evidence"))
+})
+
+test("enforced coverage rejects prototype-key observations and empty or non-passing whole-receipt refs", () => {
+  const data = fixture("healthy-diff")
+  for (const ref of ["observation:constructor", "observation:toString", "observation:__proto__", "observation:hasOwnProperty"]) {
+    const probe = clone(data)
+    probe.findings.criteria_coverage[0].evidence_refs = [ref]
+    rebind(probe)
+    const result = enforced(probe, observationsFor(probe.packet), authorityFor(probe))
+    assert.notEqual(result.decision, "allow", `${ref}: must not be allowed`)
+    assert.ok(reasonCodes(result).includes("unresolved_coverage_evidence"), `${ref}: named unresolved reason`)
+    assert.equal(
+      result.disclosures.some(
+        (item) => item.code === "coverage_support" && item.criterion === "AC-1" && item.support === "deterministic",
+      ),
+      false,
+      `${ref}: must not be reported as deterministic support`,
+    )
+  }
+
+  const whole = clone(data)
+  whole.findings.criteria_coverage[0].evidence_refs = ["receipt:receipt-review-001"]
+  rebind(whole)
+  const emptyObs = observationsFor(whole.packet, {
+    receipts: [{ ...clone(whole.packet.evidence[0]), results: [] }],
+  })
+  const emptyResult = enforced(whole, emptyObs, authorityFor(whole))
+  assert.notEqual(emptyResult.decision, "allow")
+  assert.ok(reasonCodes(emptyResult).includes("invalid_coverage_evidence"))
+
+  for (const [name, results] of [
+    ["all-fail", [{ id: "lint", result: "fail" }, { id: "unit-tests", result: "fail" }]],
+    ["all-unknown", [{ id: "lint", result: "unknown" }, { id: "unit-tests", result: "unknown" }]],
+    ["mixed-pass-fail", [{ id: "lint", result: "pass" }, { id: "unit-tests", result: "fail" }]],
+  ]) {
+    const observed = observationsFor(whole.packet, {
+      receipts: [{ ...clone(whole.packet.evidence[0]), results }],
+    })
+    const result = enforced(whole, observed, authorityFor(whole))
+    assert.notEqual(result.decision, "allow", `${name}: whole receipt ref must not allow`)
+    assert.ok(reasonCodes(result).includes("invalid_coverage_evidence"), `${name}: named invalid reason`)
+  }
+})
+
+test("enforced coverage permits explicit semantic judgment for subjective ACs and rejects invalid criterion/finding relations", () => {
+  const data = fixture("healthy-diff")
+  const semantic = clone(data)
+  semantic.findings.criteria_coverage[1].evidence_refs = ["semantic:judgment-ac2"]
+  rebind(semantic)
+  const authority = authorityFor(semantic, {
+    subjectiveCriteria: ["AC-2"],
+    semanticJudgments: [
+      {
+        id: "judgment-ac2",
+        criterion: "AC-2",
+        statement: "Observed diff satisfies the subjective AC-2; explicit judgment, not deterministic proof",
+      },
+    ],
+  })
+  const accepted = enforced(semantic, observationsFor(semantic.packet), authority)
+  assert.equal(accepted.decision, "allow", JSON.stringify(accepted.reasons))
+  assert.ok(
+    accepted.disclosures.some(
+      (item) =>
+        item.code === "coverage_support" &&
+        item.criterion === "AC-2" &&
+        item.support === "semantic" &&
+        Array.isArray(item.judgments),
+    ),
+  )
+  assert.ok(accepted.disclosures.some((item) => item.code === "semantic_support" && item.criterion === "AC-2"))
+
+  const notSubjective = enforced(
+    semantic,
+    observationsFor(semantic.packet),
+    authorityFor(semantic, {
+      semanticJudgments: [
+        {
+          id: "judgment-ac2",
+          criterion: "AC-2",
+          statement: "Explicit judgment without declaring AC-2 subjective",
+        },
+      ],
+    }),
+  )
+  assert.equal(notSubjective.decision, "deny")
+  assert.ok(reasonCodes(notSubjective).includes("semantic_support_not_subjective"))
+
+  const missingJudgment = enforced(
+    semantic,
+    observationsFor(semantic.packet),
+    authorityFor(semantic, { subjectiveCriteria: ["AC-2"], semanticJudgments: [] }),
+  )
+  assert.equal(missingJudgment.decision, "deny")
+  assert.ok(reasonCodes(missingJudgment).includes("unresolved_semantic_judgment"))
+
+  const wrongCriterion = enforced(
+    semantic,
+    observationsFor(semantic.packet),
+    authorityFor(semantic, {
+      subjectiveCriteria: ["AC-2"],
+      semanticJudgments: [{ id: "judgment-ac2", criterion: "AC-1", statement: "wrong criterion" }],
+    }),
+  )
+  assert.equal(wrongCriterion.decision, "deny")
+  assert.ok(reasonCodes(wrongCriterion).includes("unresolved_semantic_judgment"))
+
+  const malformedJudgment = enforced(
+    semantic,
+    observationsFor(semantic.packet),
+    authorityFor(semantic, {
+      subjectiveCriteria: ["AC-2"],
+      semanticJudgments: [{ id: "judgment-ac2", criterion: "AC-2" }],
+    }),
+  )
+  assert.equal(malformedJudgment.decision, "deny")
+  assert.ok(reasonCodes(malformedJudgment).includes("invalid_semantic_judgment"))
+
+  const unknownSubjective = enforced(
+    data,
+    observationsFor(data.packet),
+    authorityFor(data, { subjectiveCriteria: ["AC-9"] }),
+  )
+  assert.equal(unknownSubjective.decision, "deny")
+  assert.ok(reasonCodes(unknownSubjective).includes("invalid_criterion_authority"))
+
+  const mismatchedFinding = clone(data)
+  mismatchedFinding.findings.findings = [
+    {
+      id: "F-1",
+      severity: "should-fix",
+      criterion_refs: ["AC-2"],
+      file: "scripts/lib/review-gate.mjs",
+      line: 1,
+      evidence_refs: ["lint"],
+      expected: "a",
+      observed: "b",
+      action: "c",
+    },
+  ]
+  mismatchedFinding.findings.criteria_coverage[0].finding_ids = ["F-1"]
+  rebind(mismatchedFinding)
+  const mismatchResult = enforced(mismatchedFinding, observationsFor(mismatchedFinding.packet), authorityFor(mismatchedFinding))
+  assert.equal(mismatchResult.decision, "deny")
+  assert.ok(reasonCodes(mismatchResult).includes("coverage_finding_mismatch"))
+
+  const contradiction = clone(data)
+  contradiction.findings.findings = [
+    {
+      id: "F-2",
+      severity: "blocking",
+      criterion_refs: ["AC-1"],
+      file: "scripts/lib/review-gate.mjs",
+      line: 1,
+      evidence_refs: ["lint"],
+      expected: "a",
+      observed: "b",
+      action: "c",
+    },
+  ]
+  rebind(contradiction)
+  const contradictionResult = enforced(contradiction, observationsFor(contradiction.packet), authorityFor(contradiction))
+  assert.equal(contradictionResult.decision, "deny")
+  assert.ok(reasonCodes(contradictionResult).includes("coverage_contradicts_finding"))
+})
+
 test("enforced boundary ignores packet/fixture authority fields and uses caller policy and required checks", () => {
   const data = fixture("healthy-diff")
   const packetWithAuthority = clone(data)

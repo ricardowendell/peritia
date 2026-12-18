@@ -608,6 +608,322 @@ function normalizeObservedChecks(raw) {
   return { ok: true, checks }
 }
 
+// Explicit semantic judgments and subjective criteria are caller authority, not
+// self-declared findings or packet claims (SPEC-0174).
+function normalizeCoverageAuthority(auth, criterionSet, deny, incomplete) {
+  const judgments = new Map()
+  const subjective = new Set()
+  const rawJudgments = auth.semanticJudgments
+  if (rawJudgments !== undefined && rawJudgments !== null) {
+    if (!Array.isArray(rawJudgments)) {
+      deny({
+        code: "invalid_semantic_judgment",
+        field: "authority.semanticJudgments",
+        message: "semantic judgment authority must be an array",
+      })
+    } else {
+      for (const [index, raw] of rawJudgments.entries()) {
+        if (!isObject(raw) || !nonEmpty(raw.id) || !nonEmpty(raw.criterion)) {
+          deny({
+            code: "invalid_semantic_judgment",
+            field: `authority.semanticJudgments[${index}]`,
+            message: "semantic judgment needs id and criterion",
+          })
+          continue
+        }
+        if (judgments.has(raw.id)) {
+          deny({
+            code: "invalid_semantic_judgment",
+            field: `authority.semanticJudgments[${index}].id`,
+            message: `duplicate semantic judgment id ${raw.id}`,
+          })
+          continue
+        }
+        if (!criterionSet.has(raw.criterion)) {
+          deny({
+            code: "invalid_semantic_judgment",
+            field: `authority.semanticJudgments[${index}].criterion`,
+            message: `semantic judgment references unknown criterion ${raw.criterion}`,
+          })
+          continue
+        }
+        const statement = nonEmpty(raw.statement)
+          ? raw.statement
+          : nonEmpty(raw.rationale)
+            ? raw.rationale
+            : nonEmpty(raw.reason)
+              ? raw.reason
+              : null
+        if (!statement) {
+          deny({
+            code: "invalid_semantic_judgment",
+            field: `authority.semanticJudgments[${index}].statement`,
+            message: "semantic judgment needs an explicit statement or rationale",
+          })
+          continue
+        }
+        if (raw.subjective === true) subjective.add(raw.criterion)
+        judgments.set(raw.id, {
+          id: raw.id,
+          criterion: raw.criterion,
+          statement,
+          label: "semantic",
+        })
+      }
+    }
+  }
+  const rawSubjective = auth.subjectiveCriteria
+  if (rawSubjective !== undefined && rawSubjective !== null) {
+    if (!Array.isArray(rawSubjective) || rawSubjective.some((id) => !nonEmpty(id))) {
+      incomplete({
+        code: "invalid_criterion_authority",
+        field: "authority.subjectiveCriteria",
+        message: "subjective criteria authority must be an array of AC ids",
+      })
+    } else {
+      for (const id of rawSubjective) {
+        if (!criterionSet.has(id)) {
+          deny({
+            code: "invalid_criterion_authority",
+            field: `authority.subjectiveCriteria.${id}`,
+            message: `subjective criterion ${id} is not in the observed spec`,
+          })
+        } else {
+          subjective.add(id)
+        }
+      }
+    }
+  }
+  return { judgments, subjective }
+}
+
+function resolveCoverageEvidenceRef(ref, { obsChecks, observedReceipts, observedOutcomes, observations }) {
+  if (ref.startsWith("check:")) {
+    const id = ref.slice("check:".length)
+    if (!obsChecks.some((check) => check.id === id)) return { support: "unknown", reason: "unresolved_coverage_evidence" }
+    if (!observedOutcomes.has(id)) return { support: "unknown", reason: "unresolved_coverage_evidence" }
+    return observedOutcomes.get(id) === "pass"
+      ? { support: "deterministic", ref: "check", id }
+      : { support: "deterministic", reason: "invalid_coverage_evidence", outcome: observedOutcomes.get(id), id }
+  }
+  if (ref.startsWith("predicate:")) {
+    const id = ref.slice("predicate:".length)
+    if (!observedOutcomes.has(id)) return { support: "unknown", reason: "unresolved_coverage_evidence" }
+    return observedOutcomes.get(id) === "pass"
+      ? { support: "deterministic", ref: "predicate", id }
+      : { support: "deterministic", reason: "invalid_coverage_evidence", outcome: observedOutcomes.get(id), id }
+  }
+  if (ref.startsWith("receipt:")) {
+    const rest = ref.slice("receipt:".length)
+    const [receiptId, predicateId] = rest.split("#")
+    const receipt = observedReceipts.find((item) => isObject(item) && item.id === receiptId)
+    if (!receipt) return { support: "unknown", reason: "unresolved_coverage_evidence" }
+    if (!predicateId) {
+      const results = Array.isArray(receipt.results) ? receipt.results : []
+      if (results.length === 0) {
+        return {
+          support: "deterministic",
+          reason: "invalid_coverage_evidence",
+          outcome: "empty",
+          receipt: receiptId,
+        }
+      }
+      const outcomes = results.map((item) => (isObject(item) ? item.result : "invalid"))
+      if (!outcomes.every((outcome) => outcome === "pass")) {
+        return {
+          support: "deterministic",
+          reason: "invalid_coverage_evidence",
+          outcome: outcomes.join(","),
+          receipt: receiptId,
+        }
+      }
+      return { support: "deterministic", ref: "receipt", id: receiptId }
+    }
+    const result = Array.isArray(receipt.results)
+      ? receipt.results.find((item) => isObject(item) && item.id === predicateId)
+      : null
+    if (!result) return { support: "unknown", reason: "unresolved_coverage_evidence" }
+    return result.result === "pass"
+      ? { support: "deterministic", ref: "receipt_result", receipt: receiptId, id: predicateId }
+      : { support: "deterministic", reason: "invalid_coverage_evidence", outcome: result.result, receipt: receiptId, id: predicateId }
+  }
+  if (ref.startsWith("observation:")) {
+    const field = ref.slice("observation:".length)
+    // A Map avoids inheriting prototype keys such as constructor/toString/__proto__
+    // from caller-controlled observation field names.
+    const present = new Map([
+      ["subject", isObject(observations.subject)],
+      ["spec", isObject(observations.spec)],
+      ["policy_digest", isDigest(observations.policy_digest)],
+      ["diff", isObject(observations.diff)],
+      ["checks", Array.isArray(observations.checks)],
+      ["inputs", Array.isArray(observations.inputs)],
+      ["receiptHandover", observations.receiptHandover !== undefined && observations.receiptHandover !== null],
+      ["receipt_handover", observations.receipt_handover !== undefined && observations.receipt_handover !== null],
+    ])
+    return present.get(field) === true
+      ? { support: "deterministic", ref: "observation", id: field }
+      : { support: "unknown", reason: "unresolved_coverage_evidence" }
+  }
+  if (obsChecks.some((check) => check.id === ref)) {
+    if (!observedOutcomes.has(ref)) return { support: "unknown", reason: "unresolved_coverage_evidence" }
+    return observedOutcomes.get(ref) === "pass"
+      ? { support: "deterministic", ref: "check", id: ref }
+      : { support: "deterministic", reason: "invalid_coverage_evidence", outcome: observedOutcomes.get(ref), id: ref }
+  }
+  if (observedOutcomes.has(ref)) {
+    return observedOutcomes.get(ref) === "pass"
+      ? { support: "deterministic", ref: "predicate", id: ref }
+      : { support: "deterministic", reason: "invalid_coverage_evidence", outcome: observedOutcomes.get(ref), id: ref }
+  }
+  return { support: "unknown", reason: "unresolved_coverage_evidence" }
+}
+
+function validateEnforcedCoverage({
+  findings,
+  obsSpec,
+  obsChecks,
+  observedReceipts,
+  observedOutcomes,
+  observations,
+  authority,
+  waivedPredicates = new Set(),
+  deny,
+  incomplete,
+  disclose,
+}) {
+  const criterionIds = obsSpec.criteria.map((criterion) => criterion.id)
+  const criterionSet = new Set(criterionIds)
+  const { judgments, subjective } = normalizeCoverageAuthority(authority, criterionSet, deny, incomplete)
+  const findingsById = new Map(findings.findings.map((finding) => [finding.id, finding]))
+  for (const entry of findings.criteria_coverage) {
+    if (!criterionSet.has(entry.id)) continue
+    for (const findingId of entry.finding_ids ?? []) {
+      const finding = findingsById.get(findingId)
+      if (finding) {
+        const refs = Array.isArray(finding.criterion_refs) ? finding.criterion_refs : []
+        if (!refs.includes(entry.id)) {
+          deny({
+            code: "coverage_finding_mismatch",
+            criterion: entry.id,
+            finding: findingId,
+            message: "coverage finding_id does not reference this criterion",
+          })
+        }
+      }
+    }
+    const blockingForCriterion = findings.findings.filter(
+      (finding) =>
+        finding.severity === "blocking" &&
+        Array.isArray(finding.criterion_refs) &&
+        finding.criterion_refs.includes(entry.id),
+    )
+    if (entry.status === "satisfied") {
+      if (blockingForCriterion.length > 0) {
+        deny({
+          code: "coverage_contradicts_finding",
+          criterion: entry.id,
+          message: "criterion coverage is satisfied but a blocking finding references it",
+        })
+      }
+      const refs = entry.evidence_refs
+      if (refs === undefined) {
+        // Legacy advisory coverage (pre-SPEC-0174 packets): preserved with an
+        // explicit limit rather than pretending evidence was resolved.
+        disclose({
+          code: "coverage_evidence_unresolved",
+          criterion: entry.id,
+          limit: "legacy advisory coverage entry has no evidence_refs",
+        })
+        continue
+      }
+      if (Array.isArray(refs) && refs.length === 0) {
+        incomplete({
+          code: "missing_coverage_evidence",
+          criterion: entry.id,
+          message: "satisfied coverage entry has no evidence_refs and no semantic judgment",
+        })
+        continue
+      }
+      let deterministic = 0
+      let semantic = 0
+      const semanticIds = []
+      for (const ref of Array.isArray(refs) ? refs : []) {
+        if (typeof ref !== "string" || ref.length === 0) continue
+        if (ref.startsWith("semantic:")) {
+          const id = ref.slice("semantic:".length)
+          const judgment = judgments.get(id)
+          if (!judgment || judgment.criterion !== entry.id) {
+            deny({
+              code: "unresolved_semantic_judgment",
+              criterion: entry.id,
+              ref,
+              message: "coverage semantic ref does not resolve to an explicit caller authority judgment for this criterion",
+            })
+            disclose({ code: "coverage_support_unknown", criterion: entry.id, ref, support: "unknown" })
+            continue
+          }
+          semantic += 1
+          semanticIds.push(id)
+          disclose({ code: "semantic_support", criterion: entry.id, judgment: id, label: "semantic judgment, not deterministic proof" })
+          continue
+        }
+        const resolved = resolveCoverageEvidenceRef(ref, {
+          obsChecks,
+          observedReceipts,
+          observedOutcomes,
+          observations,
+        })
+        if (resolved.support === "deterministic" && !resolved.reason) {
+          deterministic += 1
+          continue
+        }
+        if (resolved.reason === "invalid_coverage_evidence") {
+          if (resolved.id && waivedPredicates.has(resolved.id)) {
+            deterministic += 1
+            continue
+          }
+          incomplete({
+            code: "invalid_coverage_evidence",
+            criterion: entry.id,
+            ref,
+            outcome: resolved.outcome ?? null,
+            message: "coverage evidence reference resolved to a non-passing observed outcome",
+          })
+        } else {
+          incomplete({
+            code: "unresolved_coverage_evidence",
+            criterion: entry.id,
+            ref,
+            message: "coverage evidence reference does not resolve to an observed check, predicate, receipt or observation",
+          })
+          disclose({ code: "coverage_support_unknown", criterion: entry.id, ref, support: "unknown" })
+        }
+      }
+      if (deterministic + semantic === 0) {
+        if (!Array.isArray(refs) || refs.length === 0) {
+          incomplete({ code: "missing_coverage_evidence", criterion: entry.id })
+        }
+        continue
+      }
+      if (semantic > 0 && deterministic === 0 && !subjective.has(entry.id)) {
+        deny({
+          code: "semantic_support_not_subjective",
+          criterion: entry.id,
+          message: "semantic-only satisfied coverage requires the criterion to be declared subjective by caller authority",
+        })
+      } else {
+        disclose({
+          code: "coverage_support",
+          criterion: entry.id,
+          support: deterministic > 0 && semantic > 0 ? "mixed" : semantic > 0 ? "semantic" : "deterministic",
+          ...(semanticIds.length > 0 ? { judgments: [...new Set(semanticIds)].sort() } : {}),
+        })
+      }
+    }
+  }
+}
+
 // Explicit enforced review boundary (SPEC-0173), separate from the pure
 // assessment gate evaluateReviewGate. It takes current observations and caller
 // authority separately from the packet/findings/verdict: packet checks, policy,
@@ -1116,6 +1432,36 @@ export function evaluateEnforcedReviewBoundary({
       for (const reason of assessed.reasons) pushReason(incompleteReasons, reason)
     }
     for (const disclosure of assessed.disclosures) pushDisclosure(disclosures, disclosure)
+    const waivedPredicates = new Set()
+    for (const claimed of packet.exceptions) {
+      if (!isObject(claimed)) continue
+      const matchesPacket =
+        obsChecks.some((check) => check.id === claimed.predicate && check.required) &&
+        claimed.subject_digest === packet.subject.reviewed_subject_digest &&
+        claimed.spec_digest === packet.spec.digest &&
+        Array.isArray(claimed.scope) &&
+        claimed.scope.every((entry) => pathAllowed(obsSpec.scope, entry))
+      if (!matchesPacket) continue
+      if (!authorizedExceptions.some((candidate) => canonical(candidate) === canonical(claimed))) continue
+      if (claimed.expires_at !== undefined && claimed.expires_at !== null) {
+        if (now === null) continue
+        if (Date.parse(claimed.expires_at) <= Date.parse(now)) continue
+      }
+      waivedPredicates.add(claimed.predicate)
+    }
+    validateEnforcedCoverage({
+      findings,
+      obsSpec,
+      obsChecks,
+      observedReceipts,
+      observedOutcomes,
+      observations: obs,
+      authority: auth,
+      waivedPredicates,
+      deny: (reason) => pushReason(denyReasons, reason),
+      incomplete: (reason) => pushReason(incompleteReasons, reason),
+      disclose: (disclosure) => pushDisclosure(disclosures, disclosure),
+    })
   } else {
     if (verdict.semantic === "REJECT") pushReason(denyReasons, { code: "semantic_reject" })
     else if (verdict.semantic === "withheld") pushReason(incompleteReasons, { code: "verdict_withheld" })
