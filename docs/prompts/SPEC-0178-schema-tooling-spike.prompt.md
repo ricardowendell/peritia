@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0178
-spec_sha: 1faf3ed7add0e08ba310e24ada088262dd0e87b69d231bde8350e12f46d2a38f
-contract_sha: 2242b7f207a2f1c0d6294a67c3e12d0b4ce676fbeb05238af286c3978e861d27
+spec_sha: ea74d663932429e893781d05cfa7b851733a857d25ea6ccfe2e5018d8276c4bb
+contract_sha: 06c37c58b655397a63dbc0244fe44fb459e5ff033cbf7870d198c12e76ab2bec
 ---
 
 # Implementation Prompt: SPEC-0178 Schema tooling and commodity library evaluation spike
@@ -15,8 +15,9 @@ contract_sha: 2242b7f207a2f1c0d6294a67c3e12d0b4ce676fbeb05238af286c3978e861d27
 - [required] [OB-1] MUST compare baseline A, JSON Schema-first generated-TS + Ajv B, and TypeBox + Ajv C on frozen real EvidenceReceipt and small ReviewPacket fixtures, and existing canonical JSON vs RFC 8785 JCS golden vectors, with reproducible isolated measurements (source: SPEC-0178 OB-1).
 - [required] [OB-2] MUST record exact versions/licenses/footprint/import closure/Node-platform, owned LOC/duplicate definitions, parity/diagnostic/type behavior, startup and throughput/memory with raw samples/limits, and canonical bytes/errors (source: SPEC-0178 OB-2).
 - [required] [OB-3] MUST deliver a decision matrix/no-adopt option/risk mitigation/recommendation and draft ADR direction; no adoption (source: SPEC-0178 OB-3).
-- [required] [OB-4] MUST NOT modify repo dependencies/package files, normative contracts/validators/fixtures/history, policy/CI/hooks, runtime validators, use runtime network/schema fetch/dynamic untrusted code, paid/model/network draw or tag; no coercion/defaults/field removal; no optional fast-check/Commander/mdast/Execa/Biome mini-spikes (source: SPEC-0178 OB-4).
-- [suggested] [OB-5] SHOULD use isolated temp installs and freeze oracle expectations before runs (source: SPEC-0178 OB-5).
+- [required] [OB-4] MUST satisfy production adoption constraints from #109/#110/#111/#114/#116/#71/#65: clean public fork/no credentials, lockfile/license/advisory/install-script/native-binary/SHA-pinned workflow review, #116 comparable measurement protocol (same host/platform/fixture, cold startup, footprint, owned code removed, standalone import closure/offline consumer archive), threat-model constraints, no new dependency in activation/recovery path without approved ADR, no blocking #109 safety on this spike (source: SPEC-0178 OB-4).
+- [required] [OB-5] MUST NOT modify repo dependencies/package files, normative contracts/validators/fixtures/history, policy/CI/hooks, runtime validators, use runtime network/schema fetch/dynamic untrusted code, paid/model/network draw or tag; no coercion/defaults/field removal; no optional fast-check/Commander/mdast/Execa/Biome mini-spikes (source: SPEC-0178 OB-5).
+- [suggested] [OB-6] SHOULD use isolated temp installs and freeze oracle expectations before runs (source: SPEC-0178 OB-6).
 - [required] Cover frozen fixtures/golden oracle, isolated A/B/C + canonical measurements, decision matrix/recommendation/draft ADR direction, exact evidence/commands/limits (source: SPEC-0178 Scope F0–F2).
 
 ## Entities

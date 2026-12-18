@@ -125,6 +125,7 @@ are explicitly listed out of this slice.
     runtime/dev/generated deployment choice from {A,B,C,no-adopt} with human
     decision pending; include draft ADR recommendation extending/superseding
     ADR-0007/0008 only if justified. No adoption or code migration.
+- **Production constraints and coordination (#109/#110/#111/#114/#116/#71/#65).** Apply clean public-fork/no-credential workflow and supply-chain checks (license/advisory/install-script/native-binary/SHA-pinned workflow); follow #116 comparable measurement protocol (same Node/platform/fixture, cold startup, dependency footprint, actual owned code removed); record offline consumer archive/standalone closure (#71); respect #111 threat model and #114 diagram/link tooling boundaries; do not block #109 activation safety or propose any recovery-path dependency without approved ADR. Document coordination and residual gaps.
 - **F2 — model-free evidence and limits (`docs/evals/schema-tooling.md`).**
   - Record exact temp-dir commands, candidate versions/lockfiles/licenses/
     advisories/transitive counts, frozen fixture digests, measured outputs,
@@ -188,7 +189,7 @@ are explicitly listed out of this slice.
   owned LOC/duplicate definitions, parity/diagnostic/type behavior, startup and
   throughput/memory with raw samples/limits, and canonical bytes/errors. It MUST
   deliver a decision matrix/no-adopt option/risk mitigation/recommendation and
-  draft ADR direction; no adoption. It MUST NOT modify repo dependencies/package
+  draft ADR direction; no adoption. It MUST satisfy the production adoption constraints from #109/#110/#111/#114/#116/#71/#65: clean public fork/no credentials, lockfile/license/advisory/install-script/native-binary/SHA-pinned workflow review, #116 comparable measurement protocol (same host/platform/fixture, cold startup, footprint, owned code removed, standalone import closure/offline consumer archive), threat-model constraints, no new dependency in activation/recovery path without approved ADR, and no blocking #109 safety on this spike. It MUST NOT modify repo dependencies/package
   files, normative contracts/validators/fixtures/history, policy/CI/hooks,
   runtime network/schema fetch/dynamic untrusted code, runtime validators,
   paid/model/network draw or tag; no coercion/defaults/field removal; no
