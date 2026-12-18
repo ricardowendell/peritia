@@ -3,9 +3,10 @@ id: TASK-200
 title: >-
   architecture: inventory evidence schemas, TypeScript typing ownership and
   compatibility policy
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T10:30:00Z'
+updated_date: '2026-12-18T11:15:00Z'
 labels:
   - v2
   - architecture
@@ -32,5 +33,5 @@ Origin: #106 P0 architecture/schema-typing inventory follow-up from #107 groomin
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0177 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
+- [x] #1 SPEC-0177 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
 <!-- AC:END -->
