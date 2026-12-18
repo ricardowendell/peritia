@@ -648,16 +648,32 @@ spine. Current state:
   explicit-base changed-spec enforcement (#110 slice 1; SPEC-0180). No durable
   journal/locks/recovery CLI, new runner/dependency/lockfile/extra CI jobs/
   security/coverage ratchets or policy change.
-- **Next progression (pending horizon activation):** #109 follow-up slices C–E
-  (durable transaction/crash/lock protocol, recovery status/runbook), #110
-  follow-ups (CI job design/matrix, coverage/lint ratchets), #111–#116
-  production track, #117–#119 evidence lifecycle/store/discovery/bundles,
-  TASK-203 strict TypeScript target/ADR-0007 evolution/migration inventory,
-  TASK-204 DDD/interfaces/quality scenarios/activation decomposition gate
-  (TASK-202 unadopted), #71 GitHub release tarball/#70 adapters, deferred
-  optional tool mini-spikes, #42 EKC, #52 applied gates, #102 live outcomes,
-  #91 architecture/kernel, #88 authority/apply and #72–#74 data vertical. A new
-  horizon requires a separate human policy commit.
+- **Active horizon V2.24.0 (security baseline and activation crash-safety):**
+  `SPEC-0181` documents a proportionate threat model/risk register and honest
+  SECURITY policy, hardens the workflow with minimal permissions, verified
+  immutable action pins and fork-safe no-secret handling, and adds a pure
+  workflow-security validator plus supply-chain inventory (#111 first slice);
+  `SPEC-0182` adds a bounded durable activation transaction/recovery protocol
+  (pre-mutation journal/preimage ordering, fsync/atomic-rename decision, prior
+  rollback ownership, existing-CLI refusal/reconciliation/repeated recovery,
+  v1 compatibility/version refusal, doctor recovery status, runbook/diagrams,
+  V2.23 fidelity fixes; #109 slices C+E); `SPEC-0183` adds cooperative
+  per-project exclusive lock/stale-lock safety, immediate path-chain/target
+  revalidation/no-clobber and race hardening with real-subprocess tests (#109
+  slice D). No new dependency/lockfile, GitHub admin/security settings, new CI
+  jobs/scanners, DB/daemon/network/global lock, sandbox/PKI claim, global
+  mutation, policy/CI change, paid draw or tag.
+- **Next progression (pending horizon activation):** #110 follow-ups (CI job
+  design/matrix, coverage/lint ratchets, rulesets/release workflow), remaining
+  #111 supply-chain/scanner slices, #112 read-only architecture/readiness
+  assessment, TASK-203 strict TypeScript target/ADR-0007 evolution/migration
+  inventory, TASK-204 DDD/interfaces/quality scenarios/activation decomposition
+  gate (TASK-202 unadopted), #117–#119 evidence lifecycle/store/discovery/
+  bundles, #113–#116 docs/diagrams/contributor/quality baselines, #71 GitHub
+  release tarball/#70 adapters, deferred optional tool mini-spikes, #42 EKC,
+  #52 applied gates, #102 live outcomes, #91 architecture/kernel, #88
+  authority/apply and #72–#74 data vertical. A new horizon requires a separate
+  human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
