@@ -99,6 +99,17 @@ historical artifact changes.
     version/migration/unknown-field/error policy, no silent rehash, structural
     vs semantic/trust/policy separation, dev-only tooling/no runtime dependency,
     and exact before/after ownership map (no file moves/renames required here).
+  - Include the proposed activation decomposition as a concrete #106 target-state
+    candidate: current responsibilities in `src/capabilities/profiles/activation.ts`,
+    `scripts/lib/activation-io.mjs` and `scripts/lib/activation.test.mjs`; target
+    pure modules under `src/capabilities/profiles/activation/` (model, receipts,
+    ownership, apply-plan, rollback-plan, transaction-state) and effect adapters
+    under `src/adapters/activation/` (observation, state-store, executor,
+    recovery); shared managed-ownership observation with `capability-profile.mjs`;
+    allowed dependency direction, legacy script wrappers, test split and
+    behavior-preserving refactor acceptance criteria. Mark it proposed/unadopted;
+    implementation belongs in a separate bounded follow-up task/spec after the
+    inventory and #108 decision.
 - **F1 — model-free evidence (`docs/evals/schema-typing-inventory.md`).**
   - Record exact read-only commands/results used to derive counts/inventory
     (files/schema discovery, RG/ripgrep inventories, existing tests) and honest
@@ -124,7 +135,8 @@ historical artifact changes.
    validator/owner, schema/TS status, fixtures/evidence, effect/trust boundary,
    validation-layer separation, consumers and compatibility constraints; it
    distinguishes facts from proposals, identifies all gaps and states current
-   EvidenceReceipt-only schema status truthfully.
+   EvidenceReceipt-only schema status truthfully; includes the proposed activation
+   decomposition target map and bounded follow-up constraints without moving code.
 2. The proposal defines target ownership/authoring/compatibility policy, exact
    before/after ownership map without assuming migration, version/unknown-field/
    no-rehash rules, structural vs semantic/contextual/policy separation,
@@ -147,7 +159,9 @@ None.
   fixtures/golden vectors, effect/trust boundaries, validation-layer separation,
   consumers and compatibility constraints. It MUST distinguish current facts
   from proposed ownership/compatibility policy and provide an exact before/after
-  ownership map without code moves. It MUST record exact read-only commands/
+  ownership map without code moves, including the proposed activation pure/domain
+  vs adapter decomposition, legacy wrapper/test split and follow-up acceptance
+  constraints. It MUST record exact read-only commands/
   results/counts and honest limits in evidence. It MUST NOT change code/schema/
   contracts/fixtures/runtime behavior, install/adopt dependencies, migrate or
   rename files, change policy/CI, run paid/model/network draws or tag. It SHOULD
