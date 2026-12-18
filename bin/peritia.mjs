@@ -400,9 +400,9 @@ Forwarded to scripts/project-doctor.mjs unchanged. Read-only, profile-scoped
 project doctor over the project .peritia/profile.json v1: reports profile
 skills, project host roots, readiness, shadows/duplicates and recovery while
 suppressing unrelated global skills, plus additive read-only activation
-status (active/applied/rolled_back/failed/verified-recovery/recovery-required/
-incomplete journal/broken) with targets, affected targets, errors and next
-steps in text and JSON. Options: --project <dir>, --profile <path>, --skills
+status (inactive/applied/rolled_back/failed/verified-recovery/recovery-required/
+incomplete journal/broken plus an active boolean) with targets, affected
+targets, errors and next steps in text and JSON. Options: --project <dir>, --profile <path>, --skills
 <dir>, --skills-index <path>, --json. The wrapper validates option syntax only
 (unknown option or missing value exits 2 without a child). Exit 0 profile
 resolved/ready/no blocking findings, 1 findings/conflicts/not ready, 2

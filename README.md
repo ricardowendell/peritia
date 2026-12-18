@@ -85,10 +85,11 @@ refuses symlinked/non-directory `.peritia` or symlinked profile paths even with
 `peritia doctor` is
 read-only and profile-scoped: it reports the profile's skills, host roots,
 readiness, shadows/duplicates and recovery while suppressing unrelated global
-skills, plus an additive read-only activation status section (active/applied/
-rolled_back/failed/verified-recovery/recovery-required/incomplete-journal/
-broken with targets, affected targets, errors and next steps) that never writes
-or recovers, and exits 2 with a `peritia init` hint for a missing/malformed
+skills, plus an additive read-only activation status section (status values
+inactive/applied/rolled_back/failed/verified-recovery/recovery-required/
+incomplete-journal/broken plus an `active` boolean, with targets, affected
+targets, errors and next steps) that never writes or recovers, and exits 2 with
+a `peritia init` hint for a missing/malformed
 profile. `peritia activation plan` remains plan-only and does not apply
 anything. `peritia activation apply` requires the exact plan digest plus
 `--yes`, refuses stale/mismatched/blocking/conflict/unsafe/drifted plans with
@@ -424,13 +425,21 @@ Delivered surfaces (CLI0–CLI4 read-only/plan-only plus first-run `init`/`docto
   no writes, install, installer, registry, distribution, global mutation or
   model/network calls.
 - `peritia activation apply|rollback` — explicit authorized project-local writes:
-  apply requires the exact plan digest plus `--yes`, writes `.peritia/activation`
-  preimage backup/receipt and only managed links in exact project-local native
-  roots; failure paths observe actual per-target state and report verified
-  recovery or `recovery-required` with next steps (no durable journal, locks or
-  recovery CLI); rollback verifies postimage and restores/removes only applied
-  managed targets, refusing drift with zero removals and reporting observed
-  recovery on failure. No global mutation, shell, model or network.
+  apply requires the exact plan digest plus `--yes`, writes bounded durable
+  `.peritia/activation/journal.json` + preimage backup before mutation
+  (same-directory temp + file fsync + atomic rename + parent-directory fsync
+  where supported; fail closed before mutation otherwise), apply/rollback
+  receipts and only managed links in exact project-local native roots; failure
+  paths observe every transaction target and report verified recovery or
+  `recovery-required` with deduplicated errors and next steps, preserving prior
+  rollback ownership; rollback verifies postimage, restores/removes only applied
+  managed targets, reconciles interrupted journals safely (refusing drift/
+  unexpected/unreadable state with zero removals) and reports observed recovery
+  on failure; repeat recovery is idempotent. No locks/concurrency serialization
+  or new recovery CLI; process-termination ordering relies on implemented
+  fsync/rename semantics and power-loss durability is not claimed on
+  unsupported filesystems/platforms. No global mutation, shell, model or
+  network.
 
 The wrapper adds no trust, approval, merge authority, cost aggregate or model
 call. `bootstrap state` requires `--json` (legacy text smoke mode is
@@ -666,9 +675,11 @@ spine. Current state:
   v1 receipts/backups and normal CLI 0/1/2/drift/plan parity (#109 slices A–B;
   SPEC-0179), plus one static data-only model-free check catalog/parity
   validator with mandatory CI typecheck/catalog validation and NUL-safe
-  explicit-base changed-spec enforcement (#110 slice 1; SPEC-0180). No durable
-  journal/locks/recovery CLI, new runner/dependency/lockfile/extra CI jobs/
-  security/coverage ratchets or policy change.
+  explicit-base changed-spec enforcement (#110 slice 1; SPEC-0180). At V2.23.0
+  that slice had no durable journal/locks/new recovery CLI, new runner/
+  dependency/lockfile/extra CI jobs/security/coverage ratchets or policy
+  change; the bounded durable journal and read-only recovery status arrived in
+  the V2.24.0 horizon below.
 - **Active horizon V2.24.0 (security baseline and activation crash-safety):**
   `SPEC-0181` documents a proportionate threat model/risk register and honest
   SECURITY policy, hardens the workflow with minimal permissions, verified

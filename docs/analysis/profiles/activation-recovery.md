@@ -126,6 +126,12 @@ There is no separate recovery command; recovery remains `activation apply`
   backup are restored so rollback still owns that prior transaction. If the
   failure is `recovery-required`, the prior receipt/backup snapshot is preserved
   in `journal.previous` and reported explicitly.
+- **Failed rollback finalization:** an in-process rollback failure does not
+  leave a stale `rolling-back` journal. Verified compensation finalizes the
+  journal to `applied` (doctor reports applied; repeat apply is a no-op), and
+  `recovery-required` finalizes it to `failed` (doctor reports recovery-required
+  with affected targets; next apply evaluates observed state normally rather
+  than refusing as an incomplete journal).
 - **Repeated recovery is idempotent:** after verified restoration, repeating
   `activation rollback` returns `noop` with exit 0 and changes nothing.
 

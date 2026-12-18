@@ -50,6 +50,7 @@ const repo = resolve(here, "..", "..")
 const applyScript = join(repo, "scripts", "activation-apply.mjs")
 const rollbackScript = join(repo, "scripts", "activation-rollback.mjs")
 const profileScript = join(repo, "scripts", "capability-profile.mjs")
+const doctorScript = join(repo, "scripts", "project-doctor.mjs")
 const activationSource = join(repo, "src", "capabilities", "profiles", "activation.ts")
 const coreSkills = ["find-blind-spots", "implement-from-prompt", "review-code"]
 const FIXED_CREATED_AT = "2026-12-18T00:00:00.000Z"
@@ -2029,7 +2030,15 @@ test("activation apply compensation failure reports observed recovery-required s
     })
     assert.match(targetState.error, /injected compensation failure/)
     assert.ok(failed.recovery.errors.some((item) => /injected mid-apply failure/.test(item)))
-    assert.ok(failed.recovery.errors.some((item) => /injected compensation failure/.test(item)))
+    assert.deepEqual(
+      failed.recovery.errors.filter((item) => /injected compensation failure/.test(item)),
+      ["injected compensation failure"],
+      "one compensation failure is not duplicated as target-prefixed and raw error text",
+    )
+    assert.equal(
+      failed.recovery.errors.some((item) => /^\.opencode\/skills\/find-blind-spots:/.test(item)),
+      false,
+    )
     assert.ok(failed.recovery.nextSteps.length > 0)
     assert.match(failed.message, /recovery-required/)
     assert.doesNotMatch(failed.message, /auto-restored|reverted|verified restoration/i)
@@ -2181,8 +2190,14 @@ test("activation rollback failure observes applied postimage, preserves receipt/
     assert.deepEqual(targetState.observed, { kind: "absent" })
     assert.match(targetState.error, /injected rollback compensation failure/)
     assert.ok(failed.recovery.errors.some((item) => /injected rollback failure/.test(item)))
-    assert.ok(
-      failed.recovery.errors.some((item) => /injected rollback compensation failure/.test(item)),
+    assert.deepEqual(
+      failed.recovery.errors.filter((item) => /injected rollback compensation failure/.test(item)),
+      ["injected rollback compensation failure"],
+      "rollback compensation failure is not duplicated as target-prefixed and raw error text",
+    )
+    assert.equal(
+      failed.recovery.errors.some((item) => item.startsWith(`${firstEntry.target}:`)),
+      false,
     )
     assert.ok(failed.recovery.nextSteps.length > 0)
     assert.match(failed.message, /recovery-required/)
@@ -3248,6 +3263,168 @@ test("adapter leaves unexpected file/directory/conflicting symlink at a touched 
     assert.equal(readFileSync(firstTarget, "utf8"), "unexpected rollback file\n")
     assert.equal(readFileSync(receiptPath, "utf8"), receiptBytes)
     assert.equal(readFileSync(backupPath, "utf8"), backupBytes)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("failed rollback finalizes the journal so doctor and next apply keep prior applied-state semantics", async () => {
+  const base = tempRoot("peritia activation failed rollback journal ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") }
+    const planFor = (project) => {
+      const plan = run(profileScript, ["--project", project, "--json"], { env })
+      assert.equal(plan.status, 0, plan.stderr)
+      return JSON.parse(plan.stdout).digest
+    }
+
+    // Verified compensation after a rollback failure: journal finalizes to
+    // applied so doctor reports applied (not incomplete) and repeat apply is
+    // an idempotent no-op.
+    const verifiedProject = makeProject(base, "verified")
+    const verifiedDigest = planFor(verifiedProject)
+    const firstVerified = run(applyScript, [
+      "--project",
+      verifiedProject,
+      "--plan-digest",
+      verifiedDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ], { env })
+    assert.equal(firstVerified.status, 0, firstVerified.stderr)
+    const verifiedRollback = await runActivationRollback(
+      { project: verifiedProject, createdAt: ROLLBACK_CREATED_AT },
+      {
+        hooks: {
+          beforeWrite({ kind }) {
+            if (kind === "receipt") throw new Error("injected rollback receipt failure")
+          },
+        },
+      },
+    )
+    assert.equal(verifiedRollback.status, "failed")
+    assert.equal(verifiedRollback.recovery.outcome, "verified")
+    const verifiedJournal = parseActivationJournal(
+      JSON.parse(
+        readFileSync(join(verifiedProject, ".peritia", "activation", "journal.json"), "utf8"),
+      ),
+    ).value
+    assert.equal(verifiedJournal?.phase, "applied")
+    assert.equal(verifiedRollback.journalDigest, verifiedJournal?.digest)
+    const verifiedDoctor = run(doctorScript, ["--project", verifiedProject, "--json"], { env })
+    assert.equal(verifiedDoctor.status, 0, verifiedDoctor.stderr)
+    const verifiedReport = JSON.parse(verifiedDoctor.stdout)
+    assert.equal(verifiedReport.activation.status, "applied")
+    assert.equal(verifiedReport.activation.active, false)
+    assert.equal(verifiedReport.activation.journal.incomplete, false)
+    assert.equal(verifiedReport.activation.journal.recoveryRequired, false)
+    assert.deepEqual(verifiedReport.activation.affectedTargets, [])
+    const nextVerifiedApply = run(applyScript, [
+      "--project",
+      verifiedProject,
+      "--plan-digest",
+      verifiedDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ], { env })
+    assert.equal(nextVerifiedApply.status, 0, nextVerifiedApply.stderr)
+    assert.equal(JSON.parse(nextVerifiedApply.stdout).status, "noop")
+
+    // recovery-required after a rollback failure finalizes to failed so
+    // doctor reports recovery-required (not stale rolling-back/incomplete)
+    // and apply does not refuse with journal-incomplete; a fresh plan repairs.
+    const requiredProject = makeProject(base, "recovery-required")
+    const requiredDigest = planFor(requiredProject)
+    const firstRequired = run(applyScript, [
+      "--project",
+      requiredProject,
+      "--plan-digest",
+      requiredDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ], { env })
+    assert.equal(firstRequired.status, 0, firstRequired.stderr)
+    const backup = JSON.parse(
+      readFileSync(join(requiredProject, ".peritia", "activation", "backup.json"), "utf8"),
+    )
+    const firstTarget = backup.targets[0].target
+    const requiredRollback = await runActivationRollback(
+      { project: requiredProject, createdAt: ROLLBACK_CREATED_AT },
+      {
+        hooks: {
+          beforeOperation({ index }) {
+            if (index === 1) throw new Error("injected rollback failure")
+          },
+          beforeCompensation({ target }) {
+            if (target === firstTarget) {
+              throw new Error("injected rollback compensation failure")
+            }
+          },
+        },
+      },
+    )
+    assert.equal(requiredRollback.status, "failed")
+    assert.equal(requiredRollback.recovery.outcome, "recovery-required")
+    assert.deepEqual(requiredRollback.recovery.affectedTargets, [firstTarget])
+    const requiredJournal = parseActivationJournal(
+      JSON.parse(
+        readFileSync(join(requiredProject, ".peritia", "activation", "journal.json"), "utf8"),
+      ),
+    ).value
+    assert.equal(requiredJournal?.phase, "failed")
+    assert.equal(requiredRollback.journalDigest, requiredJournal?.digest)
+    const requiredDoctor = run(doctorScript, ["--project", requiredProject, "--json"], { env })
+    assert.equal(requiredDoctor.status, 0, requiredDoctor.stderr)
+    const requiredReport = JSON.parse(requiredDoctor.stdout)
+    assert.equal(requiredReport.activation.status, "recovery-required")
+    assert.equal(requiredReport.activation.active, false)
+    assert.equal(requiredReport.activation.journal.incomplete, false)
+    assert.equal(requiredReport.activation.journal.recoveryRequired, false)
+    assert.deepEqual(requiredReport.activation.affectedTargets, [firstTarget])
+    assert.equal(requiredReport.activation.receipt.status, "applied")
+    const oldApply = run(applyScript, [
+      "--project",
+      requiredProject,
+      "--plan-digest",
+      requiredDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ], { env })
+    assert.equal(oldApply.status, 1, oldApply.stderr)
+    const oldOutput = JSON.parse(oldApply.stdout)
+    assert.equal(oldOutput.status, "refused")
+    assert.equal(
+      oldOutput.diagnostics.some((item) => item.code === "journal-incomplete"),
+      false,
+      "failed rollback journal is not misclassified as an interrupted transaction",
+    )
+    assert.doesNotMatch(oldOutput.message, /incomplete activation transaction journal/)
+    const freshDigest = planFor(requiredProject)
+    const repaired = run(applyScript, [
+      "--project",
+      requiredProject,
+      "--plan-digest",
+      freshDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ], { env })
+    assert.equal(repaired.status, 0, repaired.stderr)
+    assert.equal(JSON.parse(repaired.stdout).status, "applied")
+    const repairedDoctor = run(doctorScript, ["--project", requiredProject, "--json"], { env })
+    assert.equal(repairedDoctor.status, 0, repairedDoctor.stderr)
+    assert.equal(JSON.parse(repairedDoctor.stdout).activation.status, "applied")
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

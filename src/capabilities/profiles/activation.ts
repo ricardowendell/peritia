@@ -278,7 +278,6 @@ export type ActivationDoctorInput = {
 export type ActivationDoctorStatus = {
   status:
     | "inactive"
-    | "active"
     | "applied"
     | "rolled_back"
     | "failed"
@@ -1692,7 +1691,11 @@ export function summarizeActivationState(input: ActivationDoctorInput): Activati
     }
     if (journalError) brokenErrors.push(`journal: ${journalError}`)
   }
-  if (parsedReceipt && !input.backup.exists) {
+  const verifiedFailedWithoutBackup =
+    parsedReceipt?.status === "failed" &&
+    parsedReceipt.recovery?.outcome === "verified" &&
+    !input.backup.exists
+  if (parsedReceipt && !input.backup.exists && !verifiedFailedWithoutBackup) {
     brokenErrors.push("backup-missing: activation receipt exists but backup.json is missing")
   }
   const journalAssessment = parsedJournal
@@ -1800,9 +1803,18 @@ export function summarizeActivationState(input: ActivationDoctorInput): Activati
                   : "incomplete-journal"
             : "inactive"
 
-  const status = baseStatus
+  const failedRollbackMismatches =
+    baseStatus === "applied" && parsedJournal?.phase === "failed"
+      ? targets
+          .filter((item) => item.state !== "applied-postimage")
+          .map((item) => item.target)
+      : []
+  const rollbackFailedRecovery = failedRollbackMismatches.length > 0
+  const status: ActivationDoctorStatus["status"] = rollbackFailedRecovery
+    ? "recovery-required"
+    : baseStatus
   const desiredState: "preimage" | "postimage" | null =
-    status === "applied"
+    status === "applied" || (status === "recovery-required" && rollbackFailedRecovery)
       ? "postimage"
       : status === "rolled_back" ||
           status === "failed" ||
@@ -1815,11 +1827,15 @@ export function summarizeActivationState(input: ActivationDoctorInput): Activati
   if (reconciliation) {
     affectedTargets = reconciliation.affectedTargets
   } else if (status === "recovery-required" || status === "verified-recovery" || status === "failed") {
-    affectedTargets = parsedReceipt?.recovery
-      ? [...parsedReceipt.recovery.affectedTargets]
-      : desiredState === "preimage"
-        ? targets.filter((item) => item.state !== "preimage").map((item) => item.target)
-        : []
+    if (rollbackFailedRecovery) {
+      affectedTargets = failedRollbackMismatches
+    } else {
+      affectedTargets = parsedReceipt?.recovery
+        ? [...parsedReceipt.recovery.affectedTargets]
+        : desiredState === "preimage"
+          ? targets.filter((item) => item.state !== "preimage").map((item) => item.target)
+          : []
+    }
   } else if (desiredState !== null) {
     const wanted = desiredState === "postimage" ? "applied-postimage" : "preimage"
     affectedTargets = targets.filter((item) => item.state !== wanted).map((item) => item.target)
@@ -1839,13 +1855,21 @@ export function summarizeActivationState(input: ActivationDoctorInput): Activati
       ? [...parsedReceipt.recovery.nextSteps]
       : ["Inspect the original error, then re-run peritia activation plan or the failed activation command when ready."]
   } else if (status === "recovery-required") {
-    nextSteps = parsedReceipt?.recovery?.nextSteps?.length
-      ? [...parsedReceipt.recovery.nextSteps]
-      : [
-          "Inspect each affected target with ls -la and readlink before any further activation command.",
-          "Restore each affected target manually; nothing is repaired automatically.",
-          "Re-run peritia doctor --project <project> after every affected target matches its expected state.",
-        ]
+    if (rollbackFailedRecovery) {
+      nextSteps = [
+        "Inspect each affected target with ls -la and readlink; the failed rollback left it differing from the applied postimage.",
+        "Restore each affected target to the applied postimage recorded in backup.json manually, or inspect and run peritia activation plan/apply or rollback; nothing is repaired automatically.",
+        "Re-run peritia doctor --project <project> after every affected target matches the expected applied postimage.",
+      ]
+    } else {
+      nextSteps = parsedReceipt?.recovery?.nextSteps?.length
+        ? [...parsedReceipt.recovery.nextSteps]
+        : [
+            "Inspect each affected target with ls -la and readlink before any further activation command.",
+            "Restore each affected target manually; nothing is repaired automatically.",
+            "Re-run peritia doctor --project <project> after every affected target matches its expected state.",
+          ]
+    }
   } else if (status === "failed") {
     nextSteps = [
       "Inspect the failed activation receipt and backup with ls -la and readlink before re-running activation.",

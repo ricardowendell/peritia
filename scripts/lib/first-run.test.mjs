@@ -979,3 +979,78 @@ test("project-doctor reports malformed and version-incompatible activation state
     rmSync(base, { recursive: true, force: true })
   }
 })
+
+test("project-doctor reports verified recovery rather than broken when durable backup write failed before mutation", () => {
+  const base = tempRoot("peritia doctor backup write failure ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home }
+    const project = doctorProject(base, "backup-failure")
+    const profileScript = join(repo, "scripts", "capability-profile.mjs")
+    const plan = run(profileScript, ["--project", project, "--json"], { env })
+    assert.equal(plan.status, 0, plan.stderr)
+    const digest = JSON.parse(plan.stdout).digest
+    const ioUrl = pathToFileURL(join(repo, "scripts", "lib", "activation-io.mjs")).href
+    const childCode = `
+import { runActivationApply } from ${JSON.stringify(ioUrl)}
+const result = await runActivationApply(
+  {
+    project: process.env.PERITIA_TEST_PROJECT,
+    planDigest: process.env.PERITIA_TEST_DIGEST,
+    yes: true,
+    createdAt: "2026-12-18T00:00:00.000Z",
+  },
+  {
+    hooks: {
+      beforeWrite({ kind }) {
+        if (kind === "backup") {
+          const error = new Error("ENOSPC: injected backup write failure")
+          error.code = "ENOSPC"
+          throw error
+        }
+      },
+    },
+  },
+)
+process.stdout.write(JSON.stringify(result))
+process.exitCode = result.status === "applied" || result.status === "noop" ? 0 : 1
+`
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", childCode], {
+      encoding: "utf8",
+      env: {
+        ...env,
+        PERITIA_TEST_PROJECT: project,
+        PERITIA_TEST_DIGEST: digest,
+      },
+    })
+    assert.equal(child.status, 1, child.stderr)
+    const failed = JSON.parse(child.stdout)
+    assert.equal(failed.status, "failed")
+    assert.equal(failed.recovery.outcome, "verified")
+    assert.equal(existsSync(join(project, ".peritia", "activation", "backup.json")), false)
+    const beforeDoctor = snapshotTree(project)
+    const doctor = run(doctorScript, ["--project", project, "--json"], { env })
+    assert.equal(doctor.status, 0, doctor.stderr)
+    const report = JSON.parse(doctor.stdout)
+    assert.equal(report.activation.status, "verified-recovery")
+    assert.equal(report.activation.active, false)
+    assert.equal(report.activation.backup.exists, false)
+    assert.equal(report.activation.journal.phase, "failed")
+    assert.equal(report.activation.journal.incomplete, false)
+    assert.equal(report.activation.receipt.status, "failed")
+    assert.equal(report.activation.receipt.recoveryOutcome, "verified")
+    assert.equal(
+      report.activation.errors.some((item) => /backup-missing/.test(item)),
+      false,
+      "verified recovery without a pre-mutation backup is not misclassified as broken",
+    )
+    assert.equal(
+      report.activation.nextSteps.some((step) => /manual inspect-first runbook|broken/i.test(step)),
+      false,
+    )
+    assert.deepEqual(snapshotTree(project), beforeDoctor)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})

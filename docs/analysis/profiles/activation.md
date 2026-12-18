@@ -320,7 +320,13 @@ touched target against the applied postimage. The receipt is never updated to
 touched target matches the applied postimage, the result reports rollback
 failure with verified prior-state recovery (exit 1); otherwise it reports
 `recovery-required`/partial (exit 1) with expected vs observed state, affected
-targets, errors and next steps, never saying "reverted".
+targets, errors and next steps, never saying "reverted". On an in-process
+rollback failure the rollback journal is finalized rather than left stale in
+`rolling-back`: verified compensation finalizes to `applied` (matching the
+applied receipt/backup, so doctor reports applied and repeat apply is an
+idempotent no-op), while `recovery-required` finalizes to `failed` (doctor
+reports recovery-required/affected targets/next steps, and the next apply
+evaluates normal observed state instead of refusing with `journal-incomplete`).
 
 Rollback never follows symlinked state/host roots outside the project, never
 touches global/personal roots, never removes or overwrites unexpected/unmanaged
@@ -351,9 +357,14 @@ before the receipt (or during rollback), the journal phase remains `prepared`,
 ## Read-only recovery status in `peritia doctor`
 
 `peritia doctor` adds an `activation` section (JSON and text) summarizing
-inactive/active/applied/rolled_back/failed/verified-recovery/recovery-required/
-incomplete-journal/broken state, journal/receipt/backup digests, per-target
-observed/classified state, affected targets, errors and next steps. The doctor
+status values inactive/applied/rolled_back/failed/verified-recovery/
+recovery-required/incomplete-journal/broken plus an `active` boolean for an
+in-progress/interrupted journal, journal/receipt/backup digests, per-target
+observed/classified state, affected targets, errors and next steps. A failed
+receipt whose recovery is verified from observations is reported as
+`verified-recovery` even when a pre-mutation backup write failed and no backup
+file exists (not misclassified as broken); genuinely missing backups for other
+receipt states remain explicit broken findings. The doctor
 adapter reads state files and host roots with lstat/realpath containment checks,
 never follows unsafe symlinks, never writes, never executes recovery and never
 claims readiness authority; malformed/version-incompatible activation state is
@@ -382,9 +393,11 @@ forwarding; legacy scripts remain authoritative.
 
 ## Limits
 
-- The backup/receipt are the latest transaction only: a successful new apply
-  overwrites the previous backup/receipt, so rollback targets the latest
-  applied transaction; older backups are not chained or archived.
+- The journal/backup/receipt are the latest transaction attempt only: a
+  successful new apply overwrites the previous backup/receipt and finalizes the
+  journal (with one `previous` snapshot retained for failure ownership until
+  handled), so rollback/recovery targets the latest transaction; older backups
+  are not chained or archived.
 - Only managed project-local native-root symlinks are written/restored/removed.
   No file copies, arbitrary migration, host-native config edit, installer,
   registry, tarball/npm distribution, contextual automatic activation or global

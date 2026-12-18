@@ -2,17 +2,23 @@
 // activation apply and rollback (SPEC-0176).
 //
 // Reads the project profile, skills index, observed project-local native host
-// roots and prior receipt/backup, calls the pure `src/capabilities/profiles/
-// activation.ts` model, then performs only bounded project-local effects:
-// atomic preimage backup before mutation, atomic symlink create/replace via
-// temp+rename inside the exact host root, atomic apply/rollback receipt, and
-// observed failure compensation: compensation touches only matching produced
-// state, actual per-target state is observed via lstat/readlink, and verified
-// restoration is claimed only when every touched target is verified (otherwise
+// roots and prior receipt/backup/journal, calls the pure `src/capabilities/
+// profiles/activation.ts` model, then performs only bounded project-local
+// effects: bounded durable intent journal (.peritia/activation/journal.json)
+// and preimage backup before mutation using same-directory exclusive temp +
+// file fsync + atomic rename + parent-directory fsync where supported (fail
+// closed before mutation if durability cannot be established), atomic symlink
+// create/replace via temp+rename inside the exact host root, atomic
+// apply/rollback receipt, journal progress/finalization, and observed failure
+// compensation: compensation touches only matching produced state, actual
+// per-target state is observed via lstat/readlink, and verified restoration is
+// claimed only when every touched target is verified (otherwise
 // recovery-required). Path containment uses lstat/realpath; symlinked state or
 // host-root escapes, unmanaged targets, global/personal roots and paths outside
-// the project are refused. No shell, model, network, durable journal, fsync
-// durability, locking or automatic retry.
+// the project are refused. No shell, model, network, locking/concurrent-writer
+// serialization or automatic retry. Process-termination ordering relies on
+// implemented fsync/atomic-rename semantics; power-loss durability is not
+// claimed on unsupported filesystems/platforms.
 
 import { createHash } from "node:crypto"
 import {
@@ -610,12 +616,6 @@ function observeRecoveryTarget(projectRoot, projectCanonical, relTarget) {
   if (stat.isFile()) return { kind: "file" }
   if (stat.isDirectory()) return { kind: "directory" }
   return { kind: "other" }
-}
-
-function sortedErrors(errors) {
-  return [...errors.entries()]
-    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
-    .map(([target, message]) => `${target}: ${message}`)
 }
 
 function dedupeStrings(items) {
@@ -1321,7 +1321,7 @@ export async function runActivationApply(options, { hooks } = {}) {
         observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
         error: compensationErrors.get(entry.target) ?? null,
       })),
-      errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+      errors: dedupeStrings([originalError, ...compensationErrors.values()]),
     })
     const message =
       applied.length > 0
@@ -1727,7 +1727,7 @@ async function recoverInterruptedJournal(options, context) {
           observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
           error: compensationErrors.get(entry.target) ?? null,
         })),
-        errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+        errors: dedupeStrings([originalError, ...compensationErrors.values()]),
       })
       const message = `rollback recovery failed; ${recovery.message}: ${originalError}`
       const diagnostics = [diagnostic("rollback-failed", message, null)]
@@ -1930,7 +1930,7 @@ async function recoverInterruptedJournal(options, context) {
         observed: observeRecoveryTarget(projectRoot, projectCanonical, operation.target),
         error: compensationErrors.get(operation.target) ?? null,
       })),
-      errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+      errors: dedupeStrings([originalError, ...compensationErrors.values()]),
     })
     const message = `rollback recovery failed; ${recovery.message}: ${originalError}`
     const diagnostics = [diagnostic("rollback-failed", message, null)]
@@ -2308,7 +2308,7 @@ export async function runActivationRollback(options, { hooks } = {}) {
         observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
         error: compensationErrors.get(entry.target) ?? null,
       })),
-      errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+      errors: dedupeStrings([originalError, ...compensationErrors.values()]),
     })
     const message =
       completed.length > 0
@@ -2328,6 +2328,33 @@ export async function runActivationRollback(options, { hooks } = {}) {
       diagnostics.push(
         diagnostic("compensation-failed", `${target}: ${compensationMessage}`, target),
       )
+    }
+    if (rollbackJournal) {
+      try {
+        const failedPhase = recovery.outcome === "verified" ? "applied" : "failed"
+        const finalized = withActivationJournalPhase(rollbackJournal, failedPhase, {
+          receipt: null,
+          backup: null,
+        })
+        writeStateFileAtomic(
+          projectRoot,
+          projectCanonical,
+          ACTIVATION_JOURNAL_PATH,
+          finalized,
+          hooks,
+          "journal",
+        )
+        journalDigest = finalized.digest
+      } catch (journalError) {
+        diagnostics.push({
+          code: "journal-finalize-failed",
+          severity: "warning",
+          message: `could not finalize activation journal after rollback failure: ${
+            journalError?.message ?? journalError
+          }`,
+          subject: ACTIVATION_JOURNAL_PATH,
+        })
+      }
     }
     return buildRollbackResult({
       status: "failed",

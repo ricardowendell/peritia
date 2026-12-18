@@ -15,6 +15,19 @@ were compared before/after where tests assert non-mutation. Prior
 [`activation-recovery.md`](activation-recovery.md) remains the historical
 `V2.23.0` record.
 
+Review correction note (follow-up to `13a0aa6`): the review-found gaps were
+fixed and regression-tested: (1) an in-process rollback failure now finalizes
+the rollback journal (`applied` on verified compensation, `failed` on
+recovery-required) instead of leaving stale `rolling-back`, so doctor and next
+apply keep prior applied-state semantics; (2) compensation error text is passed
+in one representation only and no longer duplicated as both target-prefixed
+and raw text; (3) doctor reports `verified-recovery` instead of `broken` for a
+failed receipt with verified recovery when a pre-mutation backup write failed
+and no backup exists, while genuinely missing backups remain broken; (4)
+stale docs/adapter-header claims about no durable journal were corrected; (5)
+the unreachable `active` status value was removed from the type/docs/help,
+keeping the separate `active` boolean.
+
 Environment: macOS arm64 (`darwin 27.2.0`), Node `v24.22.3`, TypeScript
 `7.0.2`, zero runtime dependencies, package `agent-skills@1.0.0` from the
 worktree. Node 24+ is required.
@@ -123,19 +136,31 @@ worktree. Node 24+ is required.
   contains the read-only activation section; after existing rollback doctor
   shows the finalized journal. Malformed and version-incompatible journal
   state is reported `activation.status="broken"` with explicit errors/next
-  steps and exit semantics for the profile unchanged. No doctor invocation
+  steps and exit semantics for the profile unchanged; a backup-write failure
+  before mutation yields `activation.status="verified-recovery"` with
+  `backup.exists=false`, no `backup-missing` error and normal recovery next
+  steps rather than broken/manual-runbook guidance. No doctor invocation
   wrote, recovered or followed unsafe symlinks.
+- **Failed rollback finalization regression** (`scripts/lib/activation.test.mjs`):
+  after a verified-compensation rollback failure the journal is `applied`,
+  doctor reports applied/not incomplete with no affected targets and the next
+  same-digest apply is a no-op; after a recovery-required rollback failure the
+  journal is `failed`, doctor reports recovery-required with the affected
+  target and `journal.incomplete=false`, the old digest apply no longer reports
+  `journal-incomplete`, and a fresh plan digest applies normally to repair the
+  state. Compensation failure assertions verify a single raw compensation error
+  text with no duplicate target-prefixed representation.
 
 ## Commands and results
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/activation.test.mjs` | exit 0 — `tests 32`, `pass 32`, `fail 0` |
+| `node --test scripts/lib/activation.test.mjs` | exit 0 — `tests 33`, `pass 33`, `fail 0` |
 | `node --test scripts/lib/cli.test.mjs` | exit 0 — `tests 26`, `pass 26`, `fail 0` |
-| `node --test scripts/lib/first-run.test.mjs` | exit 0 — `tests 14`, `pass 14`, `fail 0` |
+| `node --test scripts/lib/first-run.test.mjs` | exit 0 — `tests 15`, `pass 15`, `fail 0` |
 | `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
 | `npm run --silent boundaries` | exit 0 — `no dependency violations found (123 modules, 365 dependencies cruised)` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 491`, `pass 491`, `fail 0` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 493`, `pass 493`, `fail 0` |
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 13 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings` |
 | `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0182-activation-durable-recovery-protocol.md --base HEAD~1` | exit 0 — no errors; only the 19 declared files changed |
