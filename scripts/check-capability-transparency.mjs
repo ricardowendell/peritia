@@ -5,12 +5,12 @@
 // skills index, CLI contract, glossary, README host table, service blueprint and
 // the changed evidence/spec documents, then apply the pure rules in
 // `scripts/lib/capability-transparency.mjs`. The rules keep delivered read-only
-// capability discovery/doctor/activation-plan and first-run init/doctor phrases
-// truthfully `available` while still rejecting unqualified planned terminology
-// and apply/installer/registry/distribution/contextual activation marked
-// available. It reports
-// findings and exits non-zero on errors; it never edits a document, calls a
-// model or grants trust.
+// capability discovery/doctor/activation-plan, first-run init/doctor and
+// explicit project-local activation apply/rollback phrases truthfully
+// `available` while still rejecting unqualified planned terminology and
+// apply/rollback/installer/registry/distribution/contextual activation marked
+// available. It reports findings and exits non-zero on errors; it never edits a
+// document, calls a model or grants trust.
 
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
@@ -25,9 +25,10 @@ const USAGE = `Usage: node scripts/check-capability-transparency.mjs [--root <pa
 
 Check docs/capabilities.md claim fields against skills.index.json, docs/cli.md,
 the glossary vocabulary, the README host order and local evidence links, and
-that delivered read-only discovery/doctor/plan and first-run init/doctor stay
-available while planned apply/installer/registry/distribution terms are never
-labelled available.
+that delivered read-only discovery/doctor/plan, first-run init/doctor and
+explicit project-local activation apply/rollback stay available while planned
+apply/rollback/installer/registry/distribution terms are never labelled
+available.
 
 Exit codes:
   0  no errors

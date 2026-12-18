@@ -3,9 +3,12 @@
 Use Peritia with the tools and workflow you already have. Begin with one skill,
 not a new project structure: no bootstrap, scaffold, migration or global config
 change is mandatory. **Activation** (explicit, authorized placement into
-project-local host roots) is plan-only through `peritia activation plan` today;
-the manual fallback is an explicit per-skill symlink you can inspect and
-remove. The measured onboarding journey and its limitations are in
+project-local host roots) is available through `peritia activation plan` then
+explicit authorized `peritia activation apply --plan-digest <digest> --yes` with
+preimage backup, apply receipt, idempotence and auto-restore, plus
+drift-refusing `peritia activation rollback`; an explicit per-skill manual
+symlink you can inspect and remove remains a fallback. The measured onboarding
+journey and its limitations are in
 [onboarding adoption evidence](../evals/onboarding-adoption.md); the frozen
 method is [`../analysis/onboarding/protocol.md`](../analysis/onboarding/protocol.md).
 
@@ -36,10 +39,13 @@ onboarding slice: Codex uses `~/.codex/skills/`; see the [README](../../README.m
 and the [OpenCode integration map](../integrations/opencode.md) for host
 integration details. First-run `peritia init` (explicit project profile writer)
 and read-only, profile-scoped `peritia doctor` are available locally; so are
-read-only capability discovery/doctor, plan-only `peritia activation plan` and
-the plan-only profile resolver. There is still no installer, apply/symlink
-command, automatic activation, registry distribution or npm/tarball packaging
-(planned/not available).
+read-only capability discovery/doctor, plan-only `peritia activation plan`,
+explicit authorized project-local `peritia activation apply`/`rollback` (exact
+plan digest + `--yes`, preimage backup, apply receipt, drift refusal) and the
+plan-only profile resolver. There is still no installer, sync, registry
+distribution, npm/tarball packaging, native host adapters or contextual
+automatic activation (planned/not available), and activation never mutates
+global/personal roots or unmanaged entries.
 
 ## Pre-activation checklist (existing commands only)
 
@@ -88,11 +94,32 @@ exits 2 with a `peritia init` hint for a missing or malformed profile.
 `activation plan` is plan-only; the profile lives in the repository itself, so
 it can be committed or removed like any other project file.
 
-## Activate explicitly (manual fallback)
+## Activate explicitly (authorized apply or manual fallback)
 
-Activation apply/symlink commands are still planned/not available, so use this
-manual fallback only for a skill you explicitly choose. Choose the destination
-for your host. Pick one line (the comments are not commands):
+After `activation plan --json`, pass its exact `digest` with `--yes` to apply
+project-local managed links. Use a fixed `--created-at` for reproducible
+backups/receipts:
+
+```sh
+SRC="${SRC:-$HOME/src/peritia}"
+DIGEST=$(node "$SRC/bin/peritia.mjs" activation plan --project . --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).digest))')
+node "$SRC/bin/peritia.mjs" activation apply --project . --plan-digest "$DIGEST" --yes --created-at 2026-12-18T00:00:00.000Z --json
+node "$SRC/bin/peritia.mjs" activation rollback --project . --created-at 2026-12-18T00:00:01.000Z --json
+```
+
+Apply writes only `.peritia/profile.json` state already present, the preimage
+backup `.peritia/activation/backup.json` before any mutation, managed symlinks
+inside exact project-local native roots (`.opencode/skills`, `.github/skills`,
+`.claude/skills`) and the apply receipt `.peritia/activation/receipt.json`
+(schema `1.0.0`). It refuses stale/mismatched/blocking/conflict/drifted plans
+with zero writes, preserves unmanaged/conflict/preserved targets, treats repeat
+apply and skip/preserve-only plans as no-op and auto-restores partial failures.
+Rollback verifies the applied postimage, removes only links created by that
+apply, restores only replaced managed preimages and refuses drift with no
+removals; a repeat rollback is a no-op.
+
+Manual fallback is still explicit per-skill only: choose one skill and choose
+the destination for your host. Pick one line (the comments are not commands):
 
 ```sh
 SRC="${SRC:-$HOME/src/peritia}"
@@ -176,7 +203,10 @@ git status --short   # must stay clean; no product writes
 
 ## Rollback, uninstall and upgrade
 
-Uninstall only the symlink you created, after checking its target:
+For a transaction applied with `peritia activation apply`, use
+`peritia activation rollback --project .` (drift is refused with no removals;
+unmanaged entries are untouched). For the manual symlink fallback, uninstall
+only the symlink you created, after checking its target:
 
 ```sh
 SRC="${SRC:-$HOME/src/peritia}"
@@ -224,10 +254,14 @@ node "$SRC/bin/peritia.mjs" skill lint --root "$SRC/skills"
 These are model-free (Node 24+ is required). Read the [CLI reference](../cli.md)
 for path semantics, effects, supported commands and explicit paid model
 operations. First-run `peritia init`, read-only project-focused `peritia doctor`,
-read-only capability discovery/doctor, plan-only `peritia activation plan` and
-the plan-only profile resolver are available locally. Activation
-apply/symlink writes, installer, sync, registry distribution, npm/tarball
-packaging and contextual automatic activation remain planned/not available.
+read-only capability discovery/doctor, plan-only `peritia activation plan`,
+explicit authorized project-local `peritia activation apply`/`rollback`, and the
+plan-only profile resolver are available locally. Sync, installer, registry
+distribution, npm/tarball packaging, native host adapters and contextual
+automatic activation remain planned/not available. Activation apply writes only
+managed project-local links and `.peritia/activation` backup/receipt state after
+`--plan-digest` + `--yes`; it never mutates unmanaged entries or global/personal
+roots.
 The profile is project-local and separate from any manual symlink; `peritia
 doctor` covers the profile's skills, host roots and relevant global
 duplicate/shadow checks (unrelated global skills are suppressed) while
@@ -246,6 +280,11 @@ model-behavior superiority claim is made. Claude live sessions were unavailable
 in the measured environment (no authentication); its activation, discovery and
 rollback were verified model-free. Report your own host versions, timings and
 any unavailable step honestly. First-run `peritia init`/`peritia doctor`
-evidence, commands and limitations (including no apply/symlink write, no
-tarball/npm install and no live host sessions) are recorded in
-[`../evals/first-run.md`](../evals/first-run.md).
+evidence, commands and limitations (including no live host sessions, no
+tarball/npm install and manual fallback rollback) are recorded in
+[`../evals/first-run.md`](../evals/first-run.md). Authorized project-local
+activation apply/rollback evidence, exact model-free commands/results and limits
+(backup before mutation, schema `1.0.0` receipt, repeat no-op, mid-apply
+auto-restore, drift-refusing rollback, path escape refusal and global non-
+mutation) are recorded in
+[`../evals/activation-apply.md`](../evals/activation-apply.md).

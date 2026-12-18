@@ -1,6 +1,8 @@
 # Peritia CLI
 
-Status: **CLI4 read-only slice** (`V2.16.0` horizon, issues #89/#101) after
+Status: **CLI4 read-only slice** (`V2.16.0` horizon, issues #89/#101) plus
+the `V2.21.0` explicit authorized **project-local activation apply/rollback**
+slice (`SPEC-0176`), after
 CLI3 (`V2.11.0`, issue #88), CLI2 (`V2.11.0`, issue #87), CLI1 (`V2.10.0`, issue
 #86) and CLI0 (`V2.7.0`, issue #85), plus the `V2.19.0` **first-run** top-level
 commands `peritia init` and `peritia doctor` (`SPEC-0172`), plus the `V2.20.0`
@@ -9,11 +11,12 @@ explicit enforced review boundary behind `peritia review gate --enforce`
 dependency-free entry point forwarding existing evaluation/model-free and
 explicit paid/model operations, evidence/review operations, read-only
 spec/implementation/decision/helper and bootstrap inspection operations,
-read-only capability discovery/doctor and plan-only activation planning, and
-first-run project profile writing/project doctor to the existing scripts. The
-legacy `scripts/*.mjs` entry points remain authoritative; apply/symlink writes,
-installer, sync, registry, distribution, npm/tarball packaging and other
-authority operations remain deferred/unavailable.
+read-only capability discovery/doctor and plan-only activation planning,
+first-run project profile writing/project doctor, and explicit authorized
+project-local activation apply/rollback to the existing scripts. The
+legacy `scripts/*.mjs` entry points remain authoritative; installer, sync,
+registry, distribution, npm/tarball packaging and other authority operations
+remain deferred/unavailable.
 
 ## Runtime and entry point
 
@@ -33,7 +36,7 @@ authority operations remain deferred/unavailable.
   - `peritia implementation --help`, `peritia implementation contract --help`, `peritia implementation receipt --help`
   - `peritia bootstrap --help`, `peritia bootstrap state --help`, `peritia bootstrap rust --help`
   - `peritia capability --help`, `peritia capability list --help`, `peritia capability show --help`, `peritia capability doctor --help`
-  - `peritia activation --help`, `peritia activation plan --help`
+  - `peritia activation --help`, `peritia activation plan --help`, `peritia activation apply --help`, `peritia activation rollback --help`
   - `peritia init --help` (`-h`), `peritia doctor --help` (`-h`)
 
 ## CLI contract
@@ -46,9 +49,11 @@ authority operations remain deferred/unavailable.
   starting a child. Unknown options are forwarded to the legacy script, which
   validates them and preserves its exit 2/stderr (except `skill lint`, whose
   `--root` validation stays wrapper-owned, `bootstrap state`, whose `--json`
-  requirement stays wrapper-owned, CLI4 `capability`/`activation`, whose
+  requirement stays wrapper-owned, CLI4 `capability`/`activation plan`, whose
   missing/unknown verbs, missing `show` skill id and missing option values for
-  `show` are wrapper-owned, and top-level `init`/`doctor`, whose unknown
+  `show` are wrapper-owned, `activation apply`/`rollback`, whose option
+  syntax/help/unknown options/missing values/unexpected arguments are
+  wrapper-owned without a child, and top-level `init`/`doctor`, whose unknown
   options/unexpected arguments/missing option values are wrapper-owned and exit
   2 without a child).
 - **Forwarding:** argv arrays are passed to `process.execPath` with the existing
@@ -57,7 +62,8 @@ authority operations remain deferred/unavailable.
   `check-evidence.mjs`, `spec-check.mjs`, `spec-contract.mjs`,
   `decision-frontier.mjs`, `domain-projection.mjs`,
   `implementation-contract.mjs`, `implementation-receipt.mjs`,
-  `capability-discovery.mjs`, `capability-profile.mjs`, `profile-init.mjs`,
+  `capability-discovery.mjs`, `capability-profile.mjs`,
+  `activation-apply.mjs`, `activation-rollback.mjs`, `profile-init.mjs`,
   `project-doctor.mjs`, and the
   bootstrap skill's `harness-state.mjs`/`bootstrap-rust.mjs`); no shell, no
   string interpolation, no flag rewriting, no JSON wrapper. Child stdout/stderr
@@ -83,7 +89,11 @@ authority operations remain deferred/unavailable.
   `~/.agents/skills`, `~/.claude/skills`) read-only; use an absolute path or
   `--project <dir>` from outside a project. Top-level `init` and `doctor`
   default `--project` to the caller's cwd; `init` writes only
-  `<project>/.peritia/profile.json` and `doctor` is read-only. Host availability
+  `<project>/.peritia/profile.json` and `doctor` is read-only. `activation
+  apply`/`rollback` default `--project` to the caller's cwd and write only
+  exact project-local native root links and `.peritia/activation/{backup,receipt}.json`;
+  they refuse symlinked state/host roots escaping the project, unmanaged
+  targets and global/personal roots. Host availability
   is inferred only from observed root presence and version is reported unknown
   (no process probe); unsupported `codex`/`pi` and unknown hosts are reported,
   never planned.
@@ -91,10 +101,12 @@ authority operations remain deferred/unavailable.
   `eval inspect` status/`--replay`/`--leaks`, `eval compare <run-dir-a>
   <run-dir-b>`, `eval economics`, `skill lint`, `review gate`, `evidence run`,
   `evidence audit`, all CLI3 spec/implementation/decision/domain/bootstrap
-  commands, all CLI4 capability/activation commands and top-level
-  `init`/`doctor` never call a model or network; `init` performs only the
-  explicit project profile write and `doctor` is read-only.
-  `eval run` and `eval compare <skill> <n>` are **explicit paid/model
+  commands, all CLI4 capability/activation commands, top-level
+  `init`/`doctor` and explicit project-local activation apply/rollback
+  never call a model or network; `init` performs only the
+  explicit project profile write, `doctor` is read-only, and activation
+  apply/rollback perform only the approved bounded project-local link/state
+  transaction. `eval run` and `eval compare <skill> <n>` are **explicit paid/model
   operations** whose model/auth, isolation, resume, cache, early-stopping,
   execution/grading identity and artifact behavior is inherited unchanged from
   `eval.mjs`; `eval run --level smoke` is staging-only and calls no model;
@@ -141,8 +153,11 @@ child.
 **First-run boundaries.** `peritia init` writes only the compact project profile
 (`version`, `name`, `extends`, `hosts` and non-empty `enabled` extras; no
 `capabilities` field or globals). `peritia doctor` is strictly read-only.
-Activation apply/symlink writes, sync, installer, registry distribution,
-npm/tarball packaging and contextual automatic activation remain
+Explicit authorized project-local activation apply/rollback is available through
+`peritia activation apply`/`rollback` (`SPEC-0176`, exact plan digest + `--yes`,
+preimage backup, apply receipt, drift-refusing rollback; see
+[`activation.md`](analysis/profiles/activation.md)). Sync, installer, registry
+distribution, npm/tarball packaging and contextual automatic activation remain
 planned/unavailable; read-only capability discovery/doctor and plan-only
 `peritia activation plan` remain available for inspection.
 
@@ -224,19 +239,28 @@ of the commands grants merge authority, changes policy or invents trust.
 | `peritia capability show <id> [options]` | `scripts/capability-discovery.mjs show <id> [...]` | **read-only detail** for one skill (positional id or `--skill <id>`); same flags/output shape; a missing skill is a finding (exit 1); wrapper-owned missing id exits 2 without a child |
 | `peritia capability doctor [options]` | `scripts/capability-discovery.mjs doctor [...]` | **read-only doctor** findings for hosts, roots, overlaps, conflicts, prerequisites, readiness and actionable recovery; same flags/exit codes; unknown telemetry stays unknown, never a pass |
 | `peritia activation plan [options]` | `scripts/capability-profile.mjs [...]` | **plan-only** resolution of `.peritia/profile.json` v1 over indexed skill metadata and observed project-local native roots; flags `--profile <path>`, `--project <dir>`, `--skills <dir>`, `--skills-index <path>`, `--host <list>`, `--json`; deterministic plan with no writes/apply/install/remove/global mutation; exits 0 no blocking findings, 1 findings/conflicts, 2 usage/read/JSON parse error |
+| `peritia activation apply [options]` | `scripts/activation-apply.mjs [...]` | **explicit authorized project-local activation apply**; requires exact `--plan-digest <sha256:...>` plus `--yes`, refuses stale/mismatched/blocking/conflict/unsafe/drifted plans with zero writes; flags `--project <dir>`, `--plan-digest <digest>`, `--yes`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; writes only `.peritia/activation/backup.json` (preimage before mutation), exact native project-root symlinks (`.opencode/skills`, `.github/skills`, `.claude/skills`) via temp+rename, and `.peritia/activation/receipt.json` schema `1.0.0`; repeats/skip-only plans are no-ops; auto-restores partial failure; exits 0 applied/no-op, 1 refused/failed, 2 usage/read/parse/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
+| `peritia activation rollback [options]` | `scripts/activation-rollback.mjs [...]` | **drift-refusing project-local rollback** of the latest applied transaction; flags `--project <dir>`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; verifies every applied target matches the receipt postimage before changing anything, removes only created applied links/restores only replaced managed preimages, marks receipt `rolled_back`, repeats as no-op and refuses missing/non-applied/malformed/drift with zero removals; exits 0 rolled_back/noop, 1 missing/non-applied/drift/failure, 2 usage/read/parse/malformed/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
 
 **CLI4 authority boundary.** Capability discovery/list/show/doctor and activation
 plan are strictly read-only/plan-only: they never write files, apply or sync
 plans, install or remove skills, mutate project or global host roots, run a
-shell, or call a model/network. Apply/sync, installer, registry, distribution
-and contextual automatic activation are **not available** through CLI4. Capability
+shell, or call a model/network. `activation apply`/`rollback` are the explicit
+bounded project-local write slice: only exact native project-root symlinks and
+`.peritia/activation/{backup,receipt}.json` are written after exact plan-digest
++ `--yes` approval with preimage backup and auto-restore; unmanaged/conflict/
+preserved targets and global/personal roots are never mutated. Installer,
+registry, distribution, npm/tarball packaging and contextual automatic
+activation remain **not available** through CLI4. Capability
 list/show/doctor reports unsupported hosts (`codex`, `pi`), unknown hosts,
 dangling symlinks, files/name collisions, duplicates/shadows/cross-host
 overlaps and missing prerequisites honestly; unknown host availability/version
 or unreadable roots stay unknown or diagnostics, never a silent pass. The
-wrapper contains no business rules, flag rewriting, JSON envelope or model/
-network/write behavior; activation plan reuses the existing SPEC-0164
-deterministic resolver unchanged.
+wrapper contains no business rules, flag rewriting or JSON envelope for
+forwarded child output; activation plan reuses the existing SPEC-0164
+deterministic resolver unchanged and activation apply/rollback wrap the pure
+`src/capabilities/profiles/activation.ts` model and thin
+`scripts/lib/activation-io.mjs` adapter.
 
 ### Consumer example
 
@@ -310,7 +334,7 @@ node bin/peritia.mjs bootstrap rust --plan <crate-dir>
 ```
 
 CLI4 read-only capability discovery/doctor and plan-only activation commands (no
-model, writes, apply or global mutation):
+model or writes):
 
 ```sh
 node bin/peritia.mjs capability list --project . --json
@@ -318,6 +342,24 @@ node bin/peritia.mjs capability show review-code --project . --json
 node bin/peritia.mjs capability doctor --project .
 node bin/peritia.mjs activation plan --project <dir> --json
 ```
+
+Explicit authorized project-local activation apply/rollback (model-free, writes
+only exact project-local native-root managed links and `.peritia/activation`
+state; requires the exact plan digest + `--yes`; fixed `--created-at` makes
+outputs deterministic):
+
+```sh
+DIGEST=$(node bin/peritia.mjs activation plan --project . --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).digest))')
+node bin/peritia.mjs activation apply --project . --plan-digest "$DIGEST" --yes --created-at 2026-12-18T00:00:00.000Z --json
+node bin/peritia.mjs activation rollback --project . --created-at 2026-12-18T00:00:01.000Z --json
+```
+
+Apply writes `.peritia/activation/backup.json` before any symlink change and
+`.peritia/activation/receipt.json` after mutations; a repeat apply is an
+idempotent no-op, skip/preserve-only plans write nothing, drift/missing/malformed
+state is refused without removals, and `rollback` targets the latest applied
+transaction. Global/personal roots, unmanaged/conflict targets and
+installer/registry/tarball/npm distribution remain untouched/unavailable.
 
 First-run top-level commands (run from an existing project directory with Node
 24+; `init` writes only `.peritia/profile.json` and `doctor` is read-only):
@@ -356,6 +398,13 @@ writes, applies or mutates host roots. V2.19.0 (SPEC-0172) adds two top-level
 first-run entry points: `profile-init.mjs` (explicit `.peritia/profile.json`
 writer, no links/global mutation) and `project-doctor.mjs` (read-only
 profile-scoped doctor), wrapped as `peritia init` and `peritia doctor`.
+V2.21.0 (SPEC-0176) adds two thin project-local activation effect entry points:
+`activation-apply.mjs` and `activation-rollback.mjs` (with shared adapter
+`scripts/lib/activation-io.mjs` and pure model
+`src/capabilities/profiles/activation.ts`), wrapped as
+`peritia activation apply` and `peritia activation rollback`; they write only
+approved managed project-local links and `.peritia/activation` backup/receipt
+state, never global roots or unmanaged entries.
 `check-staleness.test.mjs` is the one
 top-level `*.test.mjs` and is a node:test file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;
@@ -410,12 +459,14 @@ plan-only capability helpers described above.
 | CLI1 | #86 | shipped in `V2.10.0` | `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit` with verified file/JSON contracts | `review-packet`, `check-review-gate`, `check-eval-run`, `check-evidence` |
 | CLI2 | #87 | shipped in `V2.11.0` | `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics` with explicit paid/model boundaries and verified legacy flags/contracts | `eval.mjs` run/compare/inspect, `audit-eval-economics.mjs` |
 | CLI3 | #88 | read-only slice shipped in `V2.11.0` (this slice; authority/apply deferred, #88 open) | `peritia spec check/contract/frontier/project`, `peritia implementation contract/receipt`, `peritia bootstrap state --json` and `bootstrap rust` read-only/plan-only | `spec-check`, `spec-contract`, `decision-frontier`, `domain-projection`, `implementation-contract`, `implementation-receipt`, `harness-state`, `bootstrap-rust` |
-| CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon (apply/installer/registry/distribution deferred; #89 open) | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
-| First-run | SPEC-0172 | delivered in `V2.19.0` (explicit project profile writer + read-only project doctor; apply/installer/registry/distribution remain planned) | `peritia init` and `peritia doctor` | `profile-init.mjs`, `project-doctor.mjs` |
+| CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
+| First-run | SPEC-0172 | delivered in `V2.19.0` (explicit project profile writer + read-only project doctor) | `peritia init` and `peritia doctor` | `profile-init.mjs`, `project-doctor.mjs` |
+| Activation apply/rollback | #89/#69 (SPEC-0176) | delivered in `V2.21.0` (explicit authorized project-local apply/rollback with preimage backup, schema 1.0.0 receipt, auto-restore and drift refusal; installer/registry/tarball/npm/#70 remain planned) | `peritia activation apply` and `peritia activation rollback` | `activation-apply.mjs`, `activation-rollback.mjs` (+ `scripts/lib/activation-io.mjs`, pure `src/capabilities/profiles/activation.ts`) |
 
 Legacy scripts remain the implementation and callers during and after
-CLI0–CLI4 and the first-run slice; later slices must add parity/authority tests
-and cannot silently change legacy flags, outputs or exit codes. CLI4 and the
-first-run slice do not ship apply/symlink writes, sync, installer, registry,
-distribution, npm/tarball packaging, contextual automatic activation or global
-root mutation.
+CLI0–CLI4 and the first-run/activation slices; later slices must add
+parity/authority tests and cannot silently change legacy flags, outputs or exit
+codes. These slices do not ship sync, installer, registry distribution,
+npm/tarball packaging, contextual automatic activation or global root mutation;
+activation apply/rollback never mutate unmanaged entries or global/personal
+roots.

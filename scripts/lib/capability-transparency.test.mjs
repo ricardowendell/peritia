@@ -106,7 +106,7 @@ test("positive fixture passes every transparency rule", () => {
   assert.deepEqual(AVAILABILITY_VALUES, ["available", "planned", "not available"])
   assert.deepEqual(EVIDENCE_MATURITY_VALUES, ["current", "historical", "stale", "inconclusive", "absent"])
   assert.deepEqual(HOST_PRIORITY, ["OpenCode", "GitHub Copilot CLI", "Claude"])
-  for (const term of ["apply", "installer", "registry", "distribution", "profile", "resolver", "doctor"]) {
+  for (const term of ["apply", "rollback", "installer", "registry", "distribution", "profile", "resolver", "doctor"]) {
     assert.ok(PLANNED_FEATURE_TERMS.includes(term), `planned term ${term}`)
   }
   const findings = checkTransparency(fixture)
@@ -233,6 +233,47 @@ test("first-run init/doctor commands and delivered phrases stay available while 
     const mutated = withCommands.capabilitiesMarkdown.replaceAll(availability, bad)
     const rules = checkTransparency({
       ...withCommands,
+      capabilitiesMarkdown: mutated,
+    }).map((finding) => finding.rule)
+    assert.ok(rules.includes("planned-marked-available"), `expected rejection for: ${bad}`)
+  }
+})
+
+test("explicit project-local activation apply/rollback stay available while unqualified apply/rollback stay rejected", () => {
+  const fixture = baseFixture()
+  const withActivation = {
+    ...fixture,
+    cliMarkdown:
+      `${fixture.cliMarkdown}| \`peritia activation plan [options]\` | \`scripts/capability-profile.mjs\` | plan-only |
+| \`peritia activation apply [options]\` | \`scripts/activation-apply.mjs\` | explicit project-local apply |
+| \`peritia activation rollback [options]\` | \`scripts/activation-rollback.mjs\` | drift-refusing rollback |
+`,
+  }
+  const delivered =
+    "`available` for delivered skills, read-only capability discovery/doctor and activation plan, plan-only capability profile resolver, first-run peritia init and peritia doctor, and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation."
+  const deliveredMarkdown = withActivation.capabilitiesMarkdown
+    .replaceAll(availability, delivered)
+    .replace(
+      "CLI operations: `peritia eval check`.",
+      "CLI operations: `peritia eval check`, `peritia activation plan`, `peritia activation apply`, `peritia activation rollback`.",
+    )
+  const findings = checkTransparency({
+    ...withActivation,
+    capabilitiesMarkdown: deliveredMarkdown,
+  })
+  assert.deepEqual(findings, [], JSON.stringify(findings))
+  for (const bad of [
+    "`available` for apply.",
+    "`available` for rollback.",
+    "`available` for installer.",
+    "`available` for registry.",
+    "`available` for distribution.",
+    "`available` for contextual activation.",
+    "`available` for automatic activation.",
+  ]) {
+    const mutated = withActivation.capabilitiesMarkdown.replaceAll(availability, bad)
+    const rules = checkTransparency({
+      ...withActivation,
       capabilitiesMarkdown: mutated,
     }).map((finding) => finding.rule)
     assert.ok(rules.includes("planned-marked-available"), `expected rejection for: ${bad}`)

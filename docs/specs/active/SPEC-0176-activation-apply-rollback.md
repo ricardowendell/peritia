@@ -1,7 +1,7 @@
 ---
 id: SPEC-0176
 title: Authorized project-local activation apply with backups, receipts and rollback
-status: ready
+status: implemented
 priority: high
 milestone: V2.21.0
 capabilities:
@@ -328,4 +328,64 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented the authorized project-local activation apply/rollback slice over
+the existing Capability profile v1 resolver plan.
+
+- **Pure model (`src/capabilities/profiles/activation.ts`).** Strict TypeScript,
+  effect-free (no fs/process/clock/random/network/model; only `node:crypto` over
+  caller data): exact plan-digest + `--yes` approval validation, non-blocking/
+  conflict-free plan enforcement, exact project-local native-root target checks,
+  deterministic `create-link`/`replace-managed` transactions with managed
+  ownership proof from prior receipt/backup, preimage backup data, postimage
+  expectations, schema `1.0.0` apply receipt with stable digest, idempotent
+  repeat/skip-only no-op, and postimage-verified rollback planning with drift
+  refusal and repeat no-op.
+- **Effect adapter + CLIs.** `scripts/lib/activation-io.mjs` performs
+  lstat/realpath containment (refusing symlinked state/host-root escapes),
+  observes profile/index/skills/targets and prior state, writes atomic
+  `.peritia/activation/backup.json` before mutation, creates/replaces symlinks
+  via temp+rename inside exact native project roots, writes atomic
+  `.peritia/activation/receipt.json`, auto-restores mid-apply failures with a
+  failure receipt, preserves unmanaged/conflict/preserved targets and global
+  roots, and rolls back only applied/replaced managed targets (drift refuses
+  with no removals). Thin `scripts/activation-apply.mjs` and
+  `scripts/activation-rollback.mjs` validate argv/timestamps, emit deterministic
+  text/JSON and map exits 0/1/2 per contract.
+- **Wrapper.** `bin/peritia.mjs` statically dispatches `activation apply` and
+  `activation rollback` with wrapper-owned help/usage exit 2 without a child,
+  preserves `activation plan` and CLI0–CLI4 parity, and adds no shell/flag
+  rewriting/JSON envelope/write behavior.
+- **Tests.** `scripts/lib/activation.test.mjs` (14 tests) covers pure model and
+  temp-project integration: fixed `--created-at` backup/receipt, create/replace
+  managed, unmanaged preserve, conflict/unknown, stale/missing approval, escape/
+  symlink refusal (project, outside and isolated HOME snapshots unchanged),
+  repeat apply and skip-only no-ops, backup-before-write ordering, injected
+  mid-apply failure auto-restore, rollback restore/remove/no-op/drift-refusal/
+  missing/malformed/failed/backup-mismatch and fresh rollback. `scripts/lib/cli.test.mjs`
+  (24 tests) adds wrapper help/usage/dispatch and direct-vs-wrapper parity with
+  fixed timestamps; `scripts/lib/capability-transparency.test.mjs` (11 tests)
+  covers delivered activation apply/rollback claims while rejecting unqualified
+  planned terms.
+- **Docs/claims/evidence.** Added `docs/analysis/profiles/activation.md`
+  (approval, preimage backup, schema `1.0.0` receipt, managed ownership,
+  idempotence, auto-restore, rollback drift verification, latest-receipt
+  limits) and `docs/evals/activation-apply.md` (exact model-free commands,
+  results and limits). Updated README, getting-started, CLI, profile README,
+  capabilities, service blueprint, capability-transparency checker/tests/script
+  truthfully: explicit project-local activation apply/rollback available;
+  sync/installer/registry/distribution/npm-tarball/native adapters/#70/contextual
+  automatic activation remain planned/not available.
+- **Gates (worktree).** `node --test scripts/lib/activation.test.mjs` 14/14;
+  `node --test scripts/lib/cli.test.mjs` 24/24; `node --test
+  scripts/lib/capability-transparency.test.mjs` 11/11; `node
+  scripts/check-capability-transparency.mjs` ok over 6 documents; `npx tsc
+  --noEmit` no errors; `npm run --silent boundaries` 0 violations (119 modules,
+  361 dependencies); `node --test scripts/lib/*.test.mjs` 445/445; `node
+  scripts/check-evidence.mjs` 6 documents, 0 errors; `node
+  scripts/validate-skills.mjs --root skills` all clear (18 skills); `node
+  scripts/eval.mjs check --root skills` 137 cases staged (135 runnable, 2
+  manual); `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0176-activation-apply-rollback.md --base HEAD~1`
+  contract holds with only the 19 declared files changed. No live host session,
+  paid/model draw, network call, shell invocation, global root mutation,
+  installer/registry/tarball/npm/#70 or runtime dependency was introduced.

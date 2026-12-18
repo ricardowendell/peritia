@@ -1,0 +1,228 @@
+# Authorized project-local activation apply and rollback (SPEC-0176)
+
+Status: implemented for the `V2.21.0` horizon (`SPEC-0176`). This protocol adds
+an explicit, authorized, project-local **Activation** apply and rollback over
+the existing Capability profile v1 resolver plan (`SPEC-0164`). It is separate
+from planning: `peritia activation plan` remains read-only/plan-only. Apply and
+rollback are thin effect adapters over the pure model in
+`src/capabilities/profiles/activation.ts`; no installer, registry, release
+tarball/npm publication, global/personal root mutation or contextual automatic
+activation is added (#70/#71 remain planned).
+
+## Approval and eligibility
+
+Apply requires explicit caller **Approval**:
+
+- `--plan-digest <sha256:...>` matching the recomputed resolution digest exactly
+  (`plan-digest-mismatch` refuses stale/mismatched digests);
+- `--yes` (`approval-not-confirmed` refuses a missing confirmation);
+- a non-blocking resolution (`readiness.blocking === false`) with no
+  `conflict` operation, no `target-unknown` operation and a readable source
+  directory for every planned link.
+
+Missing digest/approval, stale digest, blocking findings, unmanaged
+conflicts/unknown targets, unreadable sources or unsafe paths refuse with exit
+1 and produce no write plan. Nothing is inferred from model output, host APIs or
+unrelated project files.
+
+Eligible plan actions are only `create-link` and `replace-managed`. `skip` and
+`preserve` are recorded as no-ops and never mutated. Every eligible target must
+be an exact project-local native host root path:
+
+| Host | Native project root |
+| --- | --- |
+| OpenCode | `.opencode/skills/<skill-id>` |
+| GitHub Copilot CLI | `.github/skills/<skill-id>` |
+| Claude | `.claude/skills/<skill-id>` |
+
+`.agents` cross-host links, home/personal/global roots, absolute targets,
+`..` segments and encoded/unsafe skill ids are refused. The symlink target is
+the resolved skill directory on disk.
+
+## Preimage backup (written before mutation)
+
+Before the first target mutation the adapter writes
+`<project>/.peritia/activation/backup.json` atomically (same-directory temp
+file + rename, refusing symlinked/non-regular state paths). Its schema:
+
+```json
+{
+  "kind": "activation-backup",
+  "version": "1.0.0",
+  "createdAt": "<iso-or-fixed --created-at>",
+  "planDigest": "sha256:...",
+  "approval": { "planDigest": "sha256:...", "yes": true },
+  "targets": [
+    {
+      "target": ".opencode/skills/<id>",
+      "host": "opencode",
+      "skillId": "<id>",
+      "action": "create-link",
+      "source": "/resolved/skill/dir",
+      "preimage": { "kind": "missing" },
+      "managed": true
+    }
+  ],
+  "digest": "sha256:..."
+}
+```
+
+`preimage` records the observed target before mutation: `{kind:"missing"}` for
+`create-link`, or the exact symlink observation (`target`, `skillId`,
+`managed`, `dangling`) for `replace-managed`. `digest` is the canonical SHA-256
+of the backup object without `digest`; it binds plan digest, approval,
+timestamp, targets and preimages. The backup file is the preimage record and
+is retained for audit on apply/rollback.
+
+## Managed ownership and no unmanaged overwrite
+
+A target is **managed** only when prior applied receipt/backup state proves
+ownership for that exact target: an applied receipt operation with outcome
+`created`/`replaced`, an applied postimage entry with `managed: true`, or (with
+no receipt) a backup target for that path. The adapter derives managed status
+from that state before calling the resolver. Unmanaged files, unmanaged
+symlinks, mismatched directories, preserved skill directories and unknown
+states are never overwritten, removed or borrowed. `replace-managed` without
+matching prior ownership is refused (`managed-ownership-unproven`).
+
+## Atomic apply transaction and receipt
+
+For each affected target, the adapter verifies the preimage again, then creates
+or replaces the symlink atomically using a temp symlink in the same exact host
+root followed by rename. Host root directories are created only as real
+directories inside the project canonical root; symlinked state or host-root
+components are refused with zero writes.
+
+After all mutations succeed the adapter writes
+`<project>/.peritia/activation/receipt.json` atomically. Receipt schema
+`1.0.0`:
+
+```json
+{
+  "kind": "activation-receipt",
+  "version": "1.0.0",
+  "status": "applied",
+  "createdAt": "<iso-or-fixed --created-at>",
+  "planDigest": "sha256:...",
+  "approval": { "planDigest": "sha256:...", "yes": true },
+  "backupPath": ".peritia/activation/backup.json",
+  "backupDigest": "sha256:...",
+  "operations": [
+    {
+      "action": "create-link",
+      "outcome": "created",
+      "host": "opencode",
+      "skillId": "<id>",
+      "target": ".opencode/skills/<id>",
+      "source": "/resolved/skill/dir",
+      "reason": "target missing; link planned"
+    }
+  ],
+  "summary": { "created": 1, "replaced": 0, "skipped": 0, "preserved": 0 },
+  "postimage": {
+    "targets": {
+      ".opencode/skills/<id>": {
+        "kind": "symlink",
+        "target": "/resolved/skill/dir",
+        "skillId": "<id>",
+        "managed": true,
+        "dangling": false
+      }
+    }
+  },
+  "postimageDigest": "sha256:...",
+  "rollback": null,
+  "error": null,
+  "digest": "sha256:..."
+}
+```
+
+`operations` records every resolver plan operation with outcome
+`created`/`replaced`/`skipped`/`preserved`; only `created`/`replaced` targets
+are in `backup.json`/`postimage`. `postimageDigest` hashes `postimage`; `digest`
+hashes the receipt without `digest`. Timestamps come from the caller or the
+adapter clock; with fixed `--created-at` output is byte-deterministic.
+
+### Idempotence and no-op
+
+- If an applied receipt with the same supplied plan digest exists and the
+  current observations match its `postimage`, apply returns `noop` with exit 0
+  and writes nothing.
+- A fresh resolution containing only `skip`/`preserve` operations (and valid
+  approval for its digest) returns `noop` with exit 0 and writes no backup,
+  receipt, state directory or link.
+- Approval is still required for no-op invocations.
+
+### Mid-apply failure and auto-restore
+
+On any failure after mutation starts (including a failure writing the receipt),
+the adapter restores the recorded preimages in reverse order: it removes only
+links it created that still point to the planned source and restores only
+replaced managed symlinks to their exact preimage link target. It never removes
+an unmanaged entry. It writes a failure receipt (`status: "failed"`,
+`backupDigest`, `error`), keeps the preimage backup for audit, and the CLI
+exits 1 with status `failed`.
+
+## Rollback protocol
+
+`peritia activation rollback` reads the project receipt/backup and:
+
+1. Refuses a missing receipt (`receipt-missing`), malformed/schema-invalid
+   receipt or backup (parse/malformed exits 2), non-applied receipt
+   (`receipt-not-applied`, e.g. `failed`), missing backup (`backup-missing`),
+   backup mismatch (`backup-mismatch`), unsafe target path (`target-unsafe`) or
+   invalid preimage (`preimage-invalid`) with zero changes.
+2. For an applied receipt, verifies every affected target still matches the
+   applied `postimage` exactly (symlink target, skill id, dangling/managed
+   expectation). Any missing/changed/drifted target refuses the whole rollback
+   (`rollback-drift`) with **no removals and no receipt change**.
+3. Only after all verifications pass, removes links created by that apply
+   (`create-link` -> missing) and restores replaced managed preimages
+   (`replace-managed` -> exact preimage symlink) via temp+rename inside the
+   exact host root. Other/skipped/preserved/unmanaged entries are untouched.
+4. Writes the receipt atomically with `status: "rolled_back"` and a `rollback`
+   record (`createdAt`, operations, restored postimage/postimageDigest),
+   preserving the original applied postimage and keeping `backup.json`.
+5. A repeat rollback on a `rolled_back` receipt verifies the restored preimage
+   state and returns `noop` with exit 0; drift in the restored state refuses
+   (`rollback-drift`) with no removals.
+
+Rollback never follows symlinked state/host roots outside the project, never
+touches global/personal roots, never runs a shell or calls a model/network.
+
+## CLI surface and exit codes
+
+```sh
+peritia activation plan   --project <dir> [--profile <path>] [--json]
+peritia activation apply  --project <dir> --plan-digest <sha256:...> --yes \
+  [--profile <path>] [--skills <dir>] [--skills-index <path>] \
+  [--created-at <iso>] [--json]
+peritia activation rollback --project <dir> \
+  [--profile <path>] [--skills <dir>] [--skills-index <path>] \
+  [--created-at <iso>] [--json]
+```
+
+`peritia activation apply` exits 0 applied/no-op, 1 refused/failed
+(auto-restored), 2 usage/read/parse/invalid timestamp. `peritia activation
+rollback` exits 0 rolled_back/no-op, 1 missing/non-applied/drift/failure, 2
+usage/read/parse/malformed/invalid timestamp. `bin/peritia.mjs` statically
+dispatches both verbs with wrapper-owned help/usage exit 2 and unchanged argv
+forwarding; legacy scripts remain authoritative.
+
+## Limits
+
+- The backup/receipt are the latest transaction only: a successful new apply
+  overwrites the previous backup/receipt, so rollback targets the latest
+  applied transaction; older backups are not chained or archived.
+- Only managed project-local native-root symlinks are written/restored/removed.
+  No file copies, arbitrary migration, host-native config edit, installer,
+  registry, tarball/npm distribution, contextual automatic activation or global
+  configuration is performed.
+- Host readiness/version is not probed; observations are project filesystem
+  facts only and host discovery behaviour remains host-owned.
+- Reads/refusals are model-free and deterministic; `--created-at` supplies a
+  fixed timestamp for reproducible backups/receipts. No paid evaluation, PKI
+  signing, sandbox or live host session is part of this slice.
+
+Evidence, exact commands and results:
+[`../../evals/activation-apply.md`](../../evals/activation-apply.md).

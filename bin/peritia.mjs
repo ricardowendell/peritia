@@ -30,6 +30,8 @@ const HARNESS_STATE_SCRIPT = resolve(BOOTSTRAP_DIR, "harness-state.mjs")
 const BOOTSTRAP_RUST_SCRIPT = resolve(BOOTSTRAP_DIR, "bootstrap-rust.mjs")
 const CAPABILITY_DISCOVERY_SCRIPT = resolve(REPO, "scripts", "capability-discovery.mjs")
 const CAPABILITY_PROFILE_SCRIPT = resolve(REPO, "scripts", "capability-profile.mjs")
+const ACTIVATION_APPLY_SCRIPT = resolve(REPO, "scripts", "activation-apply.mjs")
+const ACTIVATION_ROLLBACK_SCRIPT = resolve(REPO, "scripts", "activation-rollback.mjs")
 const PROFILE_INIT_SCRIPT = resolve(REPO, "scripts", "profile-init.mjs")
 const PROJECT_DOCTOR_SCRIPT = resolve(REPO, "scripts", "project-doctor.mjs")
 const PACKAGE_FILE = resolve(REPO, "package.json")
@@ -69,6 +71,8 @@ Commands:
   capability show <id> [options]     read-only capability detail
   capability doctor [options]        read-only capability/host/overlap findings
   activation plan [options]          plan-only activation plan (capability-profile script)
+  activation apply [options]         explicit authorized project-local activation apply
+  activation rollback [options]      drift-refusing rollback of applied activation
 
 Options:
   --help, -h            show help (this or a command-specific help)
@@ -81,7 +85,8 @@ Paths and roots:
   scripts do; use an absolute path when invoking from outside the repository.
   spec check derives its git root from the caller cwd; CLI4 capability discovery
   and activation plan default --project to the caller cwd and read native
-  project roots plus global host roots read-only; top-level init and doctor
+project roots plus global host roots read-only (activation apply/rollback write
+only exact project-local native roots and .peritia/activation state); top-level init and doctor
   default --project to the caller cwd; bootstrap script paths resolve relative
   to this checkout's entry point. Supported runtime: Node 24.
 
@@ -98,17 +103,20 @@ requires_approval, 2 for invalid/read/observation errors); evidence run/audit ar
 assessments, not gate decisions or permission. CLI3 spec/implementation/decision
 and bootstrap operations are read-only assessments/observations, never
 authority; bootstrap state requires --json (legacy default text smoke mode is
-not exposed). CLI4 capability discovery/doctor and activation plan are
-read-only/plan-only: they never write, apply, install, remove, mutate global
-roots or call a model/network, and apply/installer/registry/distribution remain
-unavailable. Top-level init writes only the explicit project
+not exposed). CLI4 capability discovery/doctor and activation plan remain
+read-only/plan-only; peritia activation apply requires the exact plan digest
+plus --yes and performs only project-local native-root link creation/replacement
+after an atomic preimage backup with an apply receipt and auto-restore on
+failure; peritia activation rollback verifies the applied postimage and
+restores/removes only applied managed targets, refusing drift with no removals.
+Global/personal root mutation/installer/registry/tarball/npm distribution
+remain unavailable. Top-level init writes only the explicit project
 .peritia/profile.json; top-level doctor is read-only. The wrapper adds no
-trust, approval, merge, shell, model, network, write or flag-rewriting
-behavior.
+trust, approval, merge, shell, model, network or flag-rewriting behavior.
 
-Commands not listed above (CLI4 apply/installer/activation apply or deferred
-bootstrap apply/authority operations) are not part of CLI0–CLI4 and exit 2
-without running a child.
+Commands not listed above (installer/registry/tarball/npm distribution and
+deferred bootstrap authority/apply operations) are not part of CLI0–CLI4 and
+exit 2 without running a child.
 `
 
 const SPEC_HELP = `Usage: peritia spec <verb> [options]
@@ -264,11 +272,17 @@ calls a model/network or mutates global roots.
 const ACTIVATION_HELP = `Usage: peritia activation <verb> [options]
 
 Verbs:
-  plan [options]  deterministic read-only plan for .peritia/profile.json
+  plan [options]      deterministic read-only plan for .peritia/profile.json
+  apply [options]     explicit authorized project-local apply (plan digest + --yes)
+  rollback [options]  drift-refusing rollback of the latest applied transaction
 
-Run 'peritia activation plan --help' for options. The plan is plan-only and
-never writes, applies, installs, removes, mutates global roots or calls a
-model/network; apply, installer, registry and distribution remain unavailable.
+Run 'peritia activation <verb> --help' for options. plan is plan-only and
+read-only. apply creates/replaces only managed project-local native-root links
+after an atomic preimage backup and writes an apply receipt; rollback verifies
+the applied postimage and restores/removes only applied managed targets,
+refusing drift with no removals. No command touches unmanaged/conflict targets,
+global/personal roots, a shell, a model, the network or argv rewriting.
+Installer/registry/tarball/npm distribution remains unavailable.
 Other activation verbs exit 2 without a child.
 `
 
@@ -281,6 +295,38 @@ native roots into a deterministic, read-only plan. Options: --profile <path>,
 --help. Exit 0 no blocking findings, 1 findings/conflicts, 2 usage/read/JSON
 parse error. Plan-only: never writes, applies, installs, removes or mutates
 global roots; no model/network.
+`
+
+const ACTIVATION_APPLY_HELP = `Usage: peritia activation apply [options]
+
+Forwarded to scripts/activation-apply.mjs unchanged. Requires the exact
+--plan-digest <sha256:...> plus --yes; refuses stale/mismatched/blocking/
+conflict/unsafe/drifted plans with no writes. Writes project-local state only:
+atomic preimage backup .peritia/activation/backup.json before any mutation,
+atomic symlink create/replace via temp+rename inside exact native project roots
+(.opencode/skills, .github/skills, .claude/skills), and atomic apply receipt
+.peritia/activation/receipt.json; auto-restores partial failures. Repeat apply
+with matching applied postimage and skip/preserve-only plans are no-ops.
+Options: --project <dir>, --plan-digest <digest>, --yes, --profile <path>,
+--skills <dir>, --skills-index <path>, --created-at <iso>, --json, --help.
+Exit 0 applied/no-op, 1 refused/stale/conflict/failure (auto-restored), 2
+usage/read/parse/invalid timestamp. Never overwrites/removes unmanaged entries,
+mutates global roots, runs a shell or calls a model/network.
+`
+
+const ACTIVATION_ROLLBACK_HELP = `Usage: peritia activation rollback [options]
+
+Forwarded to scripts/activation-rollback.mjs unchanged. Reads
+.peritia/activation/receipt.json and backup.json, verifies every touched target
+still matches the applied postimage, removes only links created by that apply
+and restores only replaced managed preimages, then marks the receipt
+rolled_back; repeat rollback is an idempotent no-op. Drift/missing/non-applied/
+unsafe state is refused with zero removals. Options: --project <dir>,
+--profile <path>, --skills <dir>, --skills-index <path>, --created-at <iso>,
+--json, --help. Exit 0 rolled_back/no-op, 1 missing/non-applied/drift/failure,
+2 usage/read/parse/malformed/invalid timestamp. Never removes unmanaged/unknown
+targets, follows symlinked state/host roots outside the project, mutates global
+roots, runs a shell or calls a model/network.
 `
 
 const INIT_HELP = `Usage: peritia init [options]
@@ -503,6 +549,23 @@ const INIT_VALUE_OPTIONS = new Set(["--project", "--host", "--profile", "--skill
 const INIT_SWITCH_OPTIONS = new Set(["--json", "--force"])
 const DOCTOR_VALUE_OPTIONS = new Set(["--project", "--profile", "--skills", "--skills-index"])
 const DOCTOR_SWITCH_OPTIONS = new Set(["--json"])
+const ACTIVATION_APPLY_VALUE_OPTIONS = new Set([
+  "--project",
+  "--plan-digest",
+  "--profile",
+  "--skills",
+  "--skills-index",
+  "--created-at",
+])
+const ACTIVATION_APPLY_SWITCH_OPTIONS = new Set(["--yes", "--json"])
+const ACTIVATION_ROLLBACK_VALUE_OPTIONS = new Set([
+  "--project",
+  "--profile",
+  "--skills",
+  "--skills-index",
+  "--created-at",
+])
+const ACTIVATION_ROLLBACK_SWITCH_OPTIONS = new Set(["--json"])
 
 function validateTopLevelArgs(command, args, valueOptions, switchOptions) {
   let help = false
@@ -766,15 +829,33 @@ async function main(argv) {
   }
 
   if (noun === "activation") {
-    if (rest.length === 0) return fail("activation needs a verb: plan")
+    if (rest.length === 0) return fail("activation needs a verb: plan, apply or rollback")
     if (rest[0] === "--help" || rest[0] === "-h") return print(ACTIVATION_HELP)
     const verb = rest[0]
     const args = rest.slice(1)
-    if (verb !== "plan") return fail(`unknown activation verb '${verb}' (CLI4 supports plan only)`)
-    if (args.includes("--help") || args.includes("-h")) return print(ACTIVATION_PLAN_HELP)
-    const exit = await forward(CAPABILITY_PROFILE_SCRIPT, args)
-    if (exit !== null) process.exitCode = exit
-    return
+    if (verb === "plan") {
+      if (args.includes("--help") || args.includes("-h")) return print(ACTIVATION_PLAN_HELP)
+      const exit = await forward(CAPABILITY_PROFILE_SCRIPT, args)
+      if (exit !== null) process.exitCode = exit
+      return
+    }
+    if (verb === "apply" || verb === "rollback") {
+      const parsed = validateTopLevelArgs(
+        `activation ${verb}`,
+        args,
+        verb === "apply" ? ACTIVATION_APPLY_VALUE_OPTIONS : ACTIVATION_ROLLBACK_VALUE_OPTIONS,
+        verb === "apply" ? ACTIVATION_APPLY_SWITCH_OPTIONS : ACTIVATION_ROLLBACK_SWITCH_OPTIONS,
+      )
+      if (parsed.error) return fail(parsed.error)
+      if (parsed.help) return print(verb === "apply" ? ACTIVATION_APPLY_HELP : ACTIVATION_ROLLBACK_HELP)
+      const exit = await forward(
+        verb === "apply" ? ACTIVATION_APPLY_SCRIPT : ACTIVATION_ROLLBACK_SCRIPT,
+        args,
+      )
+      if (exit !== null) process.exitCode = exit
+      return
+    }
+    return fail(`unknown activation verb '${verb}' (CLI4 supports plan, apply and rollback only)`)
   }
 
   if (noun.startsWith("-")) return fail(`unknown option '${noun}'`)

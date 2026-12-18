@@ -26,6 +26,8 @@ const harnessStateScript = join(repo, "skills", "bootstrap-project-harness", "sc
 const bootstrapRustScript = join(repo, "skills", "bootstrap-project-harness", "scripts", "bootstrap-rust.mjs")
 const capabilityDiscoveryScript = join(repo, "scripts", "capability-discovery.mjs")
 const capabilityProfileScript = join(repo, "scripts", "capability-profile.mjs")
+const activationApplyScript = join(repo, "scripts", "activation-apply.mjs")
+const activationRollbackScript = join(repo, "scripts", "activation-rollback.mjs")
 const profileInitScript = join(repo, "scripts", "profile-init.mjs")
 const projectDoctorScript = join(repo, "scripts", "project-doctor.mjs")
 const packageJson = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"))
@@ -124,6 +126,8 @@ test("help and version are stable, model-free, stdout-only and exit 0", () => {
     [["capability", "doctor", "--help"], /Usage: peritia capability doctor/],
     [["activation", "--help"], /Usage: peritia activation <verb>/],
     [["activation", "plan", "--help"], /Usage: peritia activation plan/],
+    [["activation", "apply", "--help"], /Usage: peritia activation apply/],
+    [["activation", "rollback", "--help"], /Usage: peritia activation rollback/],
     [["init", "--help"], /Usage: peritia init/],
     [["doctor", "--help"], /Usage: peritia doctor/],
   ]
@@ -178,7 +182,18 @@ test("invalid wrapper usage fails on stderr with exit 2 and never starts a child
     ["capability", "show", "--json"],
     ["capability", "show", "--project", "skills"],
     ["activation"],
-    ["activation", "apply"],
+    ["activation", "wat"],
+    ["activation", "apply", "--wat"],
+    ["activation", "apply", "--plan-digest"],
+    ["activation", "apply", "--plan-digest", "--help"],
+    ["activation", "apply", "extra"],
+    ["activation", "apply", "--help", "--wat"],
+    ["activation", "rollback", "--wat"],
+    ["activation", "rollback", "--yes"],
+    ["activation", "rollback", "--project"],
+    ["activation", "rollback", "--created-at", "--json"],
+    ["activation", "rollback", "extra"],
+    ["activation", "rollback", "--help", "--wat"],
     ["init", "--wat"],
     ["init", "--project"],
     ["init", "--host"],
@@ -1244,6 +1259,90 @@ test("CLI4 capability list/show/doctor and activation plan match their scripts a
 
     assert.deepEqual(cli4SnapshotTree(project), beforeProject)
     assert.deepEqual(cli4SnapshotTree(home), beforeHome)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("activation apply/rollback wrapper dispatch matches legacy scripts with deterministic fixed timestamps and no global mutation", () => {
+  const base = tempRoot("peritia cli activation ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(join(home, ".config", "opencode", "skills", "unrelated-skill"), { recursive: true })
+    writeFileSync(join(home, ".config", "opencode", "skills", "unrelated-skill", "SKILL.md"), "sentinel\n")
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") }
+    const project = join(base, "project with spaces")
+    mkdirSync(join(project, ".peritia"), { recursive: true })
+    writeFileSync(
+      join(project, ".peritia", "profile.json"),
+      `${JSON.stringify({ version: 1, extends: "core" }, null, 2)}\n`,
+    )
+    const plan = run(capabilityProfileScript, ["--project", project, "--json"], { cwd: base, env })
+    assert.equal(plan.status, 0, plan.stderr)
+    const digest = JSON.parse(plan.stdout).digest
+    const beforeHome = cli4SnapshotTree(home)
+    const createdAt = "2026-12-18T00:00:00.000Z"
+    const rollbackAt = "2026-12-18T00:00:01.000Z"
+    const applyArgs = [
+      "--project", project, "--plan-digest", digest, "--yes",
+      "--created-at", createdAt, "--json",
+    ]
+    const rollbackArgs = ["--project", project, "--created-at", rollbackAt, "--json"]
+
+    const directApply = run(activationApplyScript, applyArgs, { cwd: base, env })
+    assert.equal(directApply.status, 0, directApply.stderr)
+    assert.equal(JSON.parse(directApply.stdout).status, "applied")
+    const directRollback = run(activationRollbackScript, rollbackArgs, { cwd: base, env })
+    assert.equal(directRollback.status, 0, directRollback.stderr)
+    assert.equal(JSON.parse(directRollback.stdout).status, "rolled_back")
+
+    const wrapperApply = runCli(["activation", "apply", ...applyArgs], { cwd: base, env })
+    assertParity(wrapperApply, directApply, "activation apply")
+    assert.equal(wrapperApply.status, 0)
+    const wrapperRollback = runCli(["activation", "rollback", ...rollbackArgs], { cwd: base, env })
+    assertParity(wrapperRollback, directRollback, "activation rollback")
+    assert.equal(wrapperRollback.status, 0)
+
+    const repeatWrapper = runCli(["activation", "rollback", ...rollbackArgs], { cwd: base, env })
+    assert.equal(repeatWrapper.status, 0, repeatWrapper.stderr)
+    assert.equal(JSON.parse(repeatWrapper.stdout).status, "noop")
+    const repeatDirect = run(activationRollbackScript, rollbackArgs, { cwd: base, env })
+    assertParity(repeatWrapper, repeatDirect, "activation rollback noop")
+
+    const refusedWrapper = runCli(
+      ["activation", "apply", "--project", project, "--yes", "--json"],
+      { cwd: base, env },
+    )
+    const refusedDirect = run(
+      activationApplyScript,
+      ["--project", project, "--yes", "--json"],
+      { cwd: base, env },
+    )
+    assertParity(refusedWrapper, refusedDirect, "activation apply refusal")
+    assert.equal(refusedWrapper.status, 1)
+    assert.equal(JSON.parse(refusedWrapper.stdout).status, "refused")
+
+    for (const [args, pattern] of [
+      [["activation", "apply", "--help"], /Usage: peritia activation apply/],
+      [["activation", "rollback", "--help"], /Usage: peritia activation rollback/],
+    ]) {
+      const help = runCli(args, { cwd: base, env })
+      assert.equal(help.status, 0, help.stderr)
+      assert.equal(help.stderr, "")
+      assert.match(help.stdout, pattern)
+    }
+    for (const args of [
+      ["activation", "apply", "--plan-digest", "--help"],
+      ["activation", "rollback", "--created-at", "--json"],
+      ["activation", "rollback", "--yes"],
+      ["activation", "apply", "--wat"],
+    ]) {
+      const usage = runCli(args, { cwd: base, env })
+      assert.equal(usage.status, 2, args.join(" "))
+      assert.equal(usage.stdout, "", args.join(" "))
+      assert.match(usage.stderr, /^peritia: /, args.join(" "))
+    }
+    assert.deepEqual(cli4SnapshotTree(home), beforeHome, "global HOME root is untouched")
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

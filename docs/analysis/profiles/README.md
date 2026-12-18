@@ -3,10 +3,13 @@
 Status: implemented for V2.16.0 (`SPEC-0164`). This slice defines the declarative
 **Capability profile** (glossary term distinct from bootstrap **ProjectProfile**,
 **Service category**, installed state and any authority) and a deterministic,
-pure resolution/planning model. It is plan-only: no installer, apply, registry,
-schema engine, trait engine, runtime dependency, CLI command in `bin/peritia`
-or global mutation. Read-only discovery/doctor and the CLI surface belong to
-`SPEC-0165`.
+pure resolution/planning model. The resolver itself remains plan-only: no
+installer, apply authority, registry, schema engine, trait engine, runtime
+dependency or global mutation lives here. Authorized project-local activation
+apply/rollback (explicit plan digest + `--yes`, preimage backup, apply receipt,
+drift-refusing rollback) is a separate thin effect adapter over this plan,
+documented in [`activation.md`](activation.md) (`SPEC-0176`). Read-only
+discovery/doctor and the CLI surface were added by `SPEC-0165`.
 
 ## Profile format (`.peritia/profile.json`, v1)
 
@@ -83,7 +86,10 @@ OpenCode → GitHub Copilot CLI → Claude:
 | 3 | `claude` | Claude | `.claude/skills` |
 
 No `.agents` cross-host symlink coupling, no personal/global roots and no
-host-native config mutation are planned. Codex and Pi are reported as
+host-native config mutation are planned by the resolver or written by
+activation apply/rollback; only managed links in these exact project-local
+native roots are created/replaced/restored/removed after explicit approval
+with preimage backup and apply receipt. Codex and Pi are reported as
 unsupported/unclaimed rather than silently accepted. Lower-priority host copies
 of the same skill are reported in `shadows` as `duplicate` with
 `precedenceHost` and `shadowedBy`; observed unmanaged occupants that block a
@@ -185,8 +191,16 @@ no `bin/peritia` command (`SPEC-0165` owns CLI integration).
 
 ## Honest limitations
 
-- Plan-only: no apply/backup/rollback, installer or distribution; `create-link`
-  and `replace-managed` are proposals only.
+- The resolver and `capability-profile.mjs` entry point are plan-only:
+  `create-link` and `replace-managed` are proposals. Authorized project-local
+  **Activation** apply/rollback is available separately through
+  `scripts/activation-apply.mjs` / `scripts/activation-rollback.mjs` and
+  `peritia activation apply|rollback` with exact plan digest + `--yes`,
+  preimage backup (`.peritia/activation/backup.json`), apply receipt
+  (`.peritia/activation/receipt.json`), auto-restore on failure and
+  drift-refusing rollback; see [`activation.md`](activation.md). No installer,
+  registry, tarball/npm distribution, contextual automatic activation or global
+  root mutation is available.
 - No host-native adapter or live host invocation; readiness/discovery are
   computed from observed project-root filesystem state, not host APIs.
 - Package version is repository-wide identity metadata, not a per-skill
@@ -197,9 +211,14 @@ no `bin/peritia` command (`SPEC-0165` owns CLI integration).
   create a second capability registry.
 - Parent/global/personal host roots are not observed or suppressed; pre-existing
   or user-global same-name skills may still be discovered by a host.
-- Unmanaged symlinks are never marked managed and therefore never replaced.
+- Unmanaged symlinks are never marked managed by the read-only entry point, so
+  only caller-supplied `managed: true` targets can be planned for
+  `replace-managed`. The activation apply adapter derives managed ownership
+  only from a matching applied receipt/backup target.
 - No trait engine, no `research`/`data`/`modernization` requirements and no
   behavioural/paid evaluation are part of this slice.
 
 Evidence, commands and test results:
 [`../../evals/capability-profiles.md`](../../evals/capability-profiles.md).
+Apply/rollback protocol and evidence: [`activation.md`](activation.md),
+[`../../evals/activation-apply.md`](../../evals/activation-apply.md).

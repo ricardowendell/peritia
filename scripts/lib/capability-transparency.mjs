@@ -4,7 +4,10 @@
 // registry or generated schema. This module holds the small pure rules that
 // check them against the existing repository authorities: `skills.index.json`,
 // `docs/cli.md`, the accepted glossary vocabulary, the README host table and
-// the local evidence links. Nothing here reads a file, calls a model or writes.
+// the local evidence links. Delivered read-only/plan-only surfaces plus
+// explicit project-local activation apply/rollback stay available while
+// unqualified apply/rollback/installer/registry/distribution/contextual
+// activation remain rejected. Nothing here reads a file, calls a model or writes.
 //
 // A claim block is the table under each `### Consumer claim` heading inside a
 // capability section. Its required fields are fixed; availability and evidence
@@ -49,17 +52,17 @@ export const PLANNED_FEATURE_TERMS = Object.freeze([
   "per-project activation",
   "automatic activation",
   "apply",
+  "rollback",
   "installer",
   "cli4",
 ])
 
-// Phrases describing the delivered read-only/plan-only capability surface and
-// the delivered first-run init/doctor helpers. They are removed before
-// planned-term detection so the shipped discovery, doctor, activation-plan and
-// first-run init/doctor (explicit project profile write + read-only
-// profile-scoped doctor) surfaces can be labelled available truthfully, while
-// unqualified profiles/resolver/doctor/apply/installer/registry/distribution/
-// contextual activation remain rejected.
+// Phrases describing the delivered read-only/plan-only capability surface,
+// the delivered first-run init/doctor helpers and the delivered explicit
+// project-local activation apply/rollback slice. They are removed before
+// planned-term detection so those shipped surfaces can be labelled available
+// truthfully, while unqualified profiles/resolver/doctor/apply/rollback/
+// installer/registry/distribution/contextual activation remain rejected.
 const DELIVERED_TOKEN = "(?:discovery|doctor|list|show|activation\\s+plan)"
 const DELIVERED_READ_ONLY_PATTERNS = Object.freeze([
   /\bcli0(?:\s*(?:–|-)\s*cli4)\s+read-only\s+(?:commands|operations)\b/g,
@@ -70,6 +73,7 @@ const DELIVERED_READ_ONLY_PATTERNS = Object.freeze([
   /\bplan-only\s+(?:capability\s+)?profile\s+(?:model\/resolver|model|resolver)\b/g,
   /\bplan-only\s+capability\s+resolver\b/g,
   /\bactivation\s+plan\b/g,
+  /\b(?:explicit(?:ly)?\s+)?(?:authorized\s+)?(?:project-local\s+)?activation\s+(?:apply|rollback)(?:\s*(?:\/|and)\s*(?:apply|rollback))?\b/g,
   /\binit\s*\/\s*doctor(?:\s+first-run)?\b/g,
   /\bperitia\s+(?:init|doctor)\b/g,
   /\bfirst-run\s+(?:init\s*\/\s*doctor|doctor|init)\b/g,
