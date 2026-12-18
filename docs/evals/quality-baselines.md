@@ -871,12 +871,12 @@ Scenario counts: total=65 measured=60 unmeasured=4 unsupported=1
 - Area: `developer-feedback`; status: **measured**; temperature: `warm`; repetitions: 3; sampleCount: 3; units: `ms`
 - Commands / env:
   - `node --test scripts/lib/*.test.mjs` (cwd `<checkout-root>`; env isolated HOME/TMPDIR; shell glob equivalent passed as sorted explicit direct argv; no shell)
-- Correctness oracle: node --test scripts/lib/*.test.mjs exits 0 with tests >= 500, pass == tests, fail 0 (subject baseline 528 tests over 42 files before adding SPEC-0185 test).
+- Correctness oracle: node --test scripts/lib/*.test.mjs exits 0 with tests >= 500, pass == tests, fail 0 (subject baseline 528 tests over 39 test files before adding SPEC-0185 test).
 - Correctness observed: {"exit":0,"testFiles":39,"tests":528,"pass":528,"fail":0}
 - Raw samples: `[51152.23,51214.113,51138.772]`
 - Summary: p50=51152.23, p95=51207.925, min=51138.772, max=51214.113, mean=51168.372, count=3
-- Facts: `{"exit":0,"testFiles":39,"tests":528,"pass":528,"fail":0,"repetitionNote":"3 repetitions for a long suite (~55s each at subject base); single-host sample, not a benchmark"}`
-- Notes: Baseline measured at frozen subject base before adding the SPEC-0185 test file; 528 tests over 42 test files; 3 repetitions because each run is ~51s; single-host sample, not a benchmark.
+- Facts: `{"exit":0,"testFiles":39,"tests":528,"pass":528,"fail":0,"repetitionNote":"3 repetitions for a long suite (~51s each at subject base); single-host sample, not a benchmark"}`
+- Notes: Baseline measured at frozen subject base before adding the SPEC-0185 test file; 528 tests over 39 test files; 3 repetitions because each run is ~51s; single-host sample, not a benchmark.
 - Advisory budgets: `advisory-budget-developer-feedback`
 
 ### `dev-archive-size` — Package/archive size from package release build
@@ -1055,12 +1055,29 @@ tolerance 0.001, validates frozen metadata/required scenario IDs/commands/
 sample counts/correctness/nonempty limits/matching counts and advisory-budget
 ownership/approval/notEnforced labels, rejects tampered/placeholder/
 inconsistent/advisory-enforced fixtures in memory, and never enforces timing
-thresholds.
+thresholds. The validator also cross-checks every scenario's Markdown summary
+table row and detail block against JSON (area/status/temperature/repetitions/
+raw samples/summary p50/p95/min/max/mean/units/oracle/observed/notes) and checks
+numeric facts such as `facts.testFiles` against narrative oracle/notes counts,
+so report/JSON numeric drift fails deterministically.
 
 ### Validation and gates observed for this slice
 
 Recorded in `docs/specs/active/SPEC-0185-quality-attribute-baselines.md` Results:
 
-- `node --test scripts/lib/quality-baselines.test.mjs` — red first before evidence (missing evidence file), then green with 4 tests passing after evidence.
-- `node --test scripts/lib/*.test.mjs`, `node scripts/check-catalog.mjs`, `npx tsc --noEmit`, `npm run --silent boundaries`, `node scripts/check-evidence.mjs`, and `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base HEAD~1` — run after final evidence; see spec Results for exact outputs.
+- `node --test scripts/lib/quality-baselines.test.mjs` — red first before evidence (missing evidence file), then green after evidence; post-review correction adds the report/JSON numeric cross-check and drift regression fixture (5 tests passing).
+- `node --test scripts/lib/*.test.mjs`, `node scripts/check-catalog.mjs`, `npx tsc --noEmit`, `npm run --silent boundaries`, `node scripts/check-evidence.mjs`, and `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base 846ddb3` / `--base HEAD~1` — run after final evidence; see spec Results for exact outputs.
+
+### Correction note (post-review)
+
+Review of commit `ceaaa69` found the `dev-lib-tests` subject baseline text said
+"528 tests over 42 files" while `facts.testFiles`/`correctness.observed` recorded
+39 top-level `scripts/lib/*.test.mjs` files at base commit `846ddb3` (verified:
+39 at base, 40 after adding this slice's test). The oracle and notes now say 39
+test files (`facts.testFiles: 39` remains the single source of truth), the stale
+"~55s each" repetition note was corrected to the measured ~51s, and the
+validator/test now cross-check report/JSON numeric and per-scenario detail
+consistency (status, repetitions, raw samples, summaries) plus facts-vs-notes
+count agreement, with negative drift fixtures asserting mismatch fails. No
+timing threshold is enforced.
 

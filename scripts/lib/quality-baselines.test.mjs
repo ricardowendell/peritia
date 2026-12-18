@@ -163,6 +163,213 @@ function summarizeSamples(raw) {
   }
 }
 
+// Cross-check per-scenario Markdown report values against JSON so report/JSON
+// numeric drift (status, repetitions, raw samples, summaries, commands/notes)
+// cannot pass validation silently.
+function crossCheckReportScenarios({ report, scenarios, tolerance, fail }) {
+  if (!isNonEmptyString(report) || !Array.isArray(scenarios)) return
+  const lines = report.split(/\r?\n/)
+  const knownIds = new Set(scenarios.map((scenario) => scenario.id))
+  const tableRows = new Map()
+  for (const line of lines) {
+    if (!line.startsWith("| `")) continue
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim())
+    if (cells.length !== 12) continue
+    const idMatch = cells[0].match(/^`([^`]+)`$/)
+    if (!idMatch || !knownIds.has(idMatch[1])) continue
+    tableRows.set(idMatch[1], {
+      area: cells[1],
+      status: cells[2],
+      temperature: cells[3],
+      repetitions: cells[4],
+      p50: cells[5],
+      p95: cells[6],
+      min: cells[7],
+      max: cells[8],
+      mean: cells[9],
+      units: cells[10],
+      oracle: cells[11],
+    })
+  }
+  const detailBlocks = new Map()
+  let currentBlock = null
+  for (const line of lines) {
+    const heading = line.match(/^### `([^`]+)` — /)
+    if (heading) {
+      currentBlock = { id: heading[1], lines: [] }
+      detailBlocks.set(currentBlock.id, currentBlock)
+      continue
+    }
+    if (/^## /.test(line)) {
+      currentBlock = null
+      continue
+    }
+    if (currentBlock) currentBlock.lines.push(line)
+  }
+  const summaryFields = ["p50", "p95", "min", "max", "mean"]
+
+  for (const scenario of scenarios) {
+    const id = scenario.id
+    if (!isNonEmptyString(id)) continue
+    const row = tableRows.get(id)
+    if (!row) {
+      fail(`report summary table: missing row for scenario ${id}`)
+    } else {
+      if (row.area !== scenario.area) fail(`report summary table: area drift for ${id}`)
+      if (row.status !== scenario.status) fail(`report summary table: status drift for ${id}`)
+      if (row.temperature !== scenario.temperature) {
+        fail(`report summary table: temperature drift for ${id}`)
+      }
+      if (!/^\d+$/.test(row.repetitions) || Number(row.repetitions) !== scenario.repetitions) {
+        fail(`report summary table: repetitions drift for ${id}`)
+      }
+      if (row.oracle !== (scenario.status === "measured" ? "pass" : "n/a")) {
+        fail(`report summary table: oracle status drift for ${id}`)
+      }
+      if (scenario.status === "measured") {
+        if (row.units !== scenario.units) fail(`report summary table: units drift for ${id}`)
+        for (const field of summaryFields) {
+          const value = Number(row[field])
+          if (
+            !Number.isFinite(value) ||
+            !scenario.summary ||
+            typeof scenario.summary[field] !== "number" ||
+            Math.abs(value - scenario.summary[field]) > tolerance + 1e-9
+          ) {
+            fail(
+              `report summary table: ${field} drift for ${id} (report=${row[field]} json=${scenario.summary?.[field]})`,
+            )
+          }
+        }
+      } else {
+        if (row.units !== "—") fail(`report summary table: units should be em dash for ${id}`)
+        for (const field of summaryFields) {
+          if (row[field] !== "—") fail(`report summary table: ${field} should be em dash for ${id}`)
+        }
+      }
+    }
+
+    const block = detailBlocks.get(id)
+    if (!block) {
+      fail(`report detail: missing section for scenario ${id}`)
+      continue
+    }
+    if (scenario.status === "measured") {
+      const metaLine = block.lines.find((line) => line.startsWith("- Area: "))
+      if (!metaLine) {
+        fail(`report detail: missing area/status line for ${id}`)
+      } else {
+        const match = metaLine.match(
+          /^- Area: `([^`]+)`; status: \*\*([^*]+)\*\*; temperature: `([^`]+)`; repetitions: (\d+); sampleCount: (\d+); units: `([^`]+)`$/,
+        )
+        if (!match) {
+          fail(`report detail: malformed area/status line for ${id}`)
+        } else {
+          const [, area, status, temperature, repetitions, sampleCount, units] = match
+          if (area !== scenario.area) fail(`report detail: area drift for ${id}`)
+          if (status !== scenario.status) fail(`report detail: status drift for ${id}`)
+          if (temperature !== scenario.temperature) fail(`report detail: temperature drift for ${id}`)
+          if (Number(repetitions) !== scenario.repetitions) fail(`report detail: repetitions drift for ${id}`)
+          if (Number(sampleCount) !== scenario.sampleCount) fail(`report detail: sampleCount drift for ${id}`)
+          if (units !== scenario.units) fail(`report detail: units drift for ${id}`)
+        }
+      }
+      const rawLine = block.lines.find((line) => line.startsWith("- Raw samples: "))
+      if (!rawLine) {
+        fail(`report detail raw samples: missing for ${id}`)
+      } else {
+        const match = rawLine.match(/^- Raw samples: `(\[[^\]]*\])`$/)
+        if (!match) {
+          fail(`report detail raw samples: malformed line for ${id}`)
+        } else {
+          let parsed
+          try {
+            parsed = JSON.parse(match[1])
+          } catch {
+            fail(`report detail raw samples: unparseable JSON for ${id}`)
+          }
+          if (parsed !== undefined) {
+            if (!Array.isArray(parsed) || parsed.length !== scenario.rawSamples.length) {
+              fail(`report detail raw samples: count drift for ${id}`)
+            } else {
+              for (let index = 0; index < parsed.length; index += 1) {
+                if (
+                  typeof parsed[index] !== "number" ||
+                  Math.abs(parsed[index] - scenario.rawSamples[index]) > 1e-9
+                ) {
+                  fail(`report detail raw samples: value drift for ${id} at index ${index}`)
+                }
+              }
+            }
+          }
+        }
+      }
+      const summaryLine = block.lines.find((line) => line.startsWith("- Summary: "))
+      if (!summaryLine) {
+        fail(`report detail summary: missing for ${id}`)
+      } else {
+        const match = summaryLine.match(
+          /^- Summary: p50=([-0-9.eE]+), p95=([-0-9.eE]+), min=([-0-9.eE]+), max=([-0-9.eE]+), mean=([-0-9.eE]+), count=(\d+)$/,
+        )
+        if (!match) {
+          fail(`report detail summary: malformed line for ${id}`)
+        } else {
+          const values = match.slice(1, 6).map(Number)
+          for (let index = 0; index < summaryFields.length; index += 1) {
+            const field = summaryFields[index]
+            if (
+              !Number.isFinite(values[index]) ||
+              !scenario.summary ||
+              typeof scenario.summary[field] !== "number" ||
+              Math.abs(values[index] - scenario.summary[field]) > tolerance + 1e-9
+            ) {
+              fail(
+                `report detail summary: ${field} drift for ${id} (report=${match[index + 1]} json=${scenario.summary?.[field]})`,
+              )
+            }
+          }
+          if (!scenario.summary || Number(match[6]) !== scenario.summary.count) {
+            fail(`report detail summary: count drift for ${id}`)
+          }
+        }
+      }
+      const oracleLine = block.lines.find((line) => line.startsWith("- Correctness oracle: "))
+      if (oracleLine && oracleLine.slice("- Correctness oracle: ".length) !== scenario.correctness?.oracle) {
+        fail(`report detail: correctness oracle drift for ${id}`)
+      }
+      const observedLine = block.lines.find((line) => line.startsWith("- Correctness observed: "))
+      if (observedLine && observedLine.slice("- Correctness observed: ".length) !== scenario.correctness?.observed) {
+        fail(`report detail: correctness observed drift for ${id}`)
+      }
+      const notesLine = block.lines.find((line) => line.startsWith("- Notes: "))
+      if (notesLine && notesLine.slice("- Notes: ".length) !== scenario.notes) {
+        fail(`report detail: notes drift for ${id}`)
+      }
+    } else {
+      const metaLine = block.lines.find((line) => line.startsWith("- Area: "))
+      if (!metaLine) {
+        fail(`report detail: missing area/status line for ${id}`)
+      } else {
+        const match = metaLine.match(/^- Area: `([^`]+)`; status: \*\*([^*]+)\*\*; owner: (.*)$/)
+        if (!match) {
+          fail(`report detail: malformed area/status line for ${id}`)
+        } else {
+          if (match[1] !== scenario.area) fail(`report detail: area drift for ${id}`)
+          if (match[2] !== scenario.status) fail(`report detail: status drift for ${id}`)
+        }
+      }
+      const reasonLine = block.lines.find((line) => line.startsWith("- Reason: "))
+      if (reasonLine && reasonLine.slice("- Reason: ".length) !== scenario.reason) {
+        fail(`report detail: reason drift for ${id}`)
+      }
+      const notesLine = block.lines.find((line) => line.startsWith("- Notes: "))
+      if (notesLine && notesLine.slice("- Notes: ".length) !== scenario.notes) {
+        fail(`report detail: notes drift for ${id}`)
+      }
+    }
+  }
+}
+
 function validateEvidence({ json, report, protocol }) {
   const errors = []
   const fail = (message) => errors.push(message)
@@ -424,6 +631,53 @@ function validateEvidence({ json, report, protocol }) {
       if (isPlaceholderValue(scenario.notes)) fail(`${id}: notes missing or placeholder`)
       if (!scenario.correctness || typeof scenario.correctness !== "object") {
         fail(`${id}: correctness missing`)
+      }
+      // Keep observed facts and narrative counts/notes as one source of truth.
+      const facts = scenario.facts && typeof scenario.facts === "object" ? scenario.facts : {}
+      if (Number.isInteger(facts.testFiles)) {
+        for (const [label, text] of [
+          ["oracle", scenario.correctness?.oracle],
+          ["notes", scenario.notes],
+        ]) {
+          if (typeof text !== "string") continue
+          for (const match of text.matchAll(/\b(\d+)\s+(?:test\s+)?files\b/gi)) {
+            if (Number(match[1]) !== facts.testFiles) {
+              fail(`${id}: ${label} mentions ${match[1]} files but facts.testFiles=${facts.testFiles}`)
+            }
+          }
+        }
+      }
+      if (Number.isInteger(facts.tests)) {
+        for (const [label, text] of [
+          ["oracle", scenario.correctness?.oracle],
+          ["notes", scenario.notes],
+        ]) {
+          if (typeof text !== "string") continue
+          for (const match of text.matchAll(/\b(\d+)\s+tests\b/gi)) {
+            if (Number(match[1]) !== facts.tests) {
+              fail(`${id}: ${label} mentions ${match[1]} tests but facts.tests=${facts.tests}`)
+            }
+          }
+        }
+      }
+      if (scenario.status === "measured" && typeof scenario.correctness?.observed === "string") {
+        try {
+          const observedFacts = JSON.parse(scenario.correctness.observed)
+          if (observedFacts && typeof observedFacts === "object" && !Array.isArray(observedFacts)) {
+            for (const [key, value] of Object.entries(observedFacts)) {
+              if (
+                typeof value === "number" &&
+                Object.prototype.hasOwnProperty.call(facts, key) &&
+                facts[key] !== value
+              ) {
+                fail(`${id}: facts.${key}=${facts[key]} contradicts correctness.observed.${key}=${value}`)
+              }
+            }
+          }
+        } catch {
+          // observed is a human-readable summary for some scenarios; only JSON
+          // observations can be cross-checked structurally.
+        }
       }
 
       if (scenario.status === "measured") {
@@ -709,6 +963,12 @@ function validateEvidence({ json, report, protocol }) {
     if (json.platformHardware?.cpu && !report.includes(json.platformHardware.cpu)) {
       fail("report: CPU/hardware fact missing from report")
     }
+    crossCheckReportScenarios({
+      report,
+      scenarios,
+      tolerance: protocolMeta?.quantileTolerance ?? 0,
+      fail,
+    })
   }
   for (const pattern of FORBIDDEN_CLAIM_PATTERNS) {
     if (pattern.test(report ?? "")) fail(`report: forbidden overclaim ${pattern}`)
@@ -917,10 +1177,115 @@ test("validation rejects tampered, placeholder, inconsistent and advisory-enforc
   }
 })
 
+test("report and JSON per-scenario status, repetitions, raw samples and summaries agree; numeric drift fails", () => {
+  const base = loadEvidence()
+  assert.deepEqual(validateEvidence(structuredClone(base)), [])
+  const scenarioId = "dev-lib-tests"
+  const scenario = base.json.scenarios.find((entry) => entry.id === scenarioId)
+  assert.ok(scenario, "precondition: dev-lib-tests scenario present")
+
+  const replaceDetailLine = (report, id, prefix, transform) => {
+    const lines = report.split("\n")
+    let inBlock = false
+    let changed = false
+    for (let index = 0; index < lines.length; index += 1) {
+      if (lines[index].startsWith(`### \`${id}\` — `)) {
+        inBlock = true
+        continue
+      }
+      if (inBlock && (lines[index].startsWith("### ") || lines[index].startsWith("## "))) break
+      if (inBlock && lines[index].startsWith(prefix)) {
+        lines[index] = transform(lines[index])
+        changed = true
+        break
+      }
+    }
+    assert.equal(changed, true, `precondition: ${prefix} line for ${id}`)
+    return lines.join("\n")
+  }
+  const mutateTableField = (report, id, field, transform) => {
+    const cellIndex = { area: 2, status: 3, temperature: 4, repetitions: 5, p50: 6, p95: 7, min: 8, max: 9, mean: 10, units: 11, oracle: 12 }
+    const lines = report.split("\n")
+    let changed = false
+    for (let index = 0; index < lines.length; index += 1) {
+      if (!lines[index].startsWith(`| \`${id}\` | `)) continue
+      const parts = lines[index].split("|")
+      assert.equal(parts.length, 14, `precondition: table row columns for ${id}`)
+      parts[cellIndex[field]] = ` ${transform(parts[cellIndex[field]].trim())} `
+      lines[index] = parts.join("|")
+      changed = true
+      break
+    }
+    assert.equal(changed, true, `precondition: table row for ${id}`)
+    return lines.join("\n")
+  }
+
+  const driftCases = [
+    [
+      "detail raw sample drift",
+      (report) =>
+        replaceDetailLine(report, scenarioId, "- Raw samples: ", (line) => {
+          const match = line.match(/`(\[[^\]]*\])`$/)
+          assert.ok(match, "precondition: raw samples line")
+          const samples = JSON.parse(match[1])
+          samples[0] += 1
+          return `- Raw samples: \`${JSON.stringify(samples)}\``
+        }),
+      /report detail raw samples: value drift/,
+    ],
+    [
+      "detail summary drift",
+      (report) =>
+        replaceDetailLine(report, scenarioId, "- Summary: ", (line) =>
+          line.replace(/p50=([-0-9.eE]+)/, (_, value) => `p50=${String(Number(value) + 1)}`),
+        ),
+      /report detail summary: p50 drift/,
+    ],
+    [
+      "detail status drift",
+      (report) =>
+        replaceDetailLine(report, scenarioId, "- Area: ", (line) =>
+          line.replace("status: **measured**", "status: **unmeasured**"),
+        ),
+      /report detail: status drift/,
+    ],
+    [
+      "summary table p50 drift",
+      (report) => mutateTableField(report, scenarioId, "p50", (value) => String(Number(value) + 1)),
+      /report summary table: p50 drift/,
+    ],
+    [
+      "summary table repetitions drift",
+      (report) => mutateTableField(report, scenarioId, "repetitions", (value) => String(Number(value) + 1)),
+      /report summary table: repetitions drift/,
+    ],
+  ]
+  for (const [label, mutateReport, expected] of driftCases) {
+    const mutated = structuredClone(base)
+    mutated.report = mutateReport(mutated.report)
+    const errors = validateEvidence(mutated)
+    assert.ok(errors.length > 0, `${label}: expected validation errors`)
+    assert.ok(
+      errors.some((message) => expected.test(message)),
+      `${label}: expected ${expected}, got: ${errors.join(" | ")}`,
+    )
+  }
+
+  const noteDrift = structuredClone(base)
+  const noteScenario = noteDrift.json.scenarios.find((entry) => entry.id === scenarioId)
+  noteScenario.notes = noteScenario.notes.replace("over 39 test files", "over 42 test files")
+  const noteErrors = validateEvidence(noteDrift)
+  assert.ok(
+    noteErrors.some((message) => /facts\.testFiles=39/.test(message)),
+    `narrative count drift must fail against facts.testFiles: ${noteErrors.join(" | ")}`,
+  )
+})
+
 test("validator checks consistency, not timing thresholds", () => {
   const base = loadEvidence()
   const mutated = structuredClone(base)
   const scenario = mutated.json.scenarios.find((entry) => entry.status === "measured")
+  const id = scenario.id
   scenario.rawSamples = scenario.rawSamples.map((sample, index) => sample * 1000000 + index + 123)
   const recomputed = summarizeSamples(scenario.rawSamples)
   scenario.summary = {
@@ -930,6 +1295,42 @@ test("validator checks consistency, not timing thresholds", () => {
     min: Math.round(recomputed.min * 1000) / 1000,
     max: Math.round(recomputed.max * 1000) / 1000,
     mean: Math.round(recomputed.mean * 1000) / 1000,
+  }
+  // Keep the Markdown report numerically consistent with the mutated JSON so
+  // the only change under test is the sample magnitude (no threshold check).
+  mutated.report = mutated.report
+    .split("\n")
+    .map((line) => {
+      if (line.startsWith(`| \`${id}\` | `)) {
+        const parts = line.split("|")
+        parts[5] = ` ${scenario.repetitions} `
+        parts[6] = ` ${scenario.summary.p50} `
+        parts[7] = ` ${scenario.summary.p95} `
+        parts[8] = ` ${scenario.summary.min} `
+        parts[9] = ` ${scenario.summary.max} `
+        parts[10] = ` ${scenario.summary.mean} `
+        return parts.join("|")
+      }
+      return line
+    })
+    .join("\n")
+  {
+    const lines = mutated.report.split("\n")
+    let inBlock = false
+    for (let index = 0; index < lines.length; index += 1) {
+      if (lines[index].startsWith(`### \`${id}\` — `)) {
+        inBlock = true
+        continue
+      }
+      if (inBlock && (lines[index].startsWith("### ") || lines[index].startsWith("## "))) break
+      if (!inBlock) continue
+      if (lines[index].startsWith("- Raw samples: ")) {
+        lines[index] = `- Raw samples: \`${JSON.stringify(scenario.rawSamples)}\``
+      } else if (lines[index].startsWith("- Summary: ")) {
+        lines[index] = `- Summary: p50=${scenario.summary.p50}, p95=${scenario.summary.p95}, min=${scenario.summary.min}, max=${scenario.summary.max}, mean=${scenario.summary.mean}, count=${scenario.summary.count}`
+      }
+    }
+    mutated.report = lines.join("\n")
   }
   assert.deepEqual(validateEvidence(mutated), [])
 })

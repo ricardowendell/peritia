@@ -146,7 +146,13 @@ removing per-repetition directories and the workspace in `finally`.
   warm and most activation/archive/resource/compatibility/developer-feedback/
   reliability scenarios use 5; activation latency scenarios use 7; the long
   library test suite uses 3 repetitions (~51 s each); `dev-archive-size` uses
-  3. Every raw sample is retained in order.
+  3. Every raw sample is retained in order. At frozen subject base commit
+  `846ddb3`, the top-level `scripts/lib/*.test.mjs` glob covers 39 test files
+  (528 tests); after adding this slice's validation test it covers 40 files
+  (533 tests). The validator cross-checks per-scenario Markdown report
+  status/repetitions/raw samples/summaries against JSON and checks narrative
+  counts against recorded facts, with a negative drift fixture proving mismatch
+  fails; it never enforces timing thresholds.
 - **Quantile rule (linear-interpolation-R7):** sort samples ascending; for
   probability `p`, `index = (n - 1) * p`; `p50` uses `p = 0.5`, `p95` uses
   `p = 0.95`; linearly interpolate between `floor(index)` and

@@ -402,10 +402,15 @@ dashboard/store, no tag/push and no paid/model/network/behavioral draw.
   scenario IDs/commands/sample counts/nonempty raw samples/p50-p95-min-max-mean
   recomputation against linear-interpolation-R7 within 0.001/correctness fields/
   nonempty honest limits/matching subject and counts between JSON and report/
-  advisory owner+scope+approval+notEnforced/no enforcement markers; negative
-  in-memory fixtures reject tampered/placeholder/inconsistent/advisory-enforced
-  evidence; never enforces timing thresholds (proved by the consistency-only
-  mutation test).
+  advisory owner+scope+approval+notEnforced/no enforcement markers; per-scenario
+  report summary-table and detail-block cross-check against JSON (area/status/
+  temperature/repetitions/raw samples/p50-p95-min-max-mean/units/oracle/
+  observed/notes) plus facts-vs-narrative count and facts-vs-observed numeric
+  consistency (e.g. `facts.testFiles` vs "39 test files"); negative in-memory
+  fixtures reject tampered/placeholder/inconsistent/advisory-enforced
+  evidence and report/JSON numeric drift (raw samples, summary, status,
+  repetitions, table fields, note counts); never enforces timing thresholds
+  (proved by the consistency-only mutation test).
 - `docs/specs/active/SPEC-0185-quality-attribute-baselines.md` — status
   implemented and this Results record.
 
@@ -457,7 +462,9 @@ were removed and no real user/global state was mutated.
   denial-of-service claim.
 - Developer feedback: catalog p50 ~29 ms, lint p50 ~161 ms, typecheck p50
   ~250 ms, boundaries p50 ~484 ms, full lib tests 3 reps p50 ~51.2 s (528
-  tests at subject base), cold offline `npm ci` 5 reps p50 ~628 ms (51
+  tests over 39 top-level `scripts/lib/*.test.mjs` files at subject base; 40
+  files / 533 tests after adding this slice's validation test; repetition note
+  ~51 s each), cold offline `npm ci` 5 reps p50 ~628 ms (51
   packages, no network, lockfile unchanged), archive size 555460 bytes;
   `verification-collector-check-evidence` p50 ~69 ms (6 documents, 0 errors,
   0 warnings); affected/incremental revalidation explicitly unmeasured.
@@ -479,24 +486,38 @@ were removed and no real user/global state was mutated.
   `ENOENT`, plus the quantile unit assertion comparing `3.8499999999999996`
   with strict equality `3.85`; the assertion was corrected to an explicit
   floating tolerance).
-- Green: after writing evidence/protocol/report, `node --test
-  scripts/lib/quality-baselines.test.mjs` passes `tests 4`, `pass 4`, `fail 0`
-  (negative in-memory fixtures reject tampered metadata/summary/samples/
-  scenario/command/advisory/limits/report/claims/placeholders/enforcement
-  markers; consistency-only mutation test proves timing thresholds are not
-  enforced).
+- Green after evidence: `node --test scripts/lib/quality-baselines.test.mjs`
+  passed `tests 4`, `pass 4`, `fail 0` (negative in-memory fixtures reject
+  tampered metadata/summary/samples/scenario/command/advisory/limits/report/
+  claims/placeholders/enforcement markers; consistency-only mutation test
+  proves timing thresholds are not enforced).
+- Post-review correction (commit after `ceaaa69`): reviewer HIGH finding fixed
+  `dev-lib-tests` oracle/notes from "528 tests over 42 files" to the observed
+  39 top-level `scripts/lib/*.test.mjs` files at base `846ddb3`
+  (`facts.testFiles: 39`/`correctness.observed.testFiles: 39` remain the single
+  source of truth; verified 39 at base, 40 after adding this slice's test), and
+  corrected the stale "~55s each" repetition note to the measured ~51s; swept
+  JSON/Markdown and found no other count/file/note mismatch. Reviewer LOW
+  finding fixed in the validator/test: per-scenario Markdown summary-table and
+  detail blocks (status/temperature/repetitions/raw samples/summary p50/p95/
+  min/max/mean/units/oracle/observed/notes) are cross-checked against JSON, and
+  `facts.testFiles`/`facts.tests` are checked against narrative oracle/notes
+  counts and numeric observed facts; a negative drift regression test asserts
+  raw-sample/summary/status/table/note-count mismatch fails. The consistent
+  mutation test still proves no timing threshold is enforced. Quality suite is
+  now 5 tests; full lib tests are 533.
 
-### Gates run (exact observed results)
+### Gates run (exact observed results, post-review correction)
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/quality-baselines.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0`, `duration_ms 118.522583` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 532`, `pass 532`, `fail 0`, `duration_ms 53024.567375` (includes new 4-test quality-baselines suite) |
+| `node --test scripts/lib/quality-baselines.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms 199.207166` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 533`, `pass 533`, `fail 0`, `duration_ms 51137.028042` (includes new 5-test quality-baselines suite) |
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 14 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
 | `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (127 modules, 380 dependencies cruised)` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
-| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base HEAD~1` | see final verification below |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base 846ddb3` and `--base HEAD~1` | see final verification below |
 
 ### Honest limits / non-readiness
 
@@ -510,7 +531,8 @@ require human owner approval before any future use.
 
 ### Final verification
 
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base 846ddb3` — exit 0, `ok <worktree>/docs/specs/active/SPEC-0185-quality-attribute-baselines.md — contract holds` (0 errors, 0 warnings).
 - `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base HEAD~1` — exit 0, `ok <worktree>/docs/specs/active/SPEC-0185-quality-attribute-baselines.md — contract holds` (0 errors, 0 warnings).
-- `git diff --name-only HEAD~1` — exactly the 5 declared files above; no undeclared file touched; no push/tag/policy/CI/dependency/lockfile/product change.
-- `node --test scripts/lib/quality-baselines.test.mjs` rerun after the spec Results update — exit 0, `tests 4`, `pass 4`, `fail 0`.
+- `git diff --name-only 846ddb3` — exactly the 5 declared files above; no undeclared file touched; no push/tag/policy/CI/dependency/lockfile/product change.
+- `node --test scripts/lib/quality-baselines.test.mjs` rerun after the spec Results update — exit 0, `tests 5`, `pass 5`, `fail 0`.
 

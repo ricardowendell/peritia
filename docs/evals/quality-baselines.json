@@ -3760,7 +3760,7 @@
       },
       "units": "ms",
       "correctness": {
-        "oracle": "node --test scripts/lib/*.test.mjs exits 0 with tests >= 500, pass == tests, fail 0 (subject baseline 528 tests over 42 files before adding SPEC-0185 test).",
+        "oracle": "node --test scripts/lib/*.test.mjs exits 0 with tests >= 500, pass == tests, fail 0 (subject baseline 528 tests over 39 test files before adding SPEC-0185 test).",
         "observed": "{\"exit\":0,\"testFiles\":39,\"tests\":528,\"pass\":528,\"fail\":0}",
         "passed": true
       },
@@ -3770,9 +3770,9 @@
         "tests": 528,
         "pass": 528,
         "fail": 0,
-        "repetitionNote": "3 repetitions for a long suite (~55s each at subject base); single-host sample, not a benchmark"
+        "repetitionNote": "3 repetitions for a long suite (~51s each at subject base); single-host sample, not a benchmark"
       },
-      "notes": "Baseline measured at frozen subject base before adding the SPEC-0185 test file; 528 tests over 42 test files; 3 repetitions because each run is ~51s; single-host sample, not a benchmark.",
+      "notes": "Baseline measured at frozen subject base before adding the SPEC-0185 test file; 528 tests over 39 test files; 3 repetitions because each run is ~51s; single-host sample, not a benchmark.",
       "reason": null,
       "advisoryBudgets": [
         "advisory-budget-developer-feedback"
