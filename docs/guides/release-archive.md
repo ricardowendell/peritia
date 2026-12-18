@@ -76,14 +76,17 @@ Heuristic secret scanning is a high-confidence guard, **not** a substitute for
 human review, a DLP product, signing or attestation. Limits:
 `maxEntries: 4000` (total tar entries including `release-manifest.json`, so the
 source limit reserves one slot and is 3999 files), `maxFileBytes: 2,000,000`,
-`maxTotalBytes: 20,000,000`, and bounded gzip decompression
-`maxOutputLength = 20,000,000 + 4000 * 1024 + 1,048,576 = 26,116,096` bytes.
-Entry count/file-size/total-byte limits are enforced as the tar stream is
-parsed, and gzip decompression passes an explicit output bound before parsing,
-so a crafted count/size/gzip-bomb archive fails closed before unbounded
-allocation. Verification also enforces canonical file modes (`0644`/`0755`
-only), strictly sorted tar entry paths, normalized metadata and the fixed
-gzip header bytes.
+`maxTotalBytes: 20,000,000` (source/content file bytes; the in-archive
+`release-manifest.json` is excluded from the total-byte limit consistently in
+build, parse and verify, while still counting toward `maxEntries` and
+`maxFileBytes`), and bounded gzip decompression
+`maxOutputLength = MAX_DECOMPRESSED_BYTES = 20,000,000 + 4000 * 1024 + 1,048,576 = 25,144,576`
+bytes. Entry count/file-size/total-byte limits are enforced as the tar stream
+is parsed, and gzip decompression passes an explicit output bound before
+parsing, so a crafted count/size/gzip-bomb archive fails closed before
+unbounded allocation. Verification also enforces canonical file modes
+(`0644`/`0755` only), strictly sorted tar entry paths, normalized metadata and
+the fixed gzip header bytes.
 
 ## Commands (all model-free)
 

@@ -646,7 +646,7 @@ export function parseTarArchive(
     if (size > maxFileBytes) {
       limitFail("size-limit-exceeded", `tar entry ${path} size ${size} exceeds maxFileBytes (${maxFileBytes})`)
     }
-    totalBytes += size
+    if (path !== MANIFEST_PATH) totalBytes += size
     if (totalBytes > maxTotalBytes) {
       limitFail("total-size-exceeded", `tar entry bytes ${totalBytes} exceed maxTotalBytes (${maxTotalBytes})`)
     }

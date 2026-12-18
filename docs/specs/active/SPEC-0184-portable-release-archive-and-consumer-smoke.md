@@ -488,15 +488,16 @@ distribution/consumption guide is
   `release-manifest.json` (`formatVersion: 1`, package name/version, source
   tag/commit/validated, ordered entry paths/modes/sizes/SHA-256 digests,
   allowlist metadata including library files), external `<archive>.sha256`
-  checksum, bounded decompression (`maxOutputLength = 26,116,096`) plus
-  in-parser entry-count/file-size/total-byte limits, canonical-mode/sorted-
+  checksum, bounded decompression (`maxOutputLength = 25,144,576`) plus
+  in-parser entry-count/file-size/total-byte limits (manifest excluded from
+  total bytes consistently in build/parse/verify), canonical-mode/sorted-
   order/fixed-gzip-header verification, tag/package/CHANGELOG validation,
   deterministic release-notes extraction, fail-closed verify (`0`/`1`/`2`, no
   archive code execution/partial output) and safe verify-before-write
-  extraction. Observed corrected-worktree build (explicit `--source-commit
-  a67e14a…`): 217 entries (+manifest), `555456` archive bytes, `2207744` tar
-  bytes, SHA-256
-  `b0731f15676f11341e55144de0ec7b84dbc2a9298047133d88010ecae7cf797d`;
+  extraction. Observed re-review-corrected-worktree build (explicit
+  `--source-commit 736b5b6…`): 217 entries (+manifest), `555456` archive bytes,
+  `2207744` tar bytes, SHA-256
+  `35d640498904eebd81474bcdd6c308041d8296df64eedf0829b20dd03532c748`;
   same-environment rebuild byte-identical and notes identical. Negative fixtures
   cover credential-like content, forbidden answer-key/private-store/allowlist
   paths, missing runtime file, checksum/manifest/entry tamper/missing/extra,
@@ -516,7 +517,7 @@ distribution/consumption guide is
   two-version (`1.0.0`/temp `1.0.1`) upgrade/rollback preserving project/profile/
   sentinel, unsupported `formatVersion: 999` refusal with no extraction output,
   isolated HOME snapshot unchanged and temp cleanup in `finally`.
-  `scripts/lib/release-archive.test.mjs` (12 tests) and
+  `scripts/lib/release-archive.test.mjs` (14 tests) and
   `scripts/lib/consumer-smoke.test.mjs` (5 tests) pass, including smoke exit 7
   propagation and failure cleanup.
 - **F2 CI/catalog/release workflow:** `package.json` adds only
@@ -559,18 +560,25 @@ junk/malformed parse exit tests; added CLI `extract` positive/negative tests
 no partial/outside writes); reserved the manifest slot so source entries cap at
 3999 and total entries at 4000 with a boundary test; corrected the stale
 `docs/evals/check-catalog.md` honest-limits workflow note; updated guide/
-evidence/spec counts, sizes and hash.
+evidence/spec counts, sizes and hash. Second re-review correction: aligned all
+documented decompression-bound claims to the actual exported
+`MAX_DECOMPRESSED_BYTES = 25,144,576` (`20,000,000 + 4000 * 1024 + 1,048,576`)
+and added a regression test deriving the constant/formula and asserting every
+documented number; excluded the in-archive manifest from `maxTotalBytes`
+consistently in parser/build/verify and added a total-byte boundary test
+(source at exactly 20,000,000 bytes builds/parses/verifies; one more byte fails)
+plus the in-memory manifest-exclusion case.
 
 Gates run locally on macOS arm64 Node `v24.22.3` (pinned dev tooling installed
 with `npm ci --ignore-scripts --no-audit --no-fund`; no dependency/lockfile
-change): `node --test scripts/lib/release-archive.test.mjs` — 12 pass, 0 fail;
+change): `node --test scripts/lib/release-archive.test.mjs` — 14 pass, 0 fail;
 `node --test scripts/lib/consumer-smoke.test.mjs` — 5 pass, 0 fail;
 `node scripts/check-consumer-smoke.mjs` — exit 0 (`checks 15`, isolated HOME
 unchanged, workspace cleaned); `node --test scripts/lib/check-catalog.test.mjs`
 — 11 pass, 0 fail; `node scripts/check-catalog.mjs` — exit 0 (14 checks);
 `npx tsc --noEmit` — exit 0 (`TypeScript: No errors found`); `npm run --silent
 boundaries` — exit 0 (127 modules, 380 dependencies cruised, no violations);
-`node --test scripts/lib/*.test.mjs` — 526 pass, 0 fail;
+`node --test scripts/lib/*.test.mjs` — 528 pass, 0 fail;
 `node scripts/check-evidence.mjs` — 6 documents, 0 errors, 0 warnings;
 `node scripts/spec-check.mjs --spec
 docs/specs/active/SPEC-0184-portable-release-archive-and-consumer-smoke.md

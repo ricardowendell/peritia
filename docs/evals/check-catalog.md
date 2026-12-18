@@ -68,7 +68,7 @@ never catalog checks or CI gates.
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
 | `npx tsc --noEmit` | exit 0 — no type errors (`SPEC-0184` rerun with pinned dev tooling) |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (127 modules, 380 dependencies cruised)` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 526`, `pass 526`, `fail 0` (`SPEC-0184` rerun after review fixes) |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 528`, `pass 528`, `fail 0` (`SPEC-0184` rerun after re-review fixes) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
 | `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) |

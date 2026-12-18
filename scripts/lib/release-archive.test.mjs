@@ -286,6 +286,88 @@ test("archive decompression and parser limits fail closed before unbounded alloc
   )
 })
 
+test("documented decompression bound matches the exported constant and formula", () => {
+  const computed =
+    ARCHIVE_LIMITS.maxTotalBytes + ARCHIVE_LIMITS.maxEntries * 1024 + 1024 * 1024
+  assert.equal(MAX_DECOMPRESSED_BYTES, computed)
+  assert.equal(MAX_DECOMPRESSED_BYTES, 25_144_576)
+  const formatted = MAX_DECOMPRESSED_BYTES.toLocaleString("en-US")
+  assert.equal(formatted, "25,144,576")
+  const docs = [
+    join(REPO, "docs", "guides", "release-archive.md"),
+    join(REPO, "docs", "evals", "release-archive.md"),
+    join(REPO, "docs", "specs", "active", "SPEC-0184-portable-release-archive-and-consumer-smoke.md"),
+  ]
+  for (const doc of docs) {
+    const text = readFileSync(doc, "utf8")
+    assert.ok(text.includes(formatted), `${doc} must document maxOutputLength ${formatted}`)
+    assert.doesNotMatch(text, /26,116,096|26116096/, `${doc} carries stale decompression bound`)
+  }
+  const guide = readFileSync(docs[0], "utf8")
+  assert.match(
+    guide,
+    /20,000,000 \+ 4000 \* 1024 \+ 1,048,576 = 25,144,576/,
+    "guide must show the arithmetic for the documented limit",
+  )
+})
+
+test("total-byte limit excludes the manifest consistently across build, parse and verify", () => {
+  const manifestBytes = Buffer.from("{}\n")
+  const smallTar = encodeTarArchive([
+    { path: "file.txt", data: Buffer.from("12345"), mode: 0o644, typeflag: "0" },
+    { path: MANIFEST_PATH, data: manifestBytes, mode: 0o644, typeflag: "0" },
+  ])
+  const parsed = parseTarArchive(smallTar, { maxTotalBytes: 5 })
+  assert.equal(parsed.length, 2)
+  assert.throws(
+    () => parseTarArchive(smallTar, { maxTotalBytes: 4 }),
+    (error) => error instanceof ArchiveError && error.findings.some((finding) => finding.rule === "total-size-exceeded"),
+  )
+
+  const fixture = runtimeFixture("release-total-boundary-")
+  try {
+    const base = collectRuntimeFiles(fixture)
+    const baseBytes = base.files.reduce((sum, file) => sum + file.data.length, 0)
+    assert.ok(baseBytes < ARCHIVE_LIMITS.maxTotalBytes)
+    let remaining = ARCHIVE_LIMITS.maxTotalBytes - baseBytes
+    let part = 0
+    while (remaining > 0) {
+      const size = Math.min(remaining, ARCHIVE_LIMITS.maxFileBytes)
+      const partFile = join(
+        fixture,
+        "skills",
+        "review-code",
+        "references",
+        `exact-limit-${String(part).padStart(2, "0")}.bin`,
+      )
+      writeFileSync(partFile, Buffer.alloc(size, 0x61))
+      remaining -= size
+      part += 1
+    }
+    const built = buildReleaseArchive({ root: fixture })
+    const verified = verifyArchiveBytes(built.archiveBytes, { checksumText: built.checksumText })
+    assert.equal(
+      verified.ok,
+      true,
+      JSON.stringify(verified.findings.filter((finding) => finding.rule === "total-size-exceeded")),
+    )
+    assert.equal(
+      built.files.reduce((sum, file) => sum + file.data.length, 0),
+      ARCHIVE_LIMITS.maxTotalBytes,
+    )
+
+    writeFileSync(join(fixture, "skills", "review-code", "references", "over-limit.txt"), "x")
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) =>
+        error instanceof ArchiveError &&
+        error.findings.some((finding) => finding.rule === "total-size-exceeded"),
+    )
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test("tag, source commit and CHANGELOG release-notes validation rejects mismatches deterministically", () => {
   const changelog = readFileSync(join(REPO, "CHANGELOG.md"), "utf8")
   const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))

@@ -30,8 +30,10 @@ were not run.
   source tag/commit/validated, ordered entries path/type/mode/modeOctal/size/
   sha256, canonical allowlist metadata including library files, gzip/
   normalization/limits), external SHA-256 checksum, bounded gzip decompression
-  (`maxOutputLength = 26,116,096` bytes) and streaming/enforced entry count/
-  file-size/total-size limits while parsing tar, canonical-mode/sorted-order/
+  (`maxOutputLength = 25,144,576` bytes) and streaming/enforced entry count/
+  file-size/total-size limits while parsing tar (manifest excluded from total
+  bytes consistently in build/parse/verify, while counting toward entries/
+  file size), canonical-mode/sorted-order/
   fixed-gzip-header enforcement, tag/package/CHANGELOG validation and
   release-note extraction, fail-closed verification (parse errors exit `2`,
   verification/security failures exit `1`), and safe extraction that verifies
@@ -91,12 +93,12 @@ were not run.
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 12`, `pass 12`, `fail 0`, `duration_ms ≈ 4912` (red first before implementation: module absent `ERR_MODULE_NOT_FOUND`; post-review regression tests added first and failed before fixes) |
-| `node --test scripts/lib/consumer-smoke.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms ≈ 6715` (`real ≈ 8.8–10.0s` single samples) |
-| `node scripts/check-consumer-smoke.mjs` | exit 0 — `ok consumer smoke — archive agent-skills@1.0.0 (1); checks 15; isolated HOME unchanged; workspace cleaned` (`real 8.76s` single sample) |
-| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0`, `duration_ms ≈ 4280` |
+| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 14`, `pass 14`, `fail 0`, `duration_ms ≈ 7090` (red first before implementation: module absent `ERR_MODULE_NOT_FOUND`; post-review regression tests added first and failed before fixes) |
+| `node --test scripts/lib/consumer-smoke.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms ≈ 6520` (`real ≈ 8.1–10.0s` single samples) |
+| `node scripts/check-consumer-smoke.mjs` | exit 0 — `ok consumer smoke — archive agent-skills@1.0.0 (1); checks 15; isolated HOME unchanged; workspace cleaned` (`real 8.07s` single sample) |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0`, `duration_ms ≈ 2380` |
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 14 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 526`, `pass 526`, `fail 0`, `duration_ms ≈ 66395` (post-review rerun; earlier 521-test run exposed only the then-missing `docs/evals/release-archive.md` link, resolved by this page) |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 528`, `pass 528`, `fail 0` (post-second-review rerun; earlier 521-test run exposed only the then-missing `docs/evals/release-archive.md` link, resolved by this page) |
 | `npx tsc --noEmit` | exit 0 — no type errors (pinned dev tooling installed with `npm ci --ignore-scripts --no-audit --no-fund`; no lockfile change) |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (127 modules, 380 dependencies cruised)` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b` |
@@ -106,26 +108,26 @@ Timings are single local samples on the noted environment, not benchmarks.
 
 ### Archive build, manifest, checksum and reproducibility
 
-A local model-free build on the review-corrected worktree (with explicit
-`--source-commit a67e14a…` metadata) was observed:
+A local model-free build on the re-review-corrected worktree (with explicit
+`--source-commit 736b5b6…` metadata) was observed:
 
 ```sh
 node scripts/release-archive.mjs build --tag v1.0.0 \
-  --source-commit a67e14ab7b030c43fe22f22e03bc9a8c144ac44b \
+  --source-commit 736b5b690a46a0bf7b6e5ef7875cbe4366935082 \
   --out <tmp>/peritia-v1.0.0.tar.gz --notes <tmp>/notes.md --json
 ```
 
 Observed result: exit 0, `formatVersion: 1`, package `agent-skills@1.0.0`,
-source `{ tag: "v1.0.0", commit: "a67e14ab7b030c43fe22f22e03bc9a8c144ac44b",
+source `{ tag: "v1.0.0", commit: "736b5b690a46a0bf7b6e5ef7875cbe4366935082",
 validated: true }`, `manifest.entries: 217` (218 tar entries including
 `release-manifest.json`), archive bytes `555456`, decompressed tar bytes
 `2207744`, SHA-256
-`b0731f15676f11341e55144de0ec7b84dbc2a9298047133d88010ecae7cf797d`,
+`35d640498904eebd81474bcdd6c308041d8296df64eedf0829b20dd03532c748`,
 checksum file with the same digest; notes began `## [1.0.0] — 2026-12-15` (the
 matching CHANGELOG section, not the next section). A second build with the same
 options produced byte-identical archive bytes (`cmp` exit 0) and identical notes
-(`cmp` exit 0). One `build` sample took `real 0.42s` (`user 0.13s`, `sys
-0.05s`). Verification of that archive with its checksum and `--tag v1.0.0`
+(`cmp` exit 0). One `build` sample took `real 0.34s` (`user 0.13s`, `sys
+0.06s`). Verification of that archive with its checksum and `--tag v1.0.0`
 exited 0.
 
 Allowlist count in the observed archive (217 files): `bin` 1, `src` 9,
@@ -173,11 +175,17 @@ the smoke/negative CLI tests:
   tar fail (`non-canonical-mode`) and safe extraction refuses; unsorted tar
   entries fail (`archive-entry-order`); altered gzip mtime/OS header with
   recomputed checksum fails (`gzip-header-mismatch`); a gzip expansion beyond
-  the explicit `maxOutputLength` fails (`decompressed-size-exceeded`) before
-  unbounded allocation; parser enforces entry-count/file-size/total-byte limits
-  as it reads; the `maxEntries` boundary reserves the manifest slot (3999
-  source files build/verify as 4000 total entries; 4000 source files fail
-  build with `entry-count-exceeded`).
+  the explicit `maxOutputLength = 25,144,576` fails
+  (`decompressed-size-exceeded`) before unbounded allocation; parser enforces
+  entry-count/file-size/total-byte limits as it reads; the `maxEntries` boundary
+  reserves the manifest slot (3999 source files build/verify as 4000 total
+  entries; 4000 source files fail build with `entry-count-exceeded`); the same
+  manifest-slot reservation is applied to total bytes (source files at exactly
+  `maxTotalBytes: 20,000,000` build/verify while parser excludes the manifest
+  from the total consistently; one additional source byte fails with
+  `total-size-exceeded`); a documentation-drift test derives
+  `MAX_DECOMPRESSED_BYTES` from the exported limits/formula and asserts the
+  guide/evidence/spec document `25,144,576` (and not a stale value).
 - **Unsafe tar entries:** traversal `../escape.txt`, absolute `/etc/passwd`
   (`unsafe-path`), symlink typeflag `2`, hardlink typeflag `1`, character
   device typeflag `3` (`unsafe-entry-type`) — all reject verification; safe
@@ -259,7 +267,11 @@ tests do not prove a live GitHub run.
   mode/order/header checks; this is bounded fail-closed hardening for the
   documented normalized format, not a universal compression-bomb or
   malicious-format parser proof. Source archives are capped at 3999 files so
-  the in-archive manifest makes at most 4000 total entries.
+  the in-archive manifest makes at most 4000 total entries; source/content
+  bytes are capped at 20,000,000 with `release-manifest.json` excluded from
+  the total-byte limit consistently in build, parse and verify (while still
+  bounded by `maxEntries`/`maxFileBytes`), and gzip decompression is capped at
+  `MAX_DECOMPRESSED_BYTES = 25,144,576`.
 - Same-environment byte identity is observed on Node `v24.22.3`/macOS arm64;
   different Node/zlib versions or platforms may change compressed bytes even
   with identical inputs. Gzip/deflate settings and the environment are recorded
