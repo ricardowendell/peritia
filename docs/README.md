@@ -12,7 +12,9 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.20.0` (evidence-integrity horizon: explicit enforced review
+through `V2.21.0` (active project-local activation apply/rollback horizon:
+explicit authorized apply with backups/receipts/idempotence and drift-refusing
+rollback, on top of V2.20 evidence integrity: explicit enforced review
 boundary/provenance/authority, relevant evidence binding and schema/lineage
 parity, and collector path/read/fingerprint/effect hardening, on top of V2.19
 first-run installation experience: explicit non-interactive
@@ -31,8 +33,9 @@ minimal evaluation/promotion protocol and model-free discovery DX evaluation,
 the V2.13 pinned dependency-cruiser boundary gate, narrow pure-kernel parser
 extraction, V2.12 architecture baseline/ADR-0007 and bounded TypeScript pilot,
 evidence contracts, review gate, bootstrap, spec/decision contracts and
-CLI0–CLI4 read-only operations). `V2.20.0` closed on 2026-12-17; the next
-horizon awaits a human policy commit. The product
+CLI0–CLI4 read-only operations). `V2.20.0` closed on 2026-12-17; `V2.21.0` is
+the active project-local activation apply/rollback horizon (SPEC-0176, #89/#69;
+#108/#106 separate architecture coordination). The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

@@ -560,13 +560,20 @@ spine. Current state:
   SPEC-0173–SPEC-0175 shipped). `#106` schema/typing inventory remains open; no
   PKI/sandbox/new dependency/schema version migration/frozen-artifact rewrite/
   paid draw.
-- **Next progression (pending horizon activation):** queued installation and
-  other remainders — authorized project-local activation apply/rollback
-  (#89/#69), #71 GitHub release tarball distribution (npm/npx later), #70 native
-  adapters, #42 EKC, #52 applied gate evolution, #102 live outcome screens,
-  #91 architecture/kernel slices, #88 authority/apply, #72–#74 data vertical,
-  and #95 when consumer/budget exists. A new horizon requires a separate human
-  policy commit.
+- **Active horizon V2.21.0 (project-local activation apply/rollback):**
+  `SPEC-0176` adds authorized `peritia activation apply` (exact plan digest +
+  `--yes`, preimage backup, atomic project-local native-root symlinks, apply
+  receipt, idempotence, auto-restore) and `peritia activation rollback`
+  (postimage verification, restore/remove only applied managed targets, drift
+  refusal), with truthful CLI/profile/capability/transparency docs and
+  model-free evidence. No global mutation/installer/registry/tarball/npm/#70/
+  runtime dependency/shell/model/paid draw/tag.
+- **Next progression (pending horizon activation):** #71 GitHub release tarball
+  distribution (npm/npx later), #70 native adapters, #108/#106 schema/typing
+  architecture track, #42 EKC, #52 applied gate evolution, #102 live outcome
+  screens, #91 architecture/kernel slices, #88 authority/apply, #72–#74 data
+  vertical, and #95 when consumer/budget exists. A new horizon requires a
+  separate human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

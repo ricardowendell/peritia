@@ -1246,3 +1246,20 @@ queued installation slices (apply/rollback #89/#69 → #71 tarball → #70 adapt
 require separate human activation; #42/#52/#102/#95/#98/#99 remainders stay
 open/conditional/budget-gated; no PKI/sandbox/new dependency/schema version
 migration/frozen-artifact rewrite/paid draw/tag.
+
+## V2.21.0 — Project-local activation apply and rollback (2026-12-18)
+
+Human policy activation after issue review/queued installation plan: `V2.21.0`
+is active for `SPEC-0176`/TASK-199 (#89/#69) with capabilities `pipeline`,
+`evidence` and `evals`. Adds explicit authorized `peritia activation apply`
+(exact plan-digest plus `--yes`, preimage backup before writes, atomic
+project-local native-root symlinks only, unmanaged/conflict preservation,
+idempotence and apply receipt, auto-restore on failure) and
+`peritia activation rollback` (postimage verification, remove/restore only
+applied/replaced managed targets, drift refusal, repeat no-op), with truthful
+CLI/profile/capability/transparency docs and model-free evidence. #108 schema
+tooling spike was mapped to #83/M5 and feeds #106 separately without blocking;
+#107 closed as delivered; #71 release tarball and #70 adapters remain queued
+after this horizon. No global/personal root mutation, `.agents` links,
+installer/registry/tarball/npm, new runtime dependency/shell/model/network/paid
+draw/schema/policy/CI change or tag is authorized.
