@@ -20,6 +20,7 @@ source_docs:
   - docs/glossary.md
   - docs/architecture.md
   - docs/decisions/ADR-0003-portable-review-gate.md
+  - docs/decisions/ADR-0009-explicit-review-enforcement-and-provenance.md
   - contracts/review/README.md
   - docs/evals/review-packet-collector.md
   - docs/evals/review-gate-integration.md
@@ -105,11 +106,12 @@ measurements.
   - Verify `cwd` containment with realpath resolution so a symlink inside the
     repository cannot escape outside the repository root; reject escaping cwd/
     descriptors and test the symlink-escape fixture. Keep descriptors as
-    explicit caller-authorized commands; make/validate an explicit effect-class
-    contract (for example `read_only`, `writes_ignored` or `unknown` as the
-    documented descriptor/collection classification; update validators,
-    defaults and CLI test descriptors consistently) and reject unknown/invalid
-    effect declarations rather than implying sandbox safety.
+    explicit caller-authorized commands; add optional descriptor field
+    `effect_class` with allowed values `read_only`, `writes_ignored`, `unknown`;
+    missing `effect_class` means an explicit `unknown` default with a
+    disclosure, invalid values are rejected, and no effect class implies
+    sandbox safety or changes caller authority. Update validators, defaults and
+    CLI test descriptors consistently.
   - Verify bounded command/output/time behavior: timeout and max-output limits
     are enforced and surfaced, descriptor validation rejects out-of-range
     values, and spawn errors, signals/signals, timeouts, max-buffer overflow and
@@ -165,8 +167,10 @@ measurements.
    rules are defined/tested; conservative broader-fresh-run/incomplete behavior
    is verified.
 2. Cwd containment uses realpath and rejects a symlink escape fixture; timeout/
-   output bounds, descriptor validation, explicit effect-class/authorized-command
-   contract and subprocess failure handling are tested; spawn error, timeout,
+   output bounds, descriptor validation, optional `effect_class`
+   (`read_only`/`writes_ignored`/`unknown` with missing defaulting to explicit
+   `unknown` disclosure and invalid values rejected) and authorized-command
+   contract, and subprocess failure handling are tested; spawn error, timeout,
    signal, max-buffer overflow and nonzero exits yield explicit error/fail
    receipts and never `pass`. Persistent relevant mutation yields
    `subject_changed_during_check`/incomplete, ignored relevant mutation is
@@ -193,20 +197,24 @@ None.
   define explicit subject/symlink/submodule/ignored/config/environment/dependency
   and unknown-closure semantics with conservative broader/fresh/incomplete
   behavior. It MUST verify realpath cwd containment against symlink escape. It
-  MUST enforce bounded timeout/output and validate explicit effect classes/
-  authorized descriptors, turning spawn/timeout/signal/max-buffer failures into
-  explicit error/fail receipts. It MUST document and test persistent/ignored
-  mutation, change-and-restore limitation and non-sandbox behavior. It MUST
-  measure hashing latency/bytes without unsafe optimization. It MUST NOT add a
-  sandbox, new runtime dependency, packet schema migration, frozen artifact
-  rewrite, review-gate/lineage changes, skill/runner/model/network/paid draw/
-  policy/CI change or tag. It SHOULD preserve existing packet consumers and
-  deterministic model-free behavior.
+  MUST enforce bounded timeout/output and validate optional `effect_class`
+  (`read_only`/`writes_ignored`/`unknown`, missing means explicit `unknown`
+  disclosure, invalid values rejected) and authorized caller descriptors,
+  turning spawn/timeout/signal/max-buffer failures into explicit error/fail
+  receipts. It MUST document and test persistent/ignored mutation,
+  change-and-restore limitation and non-sandbox behavior. It MUST measure
+  hashing latency/bytes without unsafe optimization. It MUST NOT add a sandbox,
+  new runtime dependency, packet schema migration, frozen artifact rewrite,
+  review-gate/lineage changes, skill/runner/model/network/paid draw/policy/CI
+  change or tag. It SHOULD preserve existing packet consumers and deterministic
+  model-free behavior.
 - Entities: ReviewPacket, Subject, Observation, Evidence receipt, Producer,
   ignored snapshot, working-tree digest, reviewed subject digest, exact Git
   path/NUL framing, read error vs missing, symlink target, submodule/gitlink,
   ignored/generated config, environment/dependency identity, input closure,
-  realpath cwd containment, check descriptor, effect class, authorized command,
+  realpath cwd containment, check descriptor, optional effect class
+  (`read_only`/`writes_ignored`/`unknown`, missing defaults to explicit
+  `unknown` disclosure), authorized command,
   timeout/output bound, subprocess failure, persistent vs change-and-restore
   mutation, non-sandbox boundary, hashing latency/bytes.
 - Approach: Inspect current collector/tests/CLI descriptors and packet

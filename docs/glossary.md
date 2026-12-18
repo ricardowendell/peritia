@@ -32,6 +32,15 @@ The named tool or function and version that created an **Observation** or
 **Evidence receipt**.
 _Avoid_: checker, runner
 
+**Producer provenance**:
+The explicit trust classification of an **Evidence receipt** or **Observation**
+producer — declared, structurally validated, observed, independently verified
+or optionally attested — kept separate from structural validity and producer
+allowlisting; only protected caller-controlled handover can support observed or
+independently-verified claims in enforced mode, and an allowlist is
+compatibility configuration rather than authentication.
+_Avoid_: signature, trust score, verified producer (alone), allowlist
+
 **Execution identity**:
 The inputs that determine run behaviour: model and provider revision (or
 explicit unknown), harness and tool configuration, prompt and context, fixture
@@ -55,6 +64,15 @@ The pure decision over a required-predicate list against **Evidence receipt**s,
 returning allow, deny, incomplete or requires_approval without granting
 authority beyond the caller's trust policy.
 _Avoid_: verdict, approval
+
+**Enforcement boundary**:
+The explicit caller-controlled boundary that obtains current observations of the
+**Subject**, spec/policy and required checks and places them with separately
+supplied caller authority before treating a **Gate** or **ReviewGateDecision**
+as current authorization; pure assessment of supplied or archived facts is
+distinct, and an enforcement decision still grants no merge, write or approval
+authority beyond the caller's policy.
+_Avoid_: gate, approval, merge authorization, signature
 
 **AcceptanceCriterion**:
 A numbered condition in a spec's Acceptance Criteria that a **ReviewFinding** or
@@ -84,11 +102,25 @@ over a **ReviewPacket**, findings and verdict, independent of and never
 overridden by the semantic verdict.
 _Avoid_: verdict, merge approval
 
+**Semantic support**:
+An explicitly identified reviewer judgment supporting an acceptance criterion or
+obligation that is not deterministic **Predicate result** evidence; it must stay
+labeled as judgment, never be promoted to proof, and does not require synthetic
+test evidence for subjective criteria.
+_Avoid_: proof, deterministic evidence, test pass, hidden judgment
+
 **Review exception**:
 A narrow, explicitly authorized deviation from a required review condition;
 unauthorized or mismatched exceptions have no effect, and an authorized
 exception yields requires_approval rather than automatic allowance.
 _Avoid_: waiver, override
+
+**Effect class**:
+The declared effect classification of a caller-authorized check descriptor (for
+example read-only, writes-ignored or unknown) recorded by the review collector
+to make side-effect assumptions explicit; it is not a sandbox and unknown is
+never treated as read-only.
+_Avoid_: sandbox, isolation guarantee, permission
 
 ## Bootstrap and readiness
 

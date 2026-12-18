@@ -27,6 +27,7 @@ source_docs:
   - docs/specs/active/SPEC-0121-shared-evidence-contract.md
   - docs/specs/active/SPEC-0145-implementation-receipt.md
   - docs/specs/active/SPEC-0173-enforced-review-boundary.md
+  - docs/decisions/ADR-0009-explicit-review-enforcement-and-provenance.md
 depends_on:
   - SPEC-0173-enforced-review-boundary
 blocks: []
@@ -104,12 +105,15 @@ and legacy advisory use reports its limits rather than pretending enforcement.
     disposition.
   - Require caller-supplied obligation/AC eligibility binding for
     pass/satisfied claims: each AC/OB maps to eligible deterministic predicate/
-    run IDs or an explicitly identified semantic judgment. Passing unrelated
+    run IDs or an explicitly identified semantic judgment. The caller/observed
+    context owns this eligibility map (not self-declared receipt/findings
+    artifacts). Passing unrelated
     lint/test/evidence does not satisfy an AC/OB; missing/unresolved/ineligible
     references fail with named findings; semantic judgment stays labeled as
     semantic support and is never promoted to deterministic proof. Preserve
     explicit semantic/advisory paths with honest limitations and keep existing
-    receipt schema fields/readability (no silent rehash or schema rewrite).
+    receipt/schema versions and fields readable (no silent rehash, schema
+    rewrite or version change pending #106).
   - Extend review-coverage validation so enforced review resolves
     `criteria_coverage.evidence_refs` to actual packet observations/checks/
     receipt results (or explicit observed handover) rather than arbitrary
@@ -215,8 +219,10 @@ None.
 
 - Requirements: The implementation MUST bind implementation runs/evidence to
   current subject/policy/input/oracle and reject unrelated passing evidence as
-  proof of an AC/OB. It MUST require an explicit eligibility mapping to
+  proof of an AC/OB. It MUST require an explicit eligibility mapping owned by
+  caller/observed context (not self-declared receipt/findings artifacts) to
   deterministic predicates/runs or an explicitly identified semantic judgment.
+  It MUST keep existing artifact schema versions unchanged pending #106.
   It MUST validate review-coverage evidence refs against actual packet
   observations/support types and reject unresolved deterministic support while
   permitting explicit semantic judgment for subjective ACs. It MUST align

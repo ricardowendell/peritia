@@ -21,6 +21,7 @@ source_docs:
   - docs/glossary.md
   - docs/architecture.md
   - docs/decisions/ADR-0003-portable-review-gate.md
+  - docs/decisions/ADR-0009-explicit-review-enforcement-and-provenance.md
   - docs/cli.md
   - contracts/review/README.md
   - contracts/evidence/README.md
@@ -137,21 +138,26 @@ never merges or writes state.
     mode remains assessment/test-only). Never derive enforcement authority from
     `--input` embedded `gateOptions`; explicit trusted test invocation may still
     evaluate frozen fixtures in assessment mode.
-  - Add a documented explicit enforcement mode/option (for example
-    `--enforce` with explicit current-observation inputs and external authority
-    supplied as options rather than inside the packet/fixture; final flag names
-    documented in `--help` and `docs/cli.md`). The wrapper forwards argv
-    unchanged; help/docs stay accurate and allow/deny/incomplete/requires-
-    approval exit codes are documented: `0` allow, nonzero (documented) for
-    deny/incomplete/requires-approval, `2` for invalid invocation/read/
-    observation error. It is read-only for repository state, never merges,
-    pushes, writes approvals or calls a model/network.
-  - Re-observe current facts immediately before the decision through an
-    explicit caller-controlled local observation boundary; reject fixture
-    authority and self-authored receipts as observed; validate `--now`/time
-    input as a real timestamp in every mode (invalid timestamp is a usage/read
-    error, never a silent pass) and require independent valid `now` for
-    expiring exceptions in enforced mode.
+  - Add a documented explicit enforcement mode/option (`--enforce`, with
+    final flag names documented in `--help` and `docs/cli.md`). The wrapper
+    forwards argv unchanged; help/docs stay accurate and enforced exits are
+    tested and documented: `0` only for `allow`, `1` for `deny`/`incomplete`/
+    `requires_approval`, `2` for invalid invocation/read/observation error.
+    Assessment remains `0` for any computed decision and `2` for errors. It is
+    read-only for repository state, never merges, pushes, writes approvals or
+    calls a model/network.
+  - The enforced mode itself performs fresh read-only local observation of
+    current subject/spec/policy/required-check facts immediately before the
+    decision using a protected caller-controlled adapter/receipt handover and
+    caller-supplied check descriptors (reusing collector logic where practical;
+    a separate observation JSON file is not an enforcement authority source).
+    Packet-embedded receipts remain claims only, never observed execution;
+    reject fixture `--input`/embedded `gateOptions` as enforcement authority.
+    Validate `--now`/time input as a real timestamp whenever supplied (invalid
+    timestamp is a usage/read error, never a silent pass) and require an
+    independent valid `now` when an exception has an expiry in enforced mode
+    (missing/invalid time yields `incomplete`/usage error, never silent
+    `allow`/approval).
 - **F2 — protocol, CLI contract and model-free evidence
   (`docs/analysis/evidence/enforcement-boundary.md`,
   `docs/evals/evidence-enforcement.md`, `contracts/review/README.md`,
@@ -205,12 +211,15 @@ never merges or writes state.
    documented.
 3. Assessment CLI exits remain `0`/`2` with `--input` assessment-only;
    explicit enforcement mode is implemented, forwarded by `bin/peritia.mjs`,
-   and documented with tested `0` allow vs nonzero deny/incomplete/requires-
-   approval and `2` invalid/error exits; `--now` timestamps are validated and
-   expiring exceptions without independent valid time never silently
-   allow/approve; exceptions are scoped to approved predicates/subject/spec/
-   policy/external authority with no producer self-waiver; no write, merge,
-   push, model or network behavior is added.
+   and documented with tested `0` only for `allow`, `1` for `deny`/`incomplete`/
+   `requires_approval`, and `2` for invalid/error; enforced mode freshly
+   observes current facts locally through the protected caller-controlled
+   adapter/handover using caller-supplied descriptors (not a separate
+   observation JSON authority input); `--now` timestamps are validated whenever
+   supplied and expiring exceptions without independent valid time never
+   silently allow/approve; exceptions are scoped to approved predicates/
+   subject/spec/policy/external authority with no producer self-waiver; no
+   write, merge, push, model or network behavior is added.
 4. `docs/analysis/evidence/enforcement-boundary.md`,
    `docs/evals/evidence-enforcement.md`, `contracts/review/README.md`,
    `docs/cli.md` and wrapper help are updated with protocols, commands,
@@ -226,17 +235,21 @@ None.
 - Requirements: The implementation MUST preserve pure assessment behavior for
   frozen review fixtures and E3 artifacts. It MUST add an explicit enforced
   review boundary taking separately observed current subject/spec/policy/
-  required-check/input facts and caller authority. It MUST reject missing
+  required-check/input facts and caller authority, with enforced CLI mode
+  freshly observing locally through a protected caller-controlled adapter/
+  receipt handover using caller-supplied check descriptors rather than a
+  separate observation JSON authority file. It MUST reject missing
   observations as incomplete and stale/mismatched/removed-check/recomputed-
   packet cases as deny. It MUST NOT let a packet or fixture choose mandatory
   checks/policy/authority or make self-authored receipts observed. It MUST make
   producer provenance classification explicit while retaining the allowlist as
-  compatibility configuration. It MUST validate time inputs and require
-  independent valid `now` for expiring exceptions in enforced mode. It MUST
-  preserve assessment exits and add documented nonzero enforced exits with no
-  merge/write/model/network. It MUST NOT add PKI, runtime dependency, schema
-  migration, collector/schema changes, new skill, policy/CI change or tag.
-  It SHOULD reuse existing review/evidence helpers and vocabulary.
+  compatibility configuration. It MUST validate time inputs whenever supplied
+  and require independent valid `now` for expiring exceptions in enforced mode.
+  It MUST preserve assessment exits and add enforced exits `0` only allow, `1`
+  deny/incomplete/requires_approval, `2` invalid/error with no merge/write/
+  model/network. It MUST NOT add PKI, runtime dependency, schema migration,
+  collector/schema changes, new skill, policy/CI change or tag. It SHOULD reuse
+  existing review/evidence helpers and collector logic and vocabulary.
 - Entities: ReviewPacket, ReviewFindings, ReviewVerdict, ReviewGateDecision,
   Evidence receipt, Producer, Subject, Gate, Review exception, Approval,
   observed current facts, caller authority, provenance levels (declared,
