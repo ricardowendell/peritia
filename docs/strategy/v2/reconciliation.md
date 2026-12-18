@@ -1196,3 +1196,24 @@ rollback, GitHub release tarball, later npm/npx, #70 adapters) require separate
 human activation; #42/#52/#102/#69/#89/#95/#98/#99 remainders stay open/
 conditional/budget-gated; no apply/symlink write/global mutation/installer/
 tarball/npm/registry/runtime dependency/paid draw/tag.
+
+## V2.20.0 — Evidence integrity at review and collection boundaries (2026-12-17)
+
+Human policy activation after grilled evidence-integrity design (#107, Q1–Q6):
+`V2.20.0` is active for `SPEC-0173` (enforced review boundary with protected
+local observation/handover, provenance classification, fixture authority
+exclusion, caller authority, expiry-time checks and documented assessment vs
+enforced exits), `SPEC-0175` (collector exact paths/read failures/closure/
+realpath cwd/bounds/explicit optional `effect_class`/mutation tests and hashing
+cost), and `SPEC-0174` (depends on SPEC-0173; caller/observed AC/OB eligibility
+and semantic support, evidence binding, schema/runtime parity differential
+fixtures/golden vectors and immutable-parent lineage) with capabilities
+`pipeline`, `evidence` and `evals`. `ADR-0009` records the enforcement/
+provenance decision; glossary terms **Enforcement boundary**, **Producer
+provenance**, **Semantic support** and **Effect class** are accepted. Existing
+artifact schema versions stay unchanged pending #106; the broader evidence
+schema/typing inventory is a required #106 deliverable. No PKI/signature
+service, sandbox, new runtime dependency/framework/skill, frozen review/E3 or
+historical-artifact rewrite, schema version migration, paid/model/network draw,
+policy/CI mutation or tag is authorized; queued installation slices remain
+separate future activation.

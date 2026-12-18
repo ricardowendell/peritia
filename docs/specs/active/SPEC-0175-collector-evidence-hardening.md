@@ -1,7 +1,7 @@
 ---
 id: SPEC-0175
 title: Review collector exact-path, read-failure, fingerprint and effect-boundary hardening
-status: draft
+status: ready
 priority: high
 milestone: V2.20.0
 capabilities:
@@ -110,8 +110,10 @@ measurements.
     `effect_class` with allowed values `read_only`, `writes_ignored`, `unknown`;
     missing `effect_class` means an explicit `unknown` default with a
     disclosure, invalid values are rejected, and no effect class implies
-    sandbox safety or changes caller authority. Update validators, defaults and
-    CLI test descriptors consistently.
+    sandbox safety or changes caller authority. Record the normalized class in
+    collection reasons/disclosures and descriptor/receipt inputs without
+    changing the v1 `ReviewPacket` `checks` schema; update validators, defaults
+    and CLI test descriptors consistently.
   - Verify bounded command/output/time behavior: timeout and max-output limits
     are enforced and surfaced, descriptor validation rejects out-of-range
     values, and spawn errors, signals/signals, timeouts, max-buffer overflow and

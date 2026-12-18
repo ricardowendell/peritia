@@ -1,6 +1,6 @@
 # Release horizons — manifest catalog
 
-**Planning emphasis (non-authorizing):** `V2.19.0` (first-run installation experience) is closed: `SPEC-0172` shipped top-level `peritia init`, profile-scoped read-only `peritia doctor`, refreshed README/getting-started/CLI/capability docs and transparency checks; no apply/symlink writes, global mutation, installer, tarball/npm/registry publication or runtime dependency. Later slices: authorized project-local apply/rollback, GitHub release tarball (npm/npx later), host adapters; #95 and existing #42/#52/#102/#69/#89/#70/#98/#99 remainders stay open/conditional/budget-gated. Retain canonical vocabulary/manifests; the next horizon activates only through the `docs/pipeline.md` policy block and a human commit.
+**Planning emphasis (non-authorizing):** `V2.20.0` is the active evidence-integrity horizon: `SPEC-0173` explicit enforced review boundary/provenance/authority (ADR-0009), `SPEC-0174` relevant evidence binding and schema/lineage parity (depends on 0173), and `SPEC-0175` collector path/read/fingerprint/effect hardening, with capabilities `pipeline`, `evidence` and `evals`. #106's schema/typing inventory remains a tracked deliverable; queued installation slices (project-local apply/rollback #89/#69 → #71 tarball → #70 adapters) and existing #42/#52/#102/#69/#89/#95/#98/#99 remainders stay separate/conditional/budget-gated. Retain canonical vocabulary/manifests; only the `docs/pipeline.md` policy block activates the horizon.
 
 One manifest per release horizon. This directory is the `milestones.directory`
 declared in the frontmatter of [`docs/pipeline.md`](../pipeline.md), and this
@@ -52,6 +52,7 @@ commit**; a tag alone advances nothing.
 | [`V2.17.0.md`](V2.17.0.md) | `Capability M0`, `M6`, `M9`, `M11` (planning) | #42, #52, #102, #65 coordination | `pipeline`, `evals` | Peritia bounds architecture/documentation assurance using existing audits and the dependency-cruiser gate, defines evolutionary gate lifecycle with an unapplied Peritia proposal, and publishes a frozen ambiguous-feature journey protocol plus model-free E1 walkthrough; live model screens budget-gated, no new engine/schema/runner/runtime dependency, policy/CI mutation, paid draw or tag (SPEC-0166–SPEC-0168 shipped; #42/#52/#102 remainders open) |
 | [`V2.18.0.md`](V2.18.0.md) | `Capability M6` (planning) | #92, #93, #94, #95 deferred | `pipeline`, `evals` | Peritia makes exploratory engineering first-class through minimal activity contracts/adaptive routing, a portable experiment contract with pure model-free structural verifier, and explicit disposition/promotion protocol; no new skill/runner/duplicate store/runtime dependency/live paid screen/policy mutation/tag (SPEC-0169–SPEC-0171 shipped; #95 deferred) |
 | [`V2.19.0.md`](V2.19.0.md) | `Capability M5` (planning) | #89/#100/#71/#101 coordination | `pipeline`, `evals` | Peritia improves first-run installation UX with explicit non-interactive `peritia init`, project-focused read-only `peritia doctor`, refreshed README/getting-started/CLI/capability docs and transparency checks; no apply/symlink writes, global mutation, installer, tarball/npm/registry or runtime dependency (SPEC-0172 shipped) |
+| [`V2.20.0.md`](V2.20.0.md) | `Capability M0`, `M1`, `M5` (planning) | #107; #106 coordination | `pipeline`, `evidence`, `evals` | Peritia closes evidence-integrity gaps with an explicit enforced review boundary/provenance/authority (ADR-0009), relevant evidence binding plus schema/lineage parity, and hardened collector paths/read errors/effects; no PKI/sandbox/new dependency/schema migration/frozen-artifact rewrite/paid draw/tag (SPEC-0173–SPEC-0175 active) |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -92,8 +93,9 @@ horizon (SPEC-0161–SPEC-0163, #100/#68/#101 static, priority hosts OpenCode ->
 GitHub Copilot CLI -> Claude) with capabilities `pipeline` and `evals`, and is
 closed; `V2.19.0` was the first-run installation-experience horizon
 (SPEC-0172, init/doctor docs; apply/tarball later) with capabilities `pipeline`
-and `evals`, and is closed; the next horizon awaits a human policy commit.
-GitHub
+and `evals`, and is closed; `V2.20.0` is the active evidence-integrity horizon
+(SPEC-0173–SPEC-0175, #107; #106 schema/typing inventory coordination) with
+capabilities `pipeline`, `evidence` and `evals`. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).

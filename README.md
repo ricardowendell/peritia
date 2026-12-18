@@ -550,13 +550,19 @@ spine. Current state:
   [`docs/evals/first-run.md`](docs/evals/first-run.md) (SPEC-0172 shipped).
   Apply/rollback, installer, release tarball/npm/registry publication and
   distribution remain later slices.
-- **Next progression (pending horizon activation):** existing open remainders
-  and later candidates — authorized project-local activation apply/rollback,
-  #71 GitHub release tarball distribution (npm/npx later), #70 native adapters,
-  #42 EKC, #52 applied gate evolution, #102 live outcome screens, #69/#89
-  apply/sync, #91 architecture/kernel slices, #88 authority/apply, #72–#74 data
-  vertical, and #95 when consumer/budget exists. A new horizon requires a
-  separate human policy commit.
+- **Active horizon V2.20.0 (evidence integrity):** `SPEC-0173` explicit enforced
+  review boundary/provenance/authority (ADR-0009), `SPEC-0174` relevant evidence
+  binding and schema/lineage parity (depends on 0173), and `SPEC-0175` collector
+  path/read/fingerprint/effect hardening; model-free with #106 schema/typing
+  inventory coordination and no PKI/sandbox/new dependency/schema migration/
+  frozen-artifact rewrite/paid draw/tag.
+- **Next progression (pending horizon activation):** queued installation and
+  other remainders — authorized project-local activation apply/rollback
+  (#89/#69), #71 GitHub release tarball distribution (npm/npx later), #70 native
+  adapters, #42 EKC, #52 applied gate evolution, #102 live outcome screens,
+  #91 architecture/kernel slices, #88 authority/apply, #72–#74 data vertical,
+  and #95 when consumer/budget exists. A new horizon requires a separate human
+  policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).

@@ -1,7 +1,7 @@
 ---
 id: SPEC-0174
 title: Relevant evidence binding and evidence schema/lineage parity
-status: draft
+status: ready
 priority: high
 milestone: V2.20.0
 capabilities:

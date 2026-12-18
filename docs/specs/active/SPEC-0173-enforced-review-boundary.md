@@ -1,7 +1,7 @@
 ---
 id: SPEC-0173
 title: Enforced review boundary with current-subject binding, producer provenance and explicit authority
-status: draft
+status: ready
 priority: high
 milestone: V2.20.0
 capabilities:
