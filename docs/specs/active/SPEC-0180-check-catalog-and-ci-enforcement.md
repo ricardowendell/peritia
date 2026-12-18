@@ -1,7 +1,7 @@
 ---
 id: SPEC-0180
 title: Unified model-free check catalog with mandatory CI typecheck and NUL-safe changed-spec enforcement
-status: ready
+status: implemented
 priority: high
 milestone: V2.23.0
 capabilities:
@@ -300,5 +300,42 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.23.0
-implementation and review.
+Implemented the static model-free check catalog and parity validator:
+`scripts/lib/check-catalog.mjs` is a data-only catalog (13 checks, profiles
+`fast`/`full`/`ci`/`hook`, required classification, prerequisites, effect
+classes, timeouts, exit/output semantics, skip rules, owner, intentional
+differences and explicit local-only paid exclusions) with pure parsers and
+validators; `scripts/check-catalog.mjs` validates integrity and exact parity
+with `package.json`, `.github/workflows/skills.yml`, `.githooks/pre-commit` and
+`docs/pipeline.md` (`--root`, `--json`, `--help`; exit 0 valid, 1 integrity or
+parity violation, 2 usage/read/parse error without executing checks). Added
+only `check:catalog` to `package.json`, wired mandatory `npm run typecheck` and
+`node scripts/check-catalog.mjs` into the existing CI `validate` job without
+`continue-on-error`, and replaced the PR-only inline shell spec loop with
+`node scripts/check-changed-specs.mjs --base "$BASE_SHA"`.
+`scripts/check-changed-specs.mjs` requires an explicit valid `--base`, uses
+NUL-safe `git diff -z` and direct argv to `scripts/spec-check.mjs` per changed
+spec, exits 1 on a failing spec, 2 on usage/invalid-base/git errors and 0
+explicitly when a valid base has no changed specs. `scripts/lib/check-catalog.test.mjs`
+adds 11 positive/negative fixture and temp-git-repo tests (red first, then
+green). Updated `README.md`, `CONTRIBUTING.md` and
+[`docs/evals/check-catalog.md`](../../evals/check-catalog.md) with catalog,
+profiles, intentional differences, exact model-free commands/results and honest
+limits (CI negative-PR and Linux-run evidence pending until pushed; static
+parity does not execute checks; paid evals stay local).
+
+Observed gates: `node --test scripts/lib/check-catalog.test.mjs` exit 0
+(`tests 11, pass 11, fail 0`); `node scripts/check-catalog.mjs` exit 0
+(`ok check catalog — 13 checks, 4 profiles, 7 intentional differences; 0 errors,
+0 warnings`); `npx tsc --noEmit` exit 0 (`TypeScript: No errors found`);
+`npm run --silent boundaries` exit 0
+(`no dependency violations found (122 modules, 363 dependencies cruised)`);
+`node --test scripts/lib/*.test.mjs` exit 0 (`tests 465, pass 465, fail 0`);
+`node scripts/check-evidence.mjs` exit 0 (`6 documents, 0 errors, 0 warnings`);
+`node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1`
+after the commit exits 0 with only the pre-existing `depends_on-asymmetric`
+warning (SPEC-0179 does not list SPEC-0180 in `blocks:`) and no errors; and
+`git diff --name-only HEAD~1` lists exactly the 10 declared files. Only the 10
+declared files changed; no dependency, lockfile, `docs/pipeline.md`,
+`spec-check.mjs` behavior, eval harness, CLI/contract, frozen artifact or push
+was touched.

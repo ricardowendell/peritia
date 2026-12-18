@@ -266,14 +266,35 @@ Run these checks from a checkout without a model or network:
 npm ci --ignore-scripts --no-audit --no-fund      # pinned dev tooling (no runtime deps)
 node scripts/validate-skills.mjs --root skills    # skill frontmatter, budget, drift
 npm run boundaries                                # dependency-cruiser architecture rules
+npm run typecheck                                 # TypeScript strict typecheck
 node scripts/eval.mjs check --root skills         # parse/validate/stage all eval cases
-node --test scripts/lib/evals/*.test.mjs          # eval harness unit tests (575)
-node --test scripts/lib/*.test.mjs                # repository/capability tests (448)
-node --test skills/bootstrap-project-harness/scripts/*.test.mjs  # bootstrap tests (90)
+node --test scripts/lib/evals/*.test.mjs          # eval harness unit tests
+node --test scripts/lib/*.test.mjs                # repository/capability tests
+node --test skills/bootstrap-project-harness/scripts/*.test.mjs  # bootstrap tests
 node scripts/check-sensor-parity.mjs              # JS/Python docs sensor parity
 node scripts/check-capability-transparency.mjs    # capability claims, host order and local links
 node scripts/check-evidence.mjs                   # cited evidence docs exist and match the store
+node scripts/check-catalog.mjs                    # catalog integrity and parity (npm run check:catalog)
+node scripts/check-changed-specs.mjs --base <ref> # NUL-safe spec-check per changed spec
 ```
+
+The single authority for these deterministic checks is
+[`scripts/lib/check-catalog.mjs`](scripts/lib/check-catalog.mjs), validated by
+`node scripts/check-catalog.mjs` (`npm run check:catalog`). It records each
+check's argv without a shell, profiles (`fast`, `full`, `ci`, `hook`),
+required/advisory class, prerequisites, effect class, timeout, exit/output
+semantics, skip rules, owner and intentional differences, and rejects drift
+across `package.json`, `.github/workflows/skills.yml`, `.githooks/pre-commit`
+and `docs/pipeline.md`. Intentional differences are documented in the catalog:
+`check-evidence` is local-only (full/hook, never CI, which has no eval store);
+`spec-check` and `check-changed-specs` are PR-only in CI and run locally with an
+explicit `--base`; the pre-commit hook is a subset without typecheck, catalog
+validation or changed-spec enforcement; legacy `lint`/`selftest`/`typecheck`/
+`boundaries` scripts remain unchanged and only `check:catalog` is added. CI
+mandates `npm run typecheck` and catalog validation without
+`continue-on-error`, and the PR-only changed-spec step delegates to
+`node scripts/check-changed-specs.mjs --base "$BASE_SHA"`. Paid/behavioural
+evals stay local-only and are never catalog checks or CI gates.
 
 Current inventory: **18 skills**, **137 eval cases** (135 runnable, 2 manual;
 135 staged fixtures), and **17 case-bearing skills** in the coverage table.
@@ -665,12 +686,23 @@ node --test scripts/lib/*.test.mjs
 node --test skills/bootstrap-project-harness/scripts/*.test.mjs
 node scripts/check-sensor-parity.mjs
 node scripts/check-evidence.mjs
+node scripts/check-catalog.mjs
+node scripts/check-changed-specs.mjs --base <ref>
 node scripts/spec-check.mjs --spec docs/specs/active/<spec>.md
 ```
 
 With the pinned development tooling installed (`npm ci`), `npm run boundaries`
 enforces the architecture boundary rules (`.dependency-cruiser.mjs`, ADR-0008)
-and `npm run typecheck` checks the typed core. The repository keeps its own policy in
+and `npm run typecheck` checks the typed core; CI also mandates `npm run
+typecheck` and `node scripts/check-catalog.mjs` without `continue-on-error`, and
+the PR-only changed-spec step delegates to `node scripts/check-changed-specs.mjs
+--base "$BASE_SHA"`. `node scripts/check-catalog.mjs` (`npm run check:catalog`)
+is the parity validator for the single static catalog in
+`scripts/lib/check-catalog.mjs` (argv, profiles `fast`/`full`/`ci`/`hook`,
+required/advisory, prerequisites, effects, timeouts, exit semantics, skip rules,
+owner and intentional differences); `check-evidence` stays local-only
+(full/hook), `spec-check` stays PR-only in CI, the hook is a documented subset,
+and paid/behavioural evals remain local-only. The repository keeps its own policy in
 [`docs/pipeline.md`](docs/pipeline.md); historical specs and evidence remain
 under [`docs/specs/`](docs/specs/) and [`docs/evals/`](docs/evals/). Material
 decisions live in [`docs/decisions/`](docs/decisions/README.md), and the

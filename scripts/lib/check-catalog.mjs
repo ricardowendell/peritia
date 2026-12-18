@@ -1,0 +1,1220 @@
+// check-catalog.mjs — one static, model-free check catalog and its pure rules.
+//
+// This module is data plus pure parsing/validation helpers: it imports nothing
+// (no filesystem, process, network, clock or model access) and never executes a
+// check. `scripts/check-catalog.mjs` is the effectful entry point that reads the
+// repository files and feeds their text here.
+//
+// The catalog is the single authority for every deterministic check declared in
+// package.json, `.github/workflows/skills.yml`, `.githooks/pre-commit` and the
+// `lint`/`selftest` gates in `docs/pipeline.md`, plus `typecheck`,
+// `check:catalog` and the NUL-safe changed-spec helper. Paid/behavioural evals
+// are deliberately outside it (`LOCAL_ONLY`).
+
+export const PROFILES = {
+  fast: {
+    id: "fast",
+    description:
+      "Local quick repository checks that need no eval store: skill validation, boundaries, sensor parity, typecheck and catalog parity.",
+  },
+  full: {
+    id: "full",
+    description:
+      "Local complete deterministic gate: pipeline lint/selftest commands plus typecheck, catalog parity, changed-spec enforcement and local evidence checks.",
+  },
+  ci: {
+    id: "ci",
+    description:
+      "GitHub Actions validate job on ubuntu-24.04 / Node 24: deterministic checks only, PR-only changed-spec validation, no local eval store.",
+  },
+  hook: {
+    id: "hook",
+    description:
+      "Pre-commit subset in .githooks/pre-commit: dependency-free checks plus the boundary gate and local check-evidence; no typecheck/catalog/changed-spec yet.",
+  },
+}
+
+export const EFFECT_CLASSES = ["read-only", "local-evidence-read", "temp-fixture-write"]
+
+export const TOOL_PREREQUISITES = {
+  node: ">=24",
+  devDependencies: {
+    "@swc/core": "1.16.31",
+    "@types/node": "24.19.5",
+    "dependency-cruiser": "18.9.1",
+    typescript: "7.0.2",
+  },
+}
+
+export const CHECKS = [
+  {
+    id: "validate-skills",
+    title: "Skill frontmatter, description budget and cross-tree drift",
+    description:
+      "Validates every SKILL.md in --root: frontmatter, id shape, description budget, YAML quoting, consent clauses, broken symlinks and drift.",
+    modality: "model-free",
+    argv: ["node", "scripts/validate-skills.mjs", "--root", "skills"],
+    profiles: ["fast", "full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "git checkout root"],
+    effect: "read-only",
+    timeoutSeconds: 60,
+    exitCodes: { 0: "clean or warnings only", 1: "validator errors or unreadable root" },
+    output: "Scanned N SKILL.md across M roots; errors/warnings; All clear on a clean tree",
+    skipRules: [],
+    owner: "skills-validator",
+    files: ["scripts/validate-skills.mjs"],
+    intentionalDifferences: ["identical argv in package lint, CI, pre-commit hook and pipeline lint"],
+  },
+  {
+    id: "boundaries",
+    title: "Architecture dependency-cruiser boundary gate",
+    description:
+      "Enforces the executable architecture rules in .dependency-cruiser.mjs over src, scripts, bin and skills/*/scripts.",
+    modality: "model-free",
+    argv: ["depcruise", "--config", ".dependency-cruiser.mjs", "src", "scripts", "bin", "skills/*/scripts"],
+    profiles: ["fast", "full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node_modules installed via npm ci (pinned dependency-cruiser and @swc/core)"],
+    effect: "read-only",
+    timeoutSeconds: 120,
+    exitCodes: { 0: "no dependency violations", 1: "boundary violations" },
+    output: "dependency-cruiser summary or violation list",
+    skipRules: [],
+    owner: "architecture",
+    files: [".dependency-cruiser.mjs"],
+    intentionalDifferences: [
+      "package and CI run npm run boundaries; hook and pipeline lint run npm run --silent boundaries",
+    ],
+  },
+  {
+    id: "eval-check",
+    title: "Eval corpus parse, validate and fixture staging",
+    description:
+      "Parses every case, validates assertions and stages each fixture in a temporary scratch directory; never calls a model.",
+    modality: "model-free",
+    argv: ["node", "scripts/eval.mjs", "check", "--root", "skills"],
+    profiles: ["full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "writable temporary directory for staged fixtures"],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 120,
+    exitCodes: { 0: "no findings", 1: "case or fixture findings", 2: "usage error" },
+    output: "Parsed N case(s): R runnable, M manual; S fixture(s) staged; findings on errors",
+    skipRules: [],
+    owner: "eval-harness",
+    files: ["scripts/eval.mjs"],
+    intentionalDifferences: ["hook redirects stdout to /dev/null; selftest and CI keep output"],
+  },
+  {
+    id: "eval-harness-tests",
+    title: "Eval harness node:test suite",
+    description:
+      "Runs the eval runner/parser/assertion unit tests with node:test; CI adds reported (not enforced) coverage.",
+    modality: "model-free",
+    argv: ["node", "--test", "scripts/lib/evals/*.test.mjs"],
+    profileArgv: {
+      ci: ["node", "--test", "--experimental-test-coverage", "scripts/lib/evals/*.test.mjs"],
+    },
+    profiles: ["full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "writable temporary directory for test fixtures"],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 300,
+    exitCodes: { 0: "all tests pass", 1: "test failures", 2: "usage/input error" },
+    output: "node:test summary; CI also prints coverage (no numeric floor)",
+    skipRules: [],
+    owner: "eval-harness",
+    files: ["scripts/lib/evals/*.test.mjs"],
+    testGlobs: ["scripts/lib/evals/*.test.mjs"],
+    intentionalDifferences: ["ci profile adds --experimental-test-coverage; coverage is reported, not a gate"],
+  },
+  {
+    id: "lib-tests",
+    title: "Repository library node:test suite",
+    description:
+      "Runs scripts/lib/*.test.mjs, including contract, CLI, capability and check-catalog tests; temporary fixtures only.",
+    modality: "model-free",
+    argv: ["node", "--test", "scripts/lib/*.test.mjs"],
+    profiles: ["full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "writable temporary directory for test fixtures"],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 300,
+    exitCodes: { 0: "all tests pass", 1: "test failures", 2: "usage/input error" },
+    output: "node:test summary",
+    skipRules: [],
+    owner: "repository-libraries",
+    files: ["scripts/lib/*.test.mjs"],
+    testGlobs: ["scripts/lib/*.test.mjs"],
+    intentionalDifferences: ["includes check-catalog.test.mjs; hook redirects stdout to /dev/null"],
+  },
+  {
+    id: "bootstrap-tests",
+    title: "Bootstrap harness skill script tests",
+    description:
+      "Runs skills/bootstrap-project-harness/scripts/*.test.mjs against temporary fixture repositories.",
+    modality: "model-free",
+    argv: ["node", "--test", "skills/bootstrap-project-harness/scripts/*.test.mjs"],
+    profiles: ["full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "writable temporary directory for fixture repos"],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 180,
+    exitCodes: { 0: "all tests pass", 1: "test failures", 2: "usage/input error" },
+    output: "node:test summary",
+    skipRules: [],
+    owner: "bootstrap-project-harness",
+    files: ["skills/bootstrap-project-harness/scripts/*.test.mjs"],
+    testGlobs: ["skills/bootstrap-project-harness/scripts/*.test.mjs"],
+    intentionalDifferences: ["hook redirects stdout to /dev/null"],
+  },
+  {
+    id: "check-sensor-parity",
+    title: "JS and Python docs-check sensor parity",
+    description:
+      "Runs the JS and Python docs-check sensors over every parity fixture and requires byte-identical exit/stdout/stderr.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-sensor-parity.mjs"],
+    profiles: ["fast", "full", "ci", "hook"],
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "python3 interpreter (or PDLC_PYTHON; missing Python fails closed unless PDLC_ALLOW_MISSING_PYTHON=1)",
+    ],
+    effect: "read-only",
+    timeoutSeconds: 60,
+    exitCodes: { 0: "all fixtures in parity", 1: "parity mismatch or missing Python interpreter" },
+    output: "python interpreter line, ok per fixture, N/N fixtures in parity",
+    skipRules: [
+      {
+        when: "PDLC_ALLOW_MISSING_PYTHON=1 and no Python interpreter is available",
+        reason: "explicit local opt-out prints skip; CI and catalog do not set it",
+      },
+    ],
+    owner: "docs-check-sensors",
+    files: ["scripts/check-sensor-parity.mjs"],
+    intentionalDifferences: ["hook redirects stdout to /dev/null"],
+  },
+  {
+    id: "check-evidence",
+    title: "Published evidence citations against the local eval store",
+    description:
+      "Scans coverage/discriminating/matrix evidence documents for cited run directories and compares them with the local store.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-evidence.mjs"],
+    profiles: ["full", "hook"],
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "local eval store ~/.local/share/opencode/evals/runs (read-only; missing store warns locally)",
+    ],
+    effect: "local-evidence-read",
+    timeoutSeconds: 120,
+    exitCodes: {
+      0: "no errors (missing local store warns)",
+      1: "citation errors or warning under --strict",
+      2: "documents unreadable",
+    },
+    output: "N documents, E errors, W warnings; store path",
+    skipRules: [
+      {
+        when: "ci profile",
+        reason: "CI has no local eval store; check-evidence is local-only (full and hook)",
+      },
+    ],
+    owner: "evidence",
+    files: ["scripts/check-evidence.mjs"],
+    intentionalDifferences: ["local-only: never wired into CI; missing store is a local warning, not a CI pass"],
+  },
+  {
+    id: "typecheck",
+    title: "TypeScript strict typecheck",
+    description: "Runs tsc --noEmit over tsconfig.json with the pinned TypeScript toolchain.",
+    modality: "model-free",
+    argv: ["tsc", "--noEmit"],
+    profiles: ["fast", "full", "ci"],
+    classification: "required",
+    prerequisites: ["node_modules installed via npm ci (pinned typescript and @types/node)"],
+    effect: "read-only",
+    timeoutSeconds: 120,
+    exitCodes: { 0: "no type errors", 1: "type errors", 2: "usage or config error" },
+    output: "TypeScript diagnostics; No errors found on a clean tree",
+    skipRules: [],
+    owner: "typescript-core",
+    files: ["tsconfig.json"],
+    intentionalDifferences: [
+      "preserved package typecheck and now mandatory in CI; not run by the pre-commit hook or pipeline selftest yet",
+    ],
+  },
+  {
+    id: "check-catalog",
+    title: "Catalog integrity and repository parity validation",
+    description:
+      "Validates this catalog and its parity with package scripts, CI workflow, pre-commit hook and pipeline lint/selftest without executing checks.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-catalog.mjs"],
+    profiles: ["fast", "full", "ci"],
+    classification: "required",
+    prerequisites: ["node>=24", "git checkout root"],
+    effect: "read-only",
+    timeoutSeconds: 60,
+    exitCodes: { 0: "catalog valid and in parity", 1: "integrity or parity violation", 2: "usage/read/parse error" },
+    output: "ok check catalog summary or deterministic error findings",
+    skipRules: [],
+    owner: "pipeline",
+    files: ["scripts/check-catalog.mjs", "scripts/lib/check-catalog.mjs"],
+    intentionalDifferences: [
+      "exposed as package check:catalog and mandatory in CI; not in the pre-commit hook or pipeline selftest yet",
+    ],
+  },
+  {
+    id: "spec-check",
+    title: "Spec contract check",
+    description:
+      "Checks a spec's files: against the base diff, task: against backlog tasks, dependency symmetry and ready/implemented body rules.",
+    modality: "model-free",
+    argv: ["node", "scripts/spec-check.mjs", "--spec", "{spec}", "--base", "{base}"],
+    profiles: ["full", "ci"],
+    via: "check-changed-specs",
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "git repository",
+      "explicit git base ref (the PR base sha in CI)",
+      "docs/specs corpus and backlog task filenames",
+    ],
+    effect: "read-only",
+    timeoutSeconds: 60,
+    exitCodes: { 0: "no errors (warnings may print)", 1: "at least one error", 2: "usage/read error" },
+    output: "ok <spec> — contract holds or one finding line per issue",
+    skipRules: [
+      {
+        when: "CI push to main",
+        reason: "no per-spec base; PR-only via check-changed-specs; local pre-merge run uses explicit --base",
+      },
+    ],
+    owner: "pipeline",
+    files: ["scripts/spec-check.mjs"],
+    intentionalDifferences: [
+      "CI runs spec-check only per changed spec on pull_request via check-changed-specs; local pre-merge uses explicit --base",
+    ],
+  },
+  {
+    id: "check-changed-specs",
+    title: "NUL-safe changed-spec enforcement",
+    description:
+      "Requires an explicit valid --base commit, reads changed spec paths with git diff -z and invokes spec-check per exact argv.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-changed-specs.mjs", "--base", "{base}"],
+    profiles: ["full", "ci"],
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "git repository with full history (CI checkout uses fetch-depth: 0)",
+      "explicit valid --base commit",
+    ],
+    effect: "read-only",
+    timeoutSeconds: 120,
+    exitCodes: { 0: "no changed specs or all pass", 1: "at least one changed spec fails", 2: "usage, invalid base or git error" },
+    output: "no changed specs against <base> or changed spec(s) ok/failed against <base>",
+    skipRules: [
+      {
+        when: "github.event_name != 'pull_request'",
+        reason: "PR-only workflow step; a push to main has no per-spec base",
+      },
+    ],
+    owner: "pipeline",
+    files: ["scripts/check-changed-specs.mjs", "scripts/spec-check.mjs"],
+    intentionalDifferences: [
+      "PR-only in CI; NUL-safe git diff and direct argv; fails closed on missing/empty/invalid base",
+    ],
+  },
+  {
+    id: "no-third-party-skills",
+    title: "No redistributed third-party skills",
+    description:
+      "Fails when a git-tracked path under skills/ names a forbidden third-party skill, or LICENSE is missing.",
+    modality: "model-free",
+    argv: ["git", "ls-files", "skills"],
+    profiles: ["ci"],
+    classification: "required",
+    prerequisites: ["git checkout", "LICENSE at the repository root", "forbidden third-party paths absent from skills/"],
+    effect: "read-only",
+    timeoutSeconds: 30,
+    exitCodes: { 0: "no forbidden tracked skill", 1: "LICENSE missing or forbidden path tracked" },
+    output: "CI error annotation when a forbidden path is tracked",
+    skipRules: [],
+    owner: "ci",
+    files: ["LICENSE"],
+    inlineWorkflow: {
+      stepName: "No third-party skills redistributed",
+      requiredSnippets: [
+        "test -f LICENSE",
+        "git ls-files skills",
+        "^skills/(agent-browser|impeccable|graphify|find-skills|orchestration|skill-creator)/",
+      ],
+    },
+    intentionalDifferences: ["implemented as a workflow inline shell guard over git ls-files; no packaged script"],
+  },
+]
+
+export const REQUIRED_CHECKS = CHECKS.map((entry) => entry.id)
+
+export const LOCAL_ONLY = [
+  {
+    id: "eval-run",
+    title: "Single paid model run",
+    modality: "paid-model",
+    runs: "local-only",
+    requiredInCi: false,
+    argv: ["node", "scripts/eval.mjs", "run", "<skill>", "<n>"],
+    reason: "Calls a model provider and costs money; explicit local action only.",
+  },
+  {
+    id: "eval-compare",
+    title: "Paid arm or run-directory comparison",
+    modality: "paid-model",
+    runs: "local-only",
+    requiredInCi: false,
+    argv: ["node", "scripts/eval.mjs", "compare", "<skill>", "<n>"],
+    reason: "Calls a model provider for candidate/control/against arms; explicit local action only.",
+  },
+  {
+    id: "eval-inspect-judge",
+    title: "Paid judge over stored runs",
+    modality: "paid-model",
+    runs: "local-only",
+    requiredInCi: false,
+    argv: ["node", "scripts/eval.mjs", "inspect", "--judge", "<model>", "<run-dir>"],
+    reason: "Calls a model to judge transcripts; explicit local action only.",
+  },
+]
+
+export const INTENTIONAL_DIFFERENCES = [
+  {
+    id: "check-evidence-local-only",
+    summary:
+      "check-evidence reads the local eval store and runs only in full/hook locally; CI cannot run it.",
+  },
+  {
+    id: "spec-check-pr-only",
+    summary:
+      "CI runs spec-check only for changed specs on pull_request via check-changed-specs; a push to main has no per-spec base and local pre-merge uses --base.",
+  },
+  {
+    id: "hook-subset",
+    summary:
+      "The pre-commit hook runs a documented subset (without typecheck, catalog parity, changed-spec enforcement or the inline CI third-party guard) and requires set -e.",
+  },
+  {
+    id: "legacy-aliases-preserved",
+    summary:
+      "package.json keeps lint, selftest, typecheck and boundaries behavior unchanged and adds only check:catalog.",
+  },
+  {
+    id: "ci-coverage-flag",
+    summary:
+      "CI runs eval-harness-tests with --experimental-test-coverage for a report only; selftest and hook do not.",
+  },
+  {
+    id: "paid-evals-local-only",
+    summary:
+      "Behavioural/paid evals (run, compare, inspect --judge) are local-only and never catalog checks or CI gates.",
+  },
+  {
+    id: "install-variants",
+    summary:
+      "CI installs with npm ci, the hook installs only when depcruise is absent, and pipeline lint uses --silent npm ci.",
+  },
+]
+
+export const PACKAGE_SCRIPTS = {
+  lint: [{ entry: "validate-skills" }],
+  selftest: [
+    { entry: "eval-check" },
+    { entry: "eval-harness-tests" },
+    { entry: "lib-tests" },
+    { entry: "bootstrap-tests" },
+    { entry: "check-sensor-parity" },
+  ],
+  typecheck: [{ entry: "typecheck" }],
+  boundaries: [{ entry: "boundaries" }],
+  "check:catalog": [{ entry: "check-catalog" }],
+}
+
+export const PIPELINE_DECLARATIONS = {
+  lint: [
+    { entry: "validate-skills" },
+    { argv: ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--silent"] },
+    { argv: ["npm", "run", "--silent", "boundaries"] },
+  ],
+  selftest: [
+    { entry: "eval-check" },
+    { entry: "eval-harness-tests" },
+    { entry: "lib-tests" },
+    { entry: "bootstrap-tests" },
+    { entry: "check-sensor-parity" },
+    { entry: "check-evidence" },
+  ],
+}
+
+export const SETUP = {
+  ciInstall: { argv: ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"] },
+  silentInstall: { argv: ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--silent"] },
+  hookInstallIfMissing: {
+    marker: "if [ ! -x node_modules/.bin/depcruise ]; then",
+    argv: ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--silent"],
+  },
+}
+
+export const WORKFLOW = {
+  file: ".github/workflows/skills.yml",
+  job: "validate",
+  steps: [
+    { entry: "boundaries", run: "npm run boundaries" },
+    { entry: "validate-skills" },
+    { entry: "eval-check" },
+    { entry: "typecheck", run: "npm run typecheck" },
+    { entry: "check-catalog" },
+    {
+      entry: "check-changed-specs",
+      run: 'node scripts/check-changed-specs.mjs --base "$BASE_SHA"',
+      if: "github.event_name == 'pull_request'",
+      env: { BASE_SHA: "${{ github.event.pull_request.base.sha }}" },
+    },
+    { entry: "eval-harness-tests", profile: "ci" },
+    { entry: "lib-tests" },
+    { entry: "bootstrap-tests" },
+    { entry: "check-sensor-parity" },
+    { entry: "no-third-party-skills", inlineStep: "No third-party skills redistributed" },
+  ],
+  informationalCommands: ["node --version"],
+}
+
+export const HOOK = {
+  file: ".githooks/pre-commit",
+  requiresSetE: true,
+  installIfMissing: SETUP.hookInstallIfMissing,
+  steps: [
+    { entry: "validate-skills" },
+    { entry: "boundaries", argv: ["npm", "run", "--silent", "boundaries"] },
+    { entry: "eval-check" },
+    { entry: "eval-harness-tests" },
+    { entry: "lib-tests" },
+    { entry: "bootstrap-tests" },
+    { entry: "check-sensor-parity" },
+    { entry: "check-evidence" },
+  ],
+}
+
+export const CATALOG = {
+  profiles: PROFILES,
+  checks: CHECKS,
+  requiredChecks: REQUIRED_CHECKS,
+  localOnly: LOCAL_ONLY,
+  intentionalDifferences: INTENTIONAL_DIFFERENCES,
+  packageScripts: PACKAGE_SCRIPTS,
+  pipeline: PIPELINE_DECLARATIONS,
+  workflow: WORKFLOW,
+  hook: HOOK,
+  setup: SETUP,
+  toolPrerequisites: TOOL_PREREQUISITES,
+}
+
+/** Return a catalog entry by id, or null when absent. */
+export function checkById(id, checks = CHECKS) {
+  return checks.find((entry) => entry.id === id) ?? null
+}
+
+/** The argv for an entry, applying a profile-specific override when declared. */
+export function argvFor(entry, profile = null) {
+  if (!entry) return []
+  if (profile && entry.profileArgv && Array.isArray(entry.profileArgv[profile])) {
+    return entry.profileArgv[profile]
+  }
+  return entry.argv
+}
+
+function indentOf(line) {
+  return line.length - line.trimStart().length
+}
+
+function isSkippable(line) {
+  const trimmed = line.trim()
+  return !trimmed || trimmed.startsWith("#")
+}
+
+function parseStepLines(itemLines, stepIndent) {
+  const fieldIndent = stepIndent + 2
+  const fields = {}
+  const env = {}
+  let i = 0
+  if (itemLines.length) {
+    const first = itemLines[0]
+    const dash = first.indexOf("- ")
+    const content = dash >= 0 ? first.slice(dash + 2) : first.trimStart()
+    itemLines = [`${" ".repeat(fieldIndent)}${content}`, ...itemLines.slice(1)]
+  }
+  while (i < itemLines.length) {
+    const line = itemLines[i]
+    if (isSkippable(line)) {
+      i++
+      continue
+    }
+    const indent = indentOf(line)
+    if (indent !== fieldIndent) {
+      i++
+      continue
+    }
+    const match = line.trim().match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+    if (!match) {
+      i++
+      continue
+    }
+    const key = match[1]
+    const value = match[2].trim()
+    if (value === "|" || value === ">") {
+      const block = []
+      i++
+      while (i < itemLines.length) {
+        const next = itemLines[i]
+        if (next.trim() && indentOf(next) <= fieldIndent) break
+        block.push(next)
+        i++
+      }
+      const nonEmpty = block.filter((entry) => entry.trim())
+      const minIndent = nonEmpty.length ? Math.min(...nonEmpty.map(indentOf)) : fieldIndent + 2
+      fields[key] = block.map((entry) => entry.slice(minIndent)).join("\n").replace(/\s+$/, "")
+      continue
+    }
+    if (key === "env" && value === "") {
+      i++
+      while (i < itemLines.length) {
+        const next = itemLines[i]
+        if (isSkippable(next)) {
+          i++
+          continue
+        }
+        if (indentOf(next) <= fieldIndent) break
+        const envMatch = next.trim().match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+        if (envMatch) env[envMatch[1]] = envMatch[2].trim()
+        i++
+      }
+      continue
+    }
+    fields[key] = value
+    i++
+  }
+  return {
+    name: fields.name ?? null,
+    uses: fields.uses ?? null,
+    run: fields.run ?? null,
+    if: fields.if ?? null,
+    continueOnError: fields["continue-on-error"] ?? null,
+    env,
+  }
+}
+
+/** Parse the steps of the `validate` job from a GitHub Actions workflow text. */
+export function parseWorkflowValidateJob(text) {
+  const lines = String(text ?? "").split(/\r?\n/)
+  let jobsLine = -1
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*jobs:\s*$/.test(lines[i])) {
+      jobsLine = i
+      break
+    }
+  }
+  if (jobsLine < 0) return { found: false, job: null, steps: [] }
+  const jobsIndent = indentOf(lines[jobsLine])
+  let validateLine = -1
+  for (let i = jobsLine + 1; i < lines.length; i++) {
+    const line = lines[i]
+    if (isSkippable(line)) continue
+    const indent = indentOf(line)
+    if (indent <= jobsIndent) break
+    if (/^\s*validate:\s*$/.test(line)) {
+      validateLine = i
+      break
+    }
+  }
+  if (validateLine < 0) return { found: false, job: null, steps: [] }
+  const jobIndent = indentOf(lines[validateLine])
+  const jobLines = []
+  for (let i = validateLine + 1; i < lines.length; i++) {
+    const line = lines[i]
+    if (!isSkippable(line) && indentOf(line) <= jobIndent) break
+    jobLines.push(line)
+  }
+  const stepsIndex = jobLines.findIndex((line) => /^\s*steps:\s*$/.test(line))
+  if (stepsIndex < 0) return { found: true, job: "validate", steps: [] }
+  const stepsIndent = indentOf(jobLines[stepsIndex])
+  const items = []
+  let current = null
+  let stepIndent = null
+  for (let i = stepsIndex + 1; i < jobLines.length; i++) {
+    const line = jobLines[i]
+    if (isSkippable(line)) {
+      if (current) current.push(line)
+      continue
+    }
+    const indent = indentOf(line)
+    const trimmed = line.trimStart()
+    if (trimmed.startsWith("- ")) {
+      if (stepIndent === null) stepIndent = indent
+      if (indent === stepIndent) {
+        if (current) items.push(current)
+        current = [line]
+        continue
+      }
+    }
+    if (current) current.push(line)
+  }
+  if (current) items.push(current)
+  const steps = items.map((item) => parseStepLines(item, stepIndent ?? stepsIndent + 2))
+  return { found: true, job: "validate", steps }
+}
+
+/** Parse the deterministic commands and set -e from the pre-commit hook. */
+export function parseHookCommands(text) {
+  const lines = String(text ?? "").split(/\r?\n/)
+  let hasSetE = false
+  const commands = []
+  const installCommands = []
+  for (const raw of lines) {
+    const line = raw.trim()
+    if (!line || line.startsWith("#")) continue
+    if (line === "set -e") {
+      hasSetE = true
+      continue
+    }
+    if (!/^(node |npm (?:ci|run) )/.test(line)) continue
+    const cleaned = line.replace(/\s*>\s*\/dev\/null\s*$/, "").trim()
+    if (cleaned.startsWith("npm ci ")) installCommands.push(cleaned)
+    else commands.push(cleaned)
+  }
+  return { hasSetE, commands, installCommands }
+}
+
+/** Parse the `lint` and `selftest` gate declarations from docs/pipeline.md. */
+export function parsePipelineGates(text) {
+  const source = String(text ?? "")
+  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
+  if (!match) throw new Error("docs/pipeline.md has no YAML frontmatter")
+  let lint = null
+  let selftest = null
+  for (const raw of match[1].split(/\r?\n/)) {
+    const line = raw.replace(/\s+$/, "")
+    const lintMatch = line.match(/^lint:\s*(.*)$/)
+    if (lintMatch) {
+      lint = lintMatch[1].trim()
+      continue
+    }
+    const selftestMatch = line.match(/^selftest:\s*(.*)$/)
+    if (selftestMatch) selftest = selftestMatch[1].trim()
+  }
+  return { lint, selftest }
+}
+
+function renderSegments(segments, entryById, profile = null) {
+  if (!Array.isArray(segments)) return null
+  const parts = []
+  for (const segment of segments) {
+    if (Array.isArray(segment.argv)) {
+      parts.push(segment.argv.join(" "))
+      continue
+    }
+    const entry = entryById.get(segment.entry)
+    if (!entry) return null
+    parts.push(argvFor(entry, profile ?? segment.profile ?? null).join(" "))
+  }
+  return parts.join(" && ")
+}
+
+function stringCompare(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+function hasShellSyntax(value) {
+  return typeof value !== "string" || /(&&|\|\||[;|<>`]|\$\(|\r|\n)/.test(value)
+}
+
+/** Validate catalog integrity and exact parity against supplied repository facts. */
+export function validateCatalog({ catalog = CATALOG, sources } = {}) {
+  const findings = []
+  const add = (rule, subject, message) => {
+    findings.push({ level: "error", rule, subject: String(subject), message })
+  }
+  if (!sources || typeof sources !== "object") {
+    throw new Error("validateCatalog requires sources")
+  }
+
+  const profiles = catalog.profiles ?? {}
+  const profileNames = new Set(Object.keys(profiles))
+  const checks = Array.isArray(catalog.checks) ? catalog.checks : []
+  const entryById = new Map()
+  const seenIds = new Set()
+
+  for (const entry of checks) {
+    if (!entry || typeof entry !== "object") {
+      add("catalog-invalid-entry", "checks", "entry must be an object")
+      continue
+    }
+    const id = typeof entry.id === "string" && entry.id ? entry.id : "(missing-id)"
+    if (seenIds.has(id)) add("duplicate-check-id", id, `duplicate catalog check id ${id}`)
+    seenIds.add(id)
+    if (!entryById.has(id)) entryById.set(id, entry)
+
+    if (id === "(missing-id)") add("catalog-invalid-entry", id, "check id must be a non-empty string")
+    if (typeof entry.title !== "string" || !entry.title)
+      add("catalog-invalid-entry", id, "title must be a non-empty string")
+    if (typeof entry.description !== "string" || !entry.description)
+      add("catalog-invalid-entry", id, "description must be a non-empty string")
+    if (entry.modality !== "model-free")
+      add("non-model-free-check", id, "catalog checks must be model-free")
+    if (!Array.isArray(entry.argv) || entry.argv.length === 0)
+      add("catalog-invalid-entry", id, "argv must be a non-empty array")
+    else if (entry.argv.some(hasShellSyntax))
+      add("shell-in-argv", id, "argv entries must be literal arguments without shell syntax")
+    if (!Array.isArray(entry.profiles) || entry.profiles.length === 0) {
+      add("catalog-invalid-entry", id, "profiles must be a non-empty array")
+    } else {
+      for (const profile of entry.profiles) {
+        if (!profileNames.has(profile)) add("unknown-profile", id, `unknown profile ${profile}`)
+      }
+    }
+    if (entry.profileArgv !== undefined) {
+      for (const [profile, argv] of Object.entries(entry.profileArgv)) {
+        if (!profileNames.has(profile)) add("unknown-profile", id, `unknown profile ${profile}`)
+        if (!Array.isArray(argv) || argv.length === 0)
+          add("catalog-invalid-entry", id, `profileArgv.${profile} must be a non-empty array`)
+        else if (argv.some(hasShellSyntax))
+          add("shell-in-argv", id, `profileArgv.${profile} carries shell syntax`)
+      }
+    }
+    if (!["required", "advisory"].includes(entry.classification))
+      add("catalog-invalid-entry", id, "classification must be required|advisory")
+    if (!EFFECT_CLASSES.includes(entry.effect))
+      add("catalog-invalid-entry", id, `effect must be one of ${EFFECT_CLASSES.join(", ")}`)
+    if (!Array.isArray(entry.prerequisites) || entry.prerequisites.length === 0)
+      add("catalog-invalid-entry", id, "prerequisites must be a non-empty array")
+    if (!Number.isInteger(entry.timeoutSeconds) || entry.timeoutSeconds <= 0)
+      add("catalog-invalid-entry", id, "timeoutSeconds must be a positive integer")
+    if (
+      !entry.exitCodes ||
+      typeof entry.exitCodes !== "object" ||
+      !Object.hasOwn(entry.exitCodes, "0") ||
+      Object.values(entry.exitCodes).some((value) => typeof value !== "string")
+    )
+      add("catalog-invalid-entry", id, "exitCodes must describe string meanings and include 0")
+    if (typeof entry.output !== "string" || !entry.output)
+      add("catalog-invalid-entry", id, "output must be a non-empty string")
+    if (!Array.isArray(entry.skipRules))
+      add("catalog-invalid-entry", id, "skipRules must be an array")
+    if (typeof entry.owner !== "string" || !entry.owner)
+      add("catalog-invalid-entry", id, "owner must be a non-empty string")
+    if (!Array.isArray(entry.intentionalDifferences))
+      add("catalog-invalid-entry", id, "intentionalDifferences must be an array")
+    if (!Array.isArray(entry.files) || entry.files.length === 0)
+      add("catalog-invalid-entry", id, "files must be a non-empty array")
+    if (entry.testGlobs !== undefined) {
+      if (!Array.isArray(entry.testGlobs) || entry.testGlobs.length === 0)
+        add("catalog-invalid-entry", id, "testGlobs must be a non-empty array")
+      else {
+        for (const glob of entry.testGlobs) {
+          const matches = typeof sources.expandGlob === "function" ? sources.expandGlob(glob) : []
+          if (!matches.length) add("empty-test-glob", id, `test glob ${glob} matches no files`)
+          const declared = [
+            ...(Array.isArray(entry.argv) ? entry.argv : []),
+            ...Object.values(entry.profileArgv ?? {}).flat(),
+          ]
+          if (!declared.includes(glob)) add("test-glob-mismatch", id, `test glob ${glob} is absent from argv`)
+        }
+      }
+    }
+  }
+
+  // Required checks and source-referenced checks must exist and stay required.
+  const required = Array.isArray(catalog.requiredChecks) ? catalog.requiredChecks : []
+  for (const id of required) {
+    const entry = entryById.get(id)
+    if (!entry) add("missing-required-check", id, `required check ${id} is absent from the catalog`)
+    else if (entry.classification !== "required")
+      add("required-advisory-downgrade", id, `required check ${id} is marked ${entry.classification}`)
+  }
+
+  const requireEntry = (id, source) => {
+    const entry = entryById.get(id)
+    if (!entry) {
+      add("unknown-check", id, `${source} references unknown check ${id}`)
+      return null
+    }
+    if (entry.classification !== "required")
+      add("required-advisory-downgrade", id, `${source} requires ${id} but catalog marks it ${entry.classification}`)
+    return entry
+  }
+
+  for (const [script, segments] of Object.entries(catalog.packageScripts ?? {})) {
+    for (const segment of Array.isArray(segments) ? segments : []) {
+      if (segment.entry) requireEntry(segment.entry, `package script ${script}`)
+    }
+  }
+  for (const [gate, segments] of Object.entries(catalog.pipeline ?? {})) {
+    for (const segment of Array.isArray(segments) ? segments : []) {
+      if (segment.entry) requireEntry(segment.entry, `pipeline ${gate}`)
+    }
+  }
+  for (const step of catalog.hook?.steps ?? []) requireEntry(step.entry, "pre-commit hook")
+  for (const step of catalog.workflow?.steps ?? []) {
+    if (step.entry) requireEntry(step.entry, "CI workflow")
+  }
+
+  // Local-only paid evals remain outside the catalog and all gates.
+  const localOnly = Array.isArray(catalog.localOnly) ? catalog.localOnly : []
+  for (const item of localOnly) {
+    if (!item || typeof item !== "object" || !item.id) add("catalog-invalid-entry", "localOnly", "localOnly entry needs an id")
+    else {
+      if (item.modality !== "paid-model")
+        add("paid-eval-policy", item.id, "local-only entry must be paid-model")
+      if (item.runs !== "local-only")
+        add("paid-eval-policy", item.id, "paid evaluations stay local-only")
+      if (item.requiredInCi !== false)
+        add("paid-eval-policy", item.id, "paid evaluations are never required in CI")
+      if (entryById.has(item.id))
+        add("paid-eval-policy", item.id, "paid evaluation id overlaps the deterministic catalog")
+    }
+  }
+  const paidCommand = /scripts\/eval\.mjs\s+(?:run|compare)\b|inspect\s+--judge/
+  for (const [label, text] of [
+    ["workflow", sources.workflowText],
+    ["pipeline", sources.pipelineText],
+    ["hook", sources.hookText],
+    ["package.json", JSON.stringify(sources.packageJson ?? {})],
+  ]) {
+    if (paidCommand.test(String(text ?? ""))) {
+      add("intentional-difference-mismatch", `${label}-paid-eval`, `paid evaluation command is wired into ${label}`)
+    }
+  }
+
+  // Intentional differences must be declared with unique ids.
+  const differences = Array.isArray(catalog.intentionalDifferences) ? catalog.intentionalDifferences : []
+  const diffIds = new Set()
+  for (const diff of differences) {
+    if (!diff || typeof diff !== "object" || !diff.id || !diff.summary) {
+      add("catalog-invalid-entry", "intentionalDifferences", "difference needs id and summary")
+      continue
+    }
+    if (diffIds.has(diff.id)) add("duplicate-difference-id", diff.id, "duplicate intentional difference id")
+    diffIds.add(diff.id)
+  }
+  const expectedDifferences = [
+    "check-evidence-local-only",
+    "spec-check-pr-only",
+    "hook-subset",
+    "legacy-aliases-preserved",
+    "ci-coverage-flag",
+    "paid-evals-local-only",
+    "install-variants",
+  ]
+  for (const id of expectedDifferences) {
+    if (!diffIds.has(id))
+      add("intentional-difference-mismatch", id, `declared intentional difference ${id} is missing`)
+  }
+
+  // Files, scripts and test globs referenced by the catalog must exist.
+  const scriptToken = /^(?:scripts|bin)\/[^\s]+\.(?:mjs|js|ts)$/
+  for (const entry of entryById.values()) {
+    for (const file of Array.isArray(entry.files) ? entry.files : []) {
+      if (typeof file !== "string" || !file) {
+        add("catalog-invalid-entry", entry.id, "files entries must be non-empty strings")
+        continue
+      }
+      if (file.includes("*")) {
+        const matches = sources.expandGlob(file)
+        if (!matches.length) add("empty-test-glob", entry.id, `file glob ${file} matches no files`)
+      } else if (typeof sources.exists === "function" && !sources.exists(file)) {
+        add("missing-file", entry.id, `referenced file does not exist: ${file}`)
+      } else if (typeof sources.isFile === "function" && !sources.isFile(file)) {
+        add("missing-file", entry.id, `referenced path is not a file: ${file}`)
+      }
+    }
+    const allArgv = [
+      ...(Array.isArray(entry.argv) ? entry.argv : []),
+      ...Object.values(entry.profileArgv ?? {}).flat(),
+    ]
+    for (const arg of allArgv) {
+      if (!scriptToken.test(arg) || arg.includes("*")) continue
+      if (typeof sources.exists === "function" && !sources.exists(arg)) {
+        add("missing-file", entry.id, `referenced script does not exist: ${arg}`)
+      }
+    }
+  }
+
+  // Package scripts: exact expected commands, no extra or missing scripts.
+  const packageScripts = sources.packageJson?.scripts ?? {}
+  const expectedScripts = {}
+  for (const [name, segments] of Object.entries(catalog.packageScripts ?? {})) {
+    const rendered = renderSegments(segments, entryById)
+    if (rendered !== null) expectedScripts[name] = rendered
+  }
+  for (const [name, expected] of Object.entries(expectedScripts)) {
+    if (!(name in packageScripts)) {
+      add("package-drift", name, `package.json is missing required script ${name}`)
+    } else if (packageScripts[name] !== expected) {
+      add("package-drift", name, `expected "${expected}", found "${packageScripts[name]}"`)
+    }
+  }
+  for (const name of Object.keys(packageScripts)) {
+    if (!(name in expectedScripts)) {
+      add("package-drift", name, `package.json script ${name} is not represented in the catalog`)
+    }
+  }
+  const toolPrerequisites = catalog.toolPrerequisites ?? TOOL_PREREQUISITES
+  if (sources.packageJson?.engines?.node !== toolPrerequisites.node) {
+    add(
+      "package-drift",
+      "engines.node",
+      `expected "${toolPrerequisites.node}", found "${sources.packageJson?.engines?.node ?? ""}"`,
+    )
+  }
+  const actualDevDependencies = sources.packageJson?.devDependencies ?? {}
+  const expectedDevDependencies = toolPrerequisites.devDependencies ?? {}
+  for (const [name, expected] of Object.entries(expectedDevDependencies)) {
+    if (actualDevDependencies[name] !== expected) {
+      add(
+        "package-drift",
+        `devDependencies.${name}`,
+        `expected pinned "${expected}", found "${actualDevDependencies[name] ?? ""}"`,
+      )
+    }
+  }
+  for (const name of Object.keys(actualDevDependencies)) {
+    if (!(name in expectedDevDependencies)) {
+      add("package-drift", `devDependencies.${name}`, `unexpected development dependency ${name}`)
+    }
+  }
+
+  // Pipeline lint/selftest: exact parity with the catalog renderer.
+  const pipelineGates = parsePipelineGates(sources.pipelineText)
+  for (const gate of ["lint", "selftest"]) {
+    const expected = renderSegments(catalog.pipeline?.[gate], entryById)
+    const actual = pipelineGates[gate]
+    if (actual === null || actual === undefined || actual === "") {
+      add("pipeline-drift", gate, `docs/pipeline.md frontmatter has no ${gate} gate`)
+    } else if (expected === null) {
+      add("pipeline-drift", gate, `catalog cannot render ${gate} gate`)
+    } else if (actual.trim() !== expected) {
+      add("pipeline-drift", gate, `expected "${expected}", found "${actual.trim()}"`)
+    }
+  }
+
+  // Pre-commit hook: exact command set, install-if-missing and set -e.
+  const hook = parseHookCommands(sources.hookText)
+  const expectedHookCommands = []
+  for (const step of catalog.hook?.steps ?? []) {
+    const entry = entryById.get(step.entry)
+    if (!entry) continue
+    if (!Array.isArray(entry.profiles) || !entry.profiles.includes("hook")) {
+      add("intentional-difference-mismatch", step.entry, "hook step entry lacks the hook profile")
+    }
+    expectedHookCommands.push(
+      Array.isArray(step.argv) ? step.argv.join(" ") : argvFor(entry, null).join(" "),
+    )
+  }
+  if (hook.hasSetE !== Boolean(catalog.hook?.requiresSetE)) {
+    add("hook-drift", "set -e", `expected set -e=${Boolean(catalog.hook?.requiresSetE)}, found ${hook.hasSetE}`)
+  }
+  if (JSON.stringify(hook.commands) !== JSON.stringify(expectedHookCommands)) {
+    add(
+      "hook-drift",
+      "commands",
+      `expected [${expectedHookCommands.join(" | ")}], found [${hook.commands.join(" | ")}]`,
+    )
+  }
+  const expectedHookInstall = catalog.hook?.installIfMissing?.argv?.join(" ") ?? ""
+  const hookInstall = hook.installCommands
+  if (hookInstall.length !== 1 || hookInstall[0] !== expectedHookInstall) {
+    add(
+      "hook-drift",
+      "install",
+      `expected [${expectedHookInstall}], found [${hookInstall.join(" | ")}]`,
+    )
+  }
+  for (const entry of entryById.values()) {
+    const isHookStep = (catalog.hook?.steps ?? []).some((step) => step.entry === entry.id)
+    const declaresHook = Array.isArray(entry.profiles) && entry.profiles.includes("hook")
+    if (declaresHook !== isHookStep) {
+      add(
+        "intentional-difference-mismatch",
+        entry.id,
+        declaresHook ? "declares hook profile but is not a hook step" : "is a hook step without the hook profile",
+      )
+    }
+  }
+
+  // Workflow validate job: mandatory steps, no continue-on-error, PR-only spec step.
+  const workflow = parseWorkflowValidateJob(sources.workflowText)
+  const expectedCommandLines = new Set(catalog.workflow?.informationalCommands ?? [])
+  expectedCommandLines.add(SETUP.ciInstall.argv.join(" "))
+  const inlineSteps = new Map()
+  if (!workflow.found) {
+    add("workflow-drift", "validate", "workflow has no validate job")
+  } else {
+    const workflowSteps = catalog.workflow?.steps ?? []
+    for (const step of workflowSteps) {
+      if (step.inlineStep) {
+        const entry = entryById.get(step.entry)
+        inlineSteps.set(step.inlineStep, entry)
+        const actual = workflow.steps.find((item) => item.name === step.inlineStep)
+        if (!actual) {
+          add("workflow-drift", step.entry, `missing workflow step ${step.inlineStep}`)
+          continue
+        }
+        if (actual.continueOnError && !/^false$/i.test(actual.continueOnError.trim())) {
+          add("workflow-drift", step.entry, `continue-on-error is set on ${step.inlineStep}`)
+        }
+        for (const snippet of entry?.inlineWorkflow?.requiredSnippets ?? []) {
+          if (!String(actual.run ?? "").includes(snippet)) {
+            add("workflow-drift", step.entry, `workflow step ${step.inlineStep} is missing snippet ${snippet}`)
+          }
+        }
+        continue
+      }
+      const entry = entryById.get(step.entry)
+      if (!entry) continue
+      if (!Array.isArray(entry.profiles) || !entry.profiles.includes("ci")) {
+        add("intentional-difference-mismatch", entry.id, "workflow step entry lacks the ci profile")
+      }
+      const expectedRun = step.run ?? argvFor(entry, step.profile ?? null).join(" ")
+      const expectedLines = expectedRun.split("\n").map((line) => line.trim()).filter(Boolean)
+      if (expectedLines.length === 1) expectedCommandLines.add(expectedLines[0])
+      else for (const line of expectedLines) expectedCommandLines.add(line)
+      const actual = workflow.steps.find((item) => {
+        if (!item.run) return false
+        const lines = item.run.split("\n").map((line) => line.trim()).filter(Boolean)
+        return lines.length === 1 && lines[0] === expectedRun ? true : lines.includes(expectedRun)
+      })
+      if (!actual) {
+        add("workflow-drift", entry.id, `missing required workflow command: ${expectedRun}`)
+        continue
+      }
+      if (actual.continueOnError && !/^false$/i.test(actual.continueOnError.trim())) {
+        add("workflow-drift", entry.id, "continue-on-error is set on a required workflow step")
+      }
+      if (step.if) {
+        if (actual.if !== step.if) {
+          add("workflow-drift", entry.id, `expected if: ${step.if}, found ${actual.if ?? "(none)"}`)
+        }
+      } else if (actual.if) {
+        add("workflow-drift", entry.id, `required workflow step must be unconditional, found if: ${actual.if}`)
+      }
+      for (const [key, value] of Object.entries(step.env ?? {})) {
+        if (actual.env?.[key] !== value) {
+          add("workflow-drift", entry.id, `expected env ${key}: ${value}, found ${actual.env?.[key] ?? "(none)"}`)
+        }
+      }
+    }
+
+    const workflowEntryIds = new Set(
+      (catalog.workflow?.steps ?? []).filter((step) => step.entry).map((step) => step.entry),
+    )
+    for (const entry of entryById.values()) {
+      if (!Array.isArray(entry.profiles) || !entry.profiles.includes("ci")) continue
+      const directly = workflowEntryIds.has(entry.id)
+      const indirectly = entry.via && workflowEntryIds.has(entry.via)
+      if (!directly && !indirectly) {
+        add(
+          "intentional-difference-mismatch",
+          entry.id,
+          "declares ci profile but is not represented in the workflow",
+        )
+      }
+    }
+
+    for (const actual of workflow.steps) {
+      if (!actual.run) continue
+      if (actual.name && inlineSteps.has(actual.name)) continue
+      const lines = actual.run.split("\n").map((line) => line.trim()).filter(Boolean)
+      for (const line of lines) {
+        if (expectedCommandLines.has(line)) continue
+        add("workflow-drift", actual.name ?? "step", `unexpected workflow command: ${line}`)
+      }
+    }
+  }
+
+  // Explicit intentional-difference assertions matched to actual files.
+  const workflowEntryIds = new Set((catalog.workflow?.steps ?? []).map((step) => step.entry))
+  const checkEvidence = entryById.get("check-evidence")
+  if (checkEvidence) {
+    const local = checkEvidence.profiles.includes("full") && !checkEvidence.profiles.includes("ci")
+    const hookHas = hook.commands.some((cmd) => cmd.includes("scripts/check-evidence.mjs"))
+    const selftestHas = String(pipelineGates.selftest ?? "").includes("scripts/check-evidence.mjs")
+    const workflowHas = workflowEntryIds.has("check-evidence") || /scripts\/check-evidence\.mjs/.test(String(sources.workflowText))
+    if (!local || !hookHas || !selftestHas || workflowHas) {
+      add(
+        "intentional-difference-mismatch",
+        "check-evidence-local-only",
+        `expected full/hook-only without ci (local=${local}, hook=${hookHas}, selftest=${selftestHas}, workflow=${workflowHas})`,
+      )
+    }
+  }
+  const specStep = (catalog.workflow?.steps ?? []).find((step) => step.entry === "spec-check")
+  const changedStep = (catalog.workflow?.steps ?? []).find((step) => step.entry === "check-changed-specs")
+  const actualSpecStep = workflow.steps.find((step) => step.name === "Spec contract for changed specs")
+  if (
+    specStep ||
+    !changedStep ||
+    changedStep.if !== "github.event_name == 'pull_request'" ||
+    workflowEntryIds.has("spec-check") ||
+    !actualSpecStep ||
+    actualSpecStep.if !== "github.event_name == 'pull_request'" ||
+    actualSpecStep.run !== 'node scripts/check-changed-specs.mjs --base "$BASE_SHA"'
+  ) {
+    add("intentional-difference-mismatch", "spec-check-pr-only", "CI changed-spec step must stay PR-only via check-changed-specs")
+  }
+  const hookEntrySet = new Set((catalog.hook?.steps ?? []).map((step) => step.entry))
+  for (const id of ["typecheck", "check-catalog", "check-changed-specs", "spec-check", "no-third-party-skills"]) {
+    if (hookEntrySet.has(id)) {
+      add("intentional-difference-mismatch", "hook-subset", `${id} must not enter the pre-commit hook subset yet`)
+    }
+  }
+  const harness = entryById.get("eval-harness-tests")
+  if (harness) {
+    const ciArgv = argvFor(harness, "ci")
+    const fullArgv = argvFor(harness, null)
+    const workflowHasCoverage = /\bnode --test --experimental-test-coverage scripts\/lib\/evals\/\*\.test\.mjs\b/.test(
+      String(sources.workflowText),
+    )
+    const selftestHasCoverage = /\bnode --test --experimental-test-coverage\b/.test(
+      String(packageScripts.selftest ?? ""),
+    )
+    if (
+      !ciArgv.includes("--experimental-test-coverage") ||
+      fullArgv.includes("--experimental-test-coverage") ||
+      !workflowHasCoverage ||
+      selftestHasCoverage
+    ) {
+      add("intentional-difference-mismatch", "ci-coverage-flag", "CI coverage report flag drifted from the catalog")
+    }
+  }
+  const silentInstall = SETUP.silentInstall.argv.join(" ")
+  const ciInstall = SETUP.ciInstall.argv.join(" ")
+  const pipelineLint = String(pipelineGates.lint ?? "")
+  const hookInstallText = (sources.hookText ?? "").split(/\r?\n/).map((line) => line.trim())
+  if (
+    !pipelineLint.includes(silentInstall) ||
+    !hookInstallText.includes(silentInstall) ||
+    !workflow.steps.some((step) => step.run && step.run.split(/\r?\n/).map((l) => l.trim()).includes(ciInstall))
+  ) {
+    add("intentional-difference-mismatch", "install-variants", "install command variants drifted from the catalog")
+  }
+
+  findings.sort(
+    (a, b) =>
+      stringCompare(a.rule, b.rule) ||
+      stringCompare(a.subject, b.subject) ||
+      stringCompare(a.message, b.message),
+  )
+  return findings
+}

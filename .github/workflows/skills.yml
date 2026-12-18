@@ -22,6 +22,10 @@ jobs:
       # Boundary gate (ADR-0008): pinned dependency-cruiser dev dependency.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run boundaries
+      # Mandatory production checks: typecheck and catalog parity. Neither may
+      # continue on error; drift fails the validate job.
+      - run: npm run typecheck
+      - run: node scripts/check-catalog.mjs
       # --root points discovery at the checkout (the scripts otherwise scan
       # HOME-based skill roots). Frontmatter, id/description budget, drift.
       - run: node scripts/validate-skills.mjs --root skills
@@ -34,21 +38,13 @@ jobs:
       # main the range is the cumulative local fan-in, and an already-merged
       # spec's files: would be compared with every later change. Skip it there;
       # the local pre-merge run is the gate (CONTRIBUTING.md).
+      # check-changed-specs requires a valid explicit base, reads NUL-delimited
+      # paths and fails closed; each path goes to spec-check as direct argv.
       - name: Spec contract for changed specs
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            echo "no base commit; spec-check skipped"
-            exit 0
-          fi
-          changed=$(git diff --name-only "$BASE_SHA" HEAD -- 'docs/specs/*.md' 'docs/specs/active/*.md')
-          for spec in $changed; do
-            if [ -f "$spec" ]; then
-              node scripts/spec-check.mjs --spec "$spec" --base "$BASE_SHA"
-            fi
-          done
+        run: node scripts/check-changed-specs.mjs --base "$BASE_SHA"
       # The runner's own tests: parser, globs, assertions, fixture staging.
       # Coverage is reported, not enforced: a numeric floor needs a baseline
       # measured on the same Node the workflow pins.

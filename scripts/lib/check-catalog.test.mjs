@@ -1,0 +1,593 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs"
+import { tmpdir } from "node:os"
+import { basename, dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import {
+  CATALOG,
+  CHECKS,
+  EFFECT_CLASSES,
+  HOOK,
+  INTENTIONAL_DIFFERENCES,
+  LOCAL_ONLY,
+  PACKAGE_SCRIPTS,
+  PIPELINE_DECLARATIONS,
+  PROFILES,
+  REQUIRED_CHECKS,
+  TOOL_PREREQUISITES,
+  WORKFLOW,
+  checkById,
+  parseHookCommands,
+  parsePipelineGates,
+  parseWorkflowValidateJob,
+  validateCatalog,
+} from "./check-catalog.mjs"
+
+const here = dirname(fileURLToPath(import.meta.url))
+const REPO = resolve(here, "..", "..")
+const CHECK_CATALOG_CLI = join(REPO, "scripts", "check-catalog.mjs")
+const CHANGED_SPECS_CLI = join(REPO, "scripts", "check-changed-specs.mjs")
+
+const EXPECTED_CHECKS = [
+  "bootstrap-tests",
+  "boundaries",
+  "check-catalog",
+  "check-changed-specs",
+  "check-evidence",
+  "check-sensor-parity",
+  "eval-check",
+  "eval-harness-tests",
+  "lib-tests",
+  "no-third-party-skills",
+  "spec-check",
+  "typecheck",
+  "validate-skills",
+]
+
+function write(root, rel, text) {
+  const full = join(root, rel)
+  mkdirSync(dirname(full), { recursive: true })
+  writeFileSync(full, text)
+}
+
+function globFiles(root, pattern) {
+  const dir = dirname(pattern)
+  const base = basename(pattern)
+  const full = join(root, dir)
+  if (!existsSync(full)) return []
+  const escaped = base.replace(/[.+^${}()|[\]\\]/g, "\\$&").replaceAll("*", "[^/]*")
+  const re = new RegExp(`^${escaped}$`)
+  return readdirSync(full).filter((name) => re.test(name)).map((name) => join(dir, name))
+}
+
+function sourcesFor(root) {
+  return {
+    packageJson: JSON.parse(readFileSync(join(root, "package.json"), "utf8")),
+    workflowText: readFileSync(join(root, ".github", "workflows", "skills.yml"), "utf8"),
+    hookText: readFileSync(join(root, ".githooks", "pre-commit"), "utf8"),
+    pipelineText: readFileSync(join(root, "docs", "pipeline.md"), "utf8"),
+    exists: (rel) => existsSync(join(root, rel)),
+    isFile: (rel) => existsSync(join(root, rel)) && statSync(join(root, rel)).isFile(),
+    expandGlob: (pattern) => globFiles(root, pattern),
+  }
+}
+
+function makeValidFixture() {
+  const root = mkdtempSync(join(tmpdir(), "check-catalog-fixture-"))
+  for (const rel of [
+    "package.json",
+    ".github/workflows/skills.yml",
+    ".githooks/pre-commit",
+    "docs/pipeline.md",
+  ]) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true })
+    copyFileSync(join(REPO, rel), join(root, rel))
+  }
+  for (const rel of [
+    ".dependency-cruiser.mjs",
+    "tsconfig.json",
+    "LICENSE",
+    "scripts/validate-skills.mjs",
+    "scripts/eval.mjs",
+    "scripts/check-sensor-parity.mjs",
+    "scripts/check-evidence.mjs",
+    "scripts/spec-check.mjs",
+    "scripts/check-catalog.mjs",
+    "scripts/check-changed-specs.mjs",
+    "scripts/lib/check-catalog.mjs",
+    "scripts/lib/evals/fixture.test.mjs",
+    "scripts/lib/fixture.test.mjs",
+    "skills/bootstrap-project-harness/scripts/fixture.test.mjs",
+  ]) {
+    write(root, rel, "// fixture\n")
+  }
+  return root
+}
+
+function runCatalogCli(root, extra = []) {
+  const args = [CHECK_CATALOG_CLI, ...(root ? ["--root", root] : []), ...extra]
+  return spawnSync(process.execPath, args, { cwd: REPO, encoding: "utf8" })
+}
+
+test("catalog defines every required deterministic check with complete model-free metadata", () => {
+  assert.deepEqual([...CHECKS.map((entry) => entry.id)].sort(), EXPECTED_CHECKS)
+  assert.deepEqual([...REQUIRED_CHECKS].sort(), EXPECTED_CHECKS)
+  assert.deepEqual(Object.keys(PROFILES).sort(), ["ci", "fast", "full", "hook"])
+  assert.deepEqual([...EFFECT_CLASSES].sort(), ["local-evidence-read", "read-only", "temp-fixture-write"])
+
+  const ids = new Set()
+  for (const entry of CHECKS) {
+    assert.equal(typeof entry.id, "string")
+    assert.equal(ids.has(entry.id), false, `duplicate ${entry.id}`)
+    ids.add(entry.id)
+    assert.equal(entry.modality, "model-free", entry.id)
+    assert.ok(Array.isArray(entry.argv) && entry.argv.length > 0, entry.id)
+    assert.equal(
+      entry.argv.some((arg) => /(&&|\|\||[;|<>`]|\$\(|\n)/.test(arg)),
+      false,
+      `${entry.id} argv must not carry shell syntax`,
+    )
+    assert.ok(Array.isArray(entry.profiles) && entry.profiles.length > 0, entry.id)
+    assert.deepEqual(entry.profiles.filter((profile) => !(profile in PROFILES)), [], entry.id)
+    assert.ok(["required", "advisory"].includes(entry.classification), entry.id)
+    assert.equal(entry.classification, "required", entry.id)
+    assert.ok(EFFECT_CLASSES.includes(entry.effect), entry.id)
+    assert.ok(Array.isArray(entry.prerequisites) && entry.prerequisites.length > 0, entry.id)
+    assert.ok(Number.isInteger(entry.timeoutSeconds) && entry.timeoutSeconds > 0, entry.id)
+    assert.equal(typeof entry.output, "string")
+    assert.ok(entry.output.length > 0, entry.id)
+    assert.ok(entry.exitCodes && Object.hasOwn(entry.exitCodes, "0"), entry.id)
+    assert.ok(Array.isArray(entry.skipRules), entry.id)
+    assert.equal(typeof entry.owner, "string")
+    assert.ok(entry.owner.length > 0, entry.id)
+    assert.ok(Array.isArray(entry.intentionalDifferences), entry.id)
+    assert.ok(Array.isArray(entry.files) && entry.files.length > 0, entry.id)
+    assert.ok(checkById(entry.id).id === entry.id)
+  }
+  assert.equal(checkById("missing-check"), null)
+
+  assert.ok(LOCAL_ONLY.length >= 2)
+  for (const item of LOCAL_ONLY) {
+    assert.equal(item.modality, "paid-model", item.id)
+    assert.equal(item.runs, "local-only", item.id)
+    assert.equal(item.requiredInCi, false, item.id)
+    assert.equal(ids.has(item.id), false, "a paid evaluation never enters the deterministic catalog")
+  }
+  assert.ok(LOCAL_ONLY.some((item) => item.argv.includes("run")))
+  assert.ok(LOCAL_ONLY.some((item) => item.argv.includes("compare")))
+
+  assert.deepEqual(
+    INTENTIONAL_DIFFERENCES.map((item) => item.id).sort(),
+    [
+      "check-evidence-local-only",
+      "ci-coverage-flag",
+      "hook-subset",
+      "install-variants",
+      "legacy-aliases-preserved",
+      "paid-evals-local-only",
+      "spec-check-pr-only",
+    ],
+  )
+  assert.deepEqual(Object.keys(PACKAGE_SCRIPTS).sort(), [
+    "boundaries",
+    "check:catalog",
+    "lint",
+    "selftest",
+    "typecheck",
+  ])
+  assert.deepEqual(Object.keys(PIPELINE_DECLARATIONS).sort(), ["lint", "selftest"])
+  assert.equal(WORKFLOW.job, "validate")
+  assert.equal(HOOK.file, ".githooks/pre-commit")
+  assert.ok(TOOL_PREREQUISITES.devDependencies.typescript)
+})
+
+test("the real repository passes catalog validation deterministically", () => {
+  const first = runCatalogCli(null)
+  const second = runCatalogCli(null)
+  assert.equal(first.status, 0, first.stdout + first.stderr)
+  assert.equal(first.stderr, "")
+  assert.equal(first.stdout, second.stdout)
+  assert.match(first.stdout, /^ok check catalog — 13 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings\n$/)
+
+  const jsonRun = runCatalogCli(null, ["--json"])
+  assert.equal(jsonRun.status, 0, jsonRun.stderr)
+  const parsed = JSON.parse(jsonRun.stdout)
+  assert.equal(parsed.ok, true)
+  assert.equal(parsed.summary.errors, 0)
+  assert.equal(parsed.summary.checks, 13)
+  assert.equal(parsed.summary.profiles, 4)
+  assert.equal(parsed.summary.intentionalDifferences, 7)
+  assert.deepEqual(parsed.findings, [])
+
+  const help = runCatalogCli(null, ["--help"])
+  assert.equal(help.status, 0)
+  assert.match(help.stdout, /Usage: node scripts\/check-catalog\.mjs/)
+})
+
+test("workflow mandates typecheck and catalog validation without continue-on-error and delegates changed specs", () => {
+  const text = readFileSync(join(REPO, ".github/workflows/skills.yml"), "utf8")
+  const parsed = parseWorkflowValidateJob(text)
+  assert.equal(parsed.found, true)
+  const runSteps = parsed.steps.filter((step) => step.run)
+  const find = (command) => runSteps.find((step) => step.run.split("\n").map((line) => line.trim()).includes(command))
+
+  for (const required of [
+    "npm ci --ignore-scripts --no-audit --no-fund",
+    "npm run boundaries",
+    "node scripts/validate-skills.mjs --root skills",
+    "node scripts/eval.mjs check --root skills",
+    "npm run typecheck",
+    "node scripts/check-catalog.mjs",
+    "node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs",
+    "node --test scripts/lib/*.test.mjs",
+    "node --test skills/bootstrap-project-harness/scripts/*.test.mjs",
+    "node scripts/check-sensor-parity.mjs",
+  ]) {
+    const step = find(required)
+    assert.ok(step, `missing workflow command: ${required}`)
+    assert.notEqual(step.continueOnError, "true", `${required} must not continue on error`)
+  }
+
+  const specStep = parsed.steps.find((step) => step.name === "Spec contract for changed specs")
+  assert.ok(specStep)
+  assert.equal(specStep.if, "github.event_name == 'pull_request'")
+  assert.equal(specStep.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}")
+  assert.equal(specStep.run, 'node scripts/check-changed-specs.mjs --base "$BASE_SHA"')
+  assert.doesNotMatch(text, /for spec in \$changed/)
+  assert.doesNotMatch(text, /echo "no base commit; spec-check skipped"/)
+
+  const thirdParty = parsed.steps.find((step) => step.name === "No third-party skills redistributed")
+  assert.ok(thirdParty)
+  assert.match(thirdParty.run, /git ls-files skills/)
+  assert.match(thirdParty.run, /skills\/\(agent-browser\|impeccable\|graphify\|find-skills\|orchestration\|skill-creator\)/)
+})
+
+test("package and pipeline declarations preserve legacy aliases and add only check:catalog", () => {
+  const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))
+  assert.deepEqual(Object.keys(pkg.scripts).sort(), ["boundaries", "check:catalog", "lint", "selftest", "typecheck"])
+  assert.equal(pkg.scripts["check:catalog"], "node scripts/check-catalog.mjs")
+  assert.equal(pkg.scripts.lint, "node scripts/validate-skills.mjs --root skills")
+  assert.equal(pkg.scripts.typecheck, "tsc --noEmit")
+  assert.equal(
+    pkg.scripts.selftest,
+    "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs",
+  )
+  assert.deepEqual(pkg.devDependencies, TOOL_PREREQUISITES.devDependencies)
+
+  const pipeline = parsePipelineGates(readFileSync(join(REPO, "docs/pipeline.md"), "utf8"))
+  assert.equal(
+    pipeline.lint,
+    "node scripts/validate-skills.mjs --root skills && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run --silent boundaries",
+  )
+  assert.match(pipeline.selftest, /node scripts\/check-evidence\.mjs$/)
+  assert.doesNotMatch(pipeline.selftest, /typecheck|check-catalog/)
+
+  const hook = parseHookCommands(readFileSync(join(REPO, ".githooks/pre-commit"), "utf8"))
+  assert.equal(hook.hasSetE, true)
+  assert.ok(hook.commands.includes("node scripts/check-evidence.mjs"))
+  assert.equal(hook.commands.includes("npm run typecheck"), false)
+  assert.equal(hook.commands.includes("node scripts/check-catalog.mjs"), false)
+})
+
+test("validator rejects duplicate IDs, unknown profiles, required downgrade and missing required checks in memory", () => {
+  const sources = sourcesFor(REPO)
+
+  const duplicate = structuredClone(CATALOG)
+  duplicate.checks.push(structuredClone(duplicate.checks[0]))
+  assert.ok(
+    validateCatalog({ catalog: duplicate, sources }).some((finding) => finding.rule === "duplicate-check-id"),
+  )
+
+  const unknownProfile = structuredClone(CATALOG)
+  unknownProfile.checks.find((entry) => entry.id === "typecheck").profiles.push("nightly")
+  assert.ok(
+    validateCatalog({ catalog: unknownProfile, sources }).some((finding) => finding.rule === "unknown-profile"),
+  )
+
+  const downgraded = structuredClone(CATALOG)
+  downgraded.checks.find((entry) => entry.id === "validate-skills").classification = "advisory"
+  assert.ok(
+    validateCatalog({ catalog: downgraded, sources }).some(
+      (finding) => finding.rule === "required-advisory-downgrade",
+    ),
+  )
+
+  const missing = structuredClone(CATALOG)
+  missing.checks = missing.checks.filter((entry) => entry.id !== "check-evidence")
+  const missingFindings = validateCatalog({ catalog: missing, sources })
+  assert.ok(
+    missingFindings.some(
+      (finding) => finding.rule === "missing-required-check" || finding.rule === "unknown-check",
+    ),
+  )
+})
+
+test("validator CLI rejects package, workflow, hook, pipeline, missing-script and empty-glob drift with exit 1", () => {
+  const scenarios = [
+    {
+      name: "package drift",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.scripts.lint = "node scripts/other.mjs"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
+      },
+    },
+    {
+      name: "workflow drift (missing step)",
+      rule: /workflow-drift|intentional-difference-mismatch/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        writeFileSync(file, text.replace("      - run: npm run typecheck\n", ""))
+      },
+    },
+    {
+      name: "workflow continue-on-error",
+      rule: /workflow-drift/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        writeFileSync(
+          file,
+          text.replace("      - run: node scripts/check-catalog.mjs\n", "      - run: node scripts/check-catalog.mjs\n        continue-on-error: true\n"),
+        )
+      },
+    },
+    {
+      name: "workflow leaks local-only check-evidence",
+      rule: /intentional-difference-mismatch|workflow-drift/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        writeFileSync(file, text.replace("      - run: node scripts/check-sensor-parity.mjs\n", "      - run: node scripts/check-sensor-parity.mjs\n      - run: node scripts/check-evidence.mjs\n"))
+      },
+    },
+    {
+      name: "hook drift",
+      rule: /hook-drift|intentional-difference-mismatch/,
+      mutate: (root) => {
+        const file = join(root, ".githooks/pre-commit")
+        writeFileSync(file, readFileSync(file, "utf8").replace("node scripts/check-evidence.mjs > /dev/null\n", ""))
+      },
+    },
+    {
+      name: "pipeline drift",
+      rule: /pipeline-drift|intentional-difference-mismatch/,
+      mutate: (root) => {
+        const file = join(root, "docs/pipeline.md")
+        writeFileSync(
+          file,
+          readFileSync(file, "utf8").replace(" && node scripts/check-evidence.mjs\n", "\n"),
+        )
+      },
+    },
+    {
+      name: "missing script",
+      rule: /missing-file/,
+      mutate: (root) => unlinkSync(join(root, "scripts/validate-skills.mjs")),
+    },
+    {
+      name: "empty test glob",
+      rule: /empty-test-glob/,
+      mutate: (root) => unlinkSync(join(root, "scripts/lib/evals/fixture.test.mjs")),
+    },
+  ]
+
+  for (const scenario of scenarios) {
+    const root = makeValidFixture()
+    try {
+      const clean = runCatalogCli(root)
+      assert.equal(clean.status, 0, `${scenario.name} baseline: ${clean.stdout}${clean.stderr}`)
+      scenario.mutate(root)
+      const result = runCatalogCli(root)
+      assert.equal(result.status, 1, `${scenario.name}: ${result.stdout}${result.stderr}`)
+      assert.match(result.stdout, scenario.rule, scenario.name)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+})
+
+test("validator CLI exits 2 on usage, unreadable and unparseable inputs", () => {
+  const usage = runCatalogCli(null, ["--bad-flag"])
+  assert.equal(usage.status, 2)
+  assert.match(usage.stderr, /unknown option/)
+
+  const root = makeValidFixture()
+  try {
+    writeFileSync(join(root, "package.json"), "{ not json")
+    const malformed = runCatalogCli(root)
+    assert.equal(malformed.status, 2)
+    assert.match(malformed.stderr, /check-catalog:/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+
+  const missingRoot = mkdtempSync(join(tmpdir(), "check-catalog-missing-"))
+  try {
+    const missing = runCatalogCli(missingRoot)
+    assert.equal(missing.status, 2)
+    assert.match(missing.stderr, /check-catalog:/)
+  } finally {
+    rmSync(missingRoot, { recursive: true, force: true })
+  }
+})
+
+function git(cwd, args, allowFailure = false) {
+  const result = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: "fixture",
+      GIT_AUTHOR_EMAIL: "fixture@example.invalid",
+      GIT_COMMITTER_NAME: "fixture",
+      GIT_COMMITTER_EMAIL: "fixture@example.invalid",
+    },
+  })
+  if (!allowFailure) {
+    assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stderr}`)
+  }
+  return result
+}
+
+function initRepo() {
+  const root = mkdtempSync(join(tmpdir(), "changed-specs-repo-"))
+  git(root, ["init", "-b", "main"])
+  git(root, ["config", "user.name", "fixture"])
+  git(root, ["config", "user.email", "fixture@example.invalid"])
+  git(root, ["config", "commit.gpgsign", "false"])
+  return root
+}
+
+function commitAll(root, message) {
+  git(root, ["add", "-A"])
+  git(root, ["commit", "-m", message])
+  return git(root, ["rev-parse", "HEAD"]).stdout.trim()
+}
+
+function runChangedSpecs(root, args, cli = CHANGED_SPECS_CLI) {
+  return spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8" })
+}
+
+function validSpec(id, task, file) {
+  return [
+    "---",
+    `id: ${id}`,
+    "status: ready",
+    `task: TASK-${task}`,
+    "files:",
+    `  - ${file}`,
+    "depends_on: []",
+    "blocks: []",
+    "---",
+    "",
+    `# ${id}`,
+    "",
+    "## Acceptance Criteria",
+    "1. The contract holds.",
+    "",
+  ].join("\n")
+}
+
+test("check-changed-specs rejects missing, empty and invalid base as usage errors", () => {
+  const root = initRepo()
+  try {
+    write(root, "README.md", "base\n")
+    const base = commitAll(root, "base")
+
+    for (const args of [[], ["--base"], ["--base", ""], ["--base", "   "], ["--base", "--help"], ["--base", "deadbeef-not-a-ref"], ["--unexpected"]]) {
+      const result = runChangedSpecs(root, args)
+      assert.equal(result.status, 2, `${JSON.stringify(args)} → ${result.status}\n${result.stdout}${result.stderr}`)
+      assert.match(result.stderr, /check-changed-specs:/)
+    }
+    const help = runChangedSpecs(root, ["--help"])
+    assert.equal(help.status, 0)
+    assert.match(help.stdout, /Usage: node scripts\/check-changed-specs\.mjs --base <ref>/)
+
+    const validUnchanged = runChangedSpecs(root, ["--base", base])
+    assert.equal(validUnchanged.status, 0, validUnchanged.stdout + validUnchanged.stderr)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("check-changed-specs exits 0 explicitly when the valid base has no changed specs", () => {
+  const root = initRepo()
+  try {
+    write(root, "docs/specs/active/SPEC-9000-old.md", "old\n")
+    const base = commitAll(root, "base")
+    const result = runChangedSpecs(root, ["--base", base])
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    assert.match(result.stdout, new RegExp(`no changed specs against ${base}`))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("check-changed-specs fails nonzero on a failing changed spec and passes a valid one", () => {
+  const root = initRepo()
+  try {
+    write(root, "README.md", "base\n")
+    const base = commitAll(root, "base")
+
+    write(root, "backlog/tasks/task-9001 - demo.md", "# demo\n")
+    const goodPath = "docs/specs/active/SPEC-9001-good.md"
+    write(root, goodPath, validSpec("SPEC-9001", 9001, goodPath))
+    const goodSha = commitAll(root, "good spec")
+    const good = runChangedSpecs(root, ["--base", base])
+    assert.equal(good.status, 0, good.stdout + good.stderr)
+    assert.match(good.stdout, /changed spec\(s\) ok/)
+
+    write(root, "docs/specs/active/SPEC-9002-bad.md", "---\nid: SPEC-9002\nstatus: ready\n---\n\n# Bad\n")
+    commitAll(root, "bad spec")
+    const bad = runChangedSpecs(root, ["--base", goodSha])
+    assert.equal(bad.status, 1, bad.stdout + bad.stderr)
+    assert.match(bad.stderr, /changed spec\(s\) failed/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("check-changed-specs preserves spaces, newlines and renamed paths as direct argv", () => {
+  const root = initRepo()
+  try {
+    write(root, "docs/specs/active/SPEC-9003-old.md", "old spec\n")
+    const base = commitAll(root, "base")
+
+    const spacePath = "docs/specs/active/SPEC-9004-space name.md"
+    const newlinePath = "docs/specs/active/SPEC-9005-line\nbreak.md"
+    const renamedPath = "docs/specs/active/SPEC-9003-renamed space.md"
+    write(root, spacePath, "space\n")
+    write(root, newlinePath, "newline\n")
+    git(root, ["mv", "docs/specs/active/SPEC-9003-old.md", renamedPath])
+
+    const helperDest = "scripts/check-changed-specs.mjs"
+    write(root, helperDest, readFileSync(CHANGED_SPECS_CLI, "utf8"))
+    write(
+      root,
+      "scripts/spec-check.mjs",
+      [
+        'import { appendFileSync } from "node:fs"',
+        'import { fileURLToPath } from "node:url"',
+        'const log = fileURLToPath(new URL("./spec-check-args.jsonl", import.meta.url))',
+        'appendFileSync(log, JSON.stringify(process.argv.slice(2)) + "\\n")',
+        "process.exit(0)",
+        "",
+      ].join("\n"),
+    )
+    commitAll(root, "changed specs")
+
+    const copiedHelper = join(root, helperDest)
+    const result = runChangedSpecs(root, ["--base", base], copiedHelper)
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    const lines = readFileSync(join(root, "scripts/spec-check-args.jsonl"), "utf8").trim().split("\n")
+    const calls = lines.map((line) => JSON.parse(line))
+    const seen = []
+    for (const args of calls) {
+      assert.equal(args.length, 4)
+      assert.equal(args[0], "--spec")
+      assert.equal(args[2], "--base")
+      assert.equal(args[3], base)
+      seen.push(args[1])
+    }
+    assert.deepEqual(seen.sort(), [spacePath, newlinePath, renamedPath].sort())
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

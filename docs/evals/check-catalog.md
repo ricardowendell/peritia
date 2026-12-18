@@ -1,0 +1,164 @@
+# Unified model-free check catalog and CI wiring (SPEC-0180 / #110)
+
+Deterministic, model-free evidence for the first `V2.23.0` production-quality
+slice: one static data-only check catalog with a parity validator, mandatory
+CI `typecheck` and catalog validation, NUL-safe explicit-base changed-spec
+enforcement, and negative/positive tests. No new runner, dependency,
+lockfile, policy change, paid/model/network draw, release tag or extra CI job
+was added.
+
+Environment: macOS arm64, Node `v24.22.3`, npm `11.19.1`, TypeScript `7.0.2`
+(pinned dev tooling, zero runtime dependency), package `agent-skills@1.0.0`
+from the worktree. `npm ci --ignore-scripts --no-audit --no-fund` installed
+51 packages in 481 ms locally; `node_modules/` and `package-lock.json` stayed
+unchanged/ignored.
+
+## Catalog, profiles and intentional differences
+
+The single authority is [`scripts/lib/check-catalog.mjs`](../../scripts/lib/check-catalog.mjs):
+data plus pure parsers/validators, importing nothing (no fs/process/network/
+clock/model). [`scripts/check-catalog.mjs`](../../scripts/check-catalog.mjs) is
+the read-only entry point. Profiles: `fast` (quick local checks needing no eval
+store), `full` (local complete deterministic gate), `ci` (GitHub Actions
+`validate`, no eval store) and `hook` (`.githooks/pre-commit` subset).
+
+| Check ID | Profiles | Class | Effect | Timeout | Owner |
+| --- | --- | --- | --- | --- | --- |
+| `validate-skills` | fast, full, ci, hook | required | read-only | 60s | skills-validator |
+| `boundaries` | fast, full, ci, hook | required | read-only | 120s | architecture |
+| `eval-check` | full, ci, hook | required | temp-fixture-write | 120s | eval-harness |
+| `eval-harness-tests` | full, ci, hook | required | temp-fixture-write | 300s | eval-harness |
+| `lib-tests` | full, ci, hook | required | temp-fixture-write | 300s | repository-libraries |
+| `bootstrap-tests` | full, ci, hook | required | temp-fixture-write | 180s | bootstrap-project-harness |
+| `check-sensor-parity` | fast, full, ci, hook | required | read-only | 60s | docs-check-sensors |
+| `check-evidence` | full, hook | required | local-evidence-read | 120s | evidence |
+| `typecheck` | fast, full, ci | required | read-only | 120s | typescript-core |
+| `check-catalog` | fast, full, ci | required | read-only | 60s | pipeline |
+| `spec-check` | full, ci (via `check-changed-specs`) | required | read-only | 60s | pipeline |
+| `check-changed-specs` | full, ci | required | read-only | 120s | pipeline |
+| `no-third-party-skills` | ci | required | read-only | 30s | ci |
+
+Each entry also declares argv without shell syntax, prerequisites, exit/output
+semantics, skip rules and its intentional differences. Behavioural/paid evals
+(`eval.mjs run`, `eval.mjs compare`, `inspect --judge`) are `LOCAL_ONLY` with
+`modality: paid-model`, `runs: local-only` and `requiredInCi: false`; they are
+never catalog checks or CI gates.
+
+| Intentional difference | Observable rule |
+| --- | --- |
+| `check-evidence-local-only` | runs in local full/hook and pipeline `selftest`; absent from package scripts and CI workflow (no eval store) |
+| `spec-check-pr-only` | CI has no direct `spec-check` step; PR-only changed-spec step delegates to `check-changed-specs --base "$BASE_SHA"`; local pre-merge uses explicit `--base` |
+| `hook-subset` | `.githooks/pre-commit` keeps `set -e` and runs validate-skills, boundaries, eval-check, eval/sensor tests and check-evidence; omits typecheck, catalog, changed-spec and the inline CI third-party guard |
+| `legacy-aliases-preserved` | package `lint`, `selftest`, `typecheck`, `boundaries` keep exact commands; only `check:catalog` is added |
+| `ci-coverage-flag` | CI `eval-harness-tests` runs `node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs`; report only, no floor |
+| `paid-evals-local-only` | no `eval.mjs run` / `eval.mjs compare` / `inspect --judge` in workflow, package scripts, hook or pipeline gates |
+| `install-variants` | CI runs plain `npm ci`, hook installs only when `.bin/depcruise` is absent, pipeline `lint` uses `--silent` `npm ci` |
+
+## Commands and observed results
+
+| Command | Result |
+| --- | --- |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (red first: module absent `ERR_MODULE_NOT_FOUND`; then green) |
+| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 13 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
+| `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 13`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
+| `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
+| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (122 modules, 363 dependencies cruised)` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 465`, `pass 465`, `fail 0`, duration ≈ 49.5s |
+| `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
+| `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) |
+
+Warm single local timing for `node scripts/check-catalog.mjs` (macOS arm64):
+`/usr/bin/time -p` → `real 0.30`, `user 0.03`, `sys 0.01` (one sample, not a
+benchmark). The validator reads five repository inputs and glob expansions; it
+never spawns a check, runs a model, touches the network or writes state.
+
+`node scripts/check-catalog.mjs --json` order and keys are fixed by literal
+construction, findings are sorted by rule/subject/message, and no timestamp or
+random data is emitted. Running the text command twice produced byte-identical
+output (covered by the test suite).
+
+## Negative and positive fixtures
+
+`scripts/lib/check-catalog.test.mjs` verifies the real repository exits 0 and
+uses temporary fixture roots and in-memory catalog mutations (cleaned up in
+`finally`) for:
+
+- catalog integrity: duplicate ID (`duplicate-check-id`), unknown profile
+  (`unknown-profile`), required check downgraded to advisory
+  (`required-advisory-downgrade`), removed required check
+  (`missing-required-check`/`unknown-check`);
+- repository parity: changed/removed package script (`package-drift`), removed
+  or `continue-on-error` workflow step (`workflow-drift`), local-only
+  `check-evidence` leaked into CI (`intentional-difference-mismatch`/
+  `workflow-drift`), removed hook command (`hook-drift`), removed pipeline
+  `selftest` command (`pipeline-drift`), missing referenced script
+  (`missing-file`), and empty test glob (`empty-test-glob`) — each exits 1;
+- usage/read/parse: unknown option, malformed `package.json` and missing root
+  input exit 2;
+- workflow wiring: mandatory `npm run typecheck` and
+  `node scripts/check-catalog.mjs` present without `continue-on-error`, legacy
+  steps preserved, PR-only spec step delegates to
+  `node scripts/check-changed-specs.mjs --base "$BASE_SHA"` and the inline shell
+  loop is gone;
+- changed-spec helper in temporary git repositories: missing/empty/invalid
+  `--base` and unknown option exit 2; valid base with no changed specs exits 0
+  with `no changed specs against <base>`; a valid spec exits 0, a failing
+  changed spec exits 1; a copied helper with stub `spec-check.mjs` records
+  direct argv `--spec <path> --base <base>` for paths containing spaces, a
+  newline and a rename intact.
+
+The tests do not modify the real repository, CI configuration, dependencies or
+the local evidence store.
+
+## CI wiring and changed-spec enforcement
+
+`.github/workflows/skills.yml`'s existing `validate` job now has mandatory
+`npm run typecheck` and `node scripts/check-catalog.mjs` steps (no
+`continue-on-error`), preserves existing checkout/setup/install/boundaries/
+validate-skills/eval-check/harness-coverage/lib/bootstrap/sensor-parity/
+third-party-guard steps, and replaces the PR-only inline shell loop with:
+
+```yaml
+- name: Spec contract for changed specs
+  if: github.event_name == 'pull_request'
+  env:
+    BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  run: node scripts/check-changed-specs.mjs --base "$BASE_SHA"
+```
+
+`scripts/check-changed-specs.mjs` requires a non-empty `--base <ref>`, verifies
+it with `git rev-parse --verify --quiet <ref>^{commit}`, collects paths with
+`git diff -z --name-only --diff-filter=ACMR <base>...HEAD -- docs/specs
+docs/specs/active`, splits on NUL, sorts deterministically, and runs
+`node scripts/spec-check.mjs --spec <path> --base <base>` per path with direct
+argv (no shell). It exits 1 on any failing spec, 2 on usage/invalid-base/git
+errors, and 0 with an explicit message for a valid base with no changed specs.
+It reuses `scripts/spec-check.mjs` and duplicates none of its logic.
+
+`package.json` only gains `"check:catalog": "node scripts/check-catalog.mjs"`.
+No dependency, devDependency, `package-lock.json`, `docs/pipeline.md`,
+`scripts/spec-check.mjs`, eval harness, contract, CLI or frozen artifact was
+changed.
+
+## Honest limits
+
+- **CI negative-PR evidence is pending.** Work per policy stays local (no push,
+  no GitHub Actions run), so the workflow wiring is verified statically by
+  tests and inspection; the actual Linux CI job and a failing-PR check are
+  pending until the branch is pushed and observed.
+- **Linux-only current workflow.** `.github/workflows/skills.yml` pins
+  `ubuntu-24.04` / Node 24; there is no macOS/Windows matrix, caching, coverage
+  floor/ratchet, lint/format ratchet, security/release workflow, Dependabot or
+  ruleset/branch-protection change in this slice.
+- **Static parity only.** `check-catalog.mjs` never executes any catalog check;
+  it validates structure, declarations, referenced files/globs and source
+  parity. Timeouts/effects/exit semantics are declared catalog metadata, not
+  enforced by a new runner. It cannot prove a check passes its own logic; the
+  separate gates above do that.
+- **Local evidence store.** `check-evidence` remains local-only because CI has
+  no `~/.local/share/opencode/evals/runs`; its missing-store warning behavior is
+  unchanged and the catalog makes the local/CI difference explicit.
+- **Paid evaluations excluded.** No model call, network call, paid draw or
+  behavioural evidence was produced; paid evals remain explicit local actions.

@@ -363,30 +363,49 @@ end of the cycle.
 
 Two model-free checks catch the mechanical review findings: a spec whose
 contract disagrees with its diff, and a document citing evidence that does not
-say what the sentence claims. Run them before review and before a merge:
+say what the sentence claims. The single static check catalog adds parity and
+changed-spec enforcement alongside them:
 
 ```sh
 # the spec's task:, files: vs the branch diff, dependency links, body rules.
 # `main` is the canonical local base; `origin/main` goes stale by policy (this
 # repo does not push) and produces a flood of phantom diff entries.
 node scripts/spec-check.mjs --spec docs/specs/active/<slug>.md --base main
+# every changed spec under docs/specs and docs/specs/active, NUL-safe paths:
+node scripts/check-changed-specs.mjs --base main
 # every run-directory citation in coverage.md and the matrix files, against the
 # local store
 node scripts/check-evidence.mjs
+# catalog integrity and parity with package.json, CI, hook and pipeline gates:
+node scripts/check-catalog.mjs
+node scripts/check-catalog.mjs --json
 ```
 
 `spec-check` exits 1 on an error and prints one line per finding; warnings (a
 declared file the diff did not touch, an asymmetric dependency) print without
 failing, so an unrelated publication does not block the build. A touched file
-the spec did not declare is always an error. `check-evidence` reads only
-`docs/evals/coverage.md`, `docs/evals/discriminating-cases.md` and the
-`docs/evals/*-matrix.md` files, and exits 1 on
-a missing directory, a completed run with no cases, an unfinished run cited as
-complete, or `isolated=yes` on a run whose recorded detector is not current or
-whose manifest records an unenforced boundary. A citation must name the run
-directory exactly; an elided name is prose, not evidence. A missing eval store
-is the only warning, and `--strict` makes it fatal. The local `selftest` and the
-pre-commit hook run `check-evidence`; CI cannot, because it has no eval store.
+the spec did not declare is always an error. `check-changed-specs` requires an
+explicit valid `--base`, reads changed spec paths with `git diff -z
+--name-only --diff-filter=ACMR <base>...HEAD -- docs/specs docs/specs/active`,
+and invokes `spec-check.mjs --spec <path> --base <base>` per exact path via argv
+(no shell interpolation), so spaces, newlines and renames survive. It exits 0
+with an explicit message when a valid base has no changed specs, 1 when any
+changed spec fails, and 2 on usage/invalid-base/git errors; it duplicates no
+spec-check logic. `check-catalog` (`npm run check:catalog`) is the parity
+validator for the single static catalog in `scripts/lib/check-catalog.mjs`,
+which records every deterministic check with argv, profiles (`fast`, `full`,
+`ci`, `hook`), required/advisory class, prerequisites, effect class, timeout,
+exit/output semantics, skip rules, owner and intentional differences; invalid
+integrity/parity exits 1, usage/read/parse errors exit 2, and it never executes
+a check. `check-evidence` reads only `docs/evals/coverage.md`,
+`docs/evals/discriminating-cases.md` and the `docs/evals/*-matrix.md` files, and
+exits 1 on a missing directory, a completed run with no cases, an unfinished
+run cited as complete, or `isolated=yes` on a run whose recorded detector is
+not current or whose manifest records an unenforced boundary. A citation must
+name the run directory exactly; an elided name is prose, not evidence. A
+missing eval store is the only warning, and `--strict` makes it fatal. The
+local `docs/pipeline.md` `selftest` and the pre-commit hook run `check-evidence`;
+CI cannot, because it has no eval store (it is local-only in the catalog).
 
 ## What CI enforces
 
@@ -394,25 +413,44 @@ pre-commit hook run `check-evidence`; CI cannot, because it has no eval store.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
-node scripts/validate-skills.mjs --root skills
 npm run boundaries
+npm run typecheck
+node scripts/check-catalog.mjs
+node scripts/validate-skills.mjs --root skills
 node scripts/eval.mjs check --root skills
-node scripts/spec-check.mjs --spec <changed spec> --base <PR base sha>   # pull requests only
-node --test scripts/lib/evals/*.test.mjs
+node scripts/check-changed-specs.mjs --base "$BASE_SHA"   # pull requests only
+node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs
 node --test scripts/lib/*.test.mjs
 node --test skills/bootstrap-project-harness/scripts/*.test.mjs
 node scripts/check-sensor-parity.mjs
 ```
 
+`npm run typecheck` and `node scripts/check-catalog.mjs` are mandatory steps in
+the existing `validate` job without `continue-on-error`; the catalog validator
+exits 1 on drift, missing check/script/empty glob, duplicate ID, unknown
+profile or a required check downgraded to advisory, and never executes checks.
 `spec-check` runs only on a `pull_request` event: the branch point is the base
-its `files:` list is written against. A push to `main` has no per-spec base (it
-carries the cumulative local fan-in), so the step is skipped there and the local
-pre-merge run is the gate. The same commands are in `.githooks/pre-commit`,
-except `spec-check`; the hook installs the pinned dev dependencies only when
-`node_modules/.bin/depcruise` is absent. The `lint` policy gate in
-`docs/pipeline.md` also runs the boundary check with a self-contained `npm ci`;
-`selftest` stays dependency-free. Behavioural runs stay local: they need a model
-provider and cost money.
+its `files:` list is written against. That PR-only step delegates to
+`node scripts/check-changed-specs.mjs --base "$BASE_SHA"`, which requires a
+valid explicit base, uses NUL-safe `git diff -z` and direct argv, and exits
+nonzero for a failing changed spec or missing/empty/invalid base (0 with an
+explicit message when a valid base has no changed specs). A push to `main` has
+no per-spec base (it carries the cumulative local fan-in), so the step is
+skipped there and the local pre-merge run is the gate.
+
+The shared catalog in `scripts/lib/check-catalog.mjs` is the single authority
+for the deterministic checks and their profiles (`fast`, `full`, `ci`, `hook`),
+documenting intentional differences: `check-evidence` is local-only (full/hook;
+CI has no eval store), `spec-check` is PR-only in CI, the pre-commit hook runs a
+subset without typecheck, catalog validation or changed-spec enforcement, and
+legacy `lint`/`selftest`/`typecheck`/`boundaries` aliases are preserved (only
+`check:catalog` was added to `package.json`). `.githooks/pre-commit` mirrors the
+local subset with `set -e` and installs the pinned dev dependencies only when
+`node_modules/.bin/depcruise` is absent; `docs/pipeline.md`'s `lint` also runs
+the boundary check with a self-contained `npm ci`, while its `selftest` stays
+dependency-free and includes `check-evidence`. Behavioural/paid evals stay
+local: they need a model provider, cost money, are excluded from the catalog
+and are never CI gates.
 
 ## Third-party skills
 
@@ -446,11 +484,13 @@ bookkeeping.
 - [ ] `All clear` from the validator.
 - [ ] `--list --check` is clean.
 - [ ] Unit tests pass and `check-sensor-parity` is clean.
+- [ ] `node scripts/check-catalog.mjs` is clean and `npm run typecheck` passes.
 - [ ] A new case has a prompt, a unique number, and at least one assertion that
       can fail.
 - [ ] No new measurement without a run directory (historical notes are marked
       `no run dir` in the coverage table).
-- [ ] `node scripts/spec-check.mjs --spec <spec> --base main` is clean.
+- [ ] `node scripts/spec-check.mjs --spec <spec> --base main` is clean, and
+      changed specs pass `node scripts/check-changed-specs.mjs --base main`.
 - [ ] `node scripts/check-evidence.mjs` has no errors.
 - [ ] A run directory cited as a clean measurement passes
       `node scripts/check-eval-run.mjs <dir>` with `findings=0 warnings=0`.
