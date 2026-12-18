@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -15,21 +16,31 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import {
   ACTIVATION_BACKUP_PATH,
+  ACTIVATION_JOURNAL_KIND,
+  ACTIVATION_JOURNAL_PATH,
+  ACTIVATION_JOURNAL_VERSION,
   ACTIVATION_RECEIPT_PATH,
   ACTIVATION_SCHEMA_VERSION,
   activationDigest,
+  assessActivationJournal,
+  buildActivationJournal,
   buildFailedActivationReceipt,
   classifyActivationRecovery,
+  classifyActivationTargetObservation,
   evaluateActivationApply,
   isSafeNativeTarget,
   isSafeRelativeActivationTarget,
   parseActivationBackup,
+  parseActivationJournal,
   parseActivationReceipt,
   planActivationRollback,
+  reconcileActivationJournal,
   recoveryExpectedFromPreimage,
+  summarizeActivationState,
+  withActivationJournalPhase,
 } from "../../src/capabilities/profiles/activation.ts"
 import { resolveCapabilityProfile } from "../../src/capabilities/profiles/resolver.ts"
 import { runActivationApply, runActivationRollback } from "./activation-io.mjs"
@@ -1548,7 +1559,7 @@ test("activation apply preserves pre-existing unmanaged temp-collision entries",
     )
     assert.deepEqual(
       readdirSync(join(project, ".peritia", "activation")).sort(),
-      ["backup.json", "backup.json.tmp", "receipt.json"],
+      ["backup.json", "backup.json.tmp", "journal.json", "receipt.json"],
     )
     const rolled = run(rollbackScript, [
       "--project",
@@ -1604,8 +1615,19 @@ test("activation-io writes preimage backup before mutation and reports verified 
     assert.equal(applied.status, "applied")
     assert.equal(backupBeforeFirstOperation, true, "backup exists with preimages before first mutation")
     assert.equal(receiptDuringOperation, false, "receipt is written only after mutations")
-    assert.equal(events[0], "write:backup")
-    assert.equal(events[events.length - 1], "write:receipt")
+    assert.equal(events[0], "write:journal", "durable intent journal is written first")
+    assert.equal(
+      events.indexOf("write:backup") > events.indexOf("write:journal"),
+      true,
+      "durable preimage backup follows the intent journal and precedes mutation",
+    )
+    assert.equal(events[events.length - 1], "write:journal")
+    assert.equal(
+      events.filter((event) => event === "write:receipt").length,
+      1,
+      "apply writes the receipt once after mutations",
+    )
+    assert.equal(events.indexOf("write:receipt") > events.lastIndexOf("operation:2"), true)
     assert.equal(events.indexOf("operation:0") > events.indexOf("write:backup"), true)
 
     const failProject = makeProject(base, "fail")
@@ -1984,7 +2006,19 @@ test("activation apply compensation failure reports observed recovery-required s
     assert.equal(failed.recovery.outcome, "recovery-required")
     assert.equal(failed.recovery.expectedState, "preimage")
     assert.deepEqual(failed.recovery.affectedTargets, [".opencode/skills/find-blind-spots"])
-    assert.equal(failed.recovery.targets.length, 1)
+    assert.equal(
+      failed.recovery.targets.length,
+      3,
+      "every touched transaction target is observed and classified",
+    )
+    assert.deepEqual(
+      failed.recovery.targets.map((item) => [item.target, item.verified]),
+      [
+        [".opencode/skills/find-blind-spots", false],
+        [".opencode/skills/implement-from-prompt", true],
+        [".opencode/skills/review-code", true],
+      ],
+    )
     const targetState = failed.recovery.targets[0]
     assert.equal(targetState.target, ".opencode/skills/find-blind-spots")
     assert.equal(targetState.verified, false)
@@ -2127,7 +2161,19 @@ test("activation rollback failure observes applied postimage, preserves receipt/
     assert.equal(failed.recovery.outcome, "recovery-required")
     assert.equal(failed.recovery.expectedState, "applied-postimage")
     assert.deepEqual(failed.recovery.affectedTargets, [firstEntry.target])
-    assert.equal(failed.recovery.targets.length, 1)
+    assert.equal(
+      failed.recovery.targets.length,
+      3,
+      "every transaction target (including the failed rollback target) is observed",
+    )
+    assert.deepEqual(
+      failed.recovery.targets.map((item) => [item.target, item.verified]),
+      [
+        [firstEntry.target, false],
+        [secondEntry.target, true],
+        [backup.targets[2].target, true],
+      ],
+    )
     const targetState = failed.recovery.targets[0]
     assert.equal(targetState.target, firstEntry.target)
     assert.equal(targetState.verified, false)
@@ -2196,6 +2242,1012 @@ test("activation rollback failure observes applied postimage, preserves receipt/
       assert.equal(isSymlink(target), true)
       assert.equal(readlinkSync(target), join(repo, "skills", id))
     }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+// --- durable journal, reconciliation, doctor and fault-injection -------------
+
+function baseAppliedTransaction() {
+  const facts = baseFacts()
+  const digest = resolveCapabilityProfile(facts).digest
+  const applied = evaluateActivationApply({
+    facts,
+    approval: { planDigest: digest, yes: true },
+    createdAt: FIXED_CREATED_AT,
+    prior: { receipt: null, backup: null },
+  })
+  return applied.transaction
+}
+
+function validJournal(overrides = {}) {
+  const transaction = baseAppliedTransaction()
+  const journal = buildActivationJournal({
+    createdAt: FIXED_CREATED_AT,
+    receipt: transaction.receipt,
+    backup: transaction.backup,
+    phase: "prepared",
+    previous: { receipt: null, backup: null },
+  })
+  return { ...journal, ...overrides }
+}
+
+function resealReceipt(receipt) {
+  const { digest: _drop, ...base } = receipt
+  return { ...base, digest: activationDigest(base) }
+}
+
+function resealBackup(backup) {
+  const { digest: _drop, ...base } = backup
+  return { ...base, digest: activationDigest(base) }
+}
+
+function resealJournal(journal) {
+  const { digest: _drop, ...base } = journal
+  return { ...base, digest: activationDigest(base) }
+}
+
+test("pure activation journal is deterministic, versioned, bounded and rejects unknown/incompatible state without destroying legacy v1 readability", () => {
+  const transaction = baseAppliedTransaction()
+  const journal = validJournal()
+  assert.equal(ACTIVATION_JOURNAL_KIND, "activation-journal")
+  assert.equal(ACTIVATION_JOURNAL_VERSION, "1.0.0")
+  assert.equal(journal.kind, "activation-journal")
+  assert.equal(journal.version, "1.0.0")
+  assert.equal(journal.phase, "prepared")
+  assert.equal(journal.planDigest, transaction.receipt.planDigest)
+  assert.equal(journal.backupDigest, transaction.backup.digest)
+  assert.equal(journal.postimageDigest, transaction.receipt.postimageDigest)
+  assert.deepEqual(journal.previous, { receipt: null, backup: null })
+  assert.equal(journal.operations.length, 1)
+  assert.deepEqual(journal.operations[0], {
+    target: ".opencode/skills/alpha",
+    host: "opencode",
+    skillId: "alpha",
+    action: "create-link",
+    source: "/repo/skills/alpha",
+    preimage: { kind: "missing" },
+    postimage: {
+      kind: "symlink",
+      target: "/repo/skills/alpha",
+      skillId: "alpha",
+      managed: true,
+      dangling: false,
+    },
+  })
+  assert.deepEqual(validJournal(), journal, "journal construction is deterministic")
+  const parsed = parseActivationJournal(journal)
+  assert.deepEqual(parsed.diagnostics, [])
+  assert.deepEqual(parsed.value, journal)
+  const mutating = withActivationJournalPhase(journal, "mutating")
+  assert.equal(mutating.phase, "mutating")
+  assert.notEqual(mutating.digest, journal.digest)
+  assert.equal(parseActivationJournal(mutating).value?.phase, "mutating")
+  assert.equal(parseActivationJournal({ ...journal, phase: "unknown-phase" }).value, null)
+
+  for (const [label, candidate, pattern] of [
+    ["future version", { ...journal, version: "2.0.0" }, /journal-version-incompatible/],
+    ["wrong kind", { ...journal, kind: "future-journal" }, /journal-version-incompatible/],
+    ["tampered digest", { ...journal, digest: "sha256:" + "0".repeat(64) }, /journal-malformed/],
+    ["tampered operations", { ...journal, operations: [] }, /journal-malformed/],
+    ["malformed previous", { ...journal, previous: { receipt: { kind: "activation-receipt" }, backup: null } }, /journal-malformed/],
+  ]) {
+    const result = parseActivationJournal(candidate)
+    assert.equal(result.value, null, label)
+    assert.ok(
+      result.diagnostics.some((item) => pattern.test(item.code)),
+      `${label}: ${result.diagnostics.map((item) => item.code).join(",")}`,
+    )
+  }
+  const badPostimage = resealJournal({
+    ...journal,
+    postimage: { targets: { ".opencode/skills/alpha": { kind: "missing" } } },
+    postimageDigest: activationDigest({ targets: { ".opencode/skills/alpha": { kind: "missing" } } }),
+  })
+  assert.equal(parseActivationJournal(badPostimage).value, null)
+
+  // Versioned v1 receipts/backups keep parsing; future/incompatible versions
+  // fail closed with an explicit version-incompatible diagnostic.
+  assert.equal(parseActivationReceipt(transaction.receipt).value?.version, "1.0.0")
+  assert.equal(parseActivationBackup(transaction.backup).value?.version, "1.0.0")
+  const futureReceipt = resealReceipt({ ...transaction.receipt, version: "2.0.0" })
+  const futureReceiptResult = parseActivationReceipt(futureReceipt)
+  assert.equal(futureReceiptResult.value, null)
+  assert.ok(futureReceiptResult.diagnostics.some((item) => item.code === "receipt-version-incompatible"))
+  const futureBackup = resealBackup({ ...transaction.backup, version: "2.0.0" })
+  const futureBackupResult = parseActivationBackup(futureBackup)
+  assert.equal(futureBackupResult.value, null)
+  assert.ok(futureBackupResult.diagnostics.some((item) => item.code === "backup-version-incompatible"))
+})
+
+test("recovery fields are rejected on non-failed receipts and compensation error text is deduplicated", () => {
+  const transaction = baseAppliedTransaction()
+  const recovery = classifyActivationRecovery({
+    expectedState: "preimage",
+    errors: ["same error", "same error", "other failure"],
+    targets: [
+      {
+        target: ".opencode/skills/alpha",
+        expected: { kind: "absent" },
+        observed: { kind: "absent" },
+        error: "same error",
+      },
+      {
+        target: ".claude/skills/beta",
+        expected: { kind: "absent" },
+        observed: { kind: "absent" },
+        error: "other failure",
+      },
+    ],
+  })
+  assert.deepEqual(recovery.errors, ["same error", "other failure"])
+
+  for (const status of ["applied", "rolled_back"]) {
+    const base = resealReceipt({
+      ...transaction.receipt,
+      status,
+      ...(status === "rolled_back" ? { rollback: nonNullRollback(transaction) } : {}),
+      recovery,
+    })
+    const parsed = parseActivationReceipt(base)
+    assert.equal(parsed.value, null, `${status} receipt must reject recovery`)
+    assert.ok(parsed.diagnostics.some((item) => item.code === "receipt-malformed"))
+    assert.ok(
+      parsed.diagnostics.some((item) => /recovery fields are only allowed when status is failed/.test(item.message)),
+    )
+  }
+  const legacyFailed = buildFailedActivationReceipt({
+    planDigest: transaction.receipt.planDigest,
+    approval: transaction.receipt.approval,
+    createdAt: FIXED_CREATED_AT,
+    backupDigest: transaction.backup.digest,
+    error: "failed",
+    recovery,
+  })
+  assert.equal(parseActivationReceipt(legacyFailed).value?.status, "failed")
+  assert.equal(parseActivationReceipt(legacyFailed).value?.recovery?.errors.length, 2)
+})
+
+function nonNullRollback(transaction) {
+  return {
+    createdAt: ROLLBACK_CREATED_AT,
+    operations: [
+      {
+        target: ".opencode/skills/alpha",
+        host: "opencode",
+        skillId: "alpha",
+        action: "create-link",
+        source: "/repo/skills/alpha",
+        outcome: "removed",
+      },
+    ],
+    postimage: { targets: { ".opencode/skills/alpha": { kind: "missing" } } },
+    postimageDigest: activationDigest({ targets: { ".opencode/skills/alpha": { kind: "missing" } } }),
+  }
+}
+
+test("pure journal assessment and reconciliation classify every operation target against preimage/applied postimage/unexpected/unreadable", () => {
+  const transaction = baseAppliedTransaction()
+  const journal = validJournal()
+  const matchingReceipt = transaction.receipt
+  const applied = assessActivationJournal(
+    withActivationJournalPhase(journal, "applied"),
+    matchingReceipt,
+    transaction.backup,
+  )
+  assert.equal(applied.state, "applied")
+  assert.equal(applied.incomplete, false)
+  assert.equal(applied.recoveryRequired, false)
+  const prepared = assessActivationJournal(journal, null, transaction.backup)
+  assert.equal(prepared.state, "incomplete")
+  assert.equal(prepared.incomplete, true)
+  assert.equal(prepared.recoveryRequired, true)
+  assert.equal(prepared.active, true)
+  const mismatched = assessActivationJournal(
+    withActivationJournalPhase(journal, "applied"),
+    null,
+    transaction.backup,
+  )
+  assert.equal(mismatched.incomplete, true)
+  assert.equal(mismatched.recoveryRequired, true)
+  const rollbackIncomplete = assessActivationJournal(
+    withActivationJournalPhase(journal, "rolling-back"),
+    matchingReceipt,
+    transaction.backup,
+  )
+  assert.equal(rollbackIncomplete.incomplete, true)
+  assert.equal(rollbackIncomplete.recoveryRequired, true)
+  assert.equal(assessActivationJournal(withActivationJournalPhase(journal, "failed"), matchingReceipt, transaction.backup).state, "failed")
+  assert.equal(assessActivationJournal(withActivationJournalPhase(journal, "rolled-back"), matchingReceipt, transaction.backup).state, "rolled-back")
+
+  const absent = reconcileActivationJournal({
+    journal,
+    observations: { ".opencode/skills/alpha": { kind: "absent" } },
+  })
+  assert.equal(absent.decision, "noop")
+  assert.equal(absent.outcome, "verified")
+  assert.equal(absent.verified, true)
+  assert.deepEqual(absent.affectedTargets, [])
+  assert.deepEqual(absent.preimageTargets, [".opencode/skills/alpha"])
+  assert.deepEqual(absent.postimageTargets, [])
+
+  const stillApplied = reconcileActivationJournal({
+    journal,
+    observations: {
+      ".opencode/skills/alpha": { kind: "symlink", target: "/repo/skills/alpha" },
+    },
+  })
+  assert.equal(stillApplied.decision, "restore")
+  assert.equal(stillApplied.safeToRestore, true)
+  assert.equal(stillApplied.verified, false)
+  assert.deepEqual(stillApplied.postimageTargets, [".opencode/skills/alpha"])
+  assert.deepEqual(stillApplied.affectedTargets, [".opencode/skills/alpha"])
+  assert.match(stillApplied.message, /recovery-required/)
+  assert.ok(stillApplied.nextSteps.some((step) => /peritia activation rollback/.test(step)))
+
+  for (const [label, observed, state] of [
+    ["file", { kind: "file" }, "unexpected"],
+    ["directory", { kind: "directory" }, "unexpected"],
+    ["other", { kind: "other" }, "unexpected"],
+    ["wrong symlink", { kind: "symlink", target: "/repo/skills/other" }, "unexpected"],
+    ["unreadable", { kind: "unreadable", error: "EACCES: denied" }, "unreadable"],
+  ]) {
+    const result = reconcileActivationJournal({
+      journal,
+      observations: { ".opencode/skills/alpha": observed },
+    })
+    assert.equal(result.decision, "recovery-required", label)
+    assert.equal(result.safeToRestore, false, label)
+    assert.equal(result.verified, false, label)
+    assert.deepEqual(result.affectedTargets, [".opencode/skills/alpha"], label)
+    assert.equal(result.targets[0].state, state, label)
+    assert.ok(result.nextSteps.length > 0, label)
+    assert.match(result.message, /recovery-required/, label)
+  }
+  const missingObservation = reconcileActivationJournal({ journal, observations: {} })
+  assert.equal(missingObservation.decision, "recovery-required")
+  assert.deepEqual(missingObservation.unreadableTargets, [".opencode/skills/alpha"])
+  assert.ok(missingObservation.errors.some((item) => /no observation supplied/.test(item)))
+
+  assert.deepEqual(
+    classifyActivationTargetObservation({
+      expectedPreimage: { kind: "absent" },
+      expectedPostimage: { kind: "symlink", target: "/repo/skills/alpha" },
+      observed: { kind: "symlink", target: "/repo/skills/alpha" },
+    }),
+    { state: "applied-postimage", verified: true, error: null },
+  )
+})
+
+test("pure activation doctor summary reports inactive/applied/rolled_back/failed/verified/recovery-required/incomplete/broken states", () => {
+  const empty = {
+    stateDirExists: false,
+    stateDirError: null,
+    receipt: { exists: false, value: null, error: null },
+    backup: { exists: false, value: null, error: null },
+    journal: { exists: false, value: null, error: null },
+    observed: {},
+  }
+  assert.equal(summarizeActivationState(empty).status, "inactive")
+  assert.equal(summarizeActivationState(empty).readOnly, true)
+
+  const transaction = baseAppliedTransaction()
+  const journal = validJournal()
+  const appliedJournal = withActivationJournalPhase(journal, "applied")
+  const observed = {
+    ".opencode/skills/alpha": { kind: "symlink", target: "/repo/skills/alpha" },
+  }
+  const applied = summarizeActivationState({
+    stateDirExists: true,
+    stateDirError: null,
+    receipt: { exists: true, value: transaction.receipt, error: null },
+    backup: { exists: true, value: transaction.backup, error: null },
+    journal: { exists: true, value: appliedJournal, error: null },
+    observed,
+  })
+  assert.equal(applied.status, "applied")
+  assert.equal(applied.journal.incomplete, false)
+  assert.equal(applied.targets[0].state, "applied-postimage")
+  assert.equal(applied.targets[0].verified, true)
+  assert.deepEqual(applied.affectedTargets, [])
+
+  const incomplete = summarizeActivationState({
+    stateDirExists: true,
+    stateDirError: null,
+    receipt: { exists: false, value: null, error: null },
+    backup: { exists: true, value: transaction.backup, error: null },
+    journal: { exists: true, value: journal, error: null },
+    observed,
+  })
+  assert.equal(incomplete.status, "incomplete-journal")
+  assert.equal(incomplete.active, true)
+  assert.equal(incomplete.journal.incomplete, true)
+  assert.equal(incomplete.journal.recoveryRequired, true)
+  assert.deepEqual(incomplete.affectedTargets, [".opencode/skills/alpha"])
+  assert.ok(incomplete.nextSteps.some((step) => /peritia activation rollback/.test(step)))
+
+  const verification = classifyActivationRecovery({
+    expectedState: "preimage",
+    errors: ["original failure"],
+    targets: [
+      {
+        target: ".opencode/skills/alpha",
+        expected: { kind: "absent" },
+        observed: { kind: "absent" },
+      },
+    ],
+  })
+  const verifiedFailed = buildFailedActivationReceipt({
+    planDigest: transaction.receipt.planDigest,
+    approval: transaction.receipt.approval,
+    createdAt: FIXED_CREATED_AT,
+    backupDigest: transaction.backup.digest,
+    error: "original failure",
+    recovery: verification,
+  })
+  const verified = summarizeActivationState({
+    stateDirExists: true,
+    stateDirError: null,
+    receipt: { exists: true, value: verifiedFailed, error: null },
+    backup: { exists: true, value: transaction.backup, error: null },
+    journal: { exists: true, value: withActivationJournalPhase(journal, "failed"), error: null },
+    observed: { ".opencode/skills/alpha": { kind: "absent" } },
+  })
+  assert.equal(verified.status, "verified-recovery")
+  assert.equal(verified.receipt.verifiedRecovery, true)
+  assert.equal(verified.receipt.recoveryOutcome, "verified")
+
+  const stillThere = classifyActivationRecovery({
+    expectedState: "preimage",
+    errors: ["original failure"],
+    targets: [
+      {
+        target: ".opencode/skills/alpha",
+        expected: { kind: "absent" },
+        observed: { kind: "file" },
+        error: "EACCES",
+      },
+    ],
+  })
+  const recoveryRequiredFailed = buildFailedActivationReceipt({
+    planDigest: transaction.receipt.planDigest,
+    approval: transaction.receipt.approval,
+    createdAt: FIXED_CREATED_AT,
+    backupDigest: transaction.backup.digest,
+    error: "original failure",
+    recovery: stillThere,
+  })
+  const required = summarizeActivationState({
+    stateDirExists: true,
+    stateDirError: null,
+    receipt: { exists: true, value: recoveryRequiredFailed, error: null },
+    backup: { exists: true, value: transaction.backup, error: null },
+    journal: { exists: true, value: withActivationJournalPhase(journal, "failed"), error: null },
+    observed: { ".opencode/skills/alpha": { kind: "file" } },
+  })
+  assert.equal(required.status, "recovery-required")
+  assert.deepEqual(required.affectedTargets, [".opencode/skills/alpha"])
+  assert.equal(required.receipt.recoveryOutcome, "recovery-required")
+
+  const broken = summarizeActivationState({
+    ...empty,
+    stateDirExists: true,
+    journal: { exists: true, value: { kind: "activation-journal", version: "9.9.9" }, error: null },
+  })
+  assert.equal(broken.status, "broken")
+  assert.ok(broken.errors.some((item) => /journal-version-incompatible/.test(item)))
+  assert.ok(broken.nextSteps.length > 0)
+  const parseBroken = summarizeActivationState({
+    ...empty,
+    stateDirExists: true,
+    journal: { exists: true, value: null, error: "cannot parse activation journal: bad json" },
+  })
+  assert.equal(parseBroken.status, "broken")
+  assert.ok(parseBroken.journal.error && /cannot parse/.test(parseBroken.journal.error))
+})
+
+function spawnTerminationChild(mode, project, digest) {
+  const moduleUrl = pathToFileURL(join(here, "activation-io.mjs")).href
+  const code = `
+import { runActivationApply } from ${JSON.stringify(moduleUrl)}
+const project = process.env.PERITIA_TEST_PROJECT
+const digest = process.env.PERITIA_TEST_DIGEST
+const mode = process.env.PERITIA_TEST_MODE
+const hooks = {}
+if (mode === "after-backup") hooks.afterBackup = () => process.kill(process.pid, "SIGKILL")
+if (mode === "between-mutations") hooks.afterOperation = ({ index }) => { if (index === 0) process.kill(process.pid, "SIGKILL") }
+if (mode === "before-receipt") hooks.beforeWrite = ({ kind }) => { if (kind === "receipt") process.kill(process.pid, "SIGKILL") }
+await runActivationApply(
+  { project, planDigest: digest, yes: true, createdAt: ${JSON.stringify(FIXED_CREATED_AT)} },
+  { hooks },
+)
+`
+  return spawnSync(process.execPath, ["--input-type=module", "-e", code], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PERITIA_TEST_MODE: mode,
+      PERITIA_TEST_PROJECT: project,
+      PERITIA_TEST_DIGEST: digest,
+    },
+  })
+}
+
+function spawnRollbackTerminationChild(project) {
+  const moduleUrl = pathToFileURL(join(here, "activation-io.mjs")).href
+  const code = `
+import { runActivationRollback } from ${JSON.stringify(moduleUrl)}
+const project = process.env.PERITIA_TEST_PROJECT
+await runActivationRollback(
+  { project, createdAt: ${JSON.stringify(ROLLBACK_CREATED_AT)} },
+  {
+    hooks: {
+      afterOperation({ index }) {
+        if (index === 0) process.kill(process.pid, "SIGKILL")
+      },
+    },
+  },
+)
+`
+  return spawnSync(process.execPath, ["--input-type=module", "-e", code], {
+    encoding: "utf8",
+    env: { ...process.env, PERITIA_TEST_PROJECT: project },
+  })
+}
+
+test("real process termination after backup/between mutations/before receipt leaves a durable incomplete journal; apply refuses and rollback recovers idempotently", () => {
+  const base = tempRoot("peritia activation termination ")
+  try {
+    for (const [mode, expectedPhase, mutatedCount] of [
+      ["after-backup", "prepared", 0],
+      ["between-mutations", "mutating", 1],
+      ["before-receipt", "mutating", 3],
+    ]) {
+      const project = makeProject(base, mode)
+      const digest = planDigest(project)
+      const child = spawnTerminationChild(mode, project, digest)
+      assert.equal(child.signal, "SIGKILL", `${mode}: ${child.stderr}`)
+      const journalPath = join(project, ".peritia", "activation", "journal.json")
+      const backupPath = join(project, ".peritia", "activation", "backup.json")
+      const receiptPath = join(project, ".peritia", "activation", "receipt.json")
+      const journal = JSON.parse(readFileSync(journalPath, "utf8"))
+      assert.equal(parseActivationJournal(journal).value?.phase, expectedPhase, mode)
+      assert.equal(existsSync(backupPath), true, `${mode}: durable backup exists`)
+      assert.equal(existsSync(receiptPath), false, `${mode}: no receipt before termination`)
+      const actualMutated = coreSkills.filter((id) =>
+        isSymlink(join(project, ".opencode", "skills", id)),
+      )
+      assert.equal(actualMutated.length, mutatedCount, `${mode}: mutated target count`)
+
+      const beforeRefusal = snapshotTree(project)
+      const refused = run(applyScript, [
+        "--project",
+        project,
+        "--plan-digest",
+        digest,
+        "--yes",
+        "--created-at",
+        FIXED_CREATED_AT,
+        "--json",
+      ])
+      assert.equal(refused.status, 1, `${mode}: ${refused.stderr}`)
+      const refusedOutput = JSON.parse(refused.stdout)
+      assert.equal(refusedOutput.status, "refused", mode)
+      assert.ok(refusedOutput.diagnostics.some((item) => item.code === "journal-incomplete"), mode)
+      assert.ok(refusedOutput.diagnostics.some((item) => item.code === "recovery-required"), mode)
+      assert.match(refusedOutput.message, /recovery-required/, mode)
+      assert.ok(refusedOutput.recovery, `${mode}: recovery record present`)
+      assert.equal(refusedOutput.recovery.targets.length, 3, mode)
+      assert.deepEqual(snapshotTree(project), beforeRefusal, `${mode}: apply refusal mutates nothing`)
+
+      const recovered = run(rollbackScript, [
+        "--project",
+        project,
+        "--created-at",
+        ROLLBACK_CREATED_AT,
+        "--json",
+      ])
+      assert.equal(recovered.status, 0, `${mode}: ${recovered.stderr}`)
+      const recoveredOutput = JSON.parse(recovered.stdout)
+      assert.ok(
+        recoveredOutput.status === "rolled_back" || recoveredOutput.status === "noop",
+        `${mode}: ${recoveredOutput.status}`,
+      )
+      assert.equal(recoveredOutput.recovery.outcome, "verified", mode)
+      assert.deepEqual(recoveredOutput.recovery.affectedTargets, [], mode)
+      for (const id of coreSkills) {
+        assert.equal(isSymlink(join(project, ".opencode", "skills", id)), false, `${mode}: ${id}`)
+      }
+      const finalized = JSON.parse(readFileSync(journalPath, "utf8"))
+      assert.equal(parseActivationJournal(finalized).value?.phase, "rolled-back", mode)
+      assert.equal(existsSync(receiptPath), false, `${mode}: no receipt invented`)
+      const afterRecovery = snapshotTree(project)
+      const repeated = run(rollbackScript, [
+        "--project",
+        project,
+        "--created-at",
+        ROLLBACK_CREATED_AT,
+        "--json",
+      ])
+      assert.equal(repeated.status, 0, `${mode}: ${repeated.stderr}`)
+      assert.equal(JSON.parse(repeated.stdout).status, "noop", mode)
+      assert.deepEqual(snapshotTree(project), afterRecovery, `${mode}: repeated recovery idempotent`)
+      const reapplied = run(applyScript, [
+        "--project",
+        project,
+        "--plan-digest",
+        digest,
+        "--yes",
+        "--created-at",
+        FIXED_CREATED_AT,
+        "--json",
+      ])
+      assert.equal(reapplied.status, 0, `${mode}: ${reapplied.stderr}`)
+      assert.equal(JSON.parse(reapplied.stdout).status, "applied", mode)
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("real process termination during rollback leaves rolling-back journal; rollback safely completes and repeats as noop", () => {
+  const base = tempRoot("peritia activation rollback termination ")
+  try {
+    const project = makeProject(base)
+    const digest = planDigest(project)
+    const applied = run(applyScript, [
+      "--project",
+      project,
+      "--plan-digest",
+      digest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applied.status, 0, applied.stderr)
+    const child = spawnRollbackTerminationChild(project)
+    assert.equal(child.signal, "SIGKILL", child.stderr)
+    const journalPath = join(project, ".peritia", "activation", "journal.json")
+    const receiptPath = join(project, ".peritia", "activation", "receipt.json")
+    const journal = JSON.parse(readFileSync(journalPath, "utf8"))
+    assert.equal(parseActivationJournal(journal).value?.phase, "rolling-back")
+    assert.equal(JSON.parse(readFileSync(receiptPath, "utf8")).status, "applied")
+    assert.equal(isSymlink(join(project, ".opencode", "skills", "find-blind-spots")), false)
+    assert.equal(isSymlink(join(project, ".opencode", "skills", "implement-from-prompt")), true)
+
+    const recovered = run(rollbackScript, [
+      "--project",
+      project,
+      "--created-at",
+      ROLLBACK_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(recovered.status, 0, recovered.stderr)
+    const output = JSON.parse(recovered.stdout)
+    assert.equal(output.status, "rolled_back")
+    assert.equal(output.recovery.outcome, "verified")
+    assert.equal(JSON.parse(readFileSync(receiptPath, "utf8")).status, "rolled_back")
+    assert.equal(parseActivationJournal(JSON.parse(readFileSync(journalPath, "utf8"))).value?.phase, "rolled-back")
+    for (const id of coreSkills) {
+      assert.equal(isSymlink(join(project, ".opencode", "skills", id)), false, id)
+    }
+    const after = snapshotTree(project)
+    const repeated = run(rollbackScript, [
+      "--project",
+      project,
+      "--created-at",
+      ROLLBACK_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(repeated.status, 0, repeated.stderr)
+    assert.equal(JSON.parse(repeated.stdout).status, "noop")
+    assert.deepEqual(snapshotTree(project), after)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("prior applied rollback ownership is restored after a verified failed new apply and preserved in the journal on recovery-required", async () => {
+  const base = tempRoot("peritia activation prior ownership ")
+  try {
+    // Case 1: verified compensation restores prior receipt/backup and rollback
+    // still owns the prior applied transaction.
+    const project = makeProject(base, "restored")
+    const firstDigest = planDigest(project)
+    const first = run(applyScript, [
+      "--project",
+      project,
+      "--plan-digest",
+      firstDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(first.status, 0, first.stderr)
+    const receiptPath = join(project, ".peritia", "activation", "receipt.json")
+    const backupPath = join(project, ".peritia", "activation", "backup.json")
+    const priorReceiptBytes = readFileSync(receiptPath, "utf8")
+    const priorBackupBytes = readFileSync(backupPath, "utf8")
+    const priorReceipt = JSON.parse(priorReceiptBytes)
+    const priorBackup = JSON.parse(priorBackupBytes)
+    writeProfile(project, { version: 1, extends: "core", enabled: ["python-luminary"] })
+    const secondDigest = planDigest(project)
+    let receiptFailureInjected = false
+    const second = await runActivationApply(
+      {
+        project,
+        planDigest: secondDigest,
+        yes: true,
+        createdAt: ROLLBACK_CREATED_AT,
+      },
+      {
+        hooks: {
+          beforeWrite({ kind }) {
+            if (kind !== "receipt" || receiptFailureInjected) return
+            receiptFailureInjected = true
+            throw new Error("injected post-mutation receipt failure")
+          },
+        },
+      },
+    )
+    assert.equal(second.status, "failed")
+    assert.equal(second.recovery.outcome, "verified")
+    assert.ok(second.diagnostics.some((item) => item.code === "prior-state-restored"))
+    assert.equal(existsSync(join(project, ".opencode", "skills", "python-luminary")), false)
+    assert.equal(readFileSync(receiptPath, "utf8"), priorReceiptBytes, "prior receipt restored")
+    assert.equal(readFileSync(backupPath, "utf8"), priorBackupBytes, "prior backup restored")
+    for (const id of coreSkills) {
+      assert.equal(isSymlink(join(project, ".opencode", "skills", id)), true, id)
+    }
+    const failedJournal = parseActivationJournal(
+      JSON.parse(readFileSync(join(project, ".peritia", "activation", "journal.json"), "utf8")),
+    ).value
+    assert.equal(failedJournal?.phase, "failed")
+    assert.deepEqual(failedJournal?.previous.receipt, priorReceipt)
+    assert.deepEqual(failedJournal?.previous.backup, priorBackup)
+    const rollback = run(rollbackScript, [
+      "--project",
+      project,
+      "--created-at",
+      ROLLBACK_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(rollback.status, 0, rollback.stderr)
+    assert.equal(JSON.parse(rollback.stdout).status, "rolled_back")
+    for (const id of coreSkills) {
+      assert.equal(isSymlink(join(project, ".opencode", "skills", id)), false, `rolled back ${id}`)
+    }
+
+    // Case 2: compensation failure preserves the prior receipt/backup inside
+    // the journal explicitly and reports recovery-required.
+    const preserved = makeProject(base, "preserved")
+    const preservedDigest = planDigest(preserved)
+    const firstPreserved = run(applyScript, [
+      "--project",
+      preserved,
+      "--plan-digest",
+      preservedDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(firstPreserved.status, 0, firstPreserved.stderr)
+    const preservedReceiptPath = join(preserved, ".peritia", "activation", "receipt.json")
+    const preservedBackupPath = join(preserved, ".peritia", "activation", "backup.json")
+    const oldReceipt = JSON.parse(readFileSync(preservedReceiptPath, "utf8"))
+    const oldBackup = JSON.parse(readFileSync(preservedBackupPath, "utf8"))
+    writeProfile(preserved, { version: 1, extends: "core", enabled: ["python-luminary"] })
+    const preservedSecondDigest = planDigest(preserved)
+    let preservedReceiptFailureInjected = false
+    const failed = await runActivationApply(
+      {
+        project: preserved,
+        planDigest: preservedSecondDigest,
+        yes: true,
+        createdAt: ROLLBACK_CREATED_AT,
+      },
+      {
+        hooks: {
+          beforeWrite({ kind }) {
+            if (kind !== "receipt" || preservedReceiptFailureInjected) return
+            preservedReceiptFailureInjected = true
+            throw new Error("injected receipt failure")
+          },
+          beforeCompensation({ target }) {
+            if (target === ".opencode/skills/python-luminary") {
+              throw new Error("injected compensation failure")
+            }
+          },
+        },
+      },
+    )
+    assert.equal(failed.status, "failed")
+    assert.equal(failed.recovery.outcome, "recovery-required")
+    assert.deepEqual(failed.recovery.affectedTargets, [".opencode/skills/python-luminary"])
+    assert.equal(isSymlink(join(preserved, ".opencode", "skills", "python-luminary")), true)
+    const failureReceipt = JSON.parse(readFileSync(preservedReceiptPath, "utf8"))
+    assert.equal(failureReceipt.status, "failed")
+    assert.equal(failureReceipt.recovery.outcome, "recovery-required")
+    const preservedJournal = parseActivationJournal(
+      JSON.parse(readFileSync(join(preserved, ".peritia", "activation", "journal.json"), "utf8")),
+    ).value
+    assert.equal(preservedJournal?.phase, "failed")
+    assert.deepEqual(preservedJournal?.previous.receipt, oldReceipt)
+    assert.deepEqual(preservedJournal?.previous.backup, oldBackup)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("corrupt/malformed/incompatible journal, receipt and backup state fail closed with explicit diagnostics and zero writes", () => {
+  const base = tempRoot("peritia activation state refusal ")
+  try {
+    const project = makeProject(base, "project")
+    const activationDir = join(project, ".peritia", "activation")
+    mkdirSync(activationDir, { recursive: true })
+    const journalPath = join(activationDir, "journal.json")
+    const receiptPath = join(activationDir, "receipt.json")
+    const digest = planDigest(project)
+    const applyArgs = [
+      "--project",
+      project,
+      "--plan-digest",
+      digest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ]
+    const rollbackArgs = ["--project", project, "--created-at", ROLLBACK_CREATED_AT, "--json"]
+
+    writeFileSync(journalPath, "{ not json")
+    let before = snapshotTree(project)
+    for (const [script, args] of [
+      [applyScript, applyArgs],
+      [rollbackScript, rollbackArgs],
+    ]) {
+      const result = run(script, args)
+      assert.equal(result.status, 2, result.stderr)
+      assert.equal(result.stdout, "")
+      assert.match(result.stderr, /cannot parse activation journal/)
+      assert.deepEqual(snapshotTree(project), before)
+    }
+
+    writeFileSync(
+      journalPath,
+      `${JSON.stringify({ kind: "activation-journal", version: "9.9.9", operations: [] }, null, 2)}\n`,
+    )
+    before = snapshotTree(project)
+    const futureJournal = run(applyScript, applyArgs)
+    assert.equal(futureJournal.status, 2)
+    assert.equal(futureJournal.stdout, "")
+    assert.match(futureJournal.stderr, /journal-version-incompatible/)
+    assert.deepEqual(snapshotTree(project), before)
+    const futureJournalRollback = run(rollbackScript, rollbackArgs)
+    assert.equal(futureJournalRollback.status, 2)
+    assert.match(futureJournalRollback.stderr, /journal-version-incompatible/)
+    assert.deepEqual(snapshotTree(project), before)
+
+    rmSync(journalPath)
+    writeFileSync(
+      receiptPath,
+      `${JSON.stringify({ kind: "activation-receipt", version: "9.9.9" }, null, 2)}\n`,
+    )
+    before = snapshotTree(project)
+    const futureReceipt = run(rollbackScript, rollbackArgs)
+    assert.equal(futureReceipt.status, 2)
+    assert.equal(futureReceipt.stdout, "")
+    assert.match(futureReceipt.stderr, /receipt-version-incompatible/)
+    assert.deepEqual(snapshotTree(project), before)
+
+    // Legacy v1 applied receipt/backup remain readable when no journal exists.
+    rmSync(receiptPath)
+    const legacyProject = makeProject(base, "legacy")
+    const legacyDigest = planDigest(legacyProject)
+    const applied = run(applyScript, [
+      "--project",
+      legacyProject,
+      "--plan-digest",
+      legacyDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applied.status, 0, applied.stderr)
+    rmSync(join(legacyProject, ".peritia", "activation", "journal.json"))
+    const legacyRollback = run(rollbackScript, [
+      "--project",
+      legacyProject,
+      "--created-at",
+      ROLLBACK_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(legacyRollback.status, 0, legacyRollback.stderr)
+    assert.equal(JSON.parse(legacyRollback.stdout).status, "rolled_back")
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("journal/backup write ENOSPC and EACCES failures fail closed before any target mutation with observed recovery", async () => {
+  const base = tempRoot("peritia activation durable write failure ")
+  try {
+    for (const [kind, code] of [
+      ["journal", "ENOSPC"],
+      ["backup", "EACCES"],
+    ]) {
+      const project = makeProject(base, kind)
+      const digest = planDigest(project)
+      const failed = await runActivationApply(
+        {
+          project,
+          planDigest: digest,
+          yes: true,
+          createdAt: FIXED_CREATED_AT,
+        },
+        {
+          hooks: {
+            beforeWrite({ kind: writeKind }) {
+              if (writeKind === kind) {
+                const error = new Error(`${code}: injected ${kind} write failure`)
+                error.code = code
+                throw error
+              }
+            },
+          },
+        },
+      )
+      assert.equal(failed.status, "failed", kind)
+      assert.equal(failed.ok, false, kind)
+      assert.equal(failed.recovery.outcome, "verified", kind)
+      assert.equal(failed.recovery.targets.length, 3, kind)
+      assert.deepEqual(failed.recovery.affectedTargets, [], kind)
+      for (const id of coreSkills) {
+        assert.equal(existsSync(join(project, ".opencode", "skills", id)), false, `${kind}: ${id}`)
+      }
+      assert.equal(existsSync(join(project, ".opencode")), false, `${kind}: no host root created`)
+      const journalPath = join(project, ".peritia", "activation", "journal.json")
+      if (kind === "journal") {
+        assert.equal(existsSync(journalPath), false, "journal failure leaves no journal or mutation")
+        assert.equal(existsSync(join(project, ".peritia", "activation", "backup.json")), false)
+      } else {
+        const journal = parseActivationJournal(JSON.parse(readFileSync(journalPath, "utf8"))).value
+        assert.equal(journal?.phase, "failed")
+        assert.equal(existsSync(join(project, ".peritia", "activation", "backup.json")), false)
+      }
+      const failureReceipt = parseActivationReceipt(
+        JSON.parse(readFileSync(join(project, ".peritia", "activation", "receipt.json"), "utf8")),
+      ).value
+      assert.equal(failureReceipt?.status, "failed")
+      assert.equal(failureReceipt?.recovery?.outcome, "verified")
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("adapter leaves unexpected file/directory/conflicting symlink at a touched target untouched with recovery-required", async () => {
+  const base = tempRoot("peritia activation unexpected target ")
+  try {
+    for (const kind of ["file", "directory", "conflicting-symlink"]) {
+      const project = makeProject(base, kind)
+      const digest = planDigest(project)
+      const findPath = join(project, ".opencode", "skills", "find-blind-spots")
+      let injectedSentinel = null
+      const failed = await runActivationApply(
+        {
+          project,
+          planDigest: digest,
+          yes: true,
+          createdAt: FIXED_CREATED_AT,
+        },
+        {
+          hooks: {
+            beforeOperation({ index }) {
+              if (index !== 1) return
+              rmSync(findPath, { force: true })
+              if (kind === "file") {
+                injectedSentinel = "unmanaged file sentinel\n"
+                writeFileSync(findPath, injectedSentinel)
+              } else if (kind === "directory") {
+                mkdirSync(findPath, { recursive: true })
+                writeFileSync(join(findPath, "SKILL.md"), "unmanaged directory sentinel\n")
+                injectedSentinel = "unmanaged directory sentinel\n"
+              } else {
+                injectedSentinel = join(repo, "skills", "python-luminary")
+                symlinkSync(injectedSentinel, findPath)
+              }
+              throw new Error(`injected failure after unexpected ${kind}`)
+            },
+          },
+        },
+      )
+      assert.equal(failed.status, "failed", kind)
+      assert.equal(failed.recovery.outcome, "recovery-required", kind)
+      assert.deepEqual(failed.recovery.affectedTargets, [".opencode/skills/find-blind-spots"], kind)
+      assert.equal(failed.recovery.targets.length, 3, kind)
+      const finding = failed.recovery.targets.find(
+        (item) => item.target === ".opencode/skills/find-blind-spots",
+      )
+      assert.equal(finding.verified, false, kind)
+      assert.equal(
+        finding.observed.kind,
+        kind === "file" ? "file" : kind === "directory" ? "directory" : "symlink",
+        kind,
+      )
+      assert.equal(
+        classifyActivationTargetObservation({
+          expectedPreimage: { kind: "absent" },
+          expectedPostimage: { kind: "symlink", target: join(repo, "skills", "find-blind-spots") },
+          observed: finding.observed,
+        }).state,
+        "unexpected",
+        kind,
+      )
+      assert.ok(new Set(failed.recovery.errors).size === failed.recovery.errors.length, "deduped errors")
+      const failureReceipt = JSON.parse(
+        readFileSync(join(project, ".peritia", "activation", "receipt.json"), "utf8"),
+      )
+      assert.equal(failureReceipt.status, "failed", kind)
+      assert.equal(failureReceipt.recovery.outcome, "recovery-required", kind)
+      if (kind === "file") {
+        assert.equal(lstatSync(findPath).isFile(), true)
+        assert.equal(readFileSync(findPath, "utf8"), injectedSentinel)
+      } else if (kind === "directory") {
+        assert.equal(lstatSync(findPath).isDirectory(), true)
+        assert.equal(readFileSync(join(findPath, "SKILL.md"), "utf8"), injectedSentinel)
+      } else {
+        assert.equal(lstatSync(findPath).isSymbolicLink(), true)
+        assert.equal(readlinkSync(findPath), injectedSentinel)
+      }
+      assert.equal(existsSync(join(project, ".opencode", "skills", "implement-from-prompt")), false)
+      assert.equal(existsSync(join(project, ".opencode", "skills", "review-code")), false)
+    }
+
+    // Rollback counterpart: unexpected entry left untouched, receipt/backup bytes kept.
+    const rollbackProject = makeProject(base, "rollback unexpected")
+    const rollbackDigest = planDigest(rollbackProject)
+    const applied = run(applyScript, [
+      "--project",
+      rollbackProject,
+      "--plan-digest",
+      rollbackDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applied.status, 0, applied.stderr)
+    const receiptPath = join(rollbackProject, ".peritia", "activation", "receipt.json")
+    const backupPath = join(rollbackProject, ".peritia", "activation", "backup.json")
+    const receiptBytes = readFileSync(receiptPath, "utf8")
+    const backupBytes = readFileSync(backupPath, "utf8")
+    const firstTarget = join(rollbackProject, ".opencode", "skills", "find-blind-spots")
+    const rollbackFailed = await runActivationRollback(
+      { project: rollbackProject, createdAt: ROLLBACK_CREATED_AT },
+      {
+        hooks: {
+          beforeOperation({ index }) {
+            if (index !== 1) return
+            writeFileSync(firstTarget, "unexpected rollback file\n")
+            throw new Error("injected rollback failure after unexpected file")
+          },
+        },
+      },
+    )
+    assert.equal(rollbackFailed.status, "failed")
+    assert.equal(rollbackFailed.recovery.outcome, "recovery-required")
+    assert.deepEqual(rollbackFailed.recovery.affectedTargets, [".opencode/skills/find-blind-spots"])
+    assert.equal(rollbackFailed.recovery.targets.length, 3)
+    assert.equal(lstatSync(firstTarget).isFile(), true)
+    assert.equal(readFileSync(firstTarget, "utf8"), "unexpected rollback file\n")
+    assert.equal(readFileSync(receiptPath, "utf8"), receiptBytes)
+    assert.equal(readFileSync(backupPath, "utf8"), backupBytes)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

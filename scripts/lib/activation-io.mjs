@@ -19,6 +19,7 @@ import {
   closeSync,
   constants as fsConstants,
   existsSync,
+  fsyncSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -41,7 +42,10 @@ import {
 } from "../../src/capabilities/profiles/model.ts"
 import {
   ACTIVATION_BACKUP_PATH,
+  ACTIVATION_JOURNAL_PATH,
   ACTIVATION_RECEIPT_PATH,
+  assessActivationJournal,
+  buildActivationJournal,
   buildFailedActivationReceipt,
   classifyActivationRecovery,
   evaluateActivationApply,
@@ -50,11 +54,14 @@ import {
   isSafeRelativeActivationTarget,
   managedTargetsFromPrior,
   observationMatchesPreimage,
-  planActivationRollback,
   parseActivationBackup,
+  parseActivationJournal,
   parseActivationReceipt,
+  planActivationRollback,
+  reconcileActivationJournal,
   recoveryExpectedFromPreimage,
   rollbackTargetsFromState,
+  withActivationJournalPhase,
 } from "../../src/capabilities/profiles/activation.ts"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -261,59 +268,31 @@ function statePaths(projectRoot) {
   return {
     backupPath: join(projectRoot, ACTIVATION_BACKUP_PATH),
     receiptPath: join(projectRoot, ACTIVATION_RECEIPT_PATH),
+    journalPath: join(projectRoot, ACTIVATION_JOURNAL_PATH),
   }
 }
 
 function readPriorState(projectRoot, projectCanonical) {
   const paths = statePaths(projectRoot)
+  const empty = {
+    unsafe: null,
+    receipt: null,
+    backup: null,
+    journal: null,
+    receiptExists: false,
+    backupExists: false,
+    journalExists: false,
+    stateDirExists: false,
+    ...paths,
+  }
   const parent = inspectDirectoryChain(projectRoot, projectCanonical, [".peritia"], { create: false })
-  if (!parent.ok) {
-    return {
-      unsafe: parent.reason,
-      receipt: null,
-      backup: null,
-      receiptExists: false,
-      backupExists: false,
-      stateDirExists: false,
-      ...paths,
-    }
-  }
-  if (!parent.exists) {
-    return {
-      unsafe: null,
-      receipt: null,
-      backup: null,
-      receiptExists: false,
-      backupExists: false,
-      stateDirExists: false,
-      ...paths,
-    }
-  }
+  if (!parent.ok) return { ...empty, unsafe: parent.reason }
+  if (!parent.exists) return empty
   const activation = inspectDirectoryChain(projectRoot, projectCanonical, [".peritia", "activation"], {
     create: false,
   })
-  if (!activation.ok) {
-    return {
-      unsafe: activation.reason,
-      receipt: null,
-      backup: null,
-      receiptExists: false,
-      backupExists: false,
-      stateDirExists: false,
-      ...paths,
-    }
-  }
-  if (!activation.exists) {
-    return {
-      unsafe: null,
-      receipt: null,
-      backup: null,
-      receiptExists: false,
-      backupExists: false,
-      stateDirExists: false,
-      ...paths,
-    }
-  }
+  if (!activation.ok) return { ...empty, unsafe: activation.reason }
+  if (!activation.exists) return empty
   const readStateFile = (file, label) => {
     const stat = lstatOrNull(file)
     if (stat === null) return { exists: false, value: null, unsafe: null }
@@ -341,25 +320,34 @@ function readPriorState(projectRoot, projectCanonical) {
   const receipt = readStateFile(paths.receiptPath, "activation receipt")
   if (receipt.unsafe) {
     return {
+      ...empty,
       unsafe: receipt.unsafe,
-      receipt: null,
-      backup: null,
       receiptExists: receipt.exists,
-      backupExists: false,
       stateDirExists: true,
-      ...paths,
     }
   }
   const backup = readStateFile(paths.backupPath, "activation backup")
   if (backup.unsafe) {
     return {
+      ...empty,
       unsafe: backup.unsafe,
       receipt: receipt.value,
-      backup: null,
       receiptExists: receipt.exists,
       backupExists: backup.exists,
       stateDirExists: true,
-      ...paths,
+    }
+  }
+  const journal = readStateFile(paths.journalPath, "activation journal")
+  if (journal.unsafe) {
+    return {
+      ...empty,
+      unsafe: journal.unsafe,
+      receipt: receipt.value,
+      backup: backup.value,
+      receiptExists: receipt.exists,
+      backupExists: backup.exists,
+      journalExists: journal.exists,
+      stateDirExists: true,
     }
   }
   if (receipt.exists) {
@@ -367,7 +355,7 @@ function readPriorState(projectRoot, projectCanonical) {
     if (!parsed.value) {
       throw new ActivationInputError(
         `malformed activation receipt ${paths.receiptPath}: ${parsed.diagnostics
-          .map((item) => item.message)
+          .map((item) => `${item.code}: ${item.message}`)
           .join("; ")}`,
       )
     }
@@ -377,19 +365,31 @@ function readPriorState(projectRoot, projectCanonical) {
     if (!parsed.value) {
       throw new ActivationInputError(
         `malformed activation backup ${paths.backupPath}: ${parsed.diagnostics
-          .map((item) => item.message)
+          .map((item) => `${item.code}: ${item.message}`)
+          .join("; ")}`,
+      )
+    }
+  }
+  if (journal.exists) {
+    const parsed = parseActivationJournal(journal.value)
+    if (!parsed.value) {
+      throw new ActivationInputError(
+        `malformed activation journal ${paths.journalPath}: ${parsed.diagnostics
+          .map((item) => `${item.code}: ${item.message}`)
           .join("; ")}`,
       )
     }
   }
   return {
+    ...empty,
     unsafe: null,
     receipt: receipt.value,
     backup: backup.value,
+    journal: journal.value,
     receiptExists: receipt.exists,
     backupExists: backup.exists,
+    journalExists: journal.exists,
     stateDirExists: true,
-    ...paths,
   }
 }
 
@@ -411,6 +411,43 @@ function nextTempPath(finalPath) {
 }
 
 let globalTempCounter = 0
+
+// Durability decision: state files are written to a same-directory exclusive
+// temp file, fsynced, closed, atomically renamed over the final path, then the
+// parent directory is fsynced. File fsync failures fail closed before any
+// target mutation (apply writes the journal and backup before mutating). A
+// parent-directory fsync failure is fatal except for documented "unsupported"
+// results (EINVAL/ENOTSUP/ENOSYS or a non-POSIX platform), which are reported to
+// hooks without claiming power-loss durability. This guards process termination
+// and ordered visibility on filesystems that honor fsync/rename; it does not
+// claim power-loss durability on filesystems that do not implement directory
+// fsync semantics, and no lock/concurrency serialization exists.
+function fsyncParentDirectory(dirPath) {
+  let fd = null
+  try {
+    fd = openSync(dirPath, fsConstants.O_RDONLY)
+    fsyncSync(fd)
+    return { supported: true, error: null }
+  } catch (error) {
+    const code = error?.code ?? null
+    if (
+      process.platform === "win32" ||
+      code === "EINVAL" ||
+      code === "ENOTSUP" ||
+      code === "ENOSYS" ||
+      code === "EPERM"
+    ) {
+      return { supported: false, error: String(code ?? error?.message ?? error) }
+    }
+    throw error
+  } finally {
+    if (fd !== null) {
+      try {
+        closeSync(fd)
+      } catch {}
+    }
+  }
+}
 
 function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value, hooks, kind) {
   const dirSegments = dirname(relativePath).split("/")
@@ -451,6 +488,7 @@ function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value
   }
   try {
     writeSync(fd, content)
+    fsyncSync(fd)
   } catch (error) {
     try {
       closeSync(fd)
@@ -473,6 +511,15 @@ function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value
     } catch {}
     throw error
   }
+  const parentFsync = fsyncParentDirectory(dirname(finalPath))
+  hooks?.afterWrite?.({
+    kind,
+    path: relativePath,
+    value,
+    fsynced: true,
+    parentFsyncSupported: parentFsync.supported,
+    parentFsyncError: parentFsync.error,
+  })
   return finalPath
 }
 
@@ -569,6 +616,45 @@ function sortedErrors(errors) {
   return [...errors.entries()]
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
     .map(([target, message]) => `${target}: ${message}`)
+}
+
+function dedupeStrings(items) {
+  const result = []
+  for (const item of items) {
+    if (typeof item === "string" && item.length > 0 && !result.includes(item)) result.push(item)
+  }
+  return result
+}
+
+function observeJournalTargets(projectRoot, projectCanonical, journal) {
+  const observations = {}
+  for (const operation of journal.operations) {
+    observations[operation.target] = observeRecoveryTarget(
+      projectRoot,
+      projectCanonical,
+      operation.target,
+    )
+  }
+  return observations
+}
+
+function journalRollbackOperations(journal) {
+  return journal.operations.map((operation) => ({
+    target: operation.target,
+    host: operation.host,
+    skillId: operation.skillId,
+    action: operation.action,
+    source: operation.source,
+    outcome: operation.action === "create-link" ? "removed" : "restored",
+  }))
+}
+
+function journalRecoveryVerified(projectRoot, projectCanonical, journal, errors = []) {
+  return reconcileActivationJournal({
+    journal,
+    observations: observeJournalTargets(projectRoot, projectCanonical, journal),
+    errors,
+  })
 }
 
 function loadProjectFacts(options, projectInfo, priorState) {
@@ -697,6 +783,7 @@ function buildApplyResult({
   decision,
   receipt = null,
   backupDigest = null,
+  journalDigest = null,
   diagnostics = [],
   recovery = null,
   message,
@@ -731,8 +818,10 @@ function buildApplyResult({
     approval: { planDigest: requestedPlanDigest ?? null, yes: Boolean(yes) },
     backupPath: ACTIVATION_BACKUP_PATH,
     receiptPath: ACTIVATION_RECEIPT_PATH,
+    journalPath: ACTIVATION_JOURNAL_PATH,
     backupDigest: receipt?.backupDigest ?? backupDigest ?? null,
     receiptDigest: receipt?.digest ?? null,
+    journalDigest,
     postimageDigest: receipt?.postimageDigest ?? null,
     operations: ops,
     summary: sum,
@@ -748,6 +837,7 @@ function buildRollbackResult({
   profilePath,
   receipt = null,
   backup = null,
+  journalDigest = null,
   operations = [],
   diagnostics = [],
   recovery = null,
@@ -766,8 +856,10 @@ function buildRollbackResult({
     approval: receipt?.approval ?? null,
     backupPath: ACTIVATION_BACKUP_PATH,
     receiptPath: ACTIVATION_RECEIPT_PATH,
+    journalPath: ACTIVATION_JOURNAL_PATH,
     backupDigest: receipt?.backupDigest ?? backup?.digest ?? null,
     receiptDigest: receipt?.digest ?? null,
+    journalDigest,
     postimageDigest: receipt?.postimageDigest ?? null,
     rollbackPostimageDigest: receipt?.rollback?.postimageDigest ?? null,
     operations: ops,
@@ -882,6 +974,52 @@ export async function runActivationApply(options, { hooks } = {}) {
       diagnostics: [diagnostic("state-path-unsafe", priorState.unsafe, null)],
       message: "refused unsafe activation state path",
     })
+  }
+
+  const parsedPriorReceipt =
+    priorState.receipt !== null && priorState.receipt !== undefined
+      ? parseActivationReceipt(priorState.receipt).value
+      : null
+  const parsedPriorBackup =
+    priorState.backup !== null && priorState.backup !== undefined
+      ? parseActivationBackup(priorState.backup).value
+      : null
+  const parsedJournal =
+    priorState.journal !== null && priorState.journal !== undefined
+      ? parseActivationJournal(priorState.journal).value
+      : null
+  if (parsedJournal) {
+    const assessment = assessActivationJournal(parsedJournal, parsedPriorReceipt, parsedPriorBackup)
+    if (assessment.incomplete || assessment.recoveryRequired) {
+      const reconciliation = reconcileActivationJournal({
+        journal: parsedJournal,
+        observations: observeJournalTargets(projectRoot, projectCanonical, parsedJournal),
+        errors: [assessment.reason],
+      })
+      return buildApplyResult({
+        status: "refused",
+        projectRoot,
+        profilePath,
+        requestedPlanDigest: options.planDigest ?? null,
+        yes: options.yes,
+        decision: null,
+        journalDigest: parsedJournal.digest,
+        diagnostics: [
+          diagnostic(
+            "journal-incomplete",
+            `incomplete activation transaction journal ${ACTIVATION_JOURNAL_PATH}: ${assessment.reason}`,
+            ACTIVATION_JOURNAL_PATH,
+          ),
+          diagnostic(
+            "recovery-required",
+            "recovery-required: run peritia activation rollback to reconcile the interrupted transaction; no new mutation or automatic retry was attempted",
+            ACTIVATION_JOURNAL_PATH,
+          ),
+        ],
+        recovery: reconciliation,
+        message: `refused: incomplete activation transaction journal (${assessment.reason}); recovery-required; run peritia activation rollback --project ${projectRoot}; no files were changed`,
+      })
+    }
   }
 
   const loaded = { profilePath, facts: observation.facts }
@@ -1022,9 +1160,30 @@ export async function runActivationApply(options, { hooks } = {}) {
 
   const applied = []
   let backupWritten = false
+  let journalWritten = false
+  let journal = null
+  let journalDigest = null
   let phase = "setup"
   try {
     ensureStateDirectory(projectRoot, projectCanonical, hooks)
+    phase = "journal"
+    journal = buildActivationJournal({
+      createdAt,
+      receipt: transaction.receipt,
+      backup: transaction.backup,
+      phase: "prepared",
+      previous: { receipt: parsedPriorReceipt, backup: parsedPriorBackup },
+    })
+    writeStateFileAtomic(
+      projectRoot,
+      projectCanonical,
+      ACTIVATION_JOURNAL_PATH,
+      journal,
+      hooks,
+      "journal",
+    )
+    journalWritten = true
+    journalDigest = journal.digest
     phase = "backup"
     writeStateFileAtomic(
       projectRoot,
@@ -1036,6 +1195,17 @@ export async function runActivationApply(options, { hooks } = {}) {
     )
     backupWritten = true
     if (hooks?.afterBackup) hooks.afterBackup({ backup: transaction.backup })
+    phase = "journal-progress"
+    journal = withActivationJournalPhase(journal, "mutating")
+    writeStateFileAtomic(
+      projectRoot,
+      projectCanonical,
+      ACTIVATION_JOURNAL_PATH,
+      journal,
+      hooks,
+      "journal",
+    )
+    journalDigest = journal.digest
 
     phase = "operations"
     for (let index = 0; index < touched.length; index += 1) {
@@ -1090,6 +1260,32 @@ export async function runActivationApply(options, { hooks } = {}) {
       hooks,
       "receipt",
     )
+    if (journalWritten && journal) {
+      try {
+        const appliedJournal = withActivationJournalPhase(journal, "applied", {
+          receipt: null,
+          backup: null,
+        })
+        writeStateFileAtomic(
+          projectRoot,
+          projectCanonical,
+          ACTIVATION_JOURNAL_PATH,
+          appliedJournal,
+          hooks,
+          "journal",
+        )
+        journalDigest = appliedJournal.digest
+      } catch (journalError) {
+        decision.diagnostics.push({
+          code: "journal-finalize-failed",
+          severity: "warning",
+          message: `could not finalize activation journal after receipt: ${
+            journalError?.message ?? journalError
+          }`,
+          subject: ACTIVATION_JOURNAL_PATH,
+        })
+      }
+    }
 
     return buildApplyResult({
       status: "applied",
@@ -1100,6 +1296,7 @@ export async function runActivationApply(options, { hooks } = {}) {
       decision,
       receipt: transaction.receipt,
       backupDigest: transaction.backup.digest,
+      journalDigest,
       diagnostics: decision.diagnostics,
       message: `applied ${transaction.touched.length} project-local managed link(s)`,
     })
@@ -1116,22 +1313,20 @@ export async function runActivationApply(options, { hooks } = {}) {
         }
       }
     }
-    const recovery =
+    const recovery = classifyActivationRecovery({
+      expectedState: "preimage",
+      targets: touched.map((entry) => ({
+        target: entry.target,
+        expected: recoveryExpectedFromPreimage(entry.preimage),
+        observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
+        error: compensationErrors.get(entry.target) ?? null,
+      })),
+      errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+    })
+    const message =
       applied.length > 0
-        ? classifyActivationRecovery({
-            expectedState: "preimage",
-            targets: applied.map((entry) => ({
-              target: entry.target,
-              expected: recoveryExpectedFromPreimage(entry.preimage),
-              observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
-              error: compensationErrors.get(entry.target) ?? null,
-            })),
-            errors: [originalError, ...sortedErrors(compensationErrors)],
-          })
-        : null
-    const message = recovery
-      ? `apply failed; ${recovery.message}: ${originalError}`
-      : `apply failed before any target mutation: ${originalError}`
+        ? `apply failed; ${recovery.message}: ${originalError}`
+        : `apply failed before any target mutation; ${recovery.message}: ${originalError}`
     const diagnostics = [diagnostic("apply-failed", message, null)]
     if (phase === "receipt") {
       diagnostics.push(
@@ -1148,37 +1343,103 @@ export async function runActivationApply(options, { hooks } = {}) {
       )
     }
     let failureReceipt = null
-    try {
-      const builtFailureReceipt = buildFailedActivationReceipt({
-        planDigest: transaction.receipt.planDigest,
-        approval: transaction.receipt.approval,
-        createdAt,
-        backupDigest: transaction.backup.digest,
-        error: originalError,
-        ...(recovery ? { recovery } : {}),
-      })
-      if (backupWritten || existsSync(join(projectRoot, ".peritia", "activation"))) {
+    let priorRestored = false
+    const canRestorePrior =
+      recovery.outcome === "verified" && parsedPriorReceipt !== null && parsedPriorBackup !== null
+    if (canRestorePrior) {
+      try {
+        writeStateFileAtomic(
+          projectRoot,
+          projectCanonical,
+          ACTIVATION_BACKUP_PATH,
+          parsedPriorBackup,
+          hooks,
+          "backup",
+        )
         writeStateFileAtomic(
           projectRoot,
           projectCanonical,
           ACTIVATION_RECEIPT_PATH,
-          builtFailureReceipt,
+          parsedPriorReceipt,
           hooks,
           "receipt",
         )
-        failureReceipt = builtFailureReceipt
+        priorRestored = true
+        failureReceipt = parsedPriorReceipt
+      } catch (priorError) {
+        diagnostics.push(
+          diagnostic(
+            "prior-state-restore-failed",
+            `could not restore prior activation backup/receipt: ${priorError?.message ?? priorError}`,
+            ACTIVATION_JOURNAL_PATH,
+          ),
+        )
       }
-    } catch (receiptError) {
-      failureReceipt = null
-      diagnostics.push(
-        diagnostic(
-          "failure-receipt-failed",
-          `could not write failure receipt ${ACTIVATION_RECEIPT_PATH}: ${
-            receiptError?.message ?? receiptError
+    }
+    if (!priorRestored) {
+      try {
+        const builtFailureReceipt = buildFailedActivationReceipt({
+          planDigest: transaction.receipt.planDigest,
+          approval: transaction.receipt.approval,
+          createdAt,
+          backupDigest: transaction.backup.digest,
+          error: originalError,
+          ...(recovery ? { recovery } : {}),
+        })
+        if (backupWritten || existsSync(join(projectRoot, ".peritia", "activation"))) {
+          writeStateFileAtomic(
+            projectRoot,
+            projectCanonical,
+            ACTIVATION_RECEIPT_PATH,
+            builtFailureReceipt,
+            hooks,
+            "receipt",
+          )
+          failureReceipt = builtFailureReceipt
+        }
+      } catch (receiptError) {
+        failureReceipt = null
+        diagnostics.push(
+          diagnostic(
+            "failure-receipt-failed",
+            `could not write failure receipt ${ACTIVATION_RECEIPT_PATH}: ${
+              receiptError?.message ?? receiptError
+            }`,
+            ACTIVATION_RECEIPT_PATH,
+          ),
+        )
+      }
+    }
+    if (journalWritten && journal) {
+      try {
+        const failedJournal = withActivationJournalPhase(journal, "failed")
+        writeStateFileAtomic(
+          projectRoot,
+          projectCanonical,
+          ACTIVATION_JOURNAL_PATH,
+          failedJournal,
+          hooks,
+          "journal",
+        )
+        journalDigest = failedJournal.digest
+      } catch (journalError) {
+        diagnostics.push({
+          code: "journal-finalize-failed",
+          severity: "warning",
+          message: `could not finalize failed activation journal: ${
+            journalError?.message ?? journalError
           }`,
-          ACTIVATION_RECEIPT_PATH,
-        ),
-      )
+          subject: ACTIVATION_JOURNAL_PATH,
+        })
+      }
+    }
+    if (priorRestored) {
+      diagnostics.push({
+        code: "prior-state-restored",
+        severity: "info",
+        message: "restored prior applied activation backup/receipt; prior rollback ownership is preserved",
+        subject: ACTIVATION_JOURNAL_PATH,
+      })
     }
     return buildApplyResult({
       status: "failed",
@@ -1189,6 +1450,7 @@ export async function runActivationApply(options, { hooks } = {}) {
       decision,
       receipt: failureReceipt,
       backupDigest: transaction.backup.digest,
+      journalDigest,
       diagnostics,
       recovery,
       message,
@@ -1214,6 +1476,492 @@ function expectedAppliedForBackup(backup) {
   return targets
 }
 
+function syntheticPostimageObservation(backup) {
+  const targets = {}
+  for (const entry of backup.targets) {
+    targets[entry.target] = {
+      kind: "symlink",
+      target: entry.source,
+      skillId: entry.skillId,
+      managed: true,
+      dangling: false,
+    }
+  }
+  return { targets }
+}
+
+function safetyDiagnosticsForEntries(projectRoot, projectCanonical, entries) {
+  const diagnostics = []
+  for (const entry of entries) {
+    if (!isSafeNativeTarget(entry.target, entry.host, entry.skillId)) {
+      diagnostics.push(
+        diagnostic(
+          "target-unsafe",
+          `target ${entry.target} is not an exact project-local native host root path`,
+          entry.target,
+        ),
+      )
+      continue
+    }
+    if (
+      entry.action === "replace-managed" &&
+      (entry.preimage.kind !== "symlink" || typeof entry.preimage.target !== "string")
+    ) {
+      diagnostics.push(
+        diagnostic(
+          "preimage-invalid",
+          `replace-managed preimage for ${entry.target} is not restorable`,
+          entry.target,
+        ),
+      )
+    }
+    const definition = HOST_DEFINITIONS.find((item) => item.host === entry.host)
+    if (!definition) {
+      diagnostics.push(
+        diagnostic("host-root-unsafe", `missing host definition for ${entry.host}`, entry.target),
+      )
+      continue
+    }
+    const chain = inspectDirectoryChain(
+      projectRoot,
+      projectCanonical,
+      definition.root.split("/"),
+      { create: false },
+    )
+    if (!chain.ok) {
+      diagnostics.push(diagnostic("host-root-unsafe", chain.reason, definition.root))
+    }
+  }
+  return diagnostics
+}
+
+async function recoverInterruptedJournal(options, context) {
+  const {
+    projectRoot,
+    projectCanonical,
+    profilePath,
+    createdAt,
+    hooks,
+    journal,
+    assessment,
+    receipt,
+    backup,
+  } = context
+  const observations = observeJournalTargets(projectRoot, projectCanonical, journal)
+  const reconciliation = reconcileActivationJournal({
+    journal,
+    observations,
+    errors: [assessment.reason],
+  })
+
+  // Normal rollback interrupted after mutation started. A matching applied
+  // receipt/backup describes the applied transaction; restore only targets
+  // observed at the applied postimage and finish the rolled_back receipt.
+  if (
+    journal.phase === "rolling-back" &&
+    receipt &&
+    receipt.status === "applied" &&
+    backup &&
+    receipt.backupDigest === backup.digest &&
+    receipt.planDigest === journal.planDigest
+  ) {
+    if (reconciliation.decision === "recovery-required") {
+      return buildRollbackResult({
+        status: "refused",
+        projectRoot,
+        profile: profilePath,
+        receipt,
+        backup,
+        journalDigest: journal.digest,
+        diagnostics: [
+          diagnostic(
+            "journal-incomplete",
+            `interrupted rollback journal ${ACTIVATION_JOURNAL_PATH}: ${assessment.reason}`,
+            ACTIVATION_JOURNAL_PATH,
+          ),
+          diagnostic("recovery-required", reconciliation.message, ACTIVATION_JOURNAL_PATH),
+        ],
+        recovery: reconciliation,
+        message: `refused: ${reconciliation.message}; no files were changed; inspect affected targets and restore manually`,
+      })
+    }
+    const synthetic = planActivationRollback({
+      receipt,
+      backup,
+      observed: syntheticPostimageObservation(backup),
+      createdAt,
+    })
+    if (synthetic.decision !== "rollback") {
+      return buildRollbackResult({
+        status: "refused",
+        projectRoot,
+        profile: profilePath,
+        receipt,
+        backup,
+        journalDigest: journal.digest,
+        diagnostics: synthetic.diagnostics,
+        recovery: reconciliation,
+        message: "refused: interrupted rollback receipt/backup validation failed; no files were changed",
+      })
+    }
+    const preflight = safetyDiagnosticsForEntries(
+      projectRoot,
+      projectCanonical,
+      backup.targets,
+    )
+    if (preflight.length > 0) {
+      return buildRollbackResult({
+        status: "refused",
+        projectRoot,
+        profile: profilePath,
+        receipt,
+        backup,
+        journalDigest: journal.digest,
+        diagnostics: preflight,
+        recovery: reconciliation,
+        message: "refused: path or postimage safety check failed; no files were changed",
+      })
+    }
+    const stateByTarget = new Map(reconciliation.targets.map((item) => [item.target, item.state]))
+    const completed = []
+    let phase = "operations"
+    let journalDigest = journal.digest
+    try {
+      for (let index = 0; index < backup.targets.length; index += 1) {
+        const entry = backup.targets[index]
+        if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: entry })
+        if (stateByTarget.get(entry.target) === "postimage") {
+          const targetAbs = join(projectRoot, entry.target)
+          const currentStat = lstatOrNull(targetAbs)
+          if (!currentStat || !currentStat.isSymbolicLink()) {
+            throw new Error(`target ${entry.target} is no longer the applied managed symlink`)
+          }
+          const currentLink = readlinkSync(targetAbs)
+          if (currentLink !== entry.source) {
+            throw new Error(`target ${entry.target} drifted during interrupted rollback recovery`)
+          }
+          if (entry.action === "create-link") {
+            unlinkSync(targetAbs)
+          } else {
+            if (entry.preimage.kind !== "symlink" || entry.preimage.target === null) {
+              throw new Error(`target ${entry.target} has no restorable symlink preimage`)
+            }
+            atomicSymlinkWrite(targetAbs, entry.preimage.target)
+          }
+          completed.push({
+            action: entry.action,
+            target: entry.target,
+            targetAbs,
+            source: entry.source,
+            preimage: entry.preimage,
+          })
+        }
+        if (hooks?.afterOperation) hooks.afterOperation({ index, operation: entry })
+      }
+      phase = "receipt"
+      writeStateFileAtomic(
+        projectRoot,
+        projectCanonical,
+        ACTIVATION_RECEIPT_PATH,
+        synthetic.updatedReceipt,
+        hooks,
+        "receipt",
+      )
+      const warnings = []
+      try {
+        const finalized = withActivationJournalPhase(journal, "rolled-back", {
+          receipt: null,
+          backup: null,
+        })
+        writeStateFileAtomic(
+          projectRoot,
+          projectCanonical,
+          ACTIVATION_JOURNAL_PATH,
+          finalized,
+          hooks,
+          "journal",
+        )
+        journalDigest = finalized.digest
+      } catch (journalError) {
+        warnings.push({
+          code: "journal-finalize-failed",
+          severity: "warning",
+          message: `could not finalize activation journal after rollback recovery: ${
+            journalError?.message ?? journalError
+          }`,
+          subject: ACTIVATION_JOURNAL_PATH,
+        })
+      }
+      const verifiedRecovery = journalRecoveryVerified(projectRoot, projectCanonical, journal, [])
+      return buildRollbackResult({
+        status: "rolled_back",
+        projectRoot,
+        profile: profilePath,
+        receipt: synthetic.updatedReceipt,
+        backup,
+        journalDigest,
+        operations: synthetic.operations,
+        diagnostics: warnings,
+        recovery: verifiedRecovery,
+        message: `recovered interrupted rollback; ${verifiedRecovery.message}`,
+      })
+    } catch (error) {
+      const originalError = String(error?.message ?? error)
+      const compensationErrors = new Map()
+      for (let index = completed.length - 1; index >= 0; index -= 1) {
+        const entry = completed[index]
+        try {
+          compensateRollbackEntry(entry, projectRoot, hooks)
+        } catch (compensationError) {
+          compensationErrors.set(
+            entry.target,
+            String(compensationError?.message ?? compensationError),
+          )
+        }
+      }
+      const recovery = classifyActivationRecovery({
+        expectedState: "applied-postimage",
+        targets: backup.targets.map((entry) => ({
+          target: entry.target,
+          expected: { kind: "symlink", target: entry.source },
+          observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
+          error: compensationErrors.get(entry.target) ?? null,
+        })),
+        errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+      })
+      const message = `rollback recovery failed; ${recovery.message}: ${originalError}`
+      const diagnostics = [diagnostic("rollback-failed", message, null)]
+      if (phase === "receipt") {
+        diagnostics.push(
+          diagnostic(
+            "receipt-write-failed",
+            `could not write activation receipt ${ACTIVATION_RECEIPT_PATH}: ${originalError}`,
+            ACTIVATION_RECEIPT_PATH,
+          ),
+        )
+      }
+      for (const [target, compensationMessage] of compensationErrors) {
+        diagnostics.push(
+          diagnostic("compensation-failed", `${target}: ${compensationMessage}`, target),
+        )
+      }
+      return buildRollbackResult({
+        status: "failed",
+        projectRoot,
+        profile: profilePath,
+        receipt,
+        backup,
+        journalDigest,
+        diagnostics,
+        recovery,
+        message,
+      })
+    }
+  }
+
+  // Interrupted apply (or applied journal without a matching receipt): restore
+  // only targets observed at the applied postimage to the recorded preimage.
+  if (reconciliation.decision === "recovery-required") {
+    return buildRollbackResult({
+      status: "refused",
+      projectRoot,
+      profile: profilePath,
+      receipt: receipt ?? null,
+      backup: backup ?? null,
+      journalDigest: journal.digest,
+      diagnostics: [
+        diagnostic(
+          "journal-incomplete",
+          `incomplete activation journal ${ACTIVATION_JOURNAL_PATH}: ${assessment.reason}`,
+          ACTIVATION_JOURNAL_PATH,
+        ),
+        diagnostic("recovery-required", reconciliation.message, ACTIVATION_JOURNAL_PATH),
+      ],
+      recovery: reconciliation,
+      message: `refused: ${reconciliation.message}; no files were changed; inspect affected targets and restore manually`,
+    })
+  }
+  const preflight = safetyDiagnosticsForEntries(projectRoot, projectCanonical, journal.operations)
+  if (preflight.length > 0) {
+    return buildRollbackResult({
+      status: "refused",
+      projectRoot,
+      profile: profilePath,
+      receipt: receipt ?? null,
+      backup: backup ?? null,
+      journalDigest: journal.digest,
+      diagnostics: preflight,
+      recovery: reconciliation,
+      message: "refused: journal target or preimage safety check failed; no files were changed",
+    })
+  }
+  const stateByTarget = new Map(reconciliation.targets.map((item) => [item.target, item.state]))
+  const completed = []
+  let phase = "operations"
+  let journalDigest = journal.digest
+  try {
+    for (let index = 0; index < journal.operations.length; index += 1) {
+      const operation = journal.operations[index]
+      const hookOperation = {
+        action: operation.action,
+        target: operation.target,
+        host: operation.host,
+        skillId: operation.skillId,
+        source: operation.source,
+        preimage: operation.preimage,
+      }
+      if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: hookOperation })
+      if (stateByTarget.get(operation.target) === "postimage") {
+        const targetAbs = join(projectRoot, operation.target)
+        const currentStat = lstatOrNull(targetAbs)
+        if (!currentStat || !currentStat.isSymbolicLink()) {
+          throw new Error(`target ${operation.target} is no longer the applied managed symlink`)
+        }
+        const currentLink = readlinkSync(targetAbs)
+        if (currentLink !== operation.source) {
+          throw new Error(`target ${operation.target} drifted during recovery`)
+        }
+        if (operation.action === "create-link") {
+          unlinkSync(targetAbs)
+        } else {
+          if (operation.preimage.kind !== "symlink" || operation.preimage.target === null) {
+            throw new Error(`target ${operation.target} has no restorable symlink preimage`)
+          }
+          atomicSymlinkWrite(targetAbs, operation.preimage.target)
+        }
+        completed.push({
+          action: operation.action,
+          target: operation.target,
+          targetAbs,
+          source: operation.source,
+          preimage: operation.preimage,
+        })
+      }
+      if (hooks?.afterOperation) hooks.afterOperation({ index, operation: hookOperation })
+    }
+    phase = "receipt"
+    const previous = journal.previous
+    if (previous.backup) {
+      writeStateFileAtomic(
+        projectRoot,
+        projectCanonical,
+        ACTIVATION_BACKUP_PATH,
+        previous.backup,
+        hooks,
+        "backup",
+      )
+    }
+    if (previous.receipt) {
+      writeStateFileAtomic(
+        projectRoot,
+        projectCanonical,
+        ACTIVATION_RECEIPT_PATH,
+        previous.receipt,
+        hooks,
+        "receipt",
+      )
+    }
+    const warnings = []
+    try {
+      const finalized = withActivationJournalPhase(journal, "rolled-back", {
+        receipt: null,
+        backup: null,
+      })
+      writeStateFileAtomic(
+        projectRoot,
+        projectCanonical,
+        ACTIVATION_JOURNAL_PATH,
+        finalized,
+        hooks,
+        "journal",
+      )
+      journalDigest = finalized.digest
+    } catch (journalError) {
+      warnings.push({
+        code: "journal-finalize-failed",
+        severity: "warning",
+        message: `could not finalize activation journal after recovery: ${
+          journalError?.message ?? journalError
+        }`,
+        subject: ACTIVATION_JOURNAL_PATH,
+      })
+    }
+    if (previous.receipt && previous.receipt.status === "applied" && previous.backup) {
+      // The latest applied receipt was restored; rollback owns it, so continue
+      // until the applied transaction is also rolled back (repeated invocation
+      // is then an idempotent no-op).
+      return await runActivationRollback(options, { hooks })
+    }
+    const verifiedRecovery = journalRecoveryVerified(projectRoot, projectCanonical, journal, [])
+    return buildRollbackResult({
+      status: completed.length > 0 ? "rolled_back" : "noop",
+      projectRoot,
+      profile: profilePath,
+      receipt: previous.receipt,
+      backup: previous.backup,
+      journalDigest,
+      operations: journalRollbackOperations(journal),
+      diagnostics: warnings,
+      recovery: verifiedRecovery,
+      message:
+        completed.length > 0
+          ? `recovered interrupted activation transaction; ${verifiedRecovery.message}`
+          : `recovered interrupted activation transaction; ${verifiedRecovery.message}; no target changes were needed`,
+    })
+  } catch (error) {
+    const originalError = String(error?.message ?? error)
+    const compensationErrors = new Map()
+    for (let index = completed.length - 1; index >= 0; index -= 1) {
+      const entry = completed[index]
+      try {
+        compensateRollbackEntry(entry, projectRoot, hooks)
+      } catch (compensationError) {
+        compensationErrors.set(
+          entry.target,
+          String(compensationError?.message ?? compensationError),
+        )
+      }
+    }
+    const recovery = classifyActivationRecovery({
+      expectedState: "applied-postimage",
+      targets: journal.operations.map((operation) => ({
+        target: operation.target,
+        expected: { kind: "symlink", target: operation.source },
+        observed: observeRecoveryTarget(projectRoot, projectCanonical, operation.target),
+        error: compensationErrors.get(operation.target) ?? null,
+      })),
+      errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+    })
+    const message = `rollback recovery failed; ${recovery.message}: ${originalError}`
+    const diagnostics = [diagnostic("rollback-failed", message, null)]
+    if (phase === "receipt") {
+      diagnostics.push(
+        diagnostic(
+          "receipt-write-failed",
+          `could not write activation receipt ${ACTIVATION_RECEIPT_PATH}: ${originalError}`,
+          ACTIVATION_RECEIPT_PATH,
+        ),
+      )
+    }
+    for (const [target, compensationMessage] of compensationErrors) {
+      diagnostics.push(
+        diagnostic("compensation-failed", `${target}: ${compensationMessage}`, target),
+      )
+    }
+    return buildRollbackResult({
+      status: "failed",
+      projectRoot,
+      profile: profilePath,
+      receipt: receipt ?? null,
+      backup: backup ?? null,
+      journalDigest,
+      diagnostics,
+      recovery,
+      message,
+    })
+  }
+}
+
 export async function runActivationRollback(options, { hooks } = {}) {
   const createdAt = resolveCreatedAt(options.createdAt)
   const projectInfo = resolveProject(options.project)
@@ -1230,7 +1978,67 @@ export async function runActivationRollback(options, { hooks } = {}) {
       message: "refused unsafe activation state path",
     })
   }
+  const parsedPriorReceipt =
+    priorState.receipt !== null && priorState.receipt !== undefined
+      ? parseActivationReceipt(priorState.receipt).value
+      : null
+  const parsedPriorBackup =
+    priorState.backup !== null && priorState.backup !== undefined
+      ? parseActivationBackup(priorState.backup).value
+      : null
+  const parsedJournal =
+    priorState.journal !== null && priorState.journal !== undefined
+      ? parseActivationJournal(priorState.journal).value
+      : null
+  if (parsedJournal) {
+    const assessment = assessActivationJournal(parsedJournal, parsedPriorReceipt, parsedPriorBackup)
+    if (assessment.incomplete || assessment.recoveryRequired) {
+      return await recoverInterruptedJournal(options, {
+        projectRoot,
+        projectCanonical,
+        profilePath,
+        createdAt,
+        hooks,
+        journal: parsedJournal,
+        assessment,
+        receipt: parsedPriorReceipt,
+        backup: parsedPriorBackup,
+      })
+    }
+  }
   if (!priorState.receiptExists || priorState.receipt === null) {
+    if (parsedJournal && parsedJournal.phase === "rolled-back") {
+      const observations = observeJournalTargets(projectRoot, projectCanonical, parsedJournal)
+      const reconciliation = reconcileActivationJournal({
+        journal: parsedJournal,
+        observations,
+      })
+      if (reconciliation.decision === "recovery-required" || reconciliation.decision === "restore") {
+        return buildRollbackResult({
+          status: "refused",
+          projectRoot,
+          profile: profilePath,
+          backup: parsedPriorBackup,
+          journalDigest: parsedJournal.digest,
+          diagnostics: [
+            diagnostic("rollback-drift", reconciliation.message, ACTIVATION_JOURNAL_PATH),
+          ],
+          recovery: reconciliation,
+          message:
+            "refused: rolled-back activation journal targets drifted from the restored preimage; no files were changed",
+        })
+      }
+      return buildRollbackResult({
+        status: "noop",
+        projectRoot,
+        profile: profilePath,
+        backup: parsedPriorBackup,
+        journalDigest: parsedJournal.digest,
+        diagnostics: [],
+        recovery: reconciliation,
+        message: `already recovered interrupted activation transaction; ${reconciliation.message}; no changes`,
+      })
+    }
     return buildRollbackResult({
       status: "refused",
       projectRoot,
@@ -1383,8 +2191,27 @@ export async function runActivationRollback(options, { hooks } = {}) {
   }
 
   const completed = []
-  let phase = "operations"
+  let rollbackJournal = null
+  let journalDigest = null
+  let phase = "journal"
   try {
+    rollbackJournal = buildActivationJournal({
+      createdAt,
+      receipt: decision.existingReceipt,
+      backup,
+      phase: "rolling-back",
+      previous: { receipt: null, backup: null },
+    })
+    writeStateFileAtomic(
+      projectRoot,
+      projectCanonical,
+      ACTIVATION_JOURNAL_PATH,
+      rollbackJournal,
+      hooks,
+      "journal",
+    )
+    journalDigest = rollbackJournal.digest
+    phase = "operations"
     for (let index = 0; index < backupTargets.length; index += 1) {
       const entry = backupTargets[index]
       if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: entry })
@@ -1418,6 +2245,33 @@ export async function runActivationRollback(options, { hooks } = {}) {
       hooks,
       "receipt",
     )
+    const warnings = []
+    if (rollbackJournal) {
+      try {
+        const finalized = withActivationJournalPhase(rollbackJournal, "rolled-back", {
+          receipt: null,
+          backup: null,
+        })
+        writeStateFileAtomic(
+          projectRoot,
+          projectCanonical,
+          ACTIVATION_JOURNAL_PATH,
+          finalized,
+          hooks,
+          "journal",
+        )
+        journalDigest = finalized.digest
+      } catch (journalError) {
+        warnings.push({
+          code: "journal-finalize-failed",
+          severity: "warning",
+          message: `could not finalize activation journal after rollback: ${
+            journalError?.message ?? journalError
+          }`,
+          subject: ACTIVATION_JOURNAL_PATH,
+        })
+      }
+    }
 
     return buildRollbackResult({
       status: "rolled_back",
@@ -1425,8 +2279,9 @@ export async function runActivationRollback(options, { hooks } = {}) {
       profile: profilePath,
       receipt: decision.updatedReceipt,
       backup,
+      journalDigest,
       operations: decision.operations,
-      diagnostics: [],
+      diagnostics: warnings,
       message: `rolled back ${decision.operations.length} applied managed target(s)`,
     })
   } catch (error) {
@@ -1445,22 +2300,20 @@ export async function runActivationRollback(options, { hooks } = {}) {
         }
       }
     }
-    const recovery =
+    const recovery = classifyActivationRecovery({
+      expectedState: "applied-postimage",
+      targets: backupTargets.map((entry) => ({
+        target: entry.target,
+        expected: { kind: "symlink", target: entry.source },
+        observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
+        error: compensationErrors.get(entry.target) ?? null,
+      })),
+      errors: dedupeStrings([originalError, ...sortedErrors(compensationErrors)]),
+    })
+    const message =
       completed.length > 0
-        ? classifyActivationRecovery({
-            expectedState: "applied-postimage",
-            targets: completed.map((entry) => ({
-              target: entry.target,
-              expected: { kind: "symlink", target: entry.source },
-              observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
-              error: compensationErrors.get(entry.target) ?? null,
-            })),
-            errors: [originalError, ...sortedErrors(compensationErrors)],
-          })
-        : null
-    const message = recovery
-      ? `rollback failed; ${recovery.message}: ${originalError}`
-      : `rollback failed before any target mutation: ${originalError}`
+        ? `rollback failed; ${recovery.message}: ${originalError}`
+        : `rollback failed before any target mutation; ${recovery.message}: ${originalError}`
     const diagnostics = [diagnostic("rollback-failed", message, null)]
     if (phase === "receipt") {
       diagnostics.push(
@@ -1482,6 +2335,7 @@ export async function runActivationRollback(options, { hooks } = {}) {
       profile: profilePath,
       receipt: decision.existingReceipt,
       backup,
+      journalDigest,
       diagnostics,
       recovery,
       message,
@@ -1528,6 +2382,7 @@ export function formatApplyText(result) {
   )
   lines.push(`backup: ${result.backupPath} digest=${result.backupDigest ?? "none"}`)
   lines.push(`receipt: ${result.receiptPath} digest=${result.receiptDigest ?? "none"}`)
+  lines.push(`journal: ${result.journalPath} digest=${result.journalDigest ?? "none"}`)
   lines.push(`postimage-digest: ${result.postimageDigest ?? "none"}`)
   lines.push(`operations (${result.operations.length}):`)
   if (result.operations.length === 0) lines.push("  (none)")
@@ -1566,6 +2421,7 @@ export function formatRollbackText(result) {
   )
   lines.push(`receipt: ${result.receiptPath} digest=${result.receiptDigest ?? "none"}`)
   lines.push(`backup: ${result.backupPath} digest=${result.backupDigest ?? "none"}`)
+  lines.push(`journal: ${result.journalPath} digest=${result.journalDigest ?? "none"}`)
   lines.push(`postimage-digest: ${result.postimageDigest ?? "none"}`)
   lines.push(`rollback-postimage-digest: ${result.rollbackPostimageDigest ?? "none"}`)
   lines.push(`operations (${result.operations.length}):`)

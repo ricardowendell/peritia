@@ -417,11 +417,18 @@ profile-scoped `peritia doctor`, wrapper exit 2 on unsupported usage and no
 shell/flag rewriting/JSON wrapper; explicit assessment-vs-gate and
 paid-vs-model-free boundaries; capability discovery/doctor and activation
 planning as read-only/plan-only CLI4 operations; explicit project-local
-activation apply/rollback with exact plan-digest + `--yes` approval, preimage
-backup, schema `1.0.0` receipt, observed failure recovery reporting (verified
-restoration only when every touched target is verified, otherwise
-`recovery-required` with expected/observed state, affected targets and next
-steps), and drift refusal; legacy eval
+activation apply/rollback with exact plan-digest + `--yes` approval, bounded
+durable intent journal + preimage backup before mutation (temp+file fsync+
+atomic rename+parent-directory fsync where supported, fail closed before
+mutation otherwise), schema `1.0.0` receipt, observed failure recovery
+reporting over every transaction target (verified restoration only when every
+touched target is verified, otherwise `recovery-required` with expected/observed
+state, affected targets, deduplicated errors and next steps), prior rollback
+ownership preservation, observed reconciliation of interrupted transactions via
+the existing rollback command (idempotent repeated recovery) and drift refusal,
+plus additive read-only activation recovery/target status in existing `peritia
+doctor` without writing or recovering; process-termination vs power-loss/
+platform limits are documented (no locks/concurrency yet); legacy eval
 artifacts and evidence records with their identities. See [`cli.md`](cli.md)
 for the CLI0–CLI4, first-run and activation contract.
 
@@ -434,11 +441,13 @@ economics` reports observed tokens/time and marks unknown telemetry `unknown`.
 
 **Result.** A reproducible local command surface for assessments, read-only/
 plan-only capability discovery/doctor/activation planning, first-run explicit
-project profile writing/read-only project doctor and explicit authorized
-project-local activation apply/rollback with preimage backup, apply receipt,
-observed failure recovery (verified restoration vs `recovery-required`),
-drift refusal and no durable crash journal/locks/recovery CLI, parity-tested
-against legacy scripts; a
+project profile writing/read-only project doctor (including additive read-only
+activation status) and explicit authorized project-local activation
+apply/rollback with bounded durable journal + preimage backup before mutation,
+apply receipt, observed recovery/reconciliation (verified restoration vs
+`recovery-required`), prior ownership preservation, drift refusal and
+documented process-vs-power-loss limits, no locks/concurrency or new recovery
+command, parity-tested against legacy scripts; a
 published per-cell evidence inventory rather than an aggregate score.
 
 **Limitations and unknowns.** The behavioral eval harness is frozen; paid
@@ -447,12 +456,14 @@ commands (`eval run`, `eval compare <skill> <n>`, `inspect --judge`) need
 not a CLI cost aggregate. CLI0–CLI4 read-only commands and `doctor` never write;
 `init` writes only the explicit project profile, and activation apply/rollback
 write only exact project-local native-root managed links and
-`.peritia/activation/{backup,receipt}.json` after explicit plan-digest + `--yes`
-approval (never unmanaged/conflict/preserved/unexpected targets or
-global/personal roots; latest receipt/backup is the rollback target; failures
-observe actual per-target state and report verified recovery or
-`recovery-required` with next steps; no durable journal/fsync crash guarantee,
-locks/concurrency protection or recovery CLI). Sync, installer, registry
+`.peritia/activation/{journal,backup,receipt}.json` after explicit plan-digest +
+`--yes` approval (never unmanaged/conflict/preserved/unexpected targets or
+global/personal roots; latest transaction backup/receipt/journal is the
+rollback/recovery target; failures observe every transaction target's actual
+state and report verified recovery or `recovery-required` with next steps;
+durability uses implemented file+parent fsync/atomic rename but does not claim
+power-loss safety on unsupported filesystems/platforms; no locks/concurrency
+protection or new recovery CLI; doctor status read-only). Sync, installer, registry
 distribution, npm/tarball packaging, native host adapters, contextual automatic
 activation, deferred bootstrap authority/apply operations and bootstrap
 plan/readiness/apply adapters remain unavailable (#68/#69/#70/#71/#88/#89).
@@ -485,7 +496,7 @@ Evaluation results are case- and version-specific and must be read with
 | Prerequisites | Node 24 ESM; a local checkout or absolute script path; an existing project directory for first-run `peritia init`/`peritia doctor` and activation apply/rollback; a model provider and explicit budget approval only for the paid `peritia eval run` and `peritia eval compare <skill> <n>` operations; a local eval store for evidence audits and economics reports; a readable `.peritia/profile.json` for `peritia activation plan`/`apply`/`rollback`, indexed skills and project-local native host roots, and an applied receipt/backup for rollback. |
 | Observable outcome | Reproducible model-free listings, staging checks, lint reports, review/evidence assessments, spec/implementation/decision projections, bootstrap inspection, read-only capability inventory/doctor findings with resolved paths/source, overlaps, host status and recovery, a compact project `.peritia/profile.json` from `init` and a profile-scoped read-only doctor report of profile skills/hosts/roots/readiness/shadows/conflicts/recovery, a deterministic plan-only activation plan, explicit project-local activation apply/rollback outcomes with `createdAt`-deterministic backup/receipt digests and drift-refusing restore/remove results, plus an explicit paid/model run or comparison when requested. |
 | Effect and authority | Local dependency-free adapter over existing scripts; model-free commands are read-only assessments, `review gate` is an explicit fail-closed gate over caller-supplied trust, first-run `init` writes only the explicit project `.peritia/profile.json` (refusing existing without `--force`; no symlinks or global mutation) and `doctor` is read-only, capability discovery/doctor and activation plan are read-only/plan-only, explicit activation apply requires exact plan-digest + `--yes` and writes only preimage backup/receipt state and managed project-local native-root symlinks (failure compensation touches only matching produced state, observes actual per-target state and reports verified restoration or recovery-required; never unmanaged/conflict/unexpected/global mutation), activation rollback verifies postimage and restores/removes only applied managed targets (refusing drift; failure reports verified prior-state recovery or recovery-required, never unverified reversion), and paid runs write local run artifacts; the wrapper adds no model, network, shell, trust, approval or merge authority. |
-| Recovery and limitations | Missing checkout paths, unsupported nouns or verbs or invalid wrapper options exit 2 with stderr; a missing or malformed profile exits 2 with a `peritia init` hint; `init` refuses an existing profile without `--force` with zero writes; `doctor` suppresses unrelated global skills while reporting relevant profile shadows/conflicts and recovery; a missing eval store is an audit warning/finding, not a fake pass; unknown capability telemetry stays unknown and unsupported hosts are reported, not planned; activation apply/rollback refuse drift/missing/malformed/unsafe state with zero removals, incomplete recovery exits 1 with per-target expected/observed state, affected targets, errors and manual next steps, backup/receipt are the latest transaction only and rollback targets the latest applied receipt; no durable transaction journal/fsync crash guarantee, locks/concurrency protection, automatic retries or recovery CLI are provided; sync, installer, registry, distribution, npm/tarball packaging and contextual activation are planned and not available; explicit project-local activation apply/rollback is available; deferred bootstrap authority/apply operations remain unavailable. |
+| Recovery and limitations | Missing checkout paths, unsupported nouns or verbs or invalid wrapper options exit 2 with stderr; a missing or malformed profile exits 2 with a `peritia init` hint; `init` refuses an existing profile without `--force` with zero writes; `doctor` suppresses unrelated global skills while reporting relevant profile shadows/conflicts and recovery plus additive read-only activation status (never writes/recovers/follows unsafe symlinks; broken/malformed state is an explicit finding); a missing eval store is an audit warning/finding, not a fake pass; unknown capability telemetry stays unknown and unsupported hosts are reported, not planned; activation apply/rollback refuse drift/missing/malformed/version-incompatible/unsafe state with zero removals, use a bounded durable journal + preimage backup before mutation with file+parent fsync/atomic rename where supported (fail closed before mutation; process termination vs power-loss/platform limits documented), preserve prior rollback ownership, observe every transaction target including the failed-mutation target and report per-target expected/observed state, affected targets, deduplicated errors and manual next steps (recovery fields only on failed receipts); interrupted journals are refused by apply and reconciled safely by rollback with idempotent repeated recovery and untouched unexpected/unreadable targets; journal/backup/receipt are the latest transaction only; no locks/concurrency protection, automatic retries or new recovery CLI are provided; sync, installer, registry, distribution, npm/tarball packaging and contextual activation are planned and not available; explicit project-local activation apply/rollback is available; deferred bootstrap authority/apply operations remain unavailable. |
 | Availability | `available` for delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. |
 | Evidence maturity | `current` for model-free CLI conformance, parity tests, first-run init/doctor tests, activation apply/rollback protocol/integration tests, observed failure-recovery classification/fault-injection tests, capability discovery fixtures and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
 | Provenance | [CLI contract](cli.md), [CLI foundation](evals/cli-foundation.md), [CLI evaluation operations](evals/cli-evaluation-operations.md), [CLI spec bootstrap](evals/cli-spec-bootstrap.md), [capability discovery](evals/capability-discovery.md), [capability profiles](evals/capability-profiles.md), [first-run](evals/first-run.md), [activation apply/rollback](evals/activation-apply.md), [activation recovery](evals/activation-recovery.md), [capability transparency](evals/capability-transparency.md), [coverage](evals/coverage.md). |

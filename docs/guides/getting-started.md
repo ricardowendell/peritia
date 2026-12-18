@@ -5,10 +5,12 @@ not a new project structure: no bootstrap, scaffold, migration or global config
 change is mandatory. **Activation** (explicit, authorized placement into
 project-local host roots) is available through `peritia activation plan` then
 explicit authorized `peritia activation apply --plan-digest <digest> --yes` with
-preimage backup, apply receipt, idempotence and observed failure recovery
-(verified restoration or `recovery-required`), plus drift-refusing
-`peritia activation rollback`; an explicit per-skill manual symlink you can
-inspect and remove remains a fallback. The measured onboarding
+a bounded durable intent journal and preimage backup before mutation, apply
+receipt, idempotence and observed failure recovery (verified restoration or
+`recovery-required`), plus drift-refusing/reconciling
+`peritia activation rollback` and additive read-only activation status in
+`peritia doctor`; an explicit per-skill manual symlink you can inspect and
+remove remains a fallback. The measured onboarding
 journey and its limitations are in
 [onboarding adoption evidence](../evals/onboarding-adoption.md); the frozen
 method is [`../analysis/onboarding/protocol.md`](../analysis/onboarding/protocol.md).
@@ -42,11 +44,12 @@ integration details. First-run `peritia init` (explicit project profile writer)
 and read-only, profile-scoped `peritia doctor` are available locally; so are
 read-only capability discovery/doctor, plan-only `peritia activation plan`,
 explicit authorized project-local `peritia activation apply`/`rollback` (exact
-plan digest + `--yes`, preimage backup, apply receipt, drift refusal) and the
-plan-only profile resolver. There is still no installer, sync, registry
-distribution, npm/tarball packaging, native host adapters or contextual
-automatic activation (planned/not available), and activation never mutates
-global/personal roots or unmanaged entries.
+plan digest + `--yes`, durable journal + preimage backup, apply receipt,
+observed recovery/reconciliation, drift refusal) and the plan-only profile
+resolver. There is still no installer, sync, registry distribution,
+npm/tarball packaging, native host adapters, lock/concurrency serialization or
+contextual automatic activation (planned/not available), and activation never
+mutates global/personal roots or unmanaged/unexpected entries.
 
 ## Pre-activation checklist (existing commands only)
 
@@ -90,10 +93,12 @@ node "$SRC/bin/peritia.mjs" activation plan --project .
 and refuses an existing profile without `--force`. It never creates symlinks,
 applies/installs or mutates global config. `doctor` is read-only and
 profile-scoped: it reports the profile's skills, project host roots, readiness,
-shadows/duplicates and recovery while suppressing unrelated global skills, and
-exits 2 with a `peritia init` hint for a missing or malformed profile.
-`activation plan` is plan-only; the profile lives in the repository itself, so
-it can be committed or removed like any other project file.
+shadows/duplicates and recovery while suppressing unrelated global skills, plus
+an additive read-only activation status section (journal/receipt/backup,
+targets, affected targets, errors and next steps) that never writes or
+recovers, and exits 2 with a `peritia init` hint for a missing or malformed
+profile. `activation plan` is plan-only; the profile lives in the repository
+itself, so it can be committed or removed like any other project file.
 
 ## Activate explicitly (authorized apply or manual fallback)
 
@@ -108,25 +113,37 @@ node "$SRC/bin/peritia.mjs" activation apply --project . --plan-digest "$DIGEST"
 node "$SRC/bin/peritia.mjs" activation rollback --project . --created-at 2026-12-18T00:00:01.000Z --json
 ```
 
-Apply writes only the preimage backup `.peritia/activation/backup.json` before
-any mutation, managed symlinks inside exact project-local native roots
-(`.opencode/skills`, `.github/skills`, `.claude/skills`) and the apply receipt
-`.peritia/activation/receipt.json` (schema `1.0.0`); it never writes or edits
-`.peritia/profile.json`. It refuses stale/mismatched/blocking/conflict/drifted
-plans with zero writes, preserves unmanaged/conflict/preserved targets and
-treats repeat apply and skip/preserve-only plans as no-op. On apply failure it
-attempts compensation only on targets still matching the produced state,
-observes actual per-target state and reports verified restoration (only when
+Apply writes only the bounded durable intent journal
+`.peritia/activation/journal.json` and preimage backup
+`.peritia/activation/backup.json` before any mutation (same-directory temp +
+file fsync + atomic rename + parent-directory fsync where supported; fails
+closed before mutation if durability cannot be established), managed symlinks
+inside exact project-local native roots (`.opencode/skills`, `.github/skills`,
+`.claude/skills`) and the apply receipt `.peritia/activation/receipt.json`
+(schema `1.0.0`); it never writes or edits `.peritia/profile.json`. It refuses
+stale/mismatched/blocking/conflict/drifted plans and incomplete/interrupted
+journals (exit 1, no new mutation or automatic retry) with zero writes,
+preserves unmanaged/conflict/preserved/unexpected targets and treats repeat
+apply and skip/preserve-only plans as no-op. On apply failure it attempts
+compensation only on targets still matching the produced state, observes every
+transaction target's actual state and reports verified restoration (only when
 every touched target matches its expected preimage) or `recovery-required` with
-expected vs observed state, affected targets, errors and manual next steps; a
+expected vs observed state, affected targets, deduplicated errors and manual
+next steps; prior rollback ownership is restored or preserved in the journal; a
 failure-receipt write error does not mask the observed outcome.
 Rollback verifies the applied postimage, removes only links created by that
 apply, restores only replaced managed preimages and refuses drift with no
-removals; a repeat rollback is a no-op. On rollback failure it observes each
-touched target against the applied postimage and reports verified prior-state
-recovery or `recovery-required`, never claiming unverified reversion. No
-durable crash journal, fsync durability, locking or recovery CLI exists in this
-slice.
+removals; it also observes journal/backup/target state to safely reconcile an
+interrupted transaction (or reports `recovery-required` with zero mutations for
+unexpected/unreadable state) and a repeat rollback/recovery is an idempotent
+no-op. On rollback failure it observes every transaction target against the
+applied postimage and reports verified prior-state recovery or
+`recovery-required`, never claiming unverified reversion. Process termination/
+atomic ordering relies on implemented fsync/rename semantics; power-loss
+durability is not claimed on unsupported platforms/filesystems, and no
+lock/concurrency serialization or new recovery command exists in this slice.
+The inspect-first manual runbook and diagrams are in
+[`../analysis/profiles/activation-recovery.md`](../analysis/profiles/activation-recovery.md).
 
 Manual fallback is still explicit per-skill only: choose one skill and choose
 the destination for your host. Pick one line (the comments are not commands):
@@ -269,10 +286,15 @@ explicit authorized project-local `peritia activation apply`/`rollback`, and the
 plan-only profile resolver are available locally. Sync, installer, registry
 distribution, npm/tarball packaging, native host adapters and contextual
 automatic activation remain planned/not available. Activation apply writes only
-managed project-local links and `.peritia/activation` backup/receipt state after
-`--plan-digest` + `--yes`; it never mutates unmanaged entries or global/personal
-roots; failures report observed verified recovery or `recovery-required`
-without durable crash/lock guarantees or a recovery CLI.
+managed project-local links and `.peritia/activation` journal/backup/receipt
+state after `--plan-digest` + `--yes` (bounded durable journal + preimage backup
+before mutation with file+parent fsync/atomic rename where supported; fail
+closed before mutation if durability cannot be established); it never mutates
+unmanaged/unexpected entries or global/personal roots; failures report observed
+verified recovery or `recovery-required`. Process-termination ordering relies on
+implemented fsync/rename semantics, power-loss durability is not claimed on
+unsupported platforms/filesystems, and no lock/concurrency serialization or
+new recovery command exists (recovery uses existing rollback/doctor).
 The profile is project-local and separate from any manual symlink; `peritia
 doctor` covers the profile's skills, host roots and relevant global
 duplicate/shadow checks (unrelated global skills are suppressed) while
@@ -301,6 +323,13 @@ rollback, path escape refusal and global non-mutation) are recorded in
 `SPEC-0179` observed failure-recovery evidence (fault-injection reproduction of
 the pre-fix compensation-reporting defect, pure verified vs `recovery-required`
 classification, per-target observed state, receipt-write failure handling,
-legacy v1 compatibility and explicit limits: no durable journal/fsync crash
-guarantee, no locks/concurrency protection and no recovery CLI) is in
-[`../evals/activation-recovery.md`](../evals/activation-recovery.md).
+legacy v1 compatibility and explicit limits) is in
+[`../evals/activation-recovery.md`](../evals/activation-recovery.md). The
+`SPEC-0182` durable journal/recovery protocol evidence (model-free real child
+process termination after backup/between mutations/before receipt and during
+rollback, observed reconciliation, prior rollback ownership preservation,
+doctor read-only activation status, measured overhead and honest fsync/platform
+limits) is in
+[`../evals/activation-recovery-protocol.md`](../evals/activation-recovery-protocol.md);
+the safe inspect-first manual runbook and diagrams are in
+[`../analysis/profiles/activation-recovery.md`](../analysis/profiles/activation-recovery.md).

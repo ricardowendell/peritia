@@ -38,9 +38,10 @@ const PACKAGE_FILE = resolve(REPO, "package.json")
 
 const ROOT_HELP = `Usage: peritia <noun> <verb> [options]
 
-Local Peritia CLI (CLI0 + CLI1 + CLI2 + CLI3 + CLI4 read-only). Commands forward
-arguments to the existing scripts without a shell and preserve their stdout,
-stderr and exit status.
+Local Peritia CLI (CLI0 + CLI1 + CLI2 + CLI3 + CLI4 read-only, plus bounded
+durable activation journal/reconciliation). Commands forward arguments to the
+existing scripts without a shell and preserve their stdout, stderr and exit
+status.
 
 Top-level first-run commands (not noun+verb):
   init [options]        write a compact project profile (scripts/profile-init.mjs)
@@ -85,10 +86,11 @@ Paths and roots:
   scripts do; use an absolute path when invoking from outside the repository.
   spec check derives its git root from the caller cwd; CLI4 capability discovery
   and activation plan default --project to the caller cwd and read native
-project roots plus global host roots read-only (activation apply/rollback write
-only exact project-local native roots and .peritia/activation state); top-level init and doctor
-  default --project to the caller cwd; bootstrap script paths resolve relative
-  to this checkout's entry point. Supported runtime: Node 24.
+  project roots plus global host roots read-only (activation apply/rollback
+  write only exact project-local native roots and .peritia/activation state);
+  top-level init and doctor default --project to the caller cwd; bootstrap
+  script paths resolve relative to this checkout's entry point. Supported
+  runtime: Node 24.
 
 Boundaries: eval run and eval compare <skill> <n> are explicit paid/model
 operations whose isolation, resume, cache, early-stop and artifact behavior is
@@ -106,12 +108,19 @@ authority; bootstrap state requires --json (legacy default text smoke mode is
 not exposed). CLI4 capability discovery/doctor and activation plan remain
 read-only/plan-only; peritia activation apply requires the exact plan digest
 plus --yes and performs only project-local native-root link creation/replacement
-after an atomic preimage backup with an apply receipt, reporting verified
-restoration or recovery-required from observed per-target state after failure;
-peritia activation rollback verifies the applied postimage and
-restores/removes only applied managed targets, refusing drift with no removals,
-and reports verified recovery or recovery-required after failure. No durable
-crash journal, fsync durability or locking is provided.
+after a bounded durable intent journal and preimage backup (temp+fsync+rename and
+parent-directory fsync where supported; fail closed before mutation if not),
+with an apply receipt, preserving prior rollback ownership and reporting
+verified restoration or recovery-required from observed per-target state after
+failure. An incomplete journal is refused without mutation/automatic retry.
+peritia activation rollback observes journal/backup/actual state, verifies the
+applied postimage and reconciles/restores matching targets, refusing ambiguous/
+unexpected/unreadable/drift state as recovery-required with no removals; repeat
+recovery is an idempotent no-op. peritia doctor reports additive read-only
+activation status without writing or recovering. Process termination vs
+power-loss/platform fsync limits are documented; no locks/concurrency
+serialization or claimed power-loss guarantee beyond implemented fsync
+semantics is provided.
 Global/personal root mutation/installer/registry/tarball/npm distribution
 remain unavailable. Top-level init writes only the explicit project
 .peritia/profile.json; top-level doctor is read-only. The wrapper adds no
@@ -277,19 +286,23 @@ const ACTIVATION_HELP = `Usage: peritia activation <verb> [options]
 Verbs:
   plan [options]      deterministic read-only plan for .peritia/profile.json
   apply [options]     explicit authorized project-local apply (plan digest + --yes)
-  rollback [options]  drift-refusing rollback of the latest applied transaction
+  rollback [options]  drift-refusing rollback/recovery of the latest transaction
 
 Run 'peritia activation <verb> --help' for options. plan is plan-only and
-read-only. apply creates/replaces only managed project-local native-root links
-after an atomic preimage backup and writes an apply receipt; on failure it
-attempts compensation only on matching produced state, observes per-target
-state and reports verified restoration or recovery-required with next steps.
-rollback verifies the applied postimage and restores/removes only applied
-managed targets, refusing drift with no removals; on failure it observes
-per-target applied-postimage state and reports verified recovery or
-recovery-required. No command touches unmanaged/conflict targets,
-global/personal roots, a shell, a model, the network or argv rewriting; no
-durable crash journal, fsync durability or locking.
+read-only. apply writes a bounded durable intent journal and preimage backup
+(temp+fsync+rename + parent-directory fsync where supported; fail closed before
+mutation if durability cannot be established), creates/replaces only managed
+project-local native-root links and writes an apply receipt; incomplete
+journals are refused. On failure it attempts compensation only on matching
+produced state, observes every transaction target and reports verified
+restoration or recovery-required with next steps; prior rollback ownership is
+restored or preserved in the journal. rollback observes journal/backup/target
+state, verifies the applied postimage and reconciles/restores matching targets,
+refusing ambiguous/unexpected/unreadable/drift state as recovery-required;
+repeat recovery is an idempotent no-op. No command touches unmanaged/conflict/
+unexpected targets, global/personal roots, a shell, a model, the network or
+argv rewriting; no locks/concurrency serialization; power-loss durability is
+not claimed beyond implemented fsync/atomic-rename behavior.
 Installer/registry/tarball/npm distribution remains unavailable.
 Other activation verbs exit 2 without a child.
 `
@@ -310,44 +323,61 @@ const ACTIVATION_APPLY_HELP = `Usage: peritia activation apply [options]
 Forwarded to scripts/activation-apply.mjs unchanged. Requires the exact
 --plan-digest <sha256:...> plus --yes; refuses stale/mismatched/blocking/
 conflict/unsafe/drifted plans with no writes. Writes project-local state only:
-atomic preimage backup .peritia/activation/backup.json before any mutation,
-atomic symlink create/replace via temp+rename inside exact native project roots
-(.opencode/skills, .github/skills, .claude/skills), and atomic apply receipt
-.peritia/activation/receipt.json. On failure it attempts compensation only on
-targets matching the produced state and observes actual per-target state,
-reporting verified restoration only when every touched target matches its
-expected preimage, otherwise recovery-required/partial with expected vs
-observed state, affected targets and next steps. Repeat apply with matching
-applied postimage and skip/preserve-only plans are no-ops.
+bounded durable intent journal .peritia/activation/journal.json (kind/schema
+version/phase/operation expectations/digest) and preimage backup
+.peritia/activation/backup.json before any mutation using same-directory temp,
+file fsync, atomic rename and parent-directory fsync where supported; fails
+closed before mutation if durable preimage/journal cannot be established.
+Creates/replaces symlinks via temp+rename inside exact native project roots
+(.opencode/skills, .github/skills, .claude/skills), and writes apply receipt
+.peritia/activation/receipt.json (schema 1.0.0). On failure it attempts
+compensation only on targets matching produced state and observes every
+transaction target, reporting verified restoration only when every touched
+target matches its expected preimage, otherwise recovery-required/partial with
+expected vs observed state, affected targets, deduplicated errors and next
+steps. Applying over an existing applied receipt/backup preserves prior
+rollback ownership (verified failure restores prior receipt/backup; recovery-
+required preserves prior data in the journal). Incomplete/interrupted journal
+is refused with no new mutation or automatic retry (run rollback). Repeat
+apply with matching applied postimage and skip/preserve-only plans are no-ops.
 Options: --project <dir>, --plan-digest <digest>, --yes, --profile <path>,
 --skills <dir>, --skills-index <path>, --created-at <iso>, --json, --help.
-Exit 0 applied/no-op, 1 refused/stale/conflict/failure (verified restoration or
-recovery-required; inspect recovery facts), 2 usage/read/parse/invalid
-timestamp. Never claims restoration from attempted writes, overwrites/removes
-unexpected/unmanaged entries, mutates global roots, runs a shell, calls a
-model/network or provides durable crash/lock guarantees.
+Exit 0 applied/no-op, 1 refused/stale/conflict/incomplete-journal/failure
+(verified restoration or recovery-required; inspect recovery facts), 2
+usage/read/parse/invalid timestamp. Never claims restoration from attempted
+writes, overwrites/removes unexpected/unmanaged entries, mutates global roots,
+runs a shell or calls a model/network. Process termination/atomic ordering
+relies on implemented fsync/rename semantics; power-loss durability is not
+claimed on unsupported platforms/filesystems and no lock/concurrency
+serialization exists yet.
 `
 
 const ACTIVATION_ROLLBACK_HELP = `Usage: peritia activation rollback [options]
 
 Forwarded to scripts/activation-rollback.mjs unchanged. Reads
-.peritia/activation/receipt.json and backup.json, verifies every touched target
-still matches the applied postimage, removes only links created by that apply
-and restores only replaced managed preimages, then marks the receipt
-rolled_back; repeat rollback is an idempotent no-op. Drift/missing/non-applied/
-unsafe state is refused with zero removals. On failure it attempts compensation
-only on targets matching the attempted rollback state and observes actual
-per-target applied-postimage state, reporting verified prior-state recovery
-only when every touched target matches the applied postimage, otherwise
-recovery-required/partial with expected vs observed state, affected targets and
-next steps (never claims reversion from attempted writes). Options:
---project <dir>, --profile <path>, --skills <dir>, --skills-index <path>,
---created-at <iso>, --json, --help. Exit 0 rolled_back/no-op, 1
-missing/non-applied/drift/failure (verified recovery or recovery-required), 2
-usage/read/parse/malformed/invalid timestamp. Never removes unmanaged/unknown/
-unexpected targets, follows symlinked state/host roots outside the project,
-mutates global roots, runs a shell, calls a model/network or provides durable
-crash/lock guarantees.
+.peritia/activation/receipt.json, backup.json and journal.json, verifies every
+touched target still matches the applied postimage, removes only links created
+by that apply and restores only replaced managed preimages, updates the receipt
+to rolled_back and finalizes the journal; repeat rollback is an idempotent
+no-op. Interrupted transactions (incomplete prepared/mutating/rolling-back or
+inconsistent applied journal) are observed target-by-target from journal+backup+
+actual state: matching preimage/applied-postimage targets are reconciled/
+restored safely (prior applied rollback ownership is continued), already
+restored state is a verified no-op, and ambiguous/unexpected/unreadable state
+is reported as recovery-required with expected/observed state, affected
+targets, errors and next steps without touching it. Drift/missing/non-applied/
+unsafe state is refused with zero removals. On failure it attempts
+compensation only on targets matching the attempted rollback state and
+observes every transaction target against the applied postimage, reporting
+verified prior-state recovery only when every touched target matches, otherwise
+recovery-required/partial (never claims reversion from attempted writes).
+Options: --project <dir>, --profile <path>, --skills <dir>, --skills-index
+<path>, --created-at <iso>, --json, --help. Exit 0 rolled_back/no-op, 1
+missing/non-applied/incomplete-journal/drift/failure (verified recovery or
+recovery-required), 2 usage/read/parse/malformed/version-incompatible/invalid
+timestamp. Never removes unmanaged/unknown/unexpected targets, follows
+symlinked state/host roots outside the project, mutates global roots, runs a
+shell, calls a model/network or provides lock/concurrency guarantees.
 `
 
 const INIT_HELP = `Usage: peritia init [options]
@@ -369,13 +399,17 @@ const DOCTOR_HELP = `Usage: peritia doctor [options]
 Forwarded to scripts/project-doctor.mjs unchanged. Read-only, profile-scoped
 project doctor over the project .peritia/profile.json v1: reports profile
 skills, project host roots, readiness, shadows/duplicates and recovery while
-suppressing unrelated global skills. Options: --project <dir>, --profile
-<path>, --skills <dir>, --skills-index <path>, --json. The wrapper validates
-option syntax only (unknown option or missing value exits 2 without a child).
-Exit 0 profile resolved/ready/no blocking findings, 1 findings/conflicts/not
-ready, 2 usage/read/parse error (missing/malformed profile hints at peritia
-init). Never writes, applies, installs, removes, calls a model/network or
-mutates global host roots.
+suppressing unrelated global skills, plus additive read-only activation
+status (active/applied/rolled_back/failed/verified-recovery/recovery-required/
+incomplete journal/broken) with targets, affected targets, errors and next
+steps in text and JSON. Options: --project <dir>, --profile <path>, --skills
+<dir>, --skills-index <path>, --json. The wrapper validates option syntax only
+(unknown option or missing value exits 2 without a child). Exit 0 profile
+resolved/ready/no blocking findings, 1 findings/conflicts/not ready, 2
+usage/read/parse error (missing/malformed profile hints at peritia init).
+Never writes, recovers, follows unsafe symlinks, applies, installs, removes,
+calls a model/network or mutates global host roots; activation summary is not
+readiness authority.
 `
 
 const EVAL_HELP = `Usage: peritia eval <verb> [options]

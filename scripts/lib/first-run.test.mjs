@@ -14,7 +14,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { buildFirstRunProfile, projectDoctor, sanitizeProjectName } from "../../src/capabilities/profiles/first-run.ts"
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -176,7 +176,10 @@ test("first-run module is pure strict TypeScript with no ambient effects", () =>
   assert.doesNotMatch(source, /\bDate\.now\b|\bnew Date\b|\bMath\.random\b/)
   assert.doesNotMatch(source, /\bprocess\./)
   const imports = [...source.matchAll(/from\s+"([^"]+)"/g)].map((match) => match[1]).sort()
-  assert.deepEqual(imports, ["./builtins.ts", "./discovery.ts", "./model.ts", "./resolver.ts", "node:crypto"].sort())
+  assert.deepEqual(
+    imports,
+    ["./activation.ts", "./builtins.ts", "./discovery.ts", "./model.ts", "./resolver.ts", "node:crypto"].sort(),
+  )
 })
 
 // --- pure doctor projection ------------------------------------------------
@@ -798,6 +801,180 @@ test("project-doctor reports disabled, manual and required profile entries plus 
     assert.equal(report.required[0].gate, "review")
     assert.equal(report.readiness.ready, false)
     assert.equal(report.readiness.blocking, true)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+// --- additive read-only activation status in project-doctor ----------------
+
+function doctorProject(base, name = "project") {
+  const project = join(base, name)
+  mkdirSync(join(project, ".peritia"), { recursive: true })
+  writeFileSync(
+    join(project, ".peritia", "profile.json"),
+    `${JSON.stringify({ version: 1, name: "demo", extends: "core", hosts: ["opencode"] }, null, 2)}\n`,
+  )
+  return project
+}
+
+test("project-doctor exposes additive read-only activation recovery/target status for applied and incomplete journal state without writing or recovering", () => {
+  const base = tempRoot("peritia doctor activation ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home }
+    const profileScript = join(repo, "scripts", "capability-profile.mjs")
+    const activationApply = join(repo, "scripts", "activation-apply.mjs")
+    const activationRollback = join(repo, "scripts", "activation-rollback.mjs")
+    const createdAt = "2026-12-18T00:00:00.000Z"
+    const rollbackAt = "2026-12-18T00:00:01.000Z"
+
+    const project = doctorProject(base, "applied")
+    const plan = run(profileScript, ["--project", project, "--json"], { env })
+    assert.equal(plan.status, 0, plan.stderr)
+    const digest = JSON.parse(plan.stdout).digest
+    const applied = run(
+      activationApply,
+      ["--project", project, "--plan-digest", digest, "--yes", "--created-at", createdAt, "--json"],
+      { env },
+    )
+    assert.equal(applied.status, 0, applied.stderr)
+    const beforeApplied = snapshotTree(project)
+    const beforeHome = snapshotTree(home)
+    const appliedDoctor = run(doctorScript, ["--project", project, "--json"], { env })
+    assert.equal(appliedDoctor.status, 0, appliedDoctor.stderr)
+    const appliedReport = JSON.parse(appliedDoctor.stdout)
+    assert.equal(appliedReport.activation.status, "applied")
+    assert.equal(appliedReport.activation.active, false)
+    assert.equal(appliedReport.activation.readOnly, true)
+    assert.equal(appliedReport.activation.journal.phase, "applied")
+    assert.equal(appliedReport.activation.journal.incomplete, false)
+    assert.equal(appliedReport.activation.receipt.status, "applied")
+    assert.equal(appliedReport.activation.targets.length, 3)
+    assert.equal(
+      appliedReport.activation.targets.every((item) => item.state === "applied-postimage" && item.verified),
+      true,
+    )
+    assert.deepEqual(appliedReport.activation.affectedTargets, [])
+    assert.deepEqual(snapshotTree(project), beforeApplied, "doctor never writes activation state")
+    assert.deepEqual(snapshotTree(home), beforeHome)
+
+    // Interrupted apply via a real terminating child process: doctor reports
+    // incomplete journal + affected target but never recovers or mutates.
+    const incomplete = doctorProject(base, "incomplete")
+    const incompletePlan = run(profileScript, ["--project", incomplete, "--json"], { env })
+    assert.equal(incompletePlan.status, 0, incompletePlan.stderr)
+    const incompleteDigest = JSON.parse(incompletePlan.stdout).digest
+    const ioUrl = pathToFileURL(join(repo, "scripts", "lib", "activation-io.mjs")).href
+    const childCode = `
+import { runActivationApply } from ${JSON.stringify(ioUrl)}
+await runActivationApply(
+  {
+    project: process.env.PERITIA_TEST_PROJECT,
+    planDigest: process.env.PERITIA_TEST_DIGEST,
+    yes: true,
+    createdAt: ${JSON.stringify(createdAt)},
+  },
+  {
+    hooks: {
+      afterOperation({ index }) {
+        if (index === 0) process.kill(process.pid, "SIGKILL")
+      },
+    },
+  },
+)
+`
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", childCode], {
+      encoding: "utf8",
+      env: {
+        ...env,
+        PERITIA_TEST_PROJECT: incomplete,
+        PERITIA_TEST_DIGEST: incompleteDigest,
+      },
+    })
+    assert.equal(child.signal, "SIGKILL", child.stderr)
+    const beforeDoctor = snapshotTree(incomplete)
+    const incompleteDoctor = run(doctorScript, ["--project", incomplete, "--json"], { env })
+    assert.equal(incompleteDoctor.status, 0, incompleteDoctor.stderr)
+    const incompleteReport = JSON.parse(incompleteDoctor.stdout)
+    assert.equal(incompleteReport.activation.status, "incomplete-journal")
+    assert.equal(incompleteReport.activation.active, true)
+    assert.equal(incompleteReport.activation.journal.phase, "mutating")
+    assert.equal(incompleteReport.activation.journal.incomplete, true)
+    assert.equal(incompleteReport.activation.journal.recoveryRequired, true)
+    assert.deepEqual(incompleteReport.activation.affectedTargets, [".opencode/skills/find-blind-spots"])
+    assert.equal(incompleteReport.activation.targets.length, 3)
+    assert.equal(incompleteReport.activation.targets[0].state, "applied-postimage")
+    assert.ok(incompleteReport.activation.nextSteps.length > 0)
+    assert.ok(
+      incompleteReport.activation.nextSteps.some((step) => /peritia activation rollback/.test(step)),
+    )
+    assert.deepEqual(snapshotTree(incomplete), beforeDoctor, "doctor never executes recovery")
+    const incompleteText = run(doctorScript, ["--project", incomplete], { env })
+    assert.equal(incompleteText.status, 0, incompleteText.stderr)
+    assert.match(incompleteText.stdout, /activation \(read-only, no recovery executed\)/)
+    assert.match(incompleteText.stdout, /status=incomplete-journal/)
+    assert.match(incompleteText.stdout, /recovery-required=yes/)
+    assert.match(incompleteText.stdout, /peritia activation rollback/)
+    assert.deepEqual(snapshotTree(incomplete), beforeDoctor)
+
+    // Recovery via the existing rollback command then shows read-only
+    // rolled_back status on the next doctor run.
+    const recovered = run(
+      activationRollback,
+      ["--project", incomplete, "--created-at", rollbackAt, "--json"],
+      { env },
+    )
+    assert.equal(recovered.status, 0, recovered.stderr)
+    const rolledBackDoctor = run(doctorScript, ["--project", incomplete, "--json"], { env })
+    assert.equal(rolledBackDoctor.status, 0, rolledBackDoctor.stderr)
+    const rolledBackReport = JSON.parse(rolledBackDoctor.stdout)
+    assert.equal(rolledBackReport.activation.journal.phase, "rolled-back")
+    assert.equal(rolledBackReport.activation.journal.incomplete, false)
+    assert.ok(["rolled-back", "rolled_back"].includes(rolledBackReport.activation.journal.phase))
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("project-doctor reports malformed and version-incompatible activation state as explicit read-only findings without crashing", () => {
+  const base = tempRoot("peritia doctor activation broken ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home }
+    const project = doctorProject(base, "broken")
+    const activationDir = join(project, ".peritia", "activation")
+    mkdirSync(activationDir, { recursive: true })
+
+    for (const [label, content, pattern] of [
+      ["malformed", "{ not json", /cannot parse activation journal/],
+      [
+        "future version",
+        JSON.stringify({ kind: "activation-journal", version: "9.9.9", phase: "prepared" }),
+        /journal-version-incompatible/,
+      ],
+    ]) {
+      writeFileSync(join(activationDir, "journal.json"), content)
+      const before = snapshotTree(project)
+      const jsonResult = run(doctorScript, ["--project", project, "--json"], { env })
+      assert.equal(jsonResult.status, 0, `${label}: ${jsonResult.stderr}`)
+      const report = JSON.parse(jsonResult.stdout)
+      assert.equal(report.activation.status, "broken", label)
+      assert.equal(report.activation.readOnly, true, label)
+      assert.match(report.activation.journal.error ?? "", pattern, label)
+      assert.ok(
+        report.activation.errors.some((item) => pattern.test(item)),
+        `${label}: ${JSON.stringify(report.activation.errors)}`,
+      )
+      assert.ok(report.activation.nextSteps.length > 0, label)
+      assert.deepEqual(snapshotTree(project), before, `${label}: doctor leaves state untouched`)
+      const textResult = run(doctorScript, ["--project", project], { env })
+      assert.equal(textResult.status, 0, textResult.stderr)
+      assert.match(textResult.stdout, /activation \(read-only, no recovery executed\) \(status=broken\)/)
+      assert.deepEqual(snapshotTree(project), before, `${label}: text doctor leaves state untouched`)
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

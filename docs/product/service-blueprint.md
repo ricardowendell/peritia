@@ -51,11 +51,16 @@ distinct from the evidence maturity labels `current`, `historical`, `stale`,
 Two cross-cutting layers cut across these categories without forming extra
 service categories: **activation** exposes only relevant capabilities (manual
 on-demand remains the baseline; first-run `peritia init` writes an explicit
-project profile and read-only `peritia doctor` reports its readiness; read-only
-capability discovery/doctor, activation plan, plan-only profile resolver and
-explicit project-local activation apply/rollback are available (with observed
-verified-recovery vs `recovery-required` failure reporting and no durable
-journal/lock/recovery CLI); sync, installer, registry, distribution,
+project profile and read-only `peritia doctor` reports its readiness plus
+additive read-only activation recovery/target status; read-only capability
+discovery/doctor, activation plan, plan-only profile resolver and explicit
+project-local activation apply/rollback are available with a bounded durable
+intent journal + preimage backup before mutation, observed verified-recovery vs
+`recovery-required` failure reporting over every transaction target, prior
+rollback ownership preservation and idempotent observed reconciliation of
+interrupted transactions via existing rollback (process-termination vs
+power-loss/platform fsync limits documented; no lock/concurrency or new
+recovery command yet); sync, installer, registry, distribution,
 npm/tarball packaging, native adapters and contextual automatic activation are
 `planned`/not available in #68, #69, #70, #71) and optional
 **domain extensions** can verify domain-specific
@@ -107,13 +112,21 @@ Manual activation, a local CLI, first-run `peritia init`/`peritia doctor`
 (explicit project profile write and read-only profile-scoped doctor; evidence in
 [`evals/first-run.md`](../evals/first-run.md)), read-only capability
 discovery/doctor, activation plan, the plan-only profile resolver and explicit
-project-local activation apply/rollback (preimage backup, schema `1.0.0`
-receipt, observed failure recovery that reports verified restoration or
-`recovery-required` from actual per-target state, drift refusal; limits include
-no durable crash journal/fsync durability, no locks/concurrency protection and
-no recovery CLI; evidence in
-[`evals/activation-apply.md`](../evals/activation-apply.md) and
-[`evals/activation-recovery.md`](../evals/activation-recovery.md)) exist; sync,
+project-local activation apply/rollback (bounded durable intent journal +
+preimage backup before mutation with file+parent fsync/atomic rename where
+supported and fail-closed behavior, schema `1.0.0` receipt, observed failure
+recovery over every transaction target that reports verified restoration or
+`recovery-required` from actual state with deduplicated errors, prior rollback
+ownership preservation, drift refusal, idempotent observed reconciliation of
+interrupted transactions via existing rollback, and additive read-only
+activation status in existing `peritia doctor`; limits include no locking/
+concurrency protection, no claimed power-loss durability on unsupported
+filesystems/platforms and no new recovery command; evidence in
+[`evals/activation-apply.md`](../evals/activation-apply.md),
+[`evals/activation-recovery.md`](../evals/activation-recovery.md) and
+[`evals/activation-recovery-protocol.md`](../evals/activation-recovery-protocol.md),
+runbook in
+[`analysis/profiles/activation-recovery.md`](../analysis/profiles/activation-recovery.md)) exist; sync,
 installer, registry, distribution, npm/tarball packaging, native adapters and
 contextual automatic activation remain planned (#68, #69, #70, #71). Discovery,
 spec/decision/implementation contracts

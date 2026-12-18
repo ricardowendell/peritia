@@ -1429,6 +1429,114 @@ test("activation apply/rollback help reports observed recovery truthfully and fa
   }
 })
 
+test("activation apply/rollback help documents durable journal/fsync limits truthfully and post-mutation compensation failure exits 1", () => {
+  const base = tempRoot("peritia cli activation durable ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") }
+    const project = join(base, "project")
+    mkdirSync(join(project, ".peritia"), { recursive: true })
+    writeFileSync(
+      join(project, ".peritia", "profile.json"),
+      `${JSON.stringify({ version: 1, extends: "core" }, null, 2)}\n`,
+    )
+    const plan = run(capabilityProfileScript, ["--project", project, "--json"], { cwd: base, env })
+    assert.equal(plan.status, 0, plan.stderr)
+    const digest = JSON.parse(plan.stdout).digest
+
+    for (const args of [
+      ["activation", "apply", "--help"],
+      ["activation", "rollback", "--help"],
+    ]) {
+      const wrapperHelp = runCli(args, { cwd: base, env })
+      assert.equal(wrapperHelp.status, 0, wrapperHelp.stderr)
+      assert.equal(wrapperHelp.stderr, "")
+      assert.match(wrapperHelp.stdout, /recovery-required/)
+      assert.match(wrapperHelp.stdout, /journal\.json|durable|fsync/)
+      assert.match(wrapperHelp.stdout, /lock|concurrency/i)
+      assert.doesNotMatch(wrapperHelp.stdout, /auto-restores|auto-restored/)
+      const directHelp = run(
+        args[1] === "apply" ? activationApplyScript : activationRollbackScript,
+        ["--help"],
+        { cwd: base, env },
+      )
+      assert.equal(directHelp.status, 0, directHelp.stderr)
+      assert.match(directHelp.stdout, /recovery-required/)
+      assert.match(directHelp.stdout, /journal\.json|durable|fsync/)
+      assert.match(directHelp.stdout, /lock|concurrency/i)
+      assert.doesNotMatch(directHelp.stdout, /auto-restores|auto-restored/)
+    }
+
+    const ioUrl = new URL("./activation-io.mjs", import.meta.url).href
+    const childCode = `
+import { runActivationApply } from ${JSON.stringify(ioUrl)}
+const result = await runActivationApply(
+  {
+    project: process.env.PERITIA_TEST_PROJECT,
+    planDigest: process.env.PERITIA_TEST_DIGEST,
+    yes: true,
+    createdAt: "2026-12-18T00:00:00.000Z",
+  },
+  {
+    hooks: {
+      beforeOperation({ index }) {
+        if (index === 1) throw new Error("injected post-mutation failure")
+      },
+      beforeCompensation({ target }) {
+        if (target === ".opencode/skills/find-blind-spots") {
+          throw new Error("injected post-mutation compensation failure")
+        }
+      },
+    },
+  },
+)
+process.stdout.write(JSON.stringify(result))
+process.exitCode = result.status === "applied" || result.status === "noop" ? 0 : 1
+`
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", childCode], {
+      encoding: "utf8",
+      env: { ...env, PERITIA_TEST_PROJECT: project, PERITIA_TEST_DIGEST: digest },
+    })
+    assert.equal(child.status, 1, child.stderr)
+    const output = JSON.parse(child.stdout)
+    assert.equal(output.status, "failed")
+    assert.equal(output.ok, false)
+    assert.equal(output.recovery.outcome, "recovery-required")
+    assert.deepEqual(output.recovery.affectedTargets, [".opencode/skills/find-blind-spots"])
+    assert.ok(output.recovery.targets.length === 3)
+    assert.ok(output.diagnostics.some((item) => item.code === "apply-failed"))
+    assert.ok(output.diagnostics.some((item) => item.code === "compensation-failed"))
+    const receipt = JSON.parse(
+      readFileSync(join(project, ".peritia", "activation", "receipt.json"), "utf8"),
+    )
+    assert.equal(receipt.status, "failed")
+    assert.equal(receipt.recovery.outcome, "recovery-required")
+
+    // Existing CLI/wrapper surfaces the failed state as exit 1 without
+    // executing automatic retry or recovery.
+    const before = cli4SnapshotTree(project)
+    const directRollback = run(
+      activationRollbackScript,
+      ["--project", project, "--created-at", "2026-12-18T00:00:01.000Z", "--json"],
+      { cwd: base, env },
+    )
+    const wrapperRollback = runCli(
+      ["activation", "rollback", "--project", project, "--created-at", "2026-12-18T00:00:01.000Z", "--json"],
+      { cwd: base, env },
+    )
+    assertParity(wrapperRollback, directRollback, "activation rollback after compensation failure")
+    assert.equal(wrapperRollback.status, 1, wrapperRollback.stderr)
+    assert.equal(wrapperRollback.stderr, "")
+    const rollbackOutput = JSON.parse(wrapperRollback.stdout)
+    assert.equal(rollbackOutput.status, "refused")
+    assert.ok(rollbackOutput.diagnostics.some((item) => item.code === "receipt-not-applied"))
+    assert.deepEqual(cli4SnapshotTree(project), before)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test("top-level init and doctor dispatch with wrapper-owned help/usage, parity and read-only doctor", () => {
   const base = tempRoot("peritia cli first-run ")
   const home = join(base, "home")

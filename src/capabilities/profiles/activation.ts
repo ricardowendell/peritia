@@ -38,6 +38,9 @@ export const ACTIVATION_BACKUP_KIND = "activation-backup"
 export const ACTIVATION_RECEIPT_KIND = "activation-receipt"
 export const ACTIVATION_BACKUP_PATH = ".peritia/activation/backup.json"
 export const ACTIVATION_RECEIPT_PATH = ".peritia/activation/receipt.json"
+export const ACTIVATION_JOURNAL_PATH = ".peritia/activation/journal.json"
+export const ACTIVATION_JOURNAL_KIND = "activation-journal"
+export const ACTIVATION_JOURNAL_VERSION = ACTIVATION_SCHEMA_VERSION
 
 export type ActivationApproval = {
   planDigest: string | null
@@ -186,6 +189,134 @@ export type ActivationReceipt = {
   error: string | null
   recovery?: ActivationRecoveryRecord
   digest: string
+}
+
+export type ActivationJournalPhase =
+  | "prepared"
+  | "mutating"
+  | "applied"
+  | "failed"
+  | "rolling-back"
+  | "rolled-back"
+
+export type ActivationJournalOperation = {
+  target: string
+  host: string
+  skillId: string
+  action: ActivationAction
+  source: string
+  preimage: ActivationPreimage
+  postimage: ActivationPreimage
+}
+
+export type ActivationJournalPrevious = {
+  receipt: ActivationReceipt | null
+  backup: ActivationBackup | null
+}
+
+export type ActivationJournal = {
+  kind: typeof ACTIVATION_JOURNAL_KIND
+  version: typeof ACTIVATION_JOURNAL_VERSION
+  createdAt: string
+  planDigest: string
+  approval: SealedApproval
+  backupPath: string
+  backupDigest: string
+  phase: ActivationJournalPhase
+  operations: ActivationJournalOperation[]
+  postimage: ActivationPostimage
+  postimageDigest: string
+  previous: ActivationJournalPrevious
+  digest: string
+}
+
+export type ActivationJournalAssessment = {
+  state: "none" | "incomplete" | "applied" | "failed" | "rolled-back" | "recovery-required"
+  incomplete: boolean
+  recoveryRequired: boolean
+  active: boolean
+  reason: string
+}
+
+export type ActivationReconciliationTargetResult = ActivationRecoveryTargetResult & {
+  action: ActivationAction
+  source: string
+  expectedPostimage: ActivationRecoveryExpected
+  state: "preimage" | "postimage" | "unexpected" | "unreadable"
+}
+
+export type ActivationReconciliationRecord = Omit<ActivationRecoveryRecord, "targets"> & {
+  decision: "noop" | "restore" | "recovery-required"
+  safeToRestore: boolean
+  preimageTargets: string[]
+  postimageTargets: string[]
+  unexpectedTargets: string[]
+  unreadableTargets: string[]
+  targets: ActivationReconciliationTargetResult[]
+}
+
+export type ActivationDoctorTarget = {
+  target: string
+  observed: ActivationRecoveryObserved | null
+  expectedPreimage: ActivationRecoveryExpected | null
+  expectedPostimage: ActivationRecoveryExpected | null
+  state: "preimage" | "applied-postimage" | "unexpected" | "unreadable" | "unknown"
+  verified: boolean
+  error: string | null
+}
+
+export type ActivationDoctorInput = {
+  stateDirExists: boolean
+  stateDirError: string | null
+  receipt: { exists: boolean; value: unknown | null; error: string | null }
+  backup: { exists: boolean; value: unknown | null; error: string | null }
+  journal: { exists: boolean; value: unknown | null; error: string | null }
+  observed: Record<string, ActivationRecoveryObserved>
+  errors?: readonly string[]
+}
+
+export type ActivationDoctorStatus = {
+  status:
+    | "inactive"
+    | "active"
+    | "applied"
+    | "rolled_back"
+    | "failed"
+    | "verified-recovery"
+    | "recovery-required"
+    | "incomplete-journal"
+    | "broken"
+  active: boolean
+  summary: string
+  journal: {
+    exists: boolean
+    phase: ActivationJournalPhase | null
+    incomplete: boolean
+    recoveryRequired: boolean
+    planDigest: string | null
+    digest: string | null
+    error: string | null
+  }
+  receipt: {
+    exists: boolean
+    status: ActivationReceiptStatus | null
+    planDigest: string | null
+    digest: string | null
+    verifiedRecovery: boolean
+    recoveryOutcome: "verified" | "recovery-required" | null
+    error: string | null
+  }
+  backup: {
+    exists: boolean
+    planDigest: string | null
+    digest: string | null
+    error: string | null
+  }
+  targets: ActivationDoctorTarget[]
+  affectedTargets: string[]
+  errors: string[]
+  nextSteps: string[]
+  readOnly: true
 }
 
 export type ActivationPriorState = {
@@ -538,9 +669,23 @@ export function parseActivationBackup(input: unknown): ActivationParseResult<Act
     fail("backup", "backup must be a JSON object")
     return { value: null, diagnostics: sortDiagnostics(diagnostics) }
   }
-  if (input.kind !== ACTIVATION_BACKUP_KIND) fail("kind", `backup kind must be ${ACTIVATION_BACKUP_KIND}`)
+  if (input.kind !== ACTIVATION_BACKUP_KIND) {
+    diagnostics.push(
+      diagnostic(
+        "backup-version-incompatible",
+        `backup kind must be ${ACTIVATION_BACKUP_KIND}; incompatible kind/version`,
+        "kind",
+      ),
+    )
+  }
   if (input.version !== ACTIVATION_SCHEMA_VERSION) {
-    fail("version", `backup version must be ${ACTIVATION_SCHEMA_VERSION}`)
+    diagnostics.push(
+      diagnostic(
+        "backup-version-incompatible",
+        `backup version must be ${ACTIVATION_SCHEMA_VERSION}; unsupported future/incompatible version`,
+        "version",
+      ),
+    )
   }
   if (!isNonEmptyString(input.createdAt)) fail("createdAt", "backup createdAt must be a non-empty string")
   if (!isNonEmptyString(input.planDigest)) fail("planDigest", "backup planDigest must be a non-empty string")
@@ -766,10 +911,22 @@ export function parseActivationReceipt(input: unknown): ActivationParseResult<Ac
     return { value: null, diagnostics: sortDiagnostics(diagnostics) }
   }
   if (input.kind !== ACTIVATION_RECEIPT_KIND) {
-    fail("kind", `receipt kind must be ${ACTIVATION_RECEIPT_KIND}`)
+    diagnostics.push(
+      diagnostic(
+        "receipt-version-incompatible",
+        `receipt kind must be ${ACTIVATION_RECEIPT_KIND}; incompatible kind/version`,
+        "kind",
+      ),
+    )
   }
   if (input.version !== ACTIVATION_SCHEMA_VERSION) {
-    fail("version", `receipt version must be ${ACTIVATION_SCHEMA_VERSION}`)
+    diagnostics.push(
+      diagnostic(
+        "receipt-version-incompatible",
+        `receipt version must be ${ACTIVATION_SCHEMA_VERSION}; unsupported future/incompatible version`,
+        "version",
+      ),
+    )
   }
   if (input.status !== "applied" && input.status !== "rolled_back" && input.status !== "failed") {
     fail("status", "receipt status must be applied, rolled_back or failed")
@@ -917,6 +1074,9 @@ export function parseActivationReceipt(input: unknown): ActivationParseResult<Ac
 
   let recovery: ActivationRecoveryRecord | undefined
   if (input.recovery !== undefined) {
+    if (input.status !== "failed") {
+      fail("recovery", "receipt recovery fields are only allowed when status is failed")
+    }
     const parsedRecovery = parseRecoveryRecord(input.recovery)
     if (!parsedRecovery) fail("recovery", "receipt recovery is malformed")
     else recovery = parsedRecovery
@@ -947,6 +1107,817 @@ export function parseActivationReceipt(input: unknown): ActivationParseResult<Ac
     }
   }
   return { value: sealReceipt(base), diagnostics: [] }
+}
+
+function sealJournal(base: Omit<ActivationJournal, "digest">): ActivationJournal {
+  return { ...base, digest: activationDigest(base) }
+}
+
+export function journalOperationsFromBackup(backup: ActivationBackup): ActivationJournalOperation[] {
+  return backup.targets.map((entry) => ({
+    target: entry.target,
+    host: entry.host,
+    skillId: entry.skillId,
+    action: entry.action,
+    source: entry.source,
+    preimage: entry.preimage,
+    postimage: {
+      kind: "symlink",
+      target: entry.source,
+      skillId: entry.skillId,
+      managed: true,
+      dangling: false,
+    },
+  }))
+}
+
+export function buildActivationJournal(input: {
+  createdAt: string
+  receipt: ActivationReceipt | null
+  backup: ActivationBackup
+  phase: ActivationJournalPhase
+  previous?: ActivationJournalPrevious
+}): ActivationJournal {
+  const operations = journalOperationsFromBackup(input.backup)
+  const postimage = input.receipt
+    ? input.receipt.postimage
+    : buildPostimageForTargets(input.backup.targets)
+  const base: Omit<ActivationJournal, "digest"> = {
+    kind: ACTIVATION_JOURNAL_KIND,
+    version: ACTIVATION_JOURNAL_VERSION,
+    createdAt: input.createdAt,
+    planDigest: input.receipt ? input.receipt.planDigest : input.backup.planDigest,
+    approval: input.receipt ? input.receipt.approval : input.backup.approval,
+    backupPath: ACTIVATION_BACKUP_PATH,
+    backupDigest: input.backup.digest,
+    phase: input.phase,
+    operations,
+    postimage,
+    postimageDigest: activationDigest(postimage),
+    previous: input.previous ?? { receipt: null, backup: null },
+  }
+  return sealJournal(base)
+}
+
+export function withActivationJournalPhase(
+  journal: ActivationJournal,
+  phase: ActivationJournalPhase,
+  previousOverride?: ActivationJournalPrevious,
+): ActivationJournal {
+  const base: Omit<ActivationJournal, "digest"> = {
+    kind: journal.kind,
+    version: journal.version,
+    createdAt: journal.createdAt,
+    planDigest: journal.planDigest,
+    approval: journal.approval,
+    backupPath: journal.backupPath,
+    backupDigest: journal.backupDigest,
+    phase,
+    operations: journal.operations,
+    postimage: journal.postimage,
+    postimageDigest: journal.postimageDigest,
+    previous: previousOverride ?? journal.previous,
+  }
+  return sealJournal(base)
+}
+
+const LOG_PHASES: readonly ActivationJournalPhase[] = [
+  "prepared",
+  "mutating",
+  "applied",
+  "failed",
+  "rolling-back",
+  "rolled-back",
+]
+
+function parseJournalOperation(
+  raw: unknown,
+  index: number,
+  fail: (field: string, message: string) => void,
+): ActivationJournalOperation | null {
+  const field = `operations[${index}]`
+  if (!isRecord(raw)) {
+    fail(field, "journal operation must be an object")
+    return null
+  }
+  let ok = true
+  if (!isNonEmptyString(raw.target)) {
+    fail(`${field}.target`, "journal operation target must be non-empty")
+    ok = false
+  }
+  if (!isNonEmptyString(raw.host)) {
+    fail(`${field}.host`, "journal operation host must be non-empty")
+    ok = false
+  }
+  if (!isNonEmptyString(raw.skillId)) {
+    fail(`${field}.skillId`, "journal operation skillId must be non-empty")
+    ok = false
+  }
+  if (raw.action !== "create-link" && raw.action !== "replace-managed") {
+    fail(`${field}.action`, "journal operation action must be create-link or replace-managed")
+    ok = false
+  }
+  if (!isSafeActivationSource(typeof raw.source === "string" ? raw.source : null)) {
+    fail(`${field}.source`, "journal operation source must be a non-empty path string")
+    ok = false
+  }
+  const preimage = parseActivationPreimage(raw.preimage)
+  if (!preimage) {
+    fail(`${field}.preimage`, "journal operation preimage is malformed")
+    ok = false
+  }
+  if (raw.action === "create-link" && preimage && preimage.kind !== "missing") {
+    fail(`${field}.preimage`, "create-link journal preimage must be missing")
+    ok = false
+  }
+  if (raw.action === "replace-managed" && preimage && preimage.kind !== "symlink") {
+    fail(`${field}.preimage`, "replace-managed journal preimage must be a symlink")
+    ok = false
+  }
+  const postimage = parseActivationPreimage(raw.postimage)
+  if (!postimage) {
+    fail(`${field}.postimage`, "journal operation postimage is malformed")
+    ok = false
+  } else if (
+    postimage.kind !== "symlink" ||
+    postimage.managed !== true ||
+    typeof raw.source !== "string" ||
+    postimage.target !== raw.source ||
+    !isNonEmptyString(raw.skillId) ||
+    postimage.skillId !== raw.skillId
+  ) {
+    fail(`${field}.postimage`, "journal operation postimage must be the managed symlink to source")
+    ok = false
+  }
+  if (!ok || !preimage || !postimage) return null
+  if (raw.action !== "create-link" && raw.action !== "replace-managed") return null
+  return {
+    target: raw.target as string,
+    host: raw.host as string,
+    skillId: raw.skillId as string,
+    action: raw.action,
+    source: raw.source as string,
+    preimage,
+    postimage,
+  }
+}
+
+export function parseActivationJournal(input: unknown): ActivationParseResult<ActivationJournal> {
+  const diagnostics: Diagnostic[] = []
+  const fail = (field: string, message: string): void => {
+    diagnostics.push(diagnostic("journal-malformed", message, field))
+  }
+  if (!isRecord(input)) {
+    fail("journal", "journal must be a JSON object")
+    return { value: null, diagnostics: sortDiagnostics(diagnostics) }
+  }
+  if (input.kind !== ACTIVATION_JOURNAL_KIND) {
+    diagnostics.push(
+      diagnostic(
+        "journal-version-incompatible",
+        `journal kind must be ${ACTIVATION_JOURNAL_KIND}; incompatible kind/version`,
+        "kind",
+      ),
+    )
+  }
+  if (input.version !== ACTIVATION_JOURNAL_VERSION) {
+    diagnostics.push(
+      diagnostic(
+        "journal-version-incompatible",
+        `journal version must be ${ACTIVATION_JOURNAL_VERSION}; unsupported future/incompatible version`,
+        "version",
+      ),
+    )
+  }
+  if (!isNonEmptyString(input.createdAt)) fail("createdAt", "journal createdAt must be a non-empty string")
+  if (!isNonEmptyString(input.planDigest)) fail("planDigest", "journal planDigest must be a non-empty string")
+  const approval = parseSealedApproval(input.approval)
+  if (!approval) fail("approval", "journal approval must carry planDigest and yes: true")
+  else if (isNonEmptyString(input.planDigest) && approval.planDigest !== input.planDigest) {
+    fail("approval", "journal approval planDigest must equal the journal planDigest")
+  }
+  if (input.backupPath !== ACTIVATION_BACKUP_PATH) {
+    fail("backupPath", `journal backupPath must be ${ACTIVATION_BACKUP_PATH}`)
+  }
+  if (!isNonEmptyString(input.backupDigest)) {
+    fail("backupDigest", "journal backupDigest must be a non-empty string")
+  }
+  if (!LOG_PHASES.includes(input.phase as ActivationJournalPhase)) {
+    fail("phase", `journal phase must be one of ${LOG_PHASES.join(", ")}`)
+  }
+  const operations: ActivationJournalOperation[] = []
+  if (!Array.isArray(input.operations) || input.operations.length === 0) {
+    fail("operations", "journal operations must be a non-empty array")
+  } else {
+    const seen = new Set<string>()
+    input.operations.forEach((raw, index) => {
+      const operation = parseJournalOperation(raw, index, fail)
+      if (!operation) return
+      if (seen.has(operation.target)) {
+        fail(`operations[${index}].target`, `journal contains duplicate target ${operation.target}`)
+        return
+      }
+      seen.add(operation.target)
+      operations.push(operation)
+    })
+  }
+  let postimage: ActivationPostimage | null = null
+  if (!isRecord(input.postimage)) {
+    fail("postimage", "journal postimage must be an object")
+  } else {
+    postimage = parsePostimage(input.postimage)
+    if (!postimage) fail("postimage", "journal postimage is malformed")
+  }
+  if (!isNonEmptyString(input.postimageDigest)) {
+    fail("postimageDigest", "journal postimageDigest must be a non-empty string")
+  } else if (postimage && input.postimageDigest !== activationDigest(postimage)) {
+    fail("postimageDigest", "journal postimageDigest does not match postimage")
+  }
+  const expectedPostimageMap: Record<string, ActivationPreimage> = {}
+  for (const operation of operations) expectedPostimageMap[operation.target] = operation.postimage
+  const expectedPostimage = sortedPostimage(expectedPostimageMap)
+  if (postimage && operations.length > 0 && canonicalJson(postimage) !== canonicalJson(expectedPostimage)) {
+    fail("postimage", "journal postimage must match the operation postimages")
+  }
+  let previous: ActivationJournalPrevious | null = null
+  if (!isRecord(input.previous)) {
+    fail("previous", "journal previous state must be an object")
+  } else {
+    const rawPrevious = input.previous
+    let previousReceipt: ActivationReceipt | null = null
+    let previousBackup: ActivationBackup | null = null
+    let previousOk = true
+    if (rawPrevious.receipt === null) {
+      previousReceipt = null
+    } else if (rawPrevious.receipt === undefined) {
+      fail("previous.receipt", "journal previous receipt must be null or an activation receipt")
+      previousOk = false
+    } else {
+      const parsed = parseActivationReceipt(rawPrevious.receipt)
+      if (!parsed.value) {
+        fail("previous.receipt", "journal previous receipt is malformed or version-incompatible")
+        previousOk = false
+      } else {
+        previousReceipt = parsed.value
+      }
+    }
+    if (rawPrevious.backup === null) {
+      previousBackup = null
+    } else if (rawPrevious.backup === undefined) {
+      fail("previous.backup", "journal previous backup must be null or an activation backup")
+      previousOk = false
+    } else {
+      const parsed = parseActivationBackup(rawPrevious.backup)
+      if (!parsed.value) {
+        fail("previous.backup", "journal previous backup is malformed or version-incompatible")
+        previousOk = false
+      } else {
+        previousBackup = parsed.value
+      }
+    }
+    if (previousOk) previous = { receipt: previousReceipt, backup: previousBackup }
+  }
+  if (diagnostics.length > 0) return { value: null, diagnostics: sortDiagnostics(diagnostics) }
+  const base: Omit<ActivationJournal, "digest"> = {
+    kind: ACTIVATION_JOURNAL_KIND,
+    version: ACTIVATION_JOURNAL_VERSION,
+    createdAt: input.createdAt as string,
+    planDigest: input.planDigest as string,
+    approval: approval as SealedApproval,
+    backupPath: ACTIVATION_BACKUP_PATH,
+    backupDigest: input.backupDigest as string,
+    phase: input.phase as ActivationJournalPhase,
+    operations,
+    postimage: postimage as ActivationPostimage,
+    postimageDigest: input.postimageDigest as string,
+    previous: previous as ActivationJournalPrevious,
+  }
+  if (typeof input.digest !== "string" || input.digest !== activationDigest(base)) {
+    return {
+      value: null,
+      diagnostics: [diagnostic("journal-malformed", "journal digest does not match its content", "digest")],
+    }
+  }
+  return { value: sealJournal(base), diagnostics: [] }
+}
+
+function receiptMatchesJournal(
+  journal: ActivationJournal,
+  receipt: ActivationReceipt | null,
+  status: ActivationReceiptStatus,
+): boolean {
+  return (
+    receipt !== null &&
+    receipt.status === status &&
+    receipt.planDigest === journal.planDigest &&
+    receipt.backupDigest === journal.backupDigest
+  )
+}
+
+export function assessActivationJournal(
+  journal: ActivationJournal,
+  receipt: ActivationReceipt | null,
+  backup: ActivationBackup | null,
+): ActivationJournalAssessment {
+  if (journal.phase === "prepared" || journal.phase === "mutating") {
+    if (receiptMatchesJournal(journal, receipt, "applied")) {
+      return {
+        state: "applied",
+        incomplete: false,
+        recoveryRequired: false,
+        active: false,
+        reason: `receipt confirms completion despite journal phase ${journal.phase}`,
+      }
+    }
+    return {
+      state: "incomplete",
+      incomplete: true,
+      recoveryRequired: true,
+      active: true,
+      reason: `journal phase ${journal.phase}; transaction was interrupted before an applied receipt`,
+    }
+  }
+  if (journal.phase === "rolling-back") {
+    if (receiptMatchesJournal(journal, receipt, "rolled_back")) {
+      return {
+        state: "rolled-back",
+        incomplete: false,
+        recoveryRequired: false,
+        active: false,
+        reason: "receipt confirms rollback completion despite rolling-back journal phase",
+      }
+    }
+    return {
+      state: "incomplete",
+      incomplete: true,
+      recoveryRequired: true,
+      active: true,
+      reason: "journal phase rolling-back; rollback was interrupted before a rolled_back receipt",
+    }
+  }
+  if (journal.phase === "applied") {
+    if (
+      receiptMatchesJournal(journal, receipt, "applied") &&
+      (backup === null || backup.digest === journal.backupDigest)
+    ) {
+      return {
+        state: "applied",
+        incomplete: false,
+        recoveryRequired: false,
+        active: false,
+        reason: "applied journal matches the applied receipt and backup",
+      }
+    }
+    return {
+      state: "recovery-required",
+      incomplete: true,
+      recoveryRequired: true,
+      active: false,
+      reason: "applied journal has no matching applied receipt/backup; recovery-required",
+    }
+  }
+  if (journal.phase === "failed") {
+    return {
+      state: "failed",
+      incomplete: false,
+      recoveryRequired: false,
+      active: false,
+      reason: "journal records a failed transaction",
+    }
+  }
+  return {
+    state: "rolled-back",
+    incomplete: false,
+    recoveryRequired: false,
+    active: false,
+    reason: "journal records a rolled-back transaction",
+  }
+}
+
+function recoveryObservationMatchesPostimage(
+  expected: ActivationRecoveryExpected,
+  observed: ActivationRecoveryObserved,
+): boolean {
+  return recoveryObservationMatches(expected, observed)
+}
+
+export function classifyActivationTargetObservation(input: {
+  expectedPreimage: ActivationRecoveryExpected | null
+  expectedPostimage: ActivationRecoveryExpected | null
+  observed: ActivationRecoveryObserved | null
+}): {
+  state: ActivationDoctorTarget["state"]
+  verified: boolean
+  error: string | null
+} {
+  if (input.observed === null) {
+    return { state: "unknown", verified: false, error: null }
+  }
+  if (input.observed.kind === "unreadable") {
+    return { state: "unreadable", verified: false, error: input.observed.error }
+  }
+  if (
+    input.expectedPreimage !== null &&
+    recoveryObservationMatches(input.expectedPreimage, input.observed)
+  ) {
+    return { state: "preimage", verified: true, error: null }
+  }
+  if (
+    input.expectedPostimage !== null &&
+    recoveryObservationMatchesPostimage(input.expectedPostimage, input.observed)
+  ) {
+    return { state: "applied-postimage", verified: true, error: null }
+  }
+  return { state: "unexpected", verified: false, error: null }
+}
+
+function uniqueErrors(errors: readonly (string | null | undefined)[]): string[] {
+  const result: string[] = []
+  for (const item of errors) {
+    if (typeof item === "string" && item.length > 0 && !result.includes(item)) result.push(item)
+  }
+  return result
+}
+
+export function reconcileActivationJournal(input: {
+  journal: ActivationJournal
+  observations: Record<string, ActivationRecoveryObserved>
+  errors?: readonly string[]
+}): ActivationReconciliationRecord {
+  const sortedOperations = [...input.journal.operations].sort((a, b) =>
+    a.target < b.target ? -1 : a.target > b.target ? 1 : 0,
+  )
+  const targets: ActivationReconciliationTargetResult[] = sortedOperations.map((operation) => {
+    const observed: ActivationRecoveryObserved = input.observations[operation.target] ?? {
+      kind: "unreadable",
+      error: `no observation supplied for target ${operation.target}`,
+    }
+    const expectedPreimage = recoveryExpectedFromPreimage(operation.preimage)
+    const expectedPostimage: ActivationRecoveryExpected = { kind: "symlink", target: operation.source }
+    const classified = classifyActivationTargetObservation({
+      expectedPreimage,
+      expectedPostimage,
+      observed,
+    })
+    const state =
+      classified.state === "applied-postimage"
+        ? "postimage"
+        : classified.state === "unknown"
+          ? "unexpected"
+          : classified.state
+    const error = classified.error
+    return {
+      target: operation.target,
+      verified: state === "preimage" && error === null,
+      expected: expectedPreimage,
+      observed,
+      error,
+      action: operation.action,
+      source: operation.source,
+      expectedPostimage,
+      state,
+    }
+  })
+  const preimageTargets = targets.filter((item) => item.state === "preimage").map((item) => item.target)
+  const postimageTargets = targets.filter((item) => item.state === "postimage").map((item) => item.target)
+  const unexpectedTargets = targets.filter((item) => item.state === "unexpected").map((item) => item.target)
+  const unreadableTargets = targets.filter((item) => item.state === "unreadable").map((item) => item.target)
+  const affectedTargets = targets.filter((item) => !item.verified).map((item) => item.target)
+  const errors = uniqueErrors([...(input.errors ?? []), ...targets.map((item) => item.error)])
+  const decision: ActivationReconciliationRecord["decision"] =
+    unexpectedTargets.length > 0 || unreadableTargets.length > 0
+      ? "recovery-required"
+      : postimageTargets.length === 0
+        ? "noop"
+        : "restore"
+  const safeToRestore = decision !== "recovery-required"
+  const verified = decision === "noop"
+  const outcome: "verified" | "recovery-required" = verified ? "verified" : "recovery-required"
+  const nextSteps =
+    decision === "noop"
+      ? [
+          "All transaction targets match the recorded preimage; no files need to change.",
+          "Inspect .peritia/activation/journal.json and .peritia/activation/receipt.json before the next activation command.",
+        ]
+      : decision === "restore"
+        ? [
+            `Inspect each target with ls -la and readlink; ${postimageTargets.length} target(s) still match the applied postimage and can be restored to the recorded preimage.`,
+            "Run peritia activation rollback --project <project> to restore only matching targets to the preimage; unexpected/unreadable targets are never overwritten.",
+            "Re-run peritia doctor --project <project> after rollback to confirm the activation state.",
+          ]
+        : [
+            "Inspect each affected target with ls -la and readlink before any further activation command.",
+            "Restore each affected target to the recorded preimage (or the applied postimage for rollback recovery) manually; nothing is repaired automatically.",
+            "Re-run peritia doctor --project <project>, then peritia activation rollback only after every affected target matches the expected state.",
+          ]
+  const message =
+    decision === "noop"
+      ? `verified restoration: all ${targets.length} transaction target(s) match the recorded preimage`
+      : decision === "restore"
+        ? `recovery-required: ${postimageTargets.length} transaction target(s) can be restored to preimage; rollback reconciliation required`
+        : `recovery-required: ${affectedTargets.length} of ${targets.length} transaction target(s) are unexpected or unreadable`
+  return {
+    outcome,
+    verified,
+    expectedState: "preimage",
+    decision,
+    safeToRestore,
+    preimageTargets,
+    postimageTargets,
+    unexpectedTargets,
+    unreadableTargets,
+    targets,
+    affectedTargets,
+    errors,
+    nextSteps,
+    message,
+  }
+}
+
+function diagnosticText(diagnostics: readonly Diagnostic[]): string {
+  return diagnostics.map((item) => `${item.code}: ${item.message}`).join("; ")
+}
+
+export function summarizeActivationState(input: ActivationDoctorInput): ActivationDoctorStatus {
+  const brokenErrors: string[] = uniqueErrors([input.stateDirError])
+  const fileErrors: string[] = uniqueErrors([
+    input.receipt.error,
+    input.backup.error,
+    input.journal.error,
+  ])
+  brokenErrors.push(...fileErrors)
+  let parsedReceipt: ActivationReceipt | null = null
+  let parsedBackup: ActivationBackup | null = null
+  let parsedJournal: ActivationJournal | null = null
+  let receiptError: string | null = input.receipt.exists ? input.receipt.error : null
+  let backupError: string | null = input.backup.exists ? input.backup.error : null
+  let journalError: string | null = input.journal.exists ? input.journal.error : null
+
+  if (input.receipt.exists && receiptError === null) {
+    if (input.receipt.value === null) {
+      receiptError = "receipt file has no parsed JSON value"
+    } else {
+      const parsed = parseActivationReceipt(input.receipt.value)
+      if (!parsed.value) {
+        receiptError = diagnosticText(parsed.diagnostics)
+      } else {
+        parsedReceipt = parsed.value
+      }
+    }
+    if (receiptError) brokenErrors.push(`receipt: ${receiptError}`)
+  }
+  if (input.backup.exists && backupError === null) {
+    if (input.backup.value === null) {
+      backupError = "backup file has no parsed JSON value"
+    } else {
+      const parsed = parseActivationBackup(input.backup.value)
+      if (!parsed.value) {
+        backupError = diagnosticText(parsed.diagnostics)
+      } else {
+        parsedBackup = parsed.value
+      }
+    }
+    if (backupError) brokenErrors.push(`backup: ${backupError}`)
+  }
+  if (input.journal.exists && journalError === null) {
+    if (input.journal.value === null) {
+      journalError = "journal file has no parsed JSON value"
+    } else {
+      const parsed = parseActivationJournal(input.journal.value)
+      if (!parsed.value) {
+        journalError = diagnosticText(parsed.diagnostics)
+      } else {
+        parsedJournal = parsed.value
+      }
+    }
+    if (journalError) brokenErrors.push(`journal: ${journalError}`)
+  }
+  if (parsedReceipt && !input.backup.exists) {
+    brokenErrors.push("backup-missing: activation receipt exists but backup.json is missing")
+  }
+  const journalAssessment = parsedJournal
+    ? assessActivationJournal(parsedJournal, parsedReceipt, parsedBackup)
+    : null
+  const journalIncomplete = journalAssessment ? journalAssessment.incomplete : false
+  const journalRecoveryRequired = journalAssessment ? journalAssessment.recoveryRequired : false
+  const journalActive = journalAssessment ? journalAssessment.active : false
+
+  const targetRecords = new Map<
+    string,
+    {
+      expectedPreimage: ActivationRecoveryExpected | null
+      expectedPostimage: ActivationRecoveryExpected | null
+    }
+  >()
+  const ensureTarget = (target: string) => {
+    if (!isSafeRelativeActivationTarget(target)) return
+    if (!targetRecords.has(target)) {
+      targetRecords.set(target, { expectedPreimage: null, expectedPostimage: null })
+    }
+  }
+  for (const operation of parsedJournal?.operations ?? []) {
+    if (!isSafeRelativeActivationTarget(operation.target)) continue
+    ensureTarget(operation.target)
+    const record = targetRecords.get(operation.target)
+    if (record) {
+      record.expectedPreimage = recoveryExpectedFromPreimage(operation.preimage)
+      record.expectedPostimage = { kind: "symlink", target: operation.source }
+    }
+  }
+  for (const entry of parsedBackup?.targets ?? []) {
+    if (!isSafeRelativeActivationTarget(entry.target)) continue
+    ensureTarget(entry.target)
+    const record = targetRecords.get(entry.target)
+    if (record) {
+      if (!record.expectedPreimage) record.expectedPreimage = recoveryExpectedFromPreimage(entry.preimage)
+      if (!record.expectedPostimage) record.expectedPostimage = { kind: "symlink", target: entry.source }
+    }
+  }
+  for (const [target, preimage] of Object.entries(parsedReceipt?.postimage.targets ?? {})) {
+    if (!isSafeRelativeActivationTarget(target)) continue
+    ensureTarget(target)
+    const record = targetRecords.get(target)
+    if (record && preimage.kind === "symlink" && !record.expectedPostimage) {
+      record.expectedPostimage = { kind: "symlink", target: preimage.target }
+    }
+  }
+  for (const target of parsedReceipt?.recovery?.targets ?? []) {
+    ensureTarget(target.target)
+  }
+
+  const targetEntries = [...targetRecords.entries()].sort((a, b) =>
+    a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
+  )
+  const targets: ActivationDoctorTarget[] = targetEntries.map(([target, record]) => {
+    const observed = input.observed[target] ?? null
+    const classified = classifyActivationTargetObservation({
+      expectedPreimage: record.expectedPreimage,
+      expectedPostimage: record.expectedPostimage,
+      observed,
+    })
+    return {
+      target,
+      observed,
+      expectedPreimage: record.expectedPreimage,
+      expectedPostimage: record.expectedPostimage,
+      state: classified.state,
+      verified: classified.verified,
+      error: classified.error,
+    }
+  })
+
+  const reconciliation =
+    parsedJournal && journalAssessment && (journalIncomplete || journalRecoveryRequired)
+      ? reconcileActivationJournal({
+          journal: parsedJournal,
+          observations: input.observed,
+          errors: uniqueErrors([...brokenErrors, ...(input.errors ?? [])]),
+        })
+      : null
+
+  const baseStatus: ActivationDoctorStatus["status"] =
+    brokenErrors.length > 0
+      ? "broken"
+      : journalIncomplete || journalRecoveryRequired
+        ? "incomplete-journal"
+        : parsedReceipt
+          ? parsedReceipt.status === "failed"
+            ? parsedReceipt.recovery?.outcome === "verified"
+              ? "verified-recovery"
+              : parsedReceipt.recovery?.outcome === "recovery-required"
+                ? "recovery-required"
+                : "failed"
+            : parsedReceipt.status === "applied"
+              ? "applied"
+              : "rolled_back"
+          : parsedJournal
+            ? parsedJournal.phase === "failed"
+              ? "failed"
+              : parsedJournal.phase === "rolled-back"
+                ? "rolled_back"
+                : parsedJournal.phase === "applied"
+                  ? "incomplete-journal"
+                  : "incomplete-journal"
+            : "inactive"
+
+  const status = baseStatus
+  const desiredState: "preimage" | "postimage" | null =
+    status === "applied"
+      ? "postimage"
+      : status === "rolled_back" ||
+          status === "failed" ||
+          status === "verified-recovery" ||
+          status === "recovery-required" ||
+          status === "incomplete-journal"
+        ? "preimage"
+        : null
+  let affectedTargets: string[] = []
+  if (reconciliation) {
+    affectedTargets = reconciliation.affectedTargets
+  } else if (status === "recovery-required" || status === "verified-recovery" || status === "failed") {
+    affectedTargets = parsedReceipt?.recovery
+      ? [...parsedReceipt.recovery.affectedTargets]
+      : desiredState === "preimage"
+        ? targets.filter((item) => item.state !== "preimage").map((item) => item.target)
+        : []
+  } else if (desiredState !== null) {
+    const wanted = desiredState === "postimage" ? "applied-postimage" : "preimage"
+    affectedTargets = targets.filter((item) => item.state !== wanted).map((item) => item.target)
+  }
+
+  let nextSteps: string[]
+  if (status === "broken") {
+    nextSteps = [
+      "Inspect .peritia/activation/{backup,receipt,journal}.json and the actual target links with ls -la and readlink; nothing is repaired automatically.",
+      "Do not edit or delete state files blindly; use the manual inspect-first runbook in docs/analysis/profiles/activation-recovery.md.",
+      "Run peritia doctor --project <project> after understanding the broken state before any peritia activation apply or rollback.",
+    ]
+  } else if (status === "incomplete-journal" && reconciliation) {
+    nextSteps = [...reconciliation.nextSteps]
+  } else if (status === "verified-recovery") {
+    nextSteps = parsedReceipt?.recovery?.nextSteps?.length
+      ? [...parsedReceipt.recovery.nextSteps]
+      : ["Inspect the original error, then re-run peritia activation plan or the failed activation command when ready."]
+  } else if (status === "recovery-required") {
+    nextSteps = parsedReceipt?.recovery?.nextSteps?.length
+      ? [...parsedReceipt.recovery.nextSteps]
+      : [
+          "Inspect each affected target with ls -la and readlink before any further activation command.",
+          "Restore each affected target manually; nothing is repaired automatically.",
+          "Re-run peritia doctor --project <project> after every affected target matches its expected state.",
+        ]
+  } else if (status === "failed") {
+    nextSteps = [
+      "Inspect the failed activation receipt and backup with ls -la and readlink before re-running activation.",
+      "Run peritia activation plan --project <project> and inspect affected targets before applying again.",
+    ]
+  } else if (status === "applied") {
+    nextSteps = [
+      "Activation is applied; run peritia activation rollback --project <project> when you want to restore recorded preimages.",
+    ]
+  } else if (status === "rolled_back") {
+    nextSteps = [
+      "Activation is rolled back; run peritia activation plan --project <project> before applying again.",
+    ]
+  } else if (status === "inactive") {
+    nextSteps = ["No activation state exists; run peritia activation plan --project <project> before applying."]
+  } else {
+    nextSteps = [...(reconciliation?.nextSteps ?? [])]
+  }
+
+  const errors = uniqueErrors([
+    ...brokenErrors,
+    ...(parsedReceipt?.recovery?.errors ?? []),
+    ...(reconciliation?.errors ?? []),
+    ...(input.errors ?? []),
+  ])
+  const journalPhase = parsedJournal?.phase ?? null
+  const summaryParts: string[] = [`status=${status}`]
+  if (journalPhase) summaryParts.push(`journal-phase=${journalPhase}`)
+  summaryParts.push(`journal-incomplete=${journalIncomplete ? "yes" : "no"}`)
+  if (parsedReceipt) {
+    summaryParts.push(`receipt-status=${parsedReceipt.status}`)
+    if (parsedReceipt.recovery) summaryParts.push(`receipt-recovery=${parsedReceipt.recovery.outcome}`)
+  }
+  summaryParts.push(`targets=${targets.length}`)
+  summaryParts.push(`affected=${affectedTargets.length}`)
+  if (journalActive) summaryParts.push("active=yes")
+  const summary = summaryParts.join(" ")
+
+  return {
+    status,
+    active: journalActive || status === "incomplete-journal",
+    summary,
+    journal: {
+      exists: input.journal.exists,
+      phase: journalPhase,
+      incomplete: journalIncomplete,
+      recoveryRequired: journalRecoveryRequired,
+      planDigest: parsedJournal?.planDigest ?? null,
+      digest: parsedJournal?.digest ?? null,
+      error: journalError ?? (journalAssessment && (journalIncomplete || journalRecoveryRequired) ? journalAssessment.reason : null),
+    },
+    receipt: {
+      exists: input.receipt.exists,
+      status: parsedReceipt?.status ?? null,
+      planDigest: parsedReceipt?.planDigest ?? null,
+      digest: parsedReceipt?.digest ?? null,
+      verifiedRecovery: parsedReceipt?.recovery?.outcome === "verified",
+      recoveryOutcome: parsedReceipt?.recovery?.outcome ?? null,
+      error: receiptError,
+    },
+    backup: {
+      exists: input.backup.exists,
+      planDigest: parsedBackup?.planDigest ?? null,
+      digest: parsedBackup?.digest ?? null,
+      error: backupError,
+    },
+    targets,
+    affectedTargets,
+    errors,
+    nextSteps,
+    readOnly: true,
+  }
 }
 
 export function managedTargetsFromPrior(

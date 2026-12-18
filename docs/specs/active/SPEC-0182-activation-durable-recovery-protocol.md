@@ -1,7 +1,7 @@
 ---
 id: SPEC-0182
 title: Durable activation transaction/recovery protocol, recovery status and runbook
-status: ready
+status: implemented
 priority: high
 milestone: V2.24.0
 capabilities:
@@ -372,5 +372,63 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.24.0
-implementation and review.
+Implemented in the bounded `V2.24.0` slice with only the 19 declared files
+changed:
+
+- **Pure model** (`src/capabilities/profiles/activation.ts`): deterministic
+  effect-free bounded journal schema `1.0.0` (`kind: "activation-journal"`),
+  builder/phase helper, strict parser with explicit version/kind-incompatible
+  and malformed diagnostics, `assessActivationJournal`, target observation
+  classification and `reconcileActivationJournal` (preimage/applied-postimage/
+  unexpected/unreadable, no-op/restore/recovery-required, affected targets,
+  deduplicated errors, next steps), additive doctor summary
+  `summarizeActivationState`, v1 receipt/backup compatibility and rejection of
+  recovery fields on non-failed receipts.
+- **Adapter and existing CLI** (`scripts/lib/activation-io.mjs`,
+  `scripts/activation-apply.mjs`, `scripts/activation-rollback.mjs`): durable
+  ordering journal→backup→journal progress→mutations→receipt→journal finalize
+  using same-directory exclusive temp + file fsync + atomic rename +
+  parent-directory fsync where supported, fail-closed before mutation if
+  durability cannot be established; prior rollback ownership restored on
+  verified failed new apply or preserved in `journal.previous` on
+  recovery-required; apply refuses incomplete/interrupted journals (exit 1, no
+  mutation or automatic retry); rollback observes journal/backup/targets and
+  reconciles matching targets (including interrupted rolling-back recovery) or
+  refuses `recovery-required` with zero mutations on unexpected/unreadable
+  state; repeated recovery idempotent; every transaction target including the
+  failed-mutation target observed; compensation errors deduplicated; normal
+  apply/rollback/no-op/refused/drift/plan/wrapper parity preserved.
+- **Doctor status** (`scripts/project-doctor.mjs`,
+  `src/capabilities/profiles/first-run.ts`): additive read-only `activation`
+  JSON/text projection reporting inactive/applied/rolled_back/failed/
+  verified-recovery/recovery-required/incomplete-journal/broken, active flag,
+  journal/receipt/backup digests, target classification, affected targets,
+  errors and next steps without writing, recovering or following unsafe
+  symlinks; malformed/version-incompatible state is an explicit broken finding.
+  Wrapper/help usage (`bin/peritia.mjs`, thin CLIs) documents journal/fsync
+  semantics, process-termination vs power-loss/platform limits and no locks.
+- **Tests and documentation/evidence**: deterministic red/green coverage in
+  `scripts/lib/activation.test.mjs`, `scripts/lib/cli.test.mjs`,
+  `scripts/lib/first-run.test.mjs` for pure model, real `SIGKILL` termination
+  after backup/between mutations/before receipt/during rollback, repeated
+  recovery, prior-applied-then-failed apply, corrupt/missing/malformed/future
+  version, ENOSPC/EACCES/read-only/receipt-write failures, unexpected file/
+  directory/conflicting symlink untouched mismatches, doctor read-only status
+  and wrapper parity; safe inspect-first runbook with Mermaid state+sequence
+  diagrams (`docs/analysis/profiles/activation-recovery.md`); truthful updates
+  to `README.md`, `docs/cli.md`, `docs/analysis/profiles/activation.md`,
+  `docs/guides/getting-started.md`, `docs/capabilities.md`,
+  `docs/product/service-blueprint.md`; model-free evidence with measured
+  25-run overhead and honest limits in
+  `docs/evals/activation-recovery-protocol.md`.
+
+Verification results: `node --test scripts/lib/activation.test.mjs` (32 pass),
+`node --test scripts/lib/cli.test.mjs` (26 pass), `node --test
+scripts/lib/first-run.test.mjs` (14 pass), `npx tsc --noEmit` (no errors),
+`npm run --silent boundaries` (123 modules/365 dependencies, no violations),
+`node --test scripts/lib/*.test.mjs` (491 pass), `node scripts/check-catalog.mjs`
+(0 errors/warnings), `node scripts/check-evidence.mjs` (6 documents, 0 errors/
+warnings) and `node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0182-activation-durable-recovery-protocol.md --base
+HEAD~1` (exit 0, exactly the 19 declared files changed). No paid/model/
+network draw or global/personal root mutation was performed.

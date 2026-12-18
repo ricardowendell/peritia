@@ -12,6 +12,11 @@
 // suppressed.
 
 import { createHash } from "node:crypto"
+import {
+  summarizeActivationState,
+  type ActivationDoctorInput,
+  type ActivationDoctorStatus,
+} from "./activation.ts"
 import { BUILTIN_PROFILE_NAMES, builtinProfile } from "./builtins.ts"
 import {
   DEFAULT_HOSTS,
@@ -255,6 +260,7 @@ export type ProjectDoctorFacts = {
   observed: ObservedState
   hosts?: HostTelemetry[]
   roots?: RootObservation[]
+  activation?: ActivationDoctorInput
 }
 
 export type ProjectDoctorHost = {
@@ -331,7 +337,19 @@ export type ProjectDoctorResult = {
   discoveryDiagnostics: DiscoveryDiagnostic[]
   readiness: ProjectDoctorReadiness
   summary: ProjectDoctorSummary
+  activation: ActivationDoctorStatus
   digest: string
+}
+
+function emptyActivationInput(): ActivationDoctorInput {
+  return {
+    stateDirExists: false,
+    stateDirError: null,
+    receipt: { exists: false, value: null, error: null },
+    backup: { exists: false, value: null, error: null },
+    journal: { exists: false, value: null, error: null },
+    observed: {},
+  }
 }
 
 function canonicalize(value: unknown): string {
@@ -454,6 +472,7 @@ function mergeHosts(
  * fails closed with `fatal: true`, profile diagnostics and no skills/hosts.
  */
 export function projectDoctor(facts: ProjectDoctorFacts): ProjectDoctorResult {
+  const activation = summarizeActivationState(facts.activation ?? emptyActivationInput())
   const resolution = resolveCapabilityProfile({
     profile: facts.profile,
     skills: facts.skills,
@@ -484,6 +503,7 @@ export function projectDoctor(facts: ProjectDoctorFacts): ProjectDoctorResult {
         discovery: null,
       },
       summary,
+      activation,
     })
   }
 
@@ -578,5 +598,6 @@ export function projectDoctor(facts: ProjectDoctorFacts): ProjectDoctorResult {
       discovery: discovery.readiness,
     },
     summary,
+    activation,
   })
 }

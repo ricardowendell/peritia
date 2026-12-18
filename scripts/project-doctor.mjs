@@ -16,11 +16,13 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   statSync,
 } from "node:fs"
 import { homedir } from "node:os"
-import { basename, dirname, join, resolve } from "node:path"
+import { basename, dirname, join, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { isSafeRelativeActivationTarget } from "../src/capabilities/profiles/activation.ts"
 import { HOST_DEFINITIONS, PROFILE_PATH } from "../src/capabilities/profiles/model.ts"
 import { projectDoctor } from "../src/capabilities/profiles/first-run.ts"
 
@@ -360,6 +362,206 @@ function triState(value) {
   return value ? "yes" : "no"
 }
 
+function isWithin(parent, child) {
+  if (child === parent) return true
+  const prefix = parent.endsWith(sep) ? parent : `${parent}${sep}`
+  return child.startsWith(prefix)
+}
+
+function inspectReadOnlyChain(projectRoot, projectCanonical, segments) {
+  let current = projectRoot
+  for (const segment of segments) {
+    current = join(current, segment)
+    let stat
+    try {
+      stat = lstatSync(current)
+    } catch (error) {
+      if (error?.code === "ENOENT") return { ok: true, exists: false, path: current, error: null }
+      return {
+        ok: false,
+        exists: false,
+        path: current,
+        error: `cannot inspect ${current}: ${error?.code ?? error?.message ?? error}`,
+      }
+    }
+    if (stat.isSymbolicLink()) {
+      return {
+        ok: false,
+        exists: true,
+        path: current,
+        error: `${current} is a symlink; refusing to follow it`,
+      }
+    }
+    if (!stat.isDirectory()) {
+      return { ok: false, exists: true, path: current, error: `${current} is not a directory` }
+    }
+    let real
+    try {
+      real = realpathSync(current)
+    } catch (error) {
+      return {
+        ok: false,
+        exists: true,
+        path: current,
+        error: `cannot resolve ${current}: ${error?.code ?? error?.message ?? error}`,
+      }
+    }
+    if (!isWithin(projectCanonical, real)) {
+      return {
+        ok: false,
+        exists: true,
+        path: current,
+        error: `${current} resolves outside the project root`,
+      }
+    }
+  }
+  return { ok: true, exists: true, path: current, error: null }
+}
+
+function readActivationStateFile(projectRoot, projectCanonical, name, label) {
+  const abs = join(projectRoot, ".peritia", "activation", name)
+  let stat
+  try {
+    stat = lstatSync(abs)
+  } catch (error) {
+    if (error?.code === "ENOENT") return { exists: false, value: null, error: null }
+    return {
+      exists: true,
+      value: null,
+      error: `cannot read ${label} ${abs}: ${error?.code ?? error?.message ?? error}`,
+    }
+  }
+  if (stat.isSymbolicLink()) {
+    return { exists: true, value: null, error: `${label} ${abs} is a symlink; refusing to follow it` }
+  }
+  if (!stat.isFile()) {
+    return { exists: true, value: null, error: `${label} ${abs} is not a regular file` }
+  }
+  let real
+  try {
+    real = realpathSync(abs)
+  } catch (error) {
+    return {
+      exists: true,
+      value: null,
+      error: `cannot resolve ${label} ${abs}: ${error?.code ?? error?.message ?? error}`,
+    }
+  }
+  if (!isWithin(projectCanonical, real)) {
+    return { exists: true, value: null, error: `${label} ${abs} resolves outside the project root` }
+  }
+  let text
+  try {
+    text = readFileSync(abs, "utf8")
+  } catch (error) {
+    return {
+      exists: true,
+      value: null,
+      error: `cannot read ${label} ${abs}: ${error?.code ?? error?.message ?? error}`,
+    }
+  }
+  try {
+    return { exists: true, value: JSON.parse(text), error: null }
+  } catch (error) {
+    return {
+      exists: true,
+      value: null,
+      error: `cannot parse ${label} ${abs}: ${error?.message ?? error}`,
+    }
+  }
+}
+
+function observeActivationRecoveryTarget(projectRoot, projectCanonical, relTarget) {
+  const definition = HOST_DEFINITIONS.find((item) => relTarget.startsWith(`${item.root}/`))
+  if (!definition) {
+    return { kind: "unreadable", error: "target is not in a project-local native host root" }
+  }
+  const chain = inspectReadOnlyChain(projectRoot, projectCanonical, definition.root.split("/"))
+  if (!chain.ok) return { kind: "unreadable", error: chain.error }
+  if (!chain.exists) return { kind: "absent" }
+  const abs = join(projectRoot, relTarget)
+  let stat
+  try {
+    stat = lstatSync(abs)
+  } catch (error) {
+    if (error?.code === "ENOENT") return { kind: "absent" }
+    return { kind: "unreadable", error: `${error?.code ?? error?.message ?? error}` }
+  }
+  if (stat.isSymbolicLink()) {
+    try {
+      return { kind: "symlink", target: readlinkSync(abs) }
+    } catch (error) {
+      return { kind: "unreadable", error: `${error?.code ?? error?.message ?? error}` }
+    }
+  }
+  if (stat.isFile()) return { kind: "file" }
+  if (stat.isDirectory()) return { kind: "directory" }
+  return { kind: "other" }
+}
+
+function readActivationFacts(projectRoot, projectCanonical) {
+  const empty = {
+    stateDirExists: false,
+    stateDirError: null,
+    receipt: { exists: false, value: null, error: null },
+    backup: { exists: false, value: null, error: null },
+    journal: { exists: false, value: null, error: null },
+    observed: {},
+  }
+  const rootChain = inspectReadOnlyChain(projectRoot, projectCanonical, [".peritia"])
+  if (!rootChain.ok) return { ...empty, stateDirError: rootChain.error }
+  if (!rootChain.exists) return empty
+  const activationChain = inspectReadOnlyChain(projectRoot, projectCanonical, [".peritia", "activation"])
+  if (!activationChain.ok) return { ...empty, stateDirError: activationChain.error }
+  if (!activationChain.exists) return empty
+  const receipt = readActivationStateFile(projectRoot, projectCanonical, "receipt.json", "activation receipt")
+  const backup = readActivationStateFile(projectRoot, projectCanonical, "backup.json", "activation backup")
+  const journal = readActivationStateFile(projectRoot, projectCanonical, "journal.json", "activation journal")
+  const candidates = new Set()
+  const consider = (target) => {
+    if (typeof target === "string" && isSafeRelativeActivationTarget(target)) candidates.add(target)
+  }
+  if (journal.value && typeof journal.value === "object" && Array.isArray(journal.value.operations)) {
+    for (const operation of journal.value.operations) {
+      if (operation && typeof operation === "object") consider(operation.target)
+    }
+  }
+  if (backup.value && typeof backup.value === "object" && Array.isArray(backup.value.targets)) {
+    for (const entry of backup.value.targets) {
+      if (entry && typeof entry === "object") consider(entry.target)
+    }
+  }
+  if (receipt.value && typeof receipt.value === "object") {
+    if (Array.isArray(receipt.value.operations)) {
+      for (const operation of receipt.value.operations) {
+        if (operation && typeof operation === "object") consider(operation.target)
+      }
+    }
+    const postimage = receipt.value.postimage
+    if (postimage && typeof postimage === "object" && postimage.targets && typeof postimage.targets === "object") {
+      for (const target of Object.keys(postimage.targets)) consider(target)
+    }
+    const recovery = receipt.value.recovery
+    if (recovery && typeof recovery === "object" && Array.isArray(recovery.targets)) {
+      for (const target of recovery.targets) {
+        if (target && typeof target === "object") consider(target.target)
+      }
+    }
+  }
+  const observed = {}
+  for (const target of [...candidates].sort((a, b) => a.localeCompare(b))) {
+    observed[target] = observeActivationRecoveryTarget(projectRoot, projectCanonical, target)
+  }
+  return {
+    stateDirExists: true,
+    stateDirError: null,
+    receipt,
+    backup,
+    journal,
+    observed,
+  }
+}
+
 function formatText(result) {
   const lines = []
   lines.push("project doctor (read-only)")
@@ -470,6 +672,52 @@ function formatText(result) {
       counts.shadows
     } collisions=${counts.collisions} errors=${counts.errors} warnings=${counts.warnings} info=${counts.info}`,
   )
+  const activation = result.activation
+  lines.push(`activation (read-only, no recovery executed) (status=${activation.status}):`)
+  lines.push(
+    `  summary: ${activation.summary} active=${triState(activation.active)} read-only=true`,
+  )
+  lines.push(
+    `  journal: exists=${triState(activation.journal.exists)} phase=${
+      activation.journal.phase ?? "none"
+    } incomplete=${triState(activation.journal.incomplete)} recovery-required=${triState(
+      activation.journal.recoveryRequired,
+    )} digest=${activation.journal.digest ?? "none"} error=${activation.journal.error ?? "none"}`,
+  )
+  lines.push(
+    `  receipt: exists=${triState(activation.receipt.exists)} status=${
+      activation.receipt.status ?? "none"
+    } digest=${activation.receipt.digest ?? "none"} recovery=${
+      activation.receipt.recoveryOutcome ?? "none"
+    } verified-recovery=${triState(activation.receipt.verifiedRecovery)} error=${
+      activation.receipt.error ?? "none"
+    }`,
+  )
+  lines.push(
+    `  backup: exists=${triState(activation.backup.exists)} digest=${
+      activation.backup.digest ?? "none"
+    } error=${activation.backup.error ?? "none"}`,
+  )
+  lines.push(`  targets (${activation.targets.length}):`)
+  if (activation.targets.length === 0) lines.push("    (none)")
+  for (const target of activation.targets) {
+    lines.push(
+      `    ${target.target}: state=${target.state} verified=${triState(
+        target.verified,
+      )} observed=${JSON.stringify(target.observed)} error=${target.error ?? "none"}`,
+    )
+  }
+  lines.push(
+    `  affected-targets: ${
+      activation.affectedTargets.length === 0 ? "(none)" : activation.affectedTargets.join(", ")
+    }`,
+  )
+  lines.push(`  activation-errors (${activation.errors.length}):`)
+  if (activation.errors.length === 0) lines.push("    (none)")
+  for (const item of activation.errors) lines.push(`    ${item}`)
+  lines.push(`  next-steps (${activation.nextSteps.length}):`)
+  if (activation.nextSteps.length === 0) lines.push("    (none)")
+  for (const step of activation.nextSteps) lines.push(`    ${step}`)
   const readiness = result.readiness
   lines.push(
     `readiness: ready=${triState(readiness.ready)} blocking=${triState(
@@ -490,8 +738,10 @@ function run(options) {
   const here = dirname(fileURLToPath(import.meta.url))
   const repoRoot = resolve(here, "..")
   const projectRoot = resolve(options.project ?? process.cwd())
+  let projectCanonical
   try {
     if (!statSync(projectRoot).isDirectory()) throw new Error("not a directory")
+    projectCanonical = realpathSync(projectRoot)
   } catch (error) {
     throw new Error(`cannot read project directory ${projectRoot}: ${error?.code ?? error?.message ?? error}`)
   }
@@ -570,6 +820,7 @@ function run(options) {
     })
   }
 
+  const activation = readActivationFacts(projectRoot, projectCanonical)
   const result = projectDoctor({
     profile,
     skills,
@@ -578,6 +829,7 @@ function run(options) {
     observed,
     hosts,
     roots,
+    activation,
   })
   if (result.fatal) {
     const lines = result.profileDiagnostics.map(

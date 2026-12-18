@@ -2,7 +2,9 @@
 
 Status: implemented for the `V2.21.0` horizon (`SPEC-0176`), with observed
 failure-recovery reporting and verified restoration integrity added in
-`V2.23.0` (`SPEC-0179`). This protocol adds
+`V2.23.0` (`SPEC-0179`), and a bounded durable transaction journal, observed
+reconciliation and read-only doctor recovery status added in `V2.24.0`
+(`SPEC-0182`). This protocol adds
 an explicit, authorized, project-local **Activation** apply and rollback over
 the existing Capability profile v1 resolver plan (`SPEC-0164`). It is separate
 from planning: `peritia activation plan` remains read-only/plan-only. Apply and
@@ -80,6 +82,83 @@ entries and refusing symlinked/non-regular state paths). Its schema:
 of the backup object without `digest`; it binds plan digest, approval,
 timestamp, targets and preimages. The backup file is the preimage record and
 is retained for audit on apply/rollback.
+
+## Durable transaction intent journal and durability decision
+
+`SPEC-0182` adds a bounded durable intent journal at
+`<project>/.peritia/activation/journal.json` for the latest transaction attempt
+only (no unbounded history, database or background recovery). It is distinct
+from the v1 backup/receipt (`kind: "activation-journal"`, schema version
+`1.0.0`):
+
+```json
+{
+  "kind": "activation-journal",
+  "version": "1.0.0",
+  "createdAt": "<iso-or-fixed --created-at>",
+  "planDigest": "sha256:...",
+  "approval": { "planDigest": "sha256:...", "yes": true },
+  "backupPath": ".peritia/activation/backup.json",
+  "backupDigest": "sha256:...",
+  "phase": "prepared",
+  "operations": [
+    {
+      "target": ".opencode/skills/<id>",
+      "host": "opencode",
+      "skillId": "<id>",
+      "action": "create-link",
+      "source": "/resolved/skill/dir",
+      "preimage": { "kind": "missing" },
+      "postimage": {
+        "kind": "symlink",
+        "target": "/resolved/skill/dir",
+        "skillId": "<id>",
+        "managed": true,
+        "dangling": false
+      }
+    }
+  ],
+  "postimage": { "targets": { ".opencode/skills/<id>": { "kind": "symlink", "target": "/resolved/skill/dir", "skillId": "<id>", "managed": true, "dangling": false } } },
+  "postimageDigest": "sha256:...",
+  "previous": { "receipt": null, "backup": null },
+  "digest": "sha256:..."
+}
+```
+
+`phase` is one of `prepared`, `mutating`, `applied`, `failed`, `rolling-back`
+or `rolled-back`. `operations` records every eligible transaction target in
+order with its action, source, expected preimage and expected postimage;
+`previous` snapshots the prior applied receipt/backup (or `null`) needed to
+preserve prior rollback ownership on failure. `digest` is the canonical SHA-256
+of the record without `digest`. Validation is strict and effect-free in
+`src/capabilities/profiles/activation.ts`; unknown/incompatible future
+versions/kinds fail closed with a version-incompatible diagnostic without
+mutating or deleting existing state.
+
+Ordering before mutation:
+
+1. durable journal `phase: "prepared"` (includes prior state snapshot);
+2. durable preimage `backup.json`;
+3. durable journal `phase: "mutating"`;
+4. atomic target symlink create/replace via exclusive temp + rename inside the
+   exact project-local native host root;
+5. durable schema `1.0.0` receipt;
+6. best-effort durable journal `phase: "applied"` (a receipt written at step 5
+   already confirms completion if step 6 is interrupted).
+
+Each state write uses a same-directory exclusive temp file, `writeSync`,
+`fsyncSync` on the file, `closeSync`, `renameSync` over the final path, and
+`fsyncSync` on the parent directory where supported. If a file fsync/rename or
+a required directory write/fsync fails, apply fails closed **before any target
+mutation** (the journal/preimage could not be established). Parent-directory
+fsync unsupported results (`EINVAL`, `ENOTSUP`, `ENOSYS`, `EPERM` or platform
+equivalent) are reported through test hooks without claiming power-loss
+durability. **Honest limit:** this ordering gives deterministic protection
+against process termination and ordered visibility on filesystems that honor
+file+directory fsync and atomic rename; it does **not** claim power-loss
+durability on filesystems, virtual filesystems, network mounts or platforms that
+do not implement directory fsync semantics, and there is no lock, lease or
+concurrent-writer serialization yet (`SPEC-0183`).
 
 ## Managed ownership and no unmanaged overwrite
 
@@ -177,8 +256,9 @@ unrelated, unmanaged, unknown or unexpected entry, and it never retries
 automatically. Compensation errors are preserved per target rather than
 swallowed.
 
-After compensation it observes the actual post-compensation state of every
-touched target with `lstat`/`readlink` without following symlinks (`absent`,
+After compensation it observes the actual post-compensation state of **every**
+transaction target (including the target whose mutation failed and targets
+never reached) with `lstat`/`readlink` without following symlinks (`absent`,
 `symlink` with target, `file`, `directory`, `other` or `unreadable` with error)
 and classifies it against the backup preimage through the pure helpers in
 `src/capabilities/profiles/activation.ts`:
@@ -188,14 +268,23 @@ and classifies it against the backup preimage through the pure helpers in
   restoration.
 - `recovery-required` otherwise, with the optional additive `recovery` record
   listing per-target expected vs observed state, affected targets, original and
-  compensation errors, and manual inspect-first next steps. No result, message
-  or receipt claims restored/auto-restored from attempted writes alone.
+  compensation errors deduplicated, and manual inspect-first next steps. No
+  result, message or receipt claims restored/auto-restored from attempted
+  writes alone.
 
 A failed apply writes a schema `1.0.0` failure receipt (`status: "failed"`,
-`backupDigest`, original `error`, optional additive `recovery` record), keeps
-the preimage backup for audit, and the CLI exits 1. A failure-receipt write
-error is reported as a diagnostic without masking the observed recovery
-outcome.
+`backupDigest`, original `error`, optional additive `recovery` record; recovery
+fields are rejected on applied/rolled_back receipts), keeps the preimage backup
+for audit, updates the journal to `failed`, and the CLI exits 1. A
+failure-receipt write error is reported as a diagnostic without masking the
+observed recovery outcome.
+
+If a prior applied receipt/backup existed when the new apply started: a
+verified failed apply restores the prior backup/receipt durably (so rollback
+still owns the prior applied transaction) and reports `prior-state-restored`; a
+`recovery-required` failure preserves the prior receipt/backup values in the
+journal `previous` snapshot and reports recovery-required rather than silently
+losing old data.
 
 ## Rollback protocol
 
@@ -237,6 +326,39 @@ Rollback never follows symlinked state/host roots outside the project, never
 touches global/personal roots, never removes or overwrites unexpected/unmanaged
 entries, never runs a shell or calls a model/network.
 
+### Interrupted transaction detection and observed reconciliation
+
+If a process terminates after the durable journal/backup, between mutations or
+before the receipt (or during rollback), the journal phase remains `prepared`,
+`mutating` or `rolling-back` (or `applied` without a matching applied receipt):
+
+- the next `peritia activation apply` detects the incomplete/inconsistent
+  journal and refuses with exit 1, no new mutation and no automatic retry,
+  reporting `journal-incomplete`/`recovery-required`, per-target expected vs
+  observed state, affected targets and next steps;
+- `peritia activation rollback` observes journal+backup+actual target state for
+  every journal target and uses the pure reconciliation model. Targets matching
+  the recorded preimage are already restored; targets still matching the
+  applied postimage are safely restored to the preimage; ambiguous, unexpected
+  or unreadable observations produce explicit `recovery-required` with expected/
+  observed kind/target, affected targets, errors and next steps with **zero
+  mutations**;
+- after recovery the journal phase is finalized and prior rollback ownership
+  restored by a failed new apply is continued; repeated rollback/recovery is an
+  idempotent verified no-op. Legacy v1 receipts/backups without a journal remain
+  readable and roll back normally.
+
+## Read-only recovery status in `peritia doctor`
+
+`peritia doctor` adds an `activation` section (JSON and text) summarizing
+inactive/active/applied/rolled_back/failed/verified-recovery/recovery-required/
+incomplete-journal/broken state, journal/receipt/backup digests, per-target
+observed/classified state, affected targets, errors and next steps. The doctor
+adapter reads state files and host roots with lstat/realpath containment checks,
+never follows unsafe symlinks, never writes, never executes recovery and never
+claims readiness authority; malformed/version-incompatible activation state is
+reported as an explicit broken finding rather than crashing or modifying it.
+
 ## CLI surface and exit codes
 
 ```sh
@@ -275,13 +397,26 @@ forwarding; legacy scripts remain authoritative.
 - Supported effect scope is POSIX symlinks in exact project-local native roots
   with `lstat`/`readlink` observation (no symlink following); no global/personal
   root mutation. Same-user hostile races are out of scope in this slice.
-- No durable transaction journal or progress/intent file, no fsync/power-loss
-  crash-durability guarantee, no locks/lease or concurrent-writer serialization,
-  no automatic retries and no `peritia activation recovery`/doctor command exist
-  in this slice; failure recovery is manual inspect-first per the `recovery`
-  next steps. v1 schema `1.0.0` receipts/backups without recovery fields remain
-  readable (recovery fields are additive and optional).
+- The bounded journal holds the latest transaction attempt only (plus one
+  prior-state snapshot for failure ownership); there is no history/database,
+  remote sync, daemon or background recovery. Recovery uses the existing
+  `activation apply` (refusal) and `activation rollback` commands; a new
+  recovery command is not added. Read-only status is in existing `peritia
+  doctor`.
+- Durability covers ordered temp+file-fsync+rename+parent-fsync writes **where
+  supported** and process-termination detection via observed journal/backup/
+  target state; no power-loss durability is claimed on unsupported filesystems
+  or platforms, and there is no lock/lease, concurrent-writer serialization or
+  same-user hostile-process protection yet (tracked separately as `SPEC-0183`;
+  see the [threat model](../../security/threat-model.md)).
+- No automatic retries on ambiguous state, no cleanup/deletion of unrelated/
+  unexpected/unmanaged entries, no state migration of older receipts/backups.
+  v1 schema `1.0.0` receipts/backups without journal/recovery fields remain
+  readable (journal/recovery fields are additive and optional where allowed).
 
 Evidence, exact commands and results:
-[`../../evals/activation-apply.md`](../../evals/activation-apply.md) and
-[`../../evals/activation-recovery.md`](../../evals/activation-recovery.md).
+[`../../evals/activation-apply.md`](../../evals/activation-apply.md),
+[`../../evals/activation-recovery.md`](../../evals/activation-recovery.md) and
+[`../../evals/activation-recovery-protocol.md`](../../evals/activation-recovery-protocol.md).
+Safe inspect-first manual runbook and diagrams:
+[`activation-recovery.md`](activation-recovery.md).

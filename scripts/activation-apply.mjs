@@ -18,18 +18,31 @@ const USAGE = `Usage: node scripts/activation-apply.mjs [options]
 
 Apply an explicitly authorized Capability profile v1 activation plan to
 project-local native host roots only (.opencode/skills, .github/skills,
-.claude/skills). Requires the exact plan digest and --yes. Writes an atomic
-preimage backup (.peritia/activation/backup.json) before any mutation, creates
-or replaces only managed links via temp+rename, writes an atomic apply receipt
-(.peritia/activation/receipt.json), and on failure attempts compensation only
-on targets matching the produced state and observes actual per-target state:
-it reports verified restoration only when every touched target matches its
-expected preimage, otherwise recovery-required/partial with expected vs
-observed state, affected targets and next steps. Never claims restoration from
-attempted writes, never overwrites/removes unexpected/unmanaged entries, never
-touches global/personal roots, a shell, a model or the network. Repeat apply
-with a matching applied postimage is an idempotent no-op; skip/preserve-only
-plans write nothing. No durable crash journal, fsync durability or locking.
+.claude/skills). Requires the exact plan digest and --yes. Before any mutation
+writes a bounded durable intent journal (.peritia/activation/journal.json:
+kind/schema version/phase/ordered operation expectations/digest) and the
+preimage backup (.peritia/activation/backup.json) using same-directory temp,
+file fsync, atomic rename and parent-directory fsync where supported; if that
+durability cannot be established it fails closed before mutation. Creates or
+replaces only managed links via temp+rename, writes an apply receipt
+(.peritia/activation/receipt.json, schema 1.0.0), and on failure attempts
+compensation only on targets matching the produced state and observes actual
+state of every transaction target: verified restoration is reported only when
+every touched target matches its expected preimage, otherwise
+recovery-required with expected/observed state, affected targets, deduplicated
+errors and next steps. When applying over an existing applied receipt/backup,
+a verified failure restores the prior receipt/backup (prior rollback ownership
+preserved); a recovery-required failure preserves the prior data in the
+journal. An incomplete/interrupted journal is detected and refused (exit 1)
+with no new mutation and no automatic retry; run the existing rollback command
+to reconcile. Never claims restoration from attempted writes, never
+overwrites/removes unexpected/unmanaged entries, never touches global/personal
+roots, a shell, a model or the network. Repeat apply with a matching applied
+postimage is an idempotent no-op; skip/preserve-only plans write nothing.
+Durability covers ordered visibility/process termination on filesystems that
+honor file+directory fsync and atomic rename; power-loss durability is not
+claimed on unsupported filesystems/platforms, and no lock or concurrent-writer
+serialization exists yet.
 
 Options:
   --project <dir>        project root (default cwd)
@@ -45,8 +58,9 @@ Options:
 Exit codes:
   0  applied or idempotent/skip-only no-op
   1  refused (stale/mismatched digest, missing approval, blocking/conflict,
-     unsafe path, drift/unreadable source) or apply failure (verified
-     restoration or recovery-required; inspect recovery facts on exit 1)
+     unsafe path, drift/unreadable source, incomplete journal/recovery
+     required) or apply failure (verified restoration or recovery-required;
+     inspect recovery facts on exit 1)
   2  usage, read or parse error, or invalid --created-at
 `
 
