@@ -7,10 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The latest pdlc horizon **V2.21.0** (project-local activation apply/rollback;
-SPEC-0176, #89/#69) is closed; the next horizon awaits a human policy commit.
-`V2.20.0` (evidence integrity; SPEC-0173–SPEC-0175, #107; #106/#108 architecture
-coordination) is closed. `V2.19.0` (first-run installation experience;
+The active pdlc horizon is **V2.22.0** (schema/typing inventory and schema-tooling
+evaluation; SPEC-0177–SPEC-0178, #106/#108). `V2.21.0` (project-local activation
+apply/rollback; SPEC-0176, #89/#69) is closed. `V2.20.0` (evidence integrity; SPEC-0173–SPEC-0175, #107;
 SPEC-0172 init/doctor/docs, apply/tarball later) is closed. `V2.18.0`
 (exploratory engineering; #92–#94,
 #95 deferred, model-free with live/paid screens budget-gated) is closed.
@@ -53,7 +52,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.21.0 closed, 2026-12-18)
+## Consumer-value progression (V2.22.0 active, 2026-12-18)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -117,8 +116,16 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
    apply receipt, idempotence, auto-restore) and `peritia activation rollback`
    (postimage verification, restore/remove only applied managed targets, drift
    refusal), no global mutation/installer/registry/tarball/npm/runtime
-   dependency. #108 schema tooling spike feeds #106 separately; #71 tarball and
-   #70 adapters are next queued after this horizon.
+   dependency. #71 tarball and #70 adapters remain queued.
+9. **Architecture/schema typing — #106 + #108 (V2.22.0 active).** `SPEC-0177`
+   inventories all published evidence/contract families, validators/owners,
+   types/schemas/gaps and proposed ownership/compatibility policy (#106 first
+   slice); `SPEC-0178` (depends 0177) runs the isolated model-free A/B/C schema
+   tooling and canonical JSON/JCS evaluation with frozen fixtures, measurements,
+   decision matrix and draft ADR recommendation (#108). No dependency adoption/
+   normative contract/schema migration/package/CI/policy change; optional
+   dependency mini-spikes deferred; #71/#70 and existing remainders stay queued/
+   conditional/budget-gated.
 
 These groupings are proposed prioritization, not dispatch permission; horizons
 activate only through the policy block in `docs/pipeline.md`.
@@ -168,9 +175,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 
 | **V2.21.0** (closed) | #89/#69; #106/#108 coordination | project-local activation apply/rollback: exact plan digest + --yes, preimage backup, project-local native symlinks, apply receipt, idempotence, auto-restore, drift-refusing rollback; no global mutation/installer/registry/tarball/npm/#70/runtime dependency/shell/model/paid draw/tag (SPEC-0176 shipped) |
 
+| **V2.22.0** (active) | #106, #108 | evidence schema/typing inventory and compatibility ownership policy, then isolated model-free schema-tooling A/B/C + canonical JSON/JCS spike with measured decision matrix/draft ADR; no adoption/dependency/contract/schema migration/package/CI/policy/tag (SPEC-0177–SPEC-0178) |
+
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.21.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.22.0`, active). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -201,8 +210,9 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.21.0` closed project-local activation
-apply/rollback (SPEC-0176/#89/#69); `V2.20.0` closed evidence integrity
+benchmark remains unauthorized. `V2.22.0` is active for schema/typing inventory
+and schema-tooling evaluation (SPEC-0177–SPEC-0178/#106/#108); `V2.21.0` closed
+project-local activation apply/rollback (SPEC-0176/#89/#69); `V2.20.0` closed evidence integrity
 (SPEC-0173–SPEC-0175/#107, #106 coordination); `V2.19.0` closed first-run installation experience
 (SPEC-0172/#89/#100/#71/#101 coordination); `V2.18.0` closed exploratory
 engineering (SPEC-0169–SPEC-0171/#92–#94; #95 deferred); `V2.17.0` closed verified engineering

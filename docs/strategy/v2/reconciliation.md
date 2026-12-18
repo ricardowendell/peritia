@@ -1281,3 +1281,21 @@ bootstrap; parity 2/2; evidence 6/0/0; boundaries 119 modules/357 deps/0;
 typecheck; spec-check/preflight; plan empty. V2.21.0 is closed; #71 tarball and
 #70 adapters are next queued; #106/#108 schema/typing track, #42/#52/#102/#91/
 #88/#95/#98/#99/#72–#74 remainders stay open/conditional/budget-gated.
+
+## V2.22.0 — Schema/typing inventory and schema-tooling evaluation spike (2026-12-18)
+
+Human policy activation after V2.21.0 push and issue review: `V2.22.0` is active
+for `SPEC-0177` (TASK-200; #106 first slice: read-only inventory of all
+published evidence/contract families with paths/versions/validators/owners/
+schema/TS status/fixtures/trust/validation-layer boundaries/consumers/
+compatibility and proposed ownership/compatibility policy, no code/schema/
+migration) then `SPEC-0178` (TASK-201; #108; depends on 0177: frozen
+EvidenceReceipt + small ReviewPacket fixtures/golden oracle; isolated A/B/C
+schema tooling comparison baseline vs JSON Schema-first/generated TS/Ajv vs
+TypeBox/Ajv plus canonical JSON vs RFC 8785 JCS vectors; measured versions/
+licenses/footprint/import closure/owned LOC/parity/diagnostics/types/startup/
+throughput/memory; decision matrix/no-adopt/risks and draft ADR recommendation;
+optional dependency mini-spikes deferred) with capabilities `pipeline`,
+`evidence`, `evals`. No dependency adoption, package/lockfile/policy/CI change,
+normative contract/schema migration, frozen/historical rewrite, paid/model/
+network draw or tag is authorized.

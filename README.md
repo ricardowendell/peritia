@@ -594,20 +594,20 @@ spine. Current state:
   SPEC-0173–SPEC-0175 shipped). `#106` schema/typing inventory remains open; no
   PKI/sandbox/new dependency/schema version migration/frozen-artifact rewrite/
   paid draw.
-- **Delivered in V2.21.0 (horizon closed 2026-12-18):** project-local activation
-  apply/rollback — explicit `peritia activation apply` (exact plan digest +
-  `--yes`, preimage backup, project-local native symlinks only, apply receipt,
-  idempotence, auto-restore on failure) and `peritia activation rollback`
-  (postimage verification, restore/remove only applied managed targets, drift
-  refusal), with truthful docs/claims/transparency and model-free evidence
-  (SPEC-0176 shipped). Queued next: #71 release tarball distribution and #70
-  native adapters; #106/#108 schema/typing track separately.
+- **Active horizon V2.22.0 (schema/typing inventory and schema-tooling spike):**
+  `SPEC-0177` inventories published evidence/contract families, validators/
+  owners, schema/TS typing status, gaps and proposed ownership/compatibility
+  policy (#106 first slice); `SPEC-0178` (depends on 0177) evaluates A/B/C
+  schema tooling and canonical JSON vs RFC 8785 JCS on frozen evidence/review
+  fixtures with measured decision matrix/draft ADR recommendation (#108). No
+  dependency adoption/normative contract/schema migration/package/CI/policy
+  change.
 - **Next progression (pending horizon activation):** #71 GitHub release tarball
-  distribution (npm/npx later), #70 native adapters, #108/#106 schema/typing
-  architecture track, #42 EKC, #52 applied gate evolution, #102 live outcome
-  screens, #91 architecture/kernel slices, #88 authority/apply, #72–#74 data
-  vertical, and #95 when consumer/budget exists. A new horizon requires a
-  separate human policy commit.
+  distribution (npm/npx later), #70 native adapters, deferred optional
+  dependency mini-spikes (fast-check/Commander/mdast/Execa/Biome), #42 EKC, #52
+  applied gate evolution, #102 live outcome screens, #91 architecture/kernel
+  slices, #88 authority/apply, #72–#74 data vertical, and #95 when consumer/
+  budget exists. A new horizon requires a separate human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
