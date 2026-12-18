@@ -35,7 +35,7 @@ the V2.13 pinned dependency-cruiser boundary gate, narrow pure-kernel parser
 extraction, V2.12 architecture baseline/ADR-0007 and bounded TypeScript pilot,
 evidence contracts, review gate, bootstrap, spec/decision contracts and
 CLI0–CLI4 read-only operations). `V2.21.0` closed on 2026-12-18; `V2.22.0` closed on 2026-12-18
-after delivering schema/typing inventory and tooling evaluation (SPEC-0177–SPEC-0178, #106/#108); the next horizon awaits a human policy commit. The product
+after delivering schema/typing inventory and tooling evaluation (SPEC-0177–SPEC-0178, #106/#108); `V2.23.0` is the active activation recovery integrity and production check catalog/CI horizon (SPEC-0179–SPEC-0180, #109/#110) with capabilities `pipeline`, `evidence` and `evals`. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

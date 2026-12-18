@@ -1302,3 +1302,25 @@ network draw or tag is authorized.
 
 
 Delivered and closed (2026-12-18): V2.22.0 delivered SPEC-0177/TASK-200 inventory (commits ec528ac/85b16ec, merge 2e7d4b7; reviewer first REJECTed 4 factual errors, fixed/APPROVEd) and SPEC-0178/TASK-201 measured A/B/C/canonical spike (9b11483, merge 673bbcc; reviewer APPROVE with low/info precision notes; no adoption/no-adopt recommendation). New #106 requirements recorded: TASK-203 strict TS target/ADR-0007 evolution/migration inventory, TASK-204 DDD/interfaces/quality scenarios/actual-vs-proposed dependency and activation decomposition gate; TASK-202 remains unadopted pending #109 recovery evidence; #109–#116 mapped under #83 M5. No repo dependency/package/lockfile/contract/validator/fixture/history changes; no runtime dependency/schema migration/adoption/policy/CI/paid draw/tag. V2.22.0 is closed; next horizon awaits human policy commit.
+
+## V2.23.0 — Activation recovery integrity and model-free check catalog (2026-12-18)
+
+Human policy activation after V2.22.0 closure and open-issue review: `V2.23.0`
+is active for `SPEC-0179` (TASK-205; #109 delivery slices A–B: reproduce the
+confirmed compensation-failure reporting defect; freeze v1 receipts and normal
+CLI 0/1/2 semantics; pure effect-free recovery classification; observe actual
+post-compensation per-target state; report verified restoration vs
+`recovery-required`/partial with original+compensation errors, expected/observed
+state, affected targets and next steps; never overwrite unmanaged/unexpected
+entries; schema `1.0.0` readers compatible; truthful docs/claims/evidence; no
+journal/locks/recovery CLI) and `SPEC-0180` (TASK-206; #110 slice 1 + first CI
+wiring: single static data-only deterministic check catalog + parity validator
+with exit 0/1/2 and no check execution; mandatory CI typecheck and catalog
+validation without `continue-on-error`; NUL-safe explicit-base changed-spec
+helper handling spaces/newlines/renames; negative/positive fixtures;
+README/CONTRIBUTING/evidence; no new runner/dependency/lockfile/extra CI jobs/
+security/coverage ratchets/policy/tag) with capabilities `pipeline`,
+`evidence`, `evals`. Bookkeeping before activation: #117–#119 mapped to
+Capability M5, #108 closed as delivered spike/no adoption, #69/#89 reconciled
+open for remaining scope. Deferred: #109 C–E, #110 follow-ups, #111–#116,
+#117–#119, TASK-202/203/204, #71/#70, mini-spikes and existing remainders.
