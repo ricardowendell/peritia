@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0177
 spec_sha: 2822e94783b92536472c076cba72cff9536e5f4497ca5e526c9f1a87fa41e2a2
-contract_sha: placeholder
+contract_sha: 4d19deebe792ac7052b2813baec81eaa10cd1b207b90a5c75936e215fa0bd07e
 ---
 
 # Implementation Prompt: SPEC-0177 Evidence schema, TypeScript typing inventory and compatibility ownership policy
@@ -18,6 +18,14 @@ contract_sha: placeholder
 - [required] [OB-4] MUST NOT change code/schema/contracts/fixtures/runtime behavior, install/adopt dependencies, migrate/rename files, change policy/CI, run paid/model/network draws or tag (source: SPEC-0177 OB-4).
 - [suggested] [OB-5] SHOULD reuse existing architecture/evidence vocabulary and leave candidate comparison to SPEC-0178/#108 (source: SPEC-0177 OB-5).
 - [required] Cover all families incl EvidenceReceipt, review, implementation, experiment, profile/activation, spec/decision/domain/controlled-language/bootstrap/eval artifacts, facts vs gaps, compatibility policy and activation decomposition candidate (source: SPEC-0177 Scope F0–F1).
+
+## Entities
+
+- [required] EvidenceReceipt, ReviewPacket/Findings/Verdict/GateDecision, ImplementationContract/Receipt, ExperimentContract, CapabilityProfile v1 and activation backup/receipt, SpecContract/readiness, DecisionRecord/DecisionFrontier/domain projection/decision contract, controlled-language, bootstrap observation/plan/readiness/apply/operational artifacts, E3/frozen fixtures, eval runs/cases/manifests/metrics/evidence pages, validation layers, owner, compatibility policy, activation decomposition modules/adapters (source: SPEC-0177 Prompt Notes Entities).
+
+## Approach
+
+- [required] Inspect code/docs/contracts/specs/tests read-only; build family matrix and proposed ownership/compatibility/decomposition policy; record exact commands/results/counts/gaps in evidence; run gates/spec-check; no runtime or schema edits (source: SPEC-0177 Prompt Notes Approach).
 
 ## Structure
 

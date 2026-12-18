@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0178
-spec_sha: placeholder
-contract_sha: placeholder
+spec_sha: 1faf3ed7add0e08ba310e24ada088262dd0e87b69d231bde8350e12f46d2a38f
+contract_sha: 2242b7f207a2f1c0d6294a67c3e12d0b4ce676fbeb05238af286c3978e861d27
 ---
 
 # Implementation Prompt: SPEC-0178 Schema tooling and commodity library evaluation spike
@@ -18,6 +18,14 @@ contract_sha: placeholder
 - [required] [OB-4] MUST NOT modify repo dependencies/package files, normative contracts/validators/fixtures/history, policy/CI/hooks, runtime validators, use runtime network/schema fetch/dynamic untrusted code, paid/model/network draw or tag; no coercion/defaults/field removal; no optional fast-check/Commander/mdast/Execa/Biome mini-spikes (source: SPEC-0178 OB-4).
 - [suggested] [OB-5] SHOULD use isolated temp installs and freeze oracle expectations before runs (source: SPEC-0178 OB-5).
 - [required] Cover frozen fixtures/golden oracle, isolated A/B/C + canonical measurements, decision matrix/recommendation/draft ADR direction, exact evidence/commands/limits (source: SPEC-0178 Scope F0–F2).
+
+## Entities
+
+- [required] Arm A current JSON Schema + handwritten validators, Arm B JSON Schema-first generated TS + Ajv 2020-12, Arm C TypeBox + Ajv, EvidenceReceipt, ReviewPacket/Findings/Verdict subset, JSON Schema 2020-12, structural vs semantic/contextual/policy validation, RFC 8785 JCS, canonical golden vectors, historical digests, candidate versions/licenses/footprint/import closure, diagnostics, measurement matrix/weights/hard constraints, no-adopt, draft ADR (source: SPEC-0178 Prompt Notes Entities).
+
+## Approach
+
+- [required] Read SPEC-0177 inventory/#108 protocol/current schema/tests; freeze fixtures/golden oracle; provision candidates isolated in temp dirs; run A/B/C and canonical measurements reproducibly; write decision matrix/recommendation/evidence limits; run gates/spec-check; no repo package/config changes (source: SPEC-0178 Prompt Notes Approach).
 
 ## Structure
 
