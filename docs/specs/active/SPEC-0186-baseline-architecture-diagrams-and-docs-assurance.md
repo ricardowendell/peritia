@@ -417,7 +417,7 @@ paid draw, tag or push):
   reusing the shared transparency availability vocabulary) and thin read-only
   `scripts/check-docs-assurance.mjs` (deterministic text/JSON, exit 0/1/2,
   scoped canonical docs, historical specs/runs/evals exempt, no writes/network/
-  renderer/model/snippet execution). Added 13 positive/negative/CLI/read-only
+  renderer/model/snippet execution). Added 14 positive/negative/CLI/read-only
   tests in `scripts/lib/docs-assurance.test.mjs` (red first, then green).
 - **F2 CI/catalog/evidence:** added only `docs:check` in `package.json`; added
   required `node scripts/check-docs-assurance.mjs` validate step without
@@ -433,20 +433,30 @@ paid draw, tag or push):
   links advisory; no renderer/docs site).
 
 Observed gates: `node --test scripts/lib/docs-assurance.test.mjs` exit 0
-(`tests 13, pass 13, fail 0`); `node scripts/check-docs-assurance.mjs` exit 0
+(`tests 14, pass 14, fail 0`); `node scripts/check-docs-assurance.mjs` exit 0
 (`ok docs assurance — 6 documents, 2 SVG diagrams, 4 Mermaid blocks, 2 external
 links advisory (not fetched); 0 errors, 0 warnings`); `node --test
 scripts/lib/check-catalog.test.mjs` exit 0 (`tests 11, pass 11, fail 0`);
 `node scripts/check-catalog.mjs` exit 0 (`ok check catalog — 15 checks, 4
 profiles, 7 intentional differences; 0 errors, 0 warnings`); `node --test
-scripts/lib/*.test.mjs` exit 0 (`tests 546, pass 546, fail 0`); `node
+scripts/lib/*.test.mjs` exit 0 (`tests 547, pass 547, fail 0`); `node
 scripts/check-capability-transparency.mjs` exit 0 (`ok capability transparency —
 6 documents checked`); `npx tsc --noEmit` exit 0 (`TypeScript: No errors
 found`); `npm run --silent boundaries` exit 0 (`no dependency violations found
 (129 modules, 385 dependencies cruised)`); `node scripts/check-evidence.mjs`
 exit 0 (`6 documents, 0 errors, 0 warnings`); `node scripts/spec-check.mjs
 --spec docs/specs/active/SPEC-0186-baseline-architecture-diagrams-and-docs-assurance.md
---base HEAD~1` verified after the local commit. `git diff --name-only HEAD~1`
+--base 64a704b` exit 0 after the local commits. `git diff --name-only 64a704b`
 lists exactly the 16 declared files. Render review is static/source-only;
 GitHub desktop/mobile/light/dark rendering and live CI remain unobserved, and
 external links are advisory/unfetched.
+
+Review follow-up correction (post-approval LOW findings): added explicit
+regression fixtures/assertions for `svg-missing-role`, the declaration-only
+Mermaid `content.length < 2` body branch distinct from zero-content, an
+explicitly Mermaid-labeled unclosed fence, and reject multiple SVG root elements
+plus leading/trailing non-whitespace text outside the root in
+`parseXml`/`validateSvg` while both current repository SVGs remain clean. Reran
+the docs-assurance test (`tests 14, pass 14, fail 0`), real docs check (clean),
+full lib suite (`tests 547, pass 547, fail 0`), catalog/transparency/typecheck/
+boundaries/evidence gates and spec-check both from `HEAD~1` and base `64a704b`.

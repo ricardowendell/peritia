@@ -19,13 +19,13 @@ that are removed in `finally`.
 
 | Command | Observed result |
 | --- | --- |
-| `node --test scripts/lib/docs-assurance.test.mjs` | exit 0 — `tests 13`, `pass 13`, `fail 0` |
+| `node --test scripts/lib/docs-assurance.test.mjs` | exit 0 — `tests 14`, `pass 14`, `fail 0` |
 | `node scripts/check-docs-assurance.mjs` | exit 0 — `ok docs assurance — 6 documents, 2 SVG diagrams, 4 Mermaid blocks, 2 external links advisory (not fetched); 0 errors, 0 warnings` |
 | `node scripts/check-docs-assurance.mjs --json` | exit 0 — `ok: true`; `summary: { documents: 6, svgDiagrams: 2, mermaidBlocks: 4, externalLinks: 2, errors: 0, warnings: 0 }`; `findings: []`; scope names the 6 canonical documents, `docs/diagrams/README.md` registry and exempt historical prefixes |
 | `node scripts/check-docs-assurance.mjs --help` | exit 0 — usage text |
 | `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` |
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 15 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 546`, `pass 546`, `fail 0` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 547`, `pass 547`, `fail 0` |
 | `node scripts/check-capability-transparency.mjs` | exit 0 — `ok capability transparency — 6 documents checked` |
 | `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (129 modules, 385 dependencies cruised)` |
@@ -90,12 +90,16 @@ the real repository plus temporary in-memory/in-temp-tree fixtures:
   GitHub-compatible slug rules (punctuation/parentheses and duplicate `-1`
   anchors), external links/images/mailto advisory-only with no `exists`/network
   touch.
-- **Mermaid:** valid D2/D3-style blocks, empty block, declaration-only body,
-  unrecognized kind, missing flowchart/graph direction, duplicate canonical ID,
-  unregistered ID, registry source mismatch, registered block missing in source,
-  unclosed Mermaid fence.
-- **SVG:** valid accessible SVG, malformed XML/unbalanced tags, missing
-  viewBox/role/title/desc, `<script>`, `on*` event handler, `javascript:` href,
+- **Mermaid:** valid D2/D3-style blocks; zero-content and declaration-only
+  `content.length < 2` bodies (both assert their distinct `mermaid-empty`
+  messages); unrecognized kind, missing flowchart/graph direction, duplicate
+  canonical ID, unregistered ID, registry source mismatch, registered block
+  missing in source, and an explicitly Mermaid-labeled unclosed fence asserting
+  `code-fence-unclosed` with the `"mermaid"` fence message.
+- **SVG:** valid accessible SVG with whitespace-only content outside the root;
+  malformed XML/unbalanced tags; missing viewBox/role/title/desc;
+  multiple-root and leading/trailing non-whitespace text outside the root
+  (`svg-malformed`); `<script>`, `on*` event handler, `javascript:` href,
   external href, `foreignObject`, remote `<image>` asset, `data:` URI, external
   asset in `style` url().
 - **Registry:** valid parse/validation, missing table/column/field, duplicate
@@ -120,8 +124,9 @@ the real repository plus temporary in-memory/in-temp-tree fixtures:
 ## Render review notes (observed vs unobserved)
 
 - **Observed locally (static/source inspection only):** both SVGs parse as
-  well-formed XML and pass the accessibility/security rules (viewBox, role,
-  non-empty title and desc, no forbidden elements/attributes/references); D1
+  well-formed XML with a single root element and only whitespace outside it, and
+  pass the accessibility/security rules (viewBox, role, non-empty title and desc,
+  no forbidden elements/attributes/references); D1
   source review confirms 5 major stage nodes plus legend box, neutral slate
   colours on white, 26px/20px/14px/12px text sizes and a responsive viewBox; D2,
   D3, D5 and the existing capability-model Mermaid blocks pass fence/declaration/
@@ -153,3 +158,16 @@ the real repository plus temporary in-memory/in-temp-tree fixtures:
 - **Honest delivery status.** CI wiring and negative-PR evidence are verified
   statically/locally only (no push, no GitHub Actions run); live CI observation
   and GitHub desktop/mobile/light/dark rendering remain unobserved.
+
+## Review follow-up correction
+
+After the initial reviewer APPROVE on `f922012`, two LOW findings were closed in
+a follow-up local commit: (1) explicit test assertions now cover
+`svg-missing-role`, the declaration-only Mermaid `content.length < 2` branch
+distinct from zero-content, and a Mermaid-labeled unclosed fence; and (2)
+`parseXml`/`validateSvg` now reject multiple root elements and non-whitespace
+text before/after the root element, with negative fixtures while both current
+repository SVGs still pass clean. Observed after the fix:
+`node --test scripts/lib/docs-assurance.test.mjs` exit 0 (`tests 14, pass 14,
+fail 0`), `node scripts/check-docs-assurance.mjs` exit 0 (same clean summary),
+and `node --test scripts/lib/*.test.mjs` exit 0 (`tests 547, pass 547, fail 0`).

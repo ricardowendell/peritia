@@ -676,6 +676,16 @@ function parseXml(path, text) {
     const unclosed = stack.pop()
     add("svg-malformed", `unclosed tag <${unclosed.tag}>`, unclosed.line)
   }
+  if (document.children.length > 1) {
+    add(
+      "svg-malformed",
+      `SVG document has ${document.children.length} root elements; exactly one is allowed`,
+      document.children[1].line,
+    )
+  }
+  if (document.text.trim()) {
+    add("svg-malformed", "unexpected text or content outside the root SVG element", 1)
+  }
   return { document, findings }
 }
 

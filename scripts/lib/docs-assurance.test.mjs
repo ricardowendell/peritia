@@ -320,6 +320,25 @@ test("Mermaid blocks require fences, recognized kinds, declarations, bodies, uni
     registry: [{ id: "D2", source: "doc.md" }],
   })
   assert.ok(rules(empty.findings).includes("mermaid-empty"))
+  assert.ok(empty.findings.some((finding) => /no meaningful content/.test(finding.message)))
+
+  const declarationOnly = checkMermaidBlocks({
+    documents: [{ path: "doc.md", text: "```mermaid\n%% diagram-id: D2\nflowchart LR\n```\n" }],
+    registry: [{ id: "D2", source: "doc.md" }],
+  })
+  assert.ok(rules(declarationOnly.findings).includes("mermaid-empty"))
+  assert.ok(
+    declarationOnly.findings.some((finding) => /declaration but no meaningful body/.test(finding.message)),
+  )
+
+  const unclosedMermaid = checkMarkdownFences({
+    documents: [{ path: "docs/architecture.md", text: "```mermaid\n%% diagram-id: D2\nflowchart LR\n  A --> B\n" }],
+  })
+  assert.ok(
+    unclosedMermaid.some(
+      (finding) => finding.rule === "code-fence-unclosed" && /"mermaid"/.test(finding.message),
+    ),
+  )
 
   const unrecognized = checkMermaidBlocks({
     documents: [{ path: "doc.md", text: "```mermaid\n%% diagram-id: D2\nnotADiagram x\n```\n" }],
@@ -373,6 +392,11 @@ test("SVG validation checks XML, root/viewBox/title/desc and rejects unsafe cont
       text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" role="img"><title>t</title></svg>',
       rule: "svg-missing-desc",
     },
+    {
+      name: "missing role",
+      text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>t</title><desc>d</desc></svg>',
+      rule: "svg-missing-role",
+    },
     { name: "script", text: svgWith("<script>alert(1)</script>"), rule: "svg-script" },
     { name: "event handler", text: svgWith('<rect onclick="alert(1)"/>'), rule: "svg-event-handler" },
     { name: "javascript", text: svgWith('<a href="javascript:alert(1)">x</a>'), rule: "svg-javascript" },
@@ -390,6 +414,34 @@ test("SVG validation checks XML, root/viewBox/title/desc and rejects unsafe cont
     const findings = validateSvg({ file: "case.svg", text: item.text })
     assert.ok(rules(findings).includes(item.rule), `${item.name}: expected ${item.rule}, got ${rules(findings).join(",")}`)
   }
+})
+
+test("SVG XML rejects multiple root elements and non-whitespace text outside the root", () => {
+  const bareSvg = VALID_SVG.replace(/^<\?xml[^?]*\?>\s*/, "")
+  assert.deepEqual(validateSvg({ file: "ok.svg", text: `\n  ${bareSvg}\n\t` }), [])
+
+  const multipleRoots = validateSvg({ file: "multi.svg", text: `${bareSvg}${bareSvg}` })
+  assert.ok(
+    multipleRoots.some(
+      (finding) => finding.rule === "svg-malformed" && /root elements; exactly one is allowed/.test(finding.message),
+    ),
+  )
+
+  const trailingText = validateSvg({ file: "trailing.svg", text: `${bareSvg}stray text` })
+  assert.ok(
+    trailingText.some(
+      (finding) =>
+        finding.rule === "svg-malformed" && /outside the root SVG element/.test(finding.message),
+    ),
+  )
+
+  const leadingText = validateSvg({ file: "leading.svg", text: `stray${bareSvg}` })
+  assert.ok(
+    leadingText.some(
+      (finding) =>
+        finding.rule === "svg-malformed" && /outside the root SVG element/.test(finding.message),
+    ),
+  )
 })
 
 test("registry parsing and validation enforce metadata, uniqueness, sources, status and owner references", () => {
