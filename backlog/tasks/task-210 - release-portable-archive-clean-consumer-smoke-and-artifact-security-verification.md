@@ -3,9 +3,10 @@ id: TASK-210
 title: >-
   release: portable archive, clean-consumer smoke and artifact security
   verification
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T17:25:00Z'
+updated_date: '2026-12-18T18:53:00Z'
 labels:
   - v2
   - release
@@ -30,5 +31,5 @@ Origin: #71 first slice (V2.25.0; coordinates #110 consumer smoke and #111 relea
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0184 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; deterministic archive/checksum/allowlist/exclusion/tamper checks and clean extracted-archive/checkout consumer smoke pass in mandatory CI.
+- [x] #1 SPEC-0184 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; deterministic archive/checksum/allowlist/exclusion/tamper checks and clean extracted-archive/checkout consumer smoke pass in mandatory CI.
 <!-- AC:END -->
