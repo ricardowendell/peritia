@@ -202,8 +202,10 @@ final architecture location.
   `scripts/lib/fixtures/implementation-receipts.json` (56 cases),
   `scripts/lib/implementation-contract.test.mjs`,
   `scripts/lib/implementation-receipt.test.mjs`;
-  prompt artifacts under `docs/prompts/*.prompt.md` (40 files) with frontmatter
-  `spec`, `spec_sha`, `contract_sha`; source specs under
+  prompt artifacts under `docs/prompts/*.prompt.md` (40 files): all 40 carry
+  frontmatter `spec` and `spec_sha`, and 27 carry `contract_sha`; the 13
+  historical prompts (SPEC-0001, 0003–0006, 0046–0051, 0100, 0102) predate the
+  contract and have no `contract_sha`; source specs under
   `docs/specs/active/*.md` (63 files); staged eval cases under
   `evals/*/cases.md` (17 skill directories, 137 declared cases, 493 fixture
   files); evidence pages `docs/evals/implementation-contracts.md` and
@@ -255,11 +257,16 @@ final architecture location.
 - **Compatibility / migration constraints:** v1.0.0 frozen; semantic
   equivalence always `unknown`; receipt fixtures expanded from 47 to 56 cases by
   SPEC-0174 with binding fields while preserving meaning; prompt/staged artifacts
-  are historical/authoritative and not rewritten; reverse import to skill helper
-  is debt to remove when migrated; no schema/version bump here.
+  are historical/authoritative and not rewritten; prompt frontmatter is not
+  uniform (27/40 have `contract_sha`; 13 historical prompts predate the contract
+  and must not be backfilled); reverse import to skill helper is debt to remove
+  when migrated; no schema/version bump here.
 - **Known gaps:** no formal JSON Schema/TS type for contract, receipt, prompt
-  frontmatter or staged case/fixture metadata; two canonical digest helper
-  implementations; receipt relies on a skill-local evaluator (boundary debt).
+  frontmatter or staged case/fixture metadata; prompt frontmatter is
+  heterogeneous (40/40 `spec`/`spec_sha`, only 27/40 `contract_sha`), so
+  contract projection/validation cannot be assumed for every historical prompt;
+  two canonical digest helper implementations; receipt relies on a skill-local
+  evaluator (boundary debt).
 
 ### A4. ExperimentContract
 
@@ -476,12 +483,17 @@ final architecture location.
     `decision-replay.test.mjs`, `correction-proposal.test.mjs`; docs/evals
     `semantic-decisions.md`, `semantic-decisions-extension.md`,
     `semantic-decisions-replay.md`, `correction-learning.md`.
-- **Version:** `decision-integrity`, `decision-frontier`, `domain-projection`
-  schema/producer `"1.0.0"` (record normalized outputs do not carry a
-  `schema_version` field; the validator constant identifies it); decision
-  contract/correction proposal `contractVersion "1.0.0"`; corpus manifests
-  `contractVersion`/`corpusVersion "1.0.0"`; replay manifest `version` and
-  `contractVersion "1.0.0"`.
+- **Version:** validator schema/producer constants are `"1.0.0"` for
+  `decision-integrity`, `decision-frontier` and `domain-projection`.
+  `validateDecisionFrontier` emits normalized `schema_version`/`producer` in
+  its frontier; `domain-projection` emits `schema_version`/`producer` in both
+  `validateDomainMarkdown` and `projectGlossaryTerms` projections (while
+  `validateDomainItem` returns a normalized item without those fields);
+  `decision-integrity` normalized DecisionRecord/glossary-term outputs omit
+  `schema_version`/`producer` (the validator constant identifies them).
+  Decision contract/correction proposal `contractVersion "1.0.0"`; corpus
+  manifests `contractVersion`/`corpusVersion "1.0.0"`; replay manifest
+  `version` and `contractVersion "1.0.0"`.
 - **Runtime validator / owner:** pure JS modules (`decision-integrity.mjs`,
   `decision-frontier.mjs`, `domain-projection.mjs`, `decision-contract.mjs`,
   `correction-proposal.mjs`, `decision-replay.mjs`); `adr-transaction.mjs` is
@@ -527,10 +539,13 @@ final architecture location.
   rewriting of accepted glossary/ADRs/specs; decision/correction contracts use
   `contractVersion` (camelCase) unlike `schema_version` families, a naming split
   that migration must preserve or explicitly map; #106 owns schema migration.
-- **Known gaps:** no formal schemas/TS types; normalized records lack a field
-  carrying their schema version; snake_case vs camelCase version field
-  inconsistency; corpus JSON shapes are validated by JS only; `adr-transaction`
-  writes Markdown without a formal ADR schema; duplicate digest helpers.
+- **Known gaps:** no formal schemas/TS types; `decision-integrity` normalized
+  DecisionRecord/glossary-term outputs (and `validateDomainItem`'s normalized
+  item) omit `schema_version`/`producer` while frontier and domain projections
+  include them, so envelope/version fields are not uniform across the family;
+  snake_case vs camelCase version field inconsistency; corpus JSON shapes are
+  validated by JS only; `adr-transaction` writes Markdown without a formal ADR
+  schema; duplicate digest helpers.
 
 ### A8. Controlled-language records and prose obligations
 
@@ -551,9 +566,10 @@ final architecture location.
   `corpusHash`, `budget`, `draws`, `cells`, `decision`; profile v1 is a frozen
   rule document without a version number.
 - **Runtime validator / owner:** `prose.mjs` (`validateRecords`,
-  `compareFixture`, `findConflicts`, rules/provenance); `controlled-language.mjs`
-  (`validateCase`, `profileFindings`, `missingLiterals`, `compareFixture`,
-  `stageArm`, `validateCase`); `controlled-language-screen.mjs`
+  `compareFixture`, `findConflicts`, rules/provenance);
+  `controlled-language.mjs` imports `compareFixture` from `prose.mjs` and owns
+  (`validateCase`, `profileFindings`, `missingLiterals`, `surfaceLiterals`,
+  `stageArm`, `countFindings`); `controlled-language-screen.mjs`
   (`parseBudgetApproval`, `gateScreen`, `planScreen`, `cellFromRun`,
   `summarizeArm`, `cutAgainst`, `decide`, `aggregate`). Owner: language
   evaluation instrument (currently `scripts/lib`; `controlled-language.mjs`
@@ -697,9 +713,10 @@ final architecture location.
   `coverage.md`, `discriminating-cases.md`, `*-matrix.md`,
   `evaluation-protocol.md`, `evaluation-economics.md`) plus
   `docs/evals/controlled-language-screen.json`; repository historical pdlc run
-  records `runs/*.json` (72 files) and `runs/metrics/*.json` (150 files), and
-  the local eval store `~/.local/share/opencode/evals/runs/*` (563 run
-  directories observed on this host; not repository state).
+  files `runs/*.json` (71 files) plus `runs/README.md` (72 top-level files) and
+  `runs/metrics/*.json` (150 files), and the local eval store
+  `~/.local/share/opencode/evals/runs/*` (563 run directories observed on this
+  host; not repository state).
 - **Version:** local eval store manifests/results have no `schema_version`
   field; they carry run/label/arm/model/agent/level/repoSha/params/isolation/
   counts/skill hashes/detectorVersion and case result fields; `runs/*.json` and
@@ -721,8 +738,9 @@ final architecture location.
   `validate`, `checkRun`, citation rules); derived EvidenceReceipt validation
   uses the A1 formal schema; no schema_version in store artifacts.
 - **Fixtures / golden vectors / evidence:** 137 cases across 17 skill dirs,
-  493 fixture files; 66 evidence pages; 72 pdlc run records; 150 metrics
-  sidecars; `check-evidence` scans only `coverage.md`, `discriminating-cases.md`
+  493 fixture files; 66 evidence pages; 71 pdlc run records plus
+  `runs/README.md` (72 top-level run files); 150 metrics sidecars;
+  `check-evidence` scans only `coverage.md`, `discriminating-cases.md`
   and `*-matrix.md` (6 documents at this snapshot); tests include 26 eval lab
   test files plus evidence/economics tests; historical paid runs cited in
   evidence pages are not re-run.

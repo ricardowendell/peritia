@@ -62,10 +62,17 @@ Module/file counts:
 | `find bin scripts skills -name '*.mjs' -not -name '*.test.mjs' \| wc -l` | 106 non-test `.mjs` modules (excludes 9 `src/**/*.ts`) |
 | `ls scripts/lib/fixtures/*.json \| wc -l` | 7 fixture files |
 | `git ls-files contracts \| wc -l` | 47 tracked contract files |
-| `git ls-files runs \| wc -l` / top-level / `runs/metrics` | 222 / 72 / 150 |
+| `git ls-files runs \| wc -l` | 222 tracked run files total |
+| `git ls-files runs \| grep -v '^runs/metrics/' \| wc -l` | 72 top-level files |
+| `git ls-files runs \| grep -v '^runs/metrics/' \| grep '\.json$' \| wc -l` | 71 `runs/*.json` |
+| `git ls-files runs \| grep -v '^runs/metrics/' \| grep -v '\.json$'` | `runs/README.md` |
+| `git ls-files runs/metrics \| wc -l` | 150 metrics sidecars |
 | `ls docs/evals/*.md \| wc -l` / `*.json` | 66 markdown evidence pages / 1 JSON (`controlled-language-screen.json`) |
 | `find docs/analysis -type f \| wc -l` | 464 files |
 | `ls docs/prompts/*.prompt.md \| wc -l` | 40 prompt artifacts |
+| `grep -l '^spec_sha:' docs/prompts/*.prompt.md \| wc -l` | 40 of 40 carry `spec_sha` |
+| `grep -l '^spec:' docs/prompts/*.prompt.md \| wc -l` | 40 of 40 carry `spec` |
+| `grep -l '^contract_sha:' docs/prompts/*.prompt.md \| wc -l` | 27 of 40 (13 historical prompts lack `contract_sha`: SPEC-0001, 0003–0006, 0046–0051, 0100, 0102) |
 | `ls docs/specs/active/*.md \| wc -l` | 63 active specs |
 | `ls docs/decisions/*.md \| wc -l` | 10 ADR/index markdown files |
 | `find evals -maxdepth 2 -name 'cases.md' \| wc -l` / `find evals -path '*/fixtures/*' -type f \| wc -l` | 17 skill case files / 493 fixture files |
@@ -117,7 +124,7 @@ Corpora and contracts:
 | Discovery protocol | 13 scenarios in `scenarios.json`; 7 files under `docs/analysis/discovery/` |
 | Eval cases | 137 declared cases across 17 skill `cases.md` files; 493 fixture files |
 | Bootstrap artifacts | 6 fixture JSON files (see above); 9 bootstrap test files in `skills/bootstrap-project-harness/scripts/` |
-| pdlc sidecars | 72 `runs/*.json` + 150 `runs/metrics/*.json`, both external `schema_version: 1` |
+| pdlc sidecars | 71 `runs/*.json` + `runs/README.md` (72 top-level files) + 150 `runs/metrics/*.json`; JSON files external `schema_version: 1` |
 
 Read-only sample inspection of the local eval store confirmed `manifest.json` /
 `summary.json`, `cases/<skill>--<case>/result.json`, and transcript paths under

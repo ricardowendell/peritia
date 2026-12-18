@@ -225,3 +225,11 @@ dependency, migration, policy/CI or historical artifact changed.
   (`docs/analysis/architecture/schema-typing-inventory.md`,
   `docs/evals/schema-typing-inventory.md`, this spec); no push, install,
   adoption, tag or historical rewrite.
+- Review correction pass (same three files): corrected decision-family
+  `schema_version` emission facts (`decision-frontier` and `domain-projection`
+  emit it; `decision-integrity` normalized records and `validateDomainItem`
+  items omit it), prompt `contract_sha` coverage (27/40; 13 historical prompts
+  without it), pdlc run-file counts (222 tracked = 72 top-level [71 JSON +
+  `runs/README.md`] + 150 metrics) and prose/controlled-language validator
+  attribution (`compareFixture` is in `prose.mjs`, not
+  `controlled-language.mjs`); gates/check-evidence/spec-check re-run green.
