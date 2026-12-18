@@ -47,6 +47,8 @@ import {
   managedTargetsFromPrior,
   observationMatchesPreimage,
   planActivationRollback,
+  parseActivationBackup,
+  parseActivationReceipt,
   rollbackTargetsFromState,
 } from "../../src/capabilities/profiles/activation.ts"
 
@@ -355,6 +357,26 @@ function readPriorState(projectRoot, projectCanonical) {
       ...paths,
     }
   }
+  if (receipt.exists) {
+    const parsed = parseActivationReceipt(receipt.value)
+    if (!parsed.value) {
+      throw new ActivationInputError(
+        `malformed activation receipt ${paths.receiptPath}: ${parsed.diagnostics
+          .map((item) => item.message)
+          .join("; ")}`,
+      )
+    }
+  }
+  if (backup.exists) {
+    const parsed = parseActivationBackup(backup.value)
+    if (!parsed.value) {
+      throw new ActivationInputError(
+        `malformed activation backup ${paths.backupPath}: ${parsed.diagnostics
+          .map((item) => item.message)
+          .join("; ")}`,
+      )
+    }
+  }
   return {
     unsafe: null,
     receipt: receipt.value,
@@ -374,6 +396,17 @@ function ensureStateDirectory(projectRoot, projectCanonical, hooks) {
   return result.path
 }
 
+function nextTempPath(finalPath) {
+  for (let attempt = 0; attempt < 1000; attempt += 1) {
+    globalTempCounter += 1
+    const candidate = `${finalPath}.tmp-${process.pid}-${globalTempCounter}`
+    if (lstatOrNull(candidate) === null) return candidate
+  }
+  throw new Error(`cannot allocate a non-colliding temp path for ${finalPath}`)
+}
+
+let globalTempCounter = 0
+
 function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value, hooks, kind) {
   const dirSegments = dirname(relativePath).split("/")
   const dirResult = inspectDirectoryChain(projectRoot, projectCanonical, dirSegments, { create: true })
@@ -388,30 +421,36 @@ function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value
   }
   hooks?.beforeWrite?.({ kind, path: relativePath, value })
   const content = `${JSON.stringify(value, null, 2)}\n`
-  const tempPath = `${finalPath}.tmp`
-  const tempExisting = lstatOrNull(tempPath)
-  if (tempExisting) {
-    if (tempExisting.isSymbolicLink() || tempExisting.isFile()) unlinkSync(tempPath)
-    else throw new Error(`${tempPath} exists and is not a removable temp file`)
-  }
+  let tempPath = null
   let fd = null
+  for (let attempt = 0; attempt < 1000; attempt += 1) {
+    tempPath = nextTempPath(finalPath)
+    try {
+      fd = openSync(
+        tempPath,
+        fsConstants.O_WRONLY |
+          fsConstants.O_CREAT |
+          fsConstants.O_EXCL |
+          fsConstants.O_NOFOLLOW,
+        0o644,
+      )
+      break
+    } catch (error) {
+      fd = null
+      if (error?.code === "EEXIST") continue
+      throw error
+    }
+  }
+  if (fd === null || tempPath === null) {
+    throw new Error(`cannot create a temp file for ${finalPath}`)
+  }
   try {
-    fd = openSync(
-      tempPath,
-      fsConstants.O_WRONLY |
-        fsConstants.O_CREAT |
-        fsConstants.O_EXCL |
-        fsConstants.O_NOFOLLOW,
-      0o644,
-    )
     writeSync(fd, content)
   } catch (error) {
-    if (fd !== null) {
-      try {
-        closeSync(fd)
-      } catch {}
-      fd = null
-    }
+    try {
+      closeSync(fd)
+    } catch {}
+    fd = null
     try {
       const tempStat = lstatOrNull(tempPath)
       if (tempStat && (tempStat.isSymbolicLink() || tempStat.isFile())) unlinkSync(tempPath)
@@ -548,6 +587,32 @@ function loadProjectFacts(options, projectInfo, priorState) {
   }
 }
 
+export function readActivationObservation(options = {}) {
+  const projectInfo = resolveProject(options.project)
+  const priorState = readPriorState(projectInfo.projectRoot, projectInfo.projectCanonical)
+  if (priorState.unsafe) {
+    return {
+      projectRoot: projectInfo.projectRoot,
+      projectCanonical: projectInfo.projectCanonical,
+      profilePath: resolve(options.profile ?? join(projectInfo.projectRoot, PROFILE_PATH)),
+      skillsDir: null,
+      indexPath: null,
+      facts: null,
+      priorState,
+    }
+  }
+  const loaded = loadProjectFacts(options, projectInfo, priorState)
+  return {
+    projectRoot: projectInfo.projectRoot,
+    projectCanonical: projectInfo.projectCanonical,
+    profilePath: loaded.profilePath,
+    skillsDir: loaded.skillsDir,
+    indexPath: loaded.indexPath,
+    facts: loaded.facts,
+    priorState,
+  }
+}
+
 function receiptLikeOperationsFromPlan(operations) {
   return operations.map((operation) => {
     let outcome = "failed"
@@ -669,24 +734,29 @@ function buildRollbackResult({
 }
 
 function atomicSymlinkWrite(targetAbs, linkTarget) {
-  const tempPath = `${targetAbs}.peritia-tmp`
-  const existingTemp = (() => {
+  let tempPath = null
+  for (let attempt = 0; attempt < 1000; attempt += 1) {
+    const candidate = nextTempPath(targetAbs)
     try {
-      return lstatSync(tempPath)
+      // symlinkSync is exclusive: fail EEXIST rather than overwriting or
+      // deleting a pre-existing unmanaged temp-collision entry.
+      symlinkSync(linkTarget, candidate)
+      tempPath = candidate
+      break
     } catch (error) {
-      if (error?.code === "ENOENT") return null
+      if (error?.code === "EEXIST") continue
       throw error
     }
-  })()
-  if (existingTemp) {
-    if (existingTemp.isSymbolicLink() || existingTemp.isFile()) unlinkSync(tempPath)
-    else throw new Error(`${tempPath} exists and is not a removable temp entry`)
+  }
+  if (tempPath === null) {
+    throw new Error(`cannot allocate a non-colliding temp symlink for ${targetAbs}`)
   }
   try {
-    symlinkSync(linkTarget, tempPath)
     renameSync(tempPath, targetAbs)
   } catch (error) {
     try {
+      // Only the temp symlink this call created is removed; pre-existing
+      // collision entries were never touched.
       const tempStat = lstatSync(tempPath)
       if (tempStat.isSymbolicLink() || tempStat.isFile()) unlinkSync(tempPath)
     } catch {}
@@ -734,10 +804,8 @@ function autoRestoreApplied(applied) {
 
 export async function runActivationApply(options, { hooks } = {}) {
   const createdAt = resolveCreatedAt(options.createdAt)
-  const projectInfo = resolveProject(options.project)
-  const { projectRoot, projectCanonical } = projectInfo
-  const priorState = readPriorState(projectRoot, projectCanonical)
-  const profilePath = resolve(options.profile ?? join(projectRoot, PROFILE_PATH))
+  const observation = readActivationObservation(options)
+  const { projectRoot, projectCanonical, profilePath, priorState } = observation
 
   if (priorState.unsafe) {
     return buildApplyResult({
@@ -752,7 +820,7 @@ export async function runActivationApply(options, { hooks } = {}) {
     })
   }
 
-  const loaded = loadProjectFacts(options, projectInfo, priorState)
+  const loaded = { profilePath, facts: observation.facts }
   const decision = evaluateActivationApply({
     facts: loaded.facts,
     approval: { planDigest: options.planDigest ?? null, yes: options.yes === true },
@@ -782,7 +850,7 @@ export async function runActivationApply(options, { hooks } = {}) {
       requestedPlanDigest: options.planDigest ?? null,
       yes: options.yes,
       decision,
-      receipt: decision.existingReceipt,
+      receipt: decision.idempotent ? decision.existingReceipt : null,
       diagnostics: decision.diagnostics,
       message:
         decision.noopReason === "idempotent"

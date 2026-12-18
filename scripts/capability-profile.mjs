@@ -1,36 +1,29 @@
 #!/usr/bin/env node
 // capability-profile.mjs — thin read-only entry point for the pure Capability
-// profile resolver (SPEC-0164).
+// profile resolver (SPEC-0164; shared observation model SPEC-0176).
 //
 // Reads `.peritia/profile.json`, observes project-local native host roots and
-// indexed skill metadata, calls the pure resolver in
+// indexed skill metadata (sharing the activation observation/managed-ownership
+// model with the apply adapter, read-only), calls the pure resolver in
 // src/capabilities/profiles/resolver.ts and prints a deterministic plan.
 // Read-only: no writes, apply, installer, shell, model, network, global root
-// mutation or dynamic dependency. SPEC-0165 owns any `peritia capability` CLI
-// integration; this slice adds no `bin/peritia.mjs` command.
+// mutation or dynamic dependency; authorized apply/rollback lives in the
+// separate activation scripts.
 
-import { createHash } from "node:crypto"
-import {
-  existsSync,
-  lstatSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  statSync,
-} from "node:fs"
-import { basename, dirname, join, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
-import { HOST_DEFINITIONS, PROFILE_PATH } from "../src/capabilities/profiles/model.ts"
 import { resolveCapabilityProfile } from "../src/capabilities/profiles/resolver.ts"
+import { readActivationObservation } from "./lib/activation-io.mjs"
 
 const USAGE = `Usage: node scripts/capability-profile.mjs [options]
 
 Resolve a Capability profile (.peritia/profile.json v1) into a deterministic,
-read-only plan. Never writes, applies, installs, removes, runs a shell, calls a
-model or network, or mutates global roots.
+read-only plan. Reads prior .peritia/activation receipt/backup state read-only
+to mark matching managed targets, sharing the activation apply observation
+model so plan digests match authorized apply/replace flows. Never writes,
+applies, installs, removes, runs a shell, calls a model or network, or mutates
+global roots.
 
 Options:
-  --profile <path>       profile JSON (default <project>/${PROFILE_PATH})
+  --profile <path>       profile JSON (default <project>/.peritia/profile.json)
   --project <dir>        project root for observed native host roots (default cwd)
   --skills <dir>         skills directory (default <repo>/skills)
   --skills-index <path>  skills.index.json (default <repo>/skills.index.json)
@@ -94,126 +87,6 @@ function parseArgs(argv) {
     }
   }
   return options
-}
-
-function readJsonFile(path, label) {
-  let text
-  try {
-    text = readFileSync(path, "utf8")
-  } catch (error) {
-    throw new Error(`cannot read ${label} ${path}: ${error?.code ?? error?.message ?? error}`)
-  }
-  try {
-    return JSON.parse(text)
-  } catch (error) {
-    throw new Error(`cannot parse ${label} ${path}: ${error?.message ?? error}`)
-  }
-}
-
-function readSkillsIndex(path) {
-  const raw = readJsonFile(path, "skills index")
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-    throw new Error(`skills index ${path} must be a JSON object`)
-  }
-  const scopes = raw.scopes
-  if (scopes === undefined) return { capabilities: {}, ids: [] }
-  if (scopes === null || typeof scopes !== "object" || Array.isArray(scopes)) {
-    throw new Error(`skills index ${path} scopes must be an object`)
-  }
-  const capabilities = {}
-  const ids = new Set()
-  for (const name of Object.keys(scopes).sort()) {
-    const scope = scopes[name]
-    const list =
-      scope && typeof scope === "object" && Array.isArray(scope.skills)
-        ? scope.skills.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim())
-        : []
-    capabilities[name] = [...new Set(list)].sort()
-    for (const id of capabilities[name]) ids.add(id)
-  }
-  return { capabilities, ids: [...ids].sort() }
-}
-
-function skillDigest(dir) {
-  const hash = createHash("sha256")
-  const files = []
-  const walk = (current, rel) => {
-    for (const entry of readdirSync(current, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      const abs = join(current, entry.name)
-      const relPath = rel ? `${rel}/${entry.name}` : entry.name
-      if (entry.isDirectory()) walk(abs, relPath)
-      else if (entry.isFile()) files.push([relPath, abs])
-    }
-  }
-  walk(dir, "")
-  for (const [relPath, abs] of files) {
-    hash.update(relPath)
-    hash.update("\0")
-    hash.update(readFileSync(abs))
-    hash.update("\0")
-  }
-  return `sha256:${hash.digest("hex")}`
-}
-
-function readPackageVersion(repoRoot) {
-  try {
-    const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"))
-    return typeof pkg?.version === "string" && pkg.version.length > 0 ? pkg.version : null
-  } catch {
-    return null
-  }
-}
-
-function observeTarget(projectRoot, relTarget, expectedSkillId) {
-  const abs = join(projectRoot, relTarget)
-  try {
-    const stat = lstatSync(abs)
-    if (stat.isSymbolicLink()) {
-      let link = null
-      try {
-        link = readlinkSync(abs)
-      } catch {
-        link = null
-      }
-      let resolvedPath = null
-      let exists = false
-      let isSkillDirectory = false
-      if (link !== null) {
-        resolvedPath = resolve(dirname(abs), link)
-        exists = existsSync(resolvedPath)
-        if (exists) {
-          try {
-            isSkillDirectory = statSync(resolvedPath).isDirectory() && existsSync(join(resolvedPath, "SKILL.md"))
-          } catch {
-            isSkillDirectory = false
-          }
-        }
-      }
-      return {
-        kind: "symlink",
-        target: link,
-        skillId: isSkillDirectory && resolvedPath ? basename(resolvedPath) : null,
-        managed: false,
-        dangling: !exists,
-      }
-    }
-    if (stat.isDirectory()) {
-      return {
-        kind: "directory",
-        skillId: existsSync(join(abs, "SKILL.md")) ? expectedSkillId : null,
-        unmanaged: true,
-      }
-    }
-    if (stat.isFile()) {
-      return { kind: "file", unmanaged: true }
-    }
-    return { kind: "unknown", reason: "unsupported filesystem entry type" }
-  } catch (error) {
-    if (error?.code === "ENOENT") return { kind: "missing" }
-    return { kind: "unknown", reason: String(error?.code ?? "unreadable target") }
-  }
 }
 
 function formatText(result) {
@@ -293,50 +166,12 @@ function formatText(result) {
 }
 
 function run(options) {
-  const here = dirname(fileURLToPath(import.meta.url))
-  const repoRoot = resolve(here, "..")
-  const projectRoot = resolve(options.project ?? process.cwd())
-  const profilePath = resolve(options.profile ?? join(projectRoot, PROFILE_PATH))
-  const skillsDir = resolve(options.skills ?? join(repoRoot, "skills"))
-  const indexPath = resolve(options.skillsIndex ?? join(repoRoot, "skills.index.json"))
-
-  const profile = readJsonFile(profilePath, "profile")
-  const index = readSkillsIndex(indexPath)
-  if (!existsSync(skillsDir) || !statSync(skillsDir).isDirectory()) {
-    throw new Error(`cannot read skills directory ${skillsDir}`)
+  const observation = readActivationObservation(options)
+  if (observation.priorState.unsafe) {
+    throw new Error(`state path unsafe: ${observation.priorState.unsafe}`)
   }
-  const packageVersion = readPackageVersion(repoRoot)
-
-  const skills = index.ids.map((id) => {
-    const dir = join(skillsDir, id)
-    const present = existsSync(join(dir, "SKILL.md"))
-    return {
-      id,
-      path: present ? dir : null,
-      version: null,
-      digest: present ? skillDigest(dir) : null,
-      dependencies: [],
-    }
-  })
-  const identity = {}
-  for (const meta of skills) {
-    identity[meta.id] = { version: packageVersion, digest: meta.digest }
-  }
-
-  const observed = { targets: {} }
-  for (const meta of skills) {
-    for (const definition of HOST_DEFINITIONS) {
-      const relTarget = `${definition.root}/${meta.id}`
-      observed.targets[relTarget] = observeTarget(projectRoot, relTarget, meta.id)
-    }
-  }
-
   const result = resolveCapabilityProfile({
-    profile,
-    skills,
-    capabilities: index.capabilities,
-    identity,
-    observed,
+    ...observation.facts,
     hosts: options.hosts,
   })
 

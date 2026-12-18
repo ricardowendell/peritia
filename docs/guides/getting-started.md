@@ -107,13 +107,14 @@ node "$SRC/bin/peritia.mjs" activation apply --project . --plan-digest "$DIGEST"
 node "$SRC/bin/peritia.mjs" activation rollback --project . --created-at 2026-12-18T00:00:01.000Z --json
 ```
 
-Apply writes only `.peritia/profile.json` state already present, the preimage
-backup `.peritia/activation/backup.json` before any mutation, managed symlinks
-inside exact project-local native roots (`.opencode/skills`, `.github/skills`,
-`.claude/skills`) and the apply receipt `.peritia/activation/receipt.json`
-(schema `1.0.0`). It refuses stale/mismatched/blocking/conflict/drifted plans
-with zero writes, preserves unmanaged/conflict/preserved targets, treats repeat
-apply and skip/preserve-only plans as no-op and auto-restores partial failures.
+Apply writes only the preimage backup `.peritia/activation/backup.json` before
+any mutation, managed symlinks inside exact project-local native roots
+(`.opencode/skills`, `.github/skills`, `.claude/skills`) and the apply receipt
+`.peritia/activation/receipt.json` (schema `1.0.0`); it never writes or edits
+`.peritia/profile.json`. It refuses stale/mismatched/blocking/conflict/drifted
+plans with zero writes, preserves unmanaged/conflict/preserved targets,
+treats repeat apply and skip/preserve-only plans as no-op and auto-restores
+partial failures.
 Rollback verifies the applied postimage, removes only links created by that
 apply, restores only replaced managed preimages and refuses drift with no
 removals; a repeat rollback is a no-op.

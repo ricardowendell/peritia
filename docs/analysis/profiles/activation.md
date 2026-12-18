@@ -11,7 +11,11 @@ activation is added (#70/#71 remain planned).
 
 ## Approval and eligibility
 
-Apply requires explicit caller **Approval**:
+`peritia activation plan` shares the same observation/managed-ownership model
+as apply (`scripts/lib/activation-io.mjs`) and reads prior
+`.peritia/activation/{receipt,backup}.json` read-only, so the public plan digest
+matches the authorized apply/replace resolution when prior managed state
+exists. Apply requires explicit caller **Approval**:
 
 - `--plan-digest <sha256:...>` matching the recomputed resolution digest exactly
   (`plan-digest-mismatch` refuses stale/mismatched digests);
@@ -42,8 +46,9 @@ the resolved skill directory on disk.
 ## Preimage backup (written before mutation)
 
 Before the first target mutation the adapter writes
-`<project>/.peritia/activation/backup.json` atomically (same-directory temp
-file + rename, refusing symlinked/non-regular state paths). Its schema:
+`<project>/.peritia/activation/backup.json` atomically (unique same-directory
+temp file exclusive-create + rename, never deleting pre-existing temp-collision
+entries and refusing symlinked/non-regular state paths). Its schema:
 
 ```json
 {
@@ -88,8 +93,10 @@ matching prior ownership is refused (`managed-ownership-unproven`).
 ## Atomic apply transaction and receipt
 
 For each affected target, the adapter verifies the preimage again, then creates
-or replaces the symlink atomically using a temp symlink in the same exact host
-root followed by rename. Host root directories are created only as real
+or replaces the symlink atomically using a uniquely named exclusive temp
+symlink in the same exact host root followed by rename; pre-existing
+unmanaged temp-collision entries are never deleted or overwritten. Host root
+directories are created only as real
 directories inside the project canonical root; symlinked state or host-root
 components are refused with zero writes.
 
@@ -145,12 +152,15 @@ adapter clock; with fixed `--created-at` output is byte-deterministic.
 
 ### Idempotence and no-op
 
-- If an applied receipt with the same supplied plan digest exists and the
-  current observations match its `postimage`, apply returns `noop` with exit 0
-  and writes nothing.
+- If an applied receipt with the same supplied plan digest exists, the current
+  resolution is validated first (non-blocking/conflict-free, no errors and no
+  new `create-link`/`replace-managed` operations), and current observations
+  match its `postimage`, apply returns `noop` with exit 0 and writes nothing.
+  A stale old digest after the current profile/plan becomes blocking,
+  conflicting or requires new operations is refused, never a no-op.
 - A fresh resolution containing only `skip`/`preserve` operations (and valid
-  approval for its digest) returns `noop` with exit 0 and writes no backup,
-  receipt, state directory or link.
+  approval for its current digest) returns `noop` with exit 0 and writes no
+  backup, receipt, state directory or link.
 - Approval is still required for no-op invocations.
 
 ### Mid-apply failure and auto-restore

@@ -449,6 +449,53 @@ test("pure apply idempotence short-circuits matching applied postimages and refu
   assert.equal(noYes.decision, "refused")
   assert.ok(noYes.diagnostics.some((item) => item.code === "approval-not-confirmed"))
   assert.equal(noYes.idempotent, false)
+
+  const blockingRepeat = evaluateActivationApply({
+    facts: baseFacts({
+      profile: { version: 1, enabled: ["alpha", "ghost"] },
+      observed: postObserved,
+    }),
+    approval: { planDigest: digest, yes: true },
+    createdAt: FIXED_CREATED_AT,
+    prior: { receipt: applied.transaction.receipt, backup: applied.transaction.backup },
+  })
+  assert.equal(blockingRepeat.decision, "refused")
+  assert.equal(blockingRepeat.idempotent, false)
+  assert.equal(blockingRepeat.transaction, null)
+  assert.ok(blockingRepeat.diagnostics.some((item) => item.code === "plan-blocking"))
+  assert.ok(blockingRepeat.diagnostics.some((item) => item.code === "skill-unknown"))
+
+  const conflictRepeat = evaluateActivationApply({
+    facts: baseFacts({
+      observed: {
+        targets: {
+          ".opencode/skills/alpha": { kind: "file", unmanaged: true },
+        },
+      },
+    }),
+    approval: { planDigest: digest, yes: true },
+    createdAt: FIXED_CREATED_AT,
+    prior: { receipt: applied.transaction.receipt, backup: applied.transaction.backup },
+  })
+  assert.equal(conflictRepeat.decision, "refused")
+  assert.equal(conflictRepeat.idempotent, false)
+  assert.equal(conflictRepeat.transaction, null)
+  assert.ok(conflictRepeat.diagnostics.some((item) => item.code === "plan-conflict"))
+  assert.ok(conflictRepeat.diagnostics.some((item) => item.code === "target-conflict"))
+
+  const newActionRepeat = evaluateActivationApply({
+    facts: baseFacts({
+      profile: { version: 1, enabled: ["alpha", "beta"] },
+      observed: postObserved,
+    }),
+    approval: { planDigest: digest, yes: true },
+    createdAt: FIXED_CREATED_AT,
+    prior: { receipt: applied.transaction.receipt, backup: applied.transaction.backup },
+  })
+  assert.equal(newActionRepeat.decision, "refused")
+  assert.equal(newActionRepeat.idempotent, false)
+  assert.equal(newActionRepeat.transaction, null)
+  assert.ok(newActionRepeat.diagnostics.some((item) => item.code === "plan-digest-mismatch"))
 })
 
 test("pure rollback plan restores/removes only applied targets, refuses drift with no operations and is a repeat no-op", () => {
@@ -880,6 +927,88 @@ test("activation-apply preserves unmanaged directories and refuses conflicts and
   }
 })
 
+test("activation-apply refuses an old applied digest after the current resolution becomes blocking or conflicting", () => {
+  const base = tempRoot("peritia activation stale current ")
+  try {
+    const blockingProject = makeProject(base, "blocking")
+    const blockingDigest = planDigest(blockingProject)
+    const first = run(applyScript, [
+      "--project",
+      blockingProject,
+      "--plan-digest",
+      blockingDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(first.status, 0, first.stderr)
+    assert.equal(JSON.parse(first.stdout).status, "applied")
+
+    writeFileSync(
+      join(blockingProject, ".peritia", "profile.json"),
+      `${JSON.stringify({ version: 1, enabled: ["find-blind-spots", "ghost"] }, null, 2)}\n`,
+    )
+    const beforeBlocking = snapshotTree(blockingProject)
+    const blocking = run(applyScript, [
+      "--project",
+      blockingProject,
+      "--plan-digest",
+      blockingDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(blocking.status, 1, blocking.stderr)
+    assert.equal(blocking.stderr, "")
+    const blockingOutput = JSON.parse(blocking.stdout)
+    assert.equal(blockingOutput.status, "refused")
+    assert.equal(blockingOutput.ok, false)
+    assert.equal(blockingOutput.diagnostics.some((item) => item.code === "plan-blocking"), true)
+    assert.equal(blockingOutput.diagnostics.some((item) => item.code === "skill-unknown"), true)
+    assert.equal(blockingOutput.diagnostics.some((item) => item.code === "plan-digest-mismatch"), true)
+    assert.equal(blockingOutput.operations.length, 0)
+    assert.deepEqual(snapshotTree(blockingProject), beforeBlocking)
+
+    const conflictProject = makeProject(base, "conflict after apply")
+    const conflictDigest = planDigest(conflictProject)
+    const applied = run(applyScript, [
+      "--project",
+      conflictProject,
+      "--plan-digest",
+      conflictDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applied.status, 0, applied.stderr)
+    const target = join(conflictProject, ".opencode", "skills", "review-code")
+    rmSync(target)
+    writeFileSync(target, "unmanaged file after apply\n")
+    const beforeConflict = snapshotTree(conflictProject)
+    const conflict = run(applyScript, [
+      "--project",
+      conflictProject,
+      "--plan-digest",
+      conflictDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(conflict.status, 1, conflict.stderr)
+    const conflictOutput = JSON.parse(conflict.stdout)
+    assert.equal(conflictOutput.status, "refused")
+    assert.equal(conflictOutput.diagnostics.some((item) => item.code === "plan-conflict"), true)
+    assert.equal(conflictOutput.diagnostics.some((item) => item.code === "target-conflict"), true)
+    assert.deepEqual(snapshotTree(conflictProject), beforeConflict)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test("activation-apply refuses missing/stale approval, invalid timestamps, read errors and symlinked host/state escapes with zero writes", () => {
   const base = tempRoot("peritia activation approvals ")
   try {
@@ -978,9 +1107,9 @@ test("activation-apply refuses missing/stale approval, invalid timestamps, read 
     const beforeOutside = snapshotTree(outside)
 
     const symlinkStateProject = makeProject(base, "symlink state")
+    const stateDigest = planDigest(symlinkStateProject)
     symlinkSync(outside, join(symlinkStateProject, ".peritia", "activation"))
     const beforeStateProject = snapshotTree(symlinkStateProject)
-    const stateDigest = planDigest(symlinkStateProject)
     const symlinkState = run(applyScript, [
       "--project",
       symlinkStateProject,
@@ -1059,6 +1188,169 @@ test("activation-apply skip-only plan is a no-op and writes no backup or receipt
     assert.equal(output.backupDigest, null)
     assert.deepEqual(snapshotTree(project), before)
     assert.equal(existsSync(join(project, ".peritia", "activation")), false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("malformed or literal null receipt/backup state maps to exit 2 while missing receipt stays exit 1", () => {
+  const base = tempRoot("peritia activation malformed state ")
+  try {
+    const project = makeProject(base, "rollback malformed")
+    const activationDir = join(project, ".peritia", "activation")
+    mkdirSync(activationDir, { recursive: true })
+    const receiptPath = join(activationDir, "receipt.json")
+    for (const content of ["null\n", "[]\n", "\"receipt\"\n", "{}\n"]) {
+      writeFileSync(receiptPath, content)
+      const before = snapshotTree(project)
+      const result = run(rollbackScript, ["--project", project, "--created-at", ROLLBACK_CREATED_AT, "--json"])
+      assert.equal(result.status, 2, `${content.trim()}: ${result.stderr}`)
+      assert.equal(result.stdout, "", content.trim())
+      assert.match(result.stderr, /malformed activation receipt/, content.trim())
+      assert.deepEqual(snapshotTree(project), before, `${content.trim()} must not change files`)
+    }
+
+    const backupProject = makeProject(base, "backup null")
+    const backupDigest = planDigest(backupProject)
+    assert.equal(
+      run(applyScript, [
+        "--project",
+        backupProject,
+        "--plan-digest",
+        backupDigest,
+        "--yes",
+        "--created-at",
+        FIXED_CREATED_AT,
+      ]).status,
+      0,
+    )
+    writeFileSync(join(backupProject, ".peritia", "activation", "backup.json"), "null\n")
+    const beforeBackupRollback = snapshotTree(backupProject)
+    const backupRollback = run(rollbackScript, [
+      "--project",
+      backupProject,
+      "--created-at",
+      ROLLBACK_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(backupRollback.status, 2, backupRollback.stderr)
+    assert.equal(backupRollback.stdout, "")
+    assert.match(backupRollback.stderr, /malformed activation backup/)
+    assert.deepEqual(snapshotTree(backupProject), beforeBackupRollback)
+
+    const applyProject = makeProject(base, "apply malformed")
+    const applyDigest = planDigest(applyProject)
+    mkdirSync(join(applyProject, ".peritia", "activation"), { recursive: true })
+    writeFileSync(join(applyProject, ".peritia", "activation", "receipt.json"), "null\n")
+    const beforeApplyMalformed = snapshotTree(applyProject)
+    const applyMalformed = run(applyScript, [
+      "--project",
+      applyProject,
+      "--plan-digest",
+      applyDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applyMalformed.status, 2, applyMalformed.stderr)
+    assert.equal(applyMalformed.stdout, "")
+    assert.match(applyMalformed.stderr, /malformed activation receipt/)
+    assert.deepEqual(snapshotTree(applyProject), beforeApplyMalformed)
+
+    const applyBackupProject = makeProject(base, "apply backup malformed")
+    const applyBackupDigest = planDigest(applyBackupProject)
+    assert.equal(
+      run(applyScript, [
+        "--project",
+        applyBackupProject,
+        "--plan-digest",
+        applyBackupDigest,
+        "--yes",
+        "--created-at",
+        FIXED_CREATED_AT,
+      ]).status,
+      0,
+    )
+    writeFileSync(join(applyBackupProject, ".peritia", "activation", "backup.json"), "null\n")
+    const beforeApplyBackup = snapshotTree(applyBackupProject)
+    const applyBackupMalformed = run(applyScript, [
+      "--project",
+      applyBackupProject,
+      "--plan-digest",
+      applyBackupDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applyBackupMalformed.status, 2, applyBackupMalformed.stderr)
+    assert.equal(applyBackupMalformed.stdout, "")
+    assert.match(applyBackupMalformed.stderr, /malformed activation backup/)
+    assert.deepEqual(snapshotTree(applyBackupProject), beforeApplyBackup)
+
+    const missingProject = makeProject(base, "missing receipt")
+    const beforeMissing = snapshotTree(missingProject)
+    const missing = run(rollbackScript, [
+      "--project",
+      missingProject,
+      "--created-at",
+      ROLLBACK_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(missing.status, 1, missing.stderr)
+    assert.equal(JSON.parse(missing.stdout).status, "refused")
+    assert.equal(JSON.parse(missing.stdout).diagnostics.some((item) => item.code === "receipt-missing"), true)
+    assert.deepEqual(snapshotTree(missingProject), beforeMissing)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("activation apply preserves pre-existing unmanaged temp-collision entries", () => {
+  const base = tempRoot("peritia activation temp collision ")
+  try {
+    const project = makeProject(base)
+    mkdirSync(join(project, ".opencode", "skills"), { recursive: true })
+    const symlinkCollision = join(project, ".opencode", "skills", "find-blind-spots.peritia-tmp")
+    writeFileSync(symlinkCollision, "unmanaged symlink temp collision\n")
+    mkdirSync(join(project, ".peritia", "activation"), { recursive: true })
+    const stateCollision = join(project, ".peritia", "activation", "backup.json.tmp")
+    writeFileSync(stateCollision, "unmanaged state temp collision\n")
+    const digest = planDigest(project)
+    const applied = run(applyScript, [
+      "--project",
+      project,
+      "--plan-digest",
+      digest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applied.status, 0, applied.stderr)
+    assert.equal(JSON.parse(applied.stdout).status, "applied")
+    assert.equal(readFileSync(symlinkCollision, "utf8"), "unmanaged symlink temp collision\n")
+    assert.equal(readFileSync(stateCollision, "utf8"), "unmanaged state temp collision\n")
+    assert.deepEqual(
+      readdirSync(join(project, ".opencode", "skills")).sort(),
+      [...coreSkills, "find-blind-spots.peritia-tmp"].sort(),
+    )
+    assert.deepEqual(
+      readdirSync(join(project, ".peritia", "activation")).sort(),
+      ["backup.json", "backup.json.tmp", "receipt.json"],
+    )
+    const rolled = run(rollbackScript, [
+      "--project",
+      project,
+      "--created-at",
+      ROLLBACK_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(rolled.status, 0, rolled.stderr)
+    assert.equal(readFileSync(symlinkCollision, "utf8"), "unmanaged symlink temp collision\n")
+    assert.equal(readFileSync(stateCollision, "utf8"), "unmanaged state temp collision\n")
+    assert.deepEqual(readdirSync(join(project, ".opencode", "skills")), ["find-blind-spots.peritia-tmp"])
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
@@ -1184,7 +1476,17 @@ test("activation-apply replaces managed targets with prior ownership and rollbac
     rmSync(reviewTarget)
     symlinkSync(join(repo, "skills", "python-luminary"), reviewTarget)
 
-    const secondDigest = computedApplyDigest(project)
+    const secondPlan = run(profileScript, ["--project", project, "--json"])
+    assert.equal(secondPlan.status, 0, secondPlan.stderr)
+    const secondPlanReport = JSON.parse(secondPlan.stdout)
+    const secondDigest = secondPlanReport.digest
+    assert.equal(
+      secondPlanReport.plan.operations.some(
+        (item) => item.action === "replace-managed" && item.skillId === "review-code",
+      ),
+      true,
+      "public activation plan reports the managed replacement",
+    )
     const second = run(applyScript, [
       "--project",
       project,
@@ -1198,6 +1500,7 @@ test("activation-apply replaces managed targets with prior ownership and rollbac
     assert.equal(second.status, 0, second.stderr)
     const secondOutput = JSON.parse(second.stdout)
     assert.equal(secondOutput.status, "applied")
+    assert.equal(secondOutput.computedPlanDigest, secondDigest)
     assert.deepEqual(secondOutput.summary, { created: 1, replaced: 1, skipped: 1, preserved: 0 })
     assert.equal(secondOutput.operations.some((item) => item.action === "replace-managed" && item.outcome === "replaced"), true)
     assert.equal(secondOutput.operations.some((item) => item.action === "create-link" && item.outcome === "created"), true)
@@ -1210,6 +1513,25 @@ test("activation-apply replaces managed targets with prior ownership and rollbac
     assert.equal(replacedBackup.preimage.kind, "symlink")
     assert.equal(replacedBackup.preimage.target, join(repo, "skills", "python-luminary"))
     assert.equal(readFileSync(unmanagedFile, "utf8"), "keep me\n")
+
+    const repeatPlan = run(profileScript, ["--project", project, "--json"])
+    assert.equal(repeatPlan.status, 0, repeatPlan.stderr)
+    const repeatPlanDigest = JSON.parse(repeatPlan.stdout).digest
+    const repeatViaPlan = run(applyScript, [
+      "--project",
+      project,
+      "--plan-digest",
+      repeatPlanDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(repeatViaPlan.status, 0, repeatViaPlan.stderr)
+    const repeatViaPlanOutput = JSON.parse(repeatViaPlan.stdout)
+    assert.equal(repeatViaPlanOutput.status, "noop")
+    assert.equal(repeatViaPlanOutput.computedPlanDigest, repeatPlanDigest)
+    assert.deepEqual(repeatViaPlanOutput.summary, { created: 0, replaced: 0, skipped: 3, preserved: 0 })
 
     const rollback = run(rollbackScript, [
       "--project",

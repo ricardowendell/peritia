@@ -877,37 +877,10 @@ export function evaluateActivationApply(input: ActivationApplyInput): Activation
     )
   }
 
-  if (
-    approval.yes === true &&
-    hasDigest &&
-    parsedPriorReceipt &&
-    parsedPriorReceipt.status === "applied" &&
-    parsedPriorReceipt.planDigest === approval.planDigest &&
-    postimageMatches(parsedPriorReceipt.postimage, input.facts.observed)
-  ) {
-    return {
-      decision: "noop",
-      planDigest: parsedPriorReceipt.planDigest,
-      resolutionDigest: resolvedDigest,
-      diagnostics: [],
-      operations: resolution.plan.operations,
-      summary: emptySummary(),
-      transaction: null,
-      existingReceipt: parsedPriorReceipt,
-      idempotent: true,
-      noopReason: "idempotent",
-    }
-  }
-
-  if (hasDigest && approval.planDigest !== resolvedDigest) {
-    diagnostics.push(
-      diagnostic(
-        "plan-digest-mismatch",
-        `plan digest ${approval.planDigest} does not match current resolution digest ${resolvedDigest}`,
-      ),
-    )
-  }
-
+  // Validate the CURRENT resolution first, even when a prior applied receipt
+  // exists. A stale digest must never be accepted as an idempotent no-op when
+  // the profile/plan has since become blocking, conflicting or requires new
+  // operations.
   for (const item of resolution.diagnostics) {
     diagnostics.push(item)
   }
@@ -985,6 +958,41 @@ export function evaluateActivationApply(input: ActivationApplyInput): Activation
         )
       }
     }
+  }
+
+  const currentErrorDiagnostics = diagnostics.filter((item) => item.severity === "error")
+  const idempotentRepeat =
+    currentErrorDiagnostics.length === 0 &&
+    eligibleOperations.length === 0 &&
+    approval.yes === true &&
+    hasDigest &&
+    parsedPriorReceipt !== null &&
+    parsedPriorReceipt.status === "applied" &&
+    parsedPriorReceipt.planDigest === approval.planDigest &&
+    postimageMatches(parsedPriorReceipt.postimage, input.facts.observed)
+
+  if (idempotentRepeat && parsedPriorReceipt) {
+    return {
+      decision: "noop",
+      planDigest: parsedPriorReceipt.planDigest,
+      resolutionDigest: resolvedDigest,
+      diagnostics: sortDiagnostics(diagnostics),
+      operations: resolution.plan.operations,
+      summary: emptySummary(),
+      transaction: null,
+      existingReceipt: parsedPriorReceipt,
+      idempotent: true,
+      noopReason: "idempotent",
+    }
+  }
+
+  if (hasDigest && approval.planDigest !== resolvedDigest) {
+    diagnostics.push(
+      diagnostic(
+        "plan-digest-mismatch",
+        `plan digest ${approval.planDigest} does not match current resolution digest ${resolvedDigest}`,
+      ),
+    )
   }
 
   const errorDiagnostics = diagnostics.filter((item) => item.severity === "error")

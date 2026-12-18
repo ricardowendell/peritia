@@ -198,9 +198,12 @@ no `bin/peritia` command (`SPEC-0165` owns CLI integration).
   `peritia activation apply|rollback` with exact plan digest + `--yes`,
   preimage backup (`.peritia/activation/backup.json`), apply receipt
   (`.peritia/activation/receipt.json`), auto-restore on failure and
-  drift-refusing rollback; see [`activation.md`](activation.md). No installer,
-  registry, tarball/npm distribution, contextual automatic activation or global
-  root mutation is available.
+  drift-refusing rollback; see [`activation.md`](activation.md). Both the
+  read-only entry point and apply share one observation/managed-ownership model
+  (prior receipt/backup read-only) so `activation plan --json` digests match
+  authorized fresh/replace/repeat apply flows. No installer, registry,
+  tarball/npm distribution, contextual automatic activation or global root
+  mutation is available.
 - No host-native adapter or live host invocation; readiness/discovery are
   computed from observed project-root filesystem state, not host APIs.
 - Package version is repository-wide identity metadata, not a per-skill

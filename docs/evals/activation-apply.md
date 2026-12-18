@@ -20,17 +20,17 @@ worktree. Node 24+ is required for the CLI and TypeScript checks.
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/activation.test.mjs` | exit 0 — `tests 14`, `pass 14`, `fail 0` |
+| `node --test scripts/lib/activation.test.mjs` | exit 0 — `tests 17`, `pass 17`, `fail 0` |
 | `node --test scripts/lib/cli.test.mjs` | exit 0 — `tests 24`, `pass 24`, `fail 0` |
 | `node --test scripts/lib/capability-transparency.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` |
 | `node scripts/check-capability-transparency.mjs` | exit 0 — `ok capability transparency — 6 documents checked` |
 | `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
-| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (119 modules, 361 dependencies cruised)` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 445`, `pass 445`, `fail 0` |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (119 modules, 357 dependencies cruised)` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 448`, `pass 448`, `fail 0` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
 | `node scripts/validate-skills.mjs --root skills` | exit 0 — `Scanned 18 SKILL.md across 1 roots. All clear.` |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only) |
-| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0176-activation-apply-rollback.md --base HEAD~1` | exit 0 — contract holds (only the 19 declared files changed) |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0176-activation-apply-rollback.md --base HEAD~1` | exit 0 — 9 `files-declared-untouched` warnings only for declared files untouched by the fix commit (no errors/undeclared files); `--base f27f2d2` branch diff touches exactly the 20 declared files |
 
 Repository policy gates after implementation (worktree):
 
@@ -60,7 +60,14 @@ The pure `src/capabilities/profiles/activation.ts` tests cover:
   `managed-ownership-unproven` without it) and recording the exact prior
   symlink preimage;
 - idempotent repeat apply short-circuiting a matching applied receipt/postimage
-  and still refusing a missing `--yes`;
+  only after current-resolution validation (blocking/conflict diagnostics and
+  new `create-link`/`replace-managed` actions refuse an old digest as
+  `plan-blocking`/`plan-conflict`/`plan-digest-mismatch`), and still refusing a
+  missing `--yes`;
+- shared observation/managed-ownership model: public `activation plan --json`
+  digest matches activation-apply computed digest for fresh apply, reports
+  `replace-managed` for prior managed targets, and its plan digest drives a
+  successful apply/replacement plus a repeat-plan skip-only no-op;
 - rollback planning: postimage drift refuses with `rollback-drift` and zero
   operations/removals; matching applied postimage removes created links/restores
   replaced managed preimages; updated receipt status `rolled_back`, rollback
@@ -102,6 +109,14 @@ compare project/HOME snapshots:
   auto-restores the first created link, leaves no target symlinks, writes a
   `failed` receipt with the error and keeps the preimage backup; rollback of
   that failed receipt refuses `receipt-not-applied` exit 1;
+- malformed state mapping: literal JSON `null`, arrays/primitives and
+  schema-invalid receipt/backup files exit 2 with `malformed activation
+  receipt`/`malformed activation backup` for both apply and rollback without
+  changing files, while a truly missing rollback receipt remains exit 1
+  `receipt-missing`;
+- temp-collision safety: pre-existing unmanaged `<target>.peritia-tmp` and
+  state `backup.json.tmp` files are preserved byte-for-byte across apply and
+  rollback; uniquely named exclusive temp files leave no leftovers;
 - replace-managed + rollback: applying a second plan after removing one created
   target and repointing another to a different skill replaces only the managed
   target (with its exact symlink preimage) and creates the missing target;
