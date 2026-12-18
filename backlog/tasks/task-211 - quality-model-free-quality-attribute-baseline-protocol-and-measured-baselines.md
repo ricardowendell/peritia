@@ -1,9 +1,10 @@
 ---
 id: TASK-211
 title: 'quality: model-free quality-attribute baseline protocol and measured baselines'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T17:25:00Z'
+updated_date: '2026-12-18T19:39:00Z'
 labels:
   - v2
   - quality
@@ -29,5 +30,5 @@ Origin: #116 first slice (V2.25.0; depends SPEC-0184 archive/consumer surface). 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0185 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; baseline protocol and reproducible raw-sample/p50/p95 measurements cover release/CLI/activation/compatibility/resources/developer/reliability scenarios with honest limits and advisory-only budgets.
+- [x] #1 SPEC-0185 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; baseline protocol and reproducible raw-sample/p50/p95 measurements cover release/CLI/activation/compatibility/resources/developer/reliability scenarios with honest limits and advisory-only budgets.
 <!-- AC:END -->

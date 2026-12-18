@@ -740,32 +740,39 @@ spine. Current state:
   dependency/lockfile, GitHub admin/security settings, new CI jobs/scanners,
   DB/daemon/network/global lock, sandbox/PKI claim, global mutation, policy/CI
   change, paid draw or tag.
-- **Active horizon V2.25.0 (portable release readiness):** `SPEC-0184` adds a
-  deterministic Node-builtins-only portable release archive with explicit
-  runtime allowlist, manifest/SHA-256 checksums, fail-closed artifact-security/
-  tamper/path/format checks, clean-consumer smoke from extracted archive and
-  fresh no-dev-deps checkout, mandatory validate-job `release:check` with
-  catalog parity, and a tag-triggered `v*` workflow that uploads archive/
-  checksum/CHANGELOG notes to a **draft** GitHub Release for human publication
-  (no auto-publish/tag/version bump, npm/registry/installer/binaries/typed-core
-  replacement, secrets, signing/PKI or new dependency). `SPEC-0185` (depends
-  0184) defines one model-free quality-attribute baseline protocol over existing
-  commands and records measured raw samples/p50/p95 baselines for CLI/archive/
-  activation/compatibility/resources/developer-feedback/reliability scenarios,
-  validated by a deterministic test with advisory-only budgets (no new runner/
-  dashboard/CI threshold, paid/model claim or production certification).
-- **Next progression (pending horizon activation):** #113 README redesign and
-  #115 contributor onboarding (after archive/release surface), remaining #110
-  CI job design/matrix/coverage/lint/rulesets follow-ups, remaining #111
-  supply-chain/advisory/scanning/admin slices, #112 read-only architecture/
-  readiness assessment, TASK-203 strict TypeScript target/ADR-0007 evolution/
-  migration inventory, TASK-204 DDD/interfaces/quality scenarios/activation
-  decomposition gate (TASK-202 unadopted), #117–#119 evidence lifecycle/store/
-  discovery/bundles, #114 diagrams/docs assurance, remaining #71 published-
-  release/typed-core decision and #70 adapters, deferred optional tool
-  mini-spikes, #42 EKC, #52 applied gates, #102 live outcomes, #91
-  architecture/kernel, #88 authority/apply and #72–#74 data vertical. A new
-  horizon requires a separate human policy commit.
+- **Delivered in V2.25.0 (horizon closed 2026-12-18):** portable release
+  readiness — deterministic Node-builtins-only release archive with explicit
+  runtime allowlist/public-CLI import closure, normalized safe tar+gzip,
+  manifest/SHA-256 checksums, byte-identical rebuild, tag/package/CHANGELOG
+  validation, fail-closed artifact-security/tamper/path/mode/order/gzip-limit
+  verification (SPEC-0184; #71/#110 consumer smoke/#111 release-artifact
+  security first slices), clean-consumer smoke from extracted archive and fresh
+  no-dev-deps checkout, mandatory validate-job `release:check` with catalog
+  parity (14 checks/4 profiles/7 differences), and tag-triggered `v*` draft
+  GitHub Release workflow uploading archive/checksum/CHANGELOG notes for human
+  publication (no auto-publish/tag/version bump, npm/registry/installer/
+  binaries/typed-core replacement, secrets, signing/PKI or new dependency);
+  plus model-free quality-attribute baseline protocol and measured raw-sample
+  baselines report/JSON (65 scenarios: 60 measured/4 unmeasured/1 unsupported,
+  5 advisory budgets pending human approval/notEnforced) validated by a
+  deterministic cross-check test (SPEC-0185; #116 first slice; no runner/
+  dashboard/CI threshold/paid-model/production-certification claim). Reviewer
+  cycles caught archive allowlist/decompression/mode/boundary/doc and baseline
+  count/drift issues before approval; draft workflow/live publication/GitHub
+  admin protections remain unobserved.
+- **Next progression (pending horizon activation):** #113 README redesign,
+  #115 contributor onboarding and #114 diagrams/docs assurance (after archive
+  surface), remaining #110 CI multi-job/matrix/coverage/lint/rulesets
+  follow-ups, remaining #111 supply-chain/advisory/scanning/security-regression/
+  admin slices, #112 read-only architecture/readiness assessment, TASK-203
+  strict TypeScript target/ADR-0007 evolution/migration inventory, TASK-204
+  DDD/interfaces/quality scenarios/activation decomposition gate (TASK-202
+  unadopted), #117–#119 evidence lifecycle/store/discovery/bundles, remaining
+  #71 published-release/live workflow observation/admin protection/typed-core
+  decision and #70 adapters, deferred optional tool mini-spikes, #42 EKC, #52
+  applied gates, #102 live outcomes, #91 architecture/kernel, #88
+  authority/apply and #72–#74 data vertical. A new horizon requires a separate
+  human policy commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
