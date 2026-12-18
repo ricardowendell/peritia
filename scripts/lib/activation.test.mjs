@@ -3974,8 +3974,12 @@ function waitChild(child) {
       settled = true
       resolveResult(result)
     }
-    child.on("exit", (code, signal) => finish({ code, signal, stderr }))
-    child.on("error", (error) => finish({ code: null, signal: null, stderr: `${stderr}${error.message}` }))
+    if (child.exitCode !== null || child.signalCode !== null) {
+      finish({ code: child.exitCode, signal: child.signalCode, stderr })
+      return
+    }
+    child.once("exit", (code, signal) => finish({ code, signal, stderr }))
+    child.once("error", (error) => finish({ code: null, signal: null, stderr: `${stderr}${error.message}` }))
   })
 }
 
@@ -4611,6 +4615,377 @@ test("race injections fail closed: parent swap/escape, target appearance, drift,
       assert.deepEqual(snapshotTree(outside), beforeOutside, "compensation never writes through swapped parent")
       assert.equal(existsSync(lockOwnerPath(project)), false)
     }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("transition guard serializes third acquisition in claim/restore window and restores a new live lock no-clobber", () => {
+  const base = tempRoot("peritia activation guard window ")
+  try {
+    const project = makeProject(base, "guard-window")
+    const digest = planDigest(project)
+    const activationDir = join(project, ".peritia", "activation")
+    mkdirSync(activationDir, { recursive: true })
+    const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], {
+      encoding: "utf8",
+    })
+    assert.equal(dead.status, 0, dead.stderr)
+    const deadPid = Number.parseInt(dead.stdout, 10)
+    const staleOwner = buildActivationLockOwner({
+      pid: deadPid,
+      ownerToken: "stale-guard-window-token",
+      nonce: "stale-guard-window-nonce",
+      createdAt: FIXED_CREATED_AT,
+      seenAt: FIXED_CREATED_AT,
+      host: null,
+    })
+    writeLockFixture(project, staleOwner)
+    const liveOwner = buildActivationLockOwner({
+      pid: process.pid,
+      ownerToken: "live-window-token",
+      nonce: "live-window-nonce",
+      createdAt: FIXED_CREATED_AT,
+      seenAt: FIXED_CREATED_AT,
+      host: null,
+    })
+    let thirdResult = null
+    const result = acquireActivationLock(
+      { project },
+      {
+        hooks: {
+          beforeLockClaim({ lockPath }) {
+            rmSync(lockPath, { recursive: true, force: true })
+            mkdirSync(lockPath, { recursive: true })
+            writeFileSync(join(lockPath, "owner.json"), `${JSON.stringify(liveOwner, null, 2)}\n`)
+            const beforeThird = snapshotTree(project)
+            const third = run(applyScript, [
+              "--project",
+              project,
+              "--plan-digest",
+              digest,
+              "--yes",
+              "--created-at",
+              FIXED_CREATED_AT,
+              "--json",
+            ])
+            thirdResult = {
+              status: third.status,
+              stderr: third.stderr,
+              stdout: third.stdout,
+              before: beforeThird,
+              after: snapshotTree(project),
+            }
+          },
+        },
+      },
+    )
+    assert.equal(result.ok, false)
+    assert.ok(result.diagnostics.some((item) => item.code === "lock-reclaim-refused"))
+    assert.ok(result.diagnostics.some((item) => /token|occupied|restor/i.test(item.message)))
+    assert.equal(thirdResult.status, 1, thirdResult.stderr)
+    assert.equal(thirdResult.stderr, "")
+    const thirdOutput = JSON.parse(thirdResult.stdout)
+    assert.equal(thirdOutput.status, "refused")
+    assert.ok(thirdOutput.diagnostics.some((item) => item.code === "lock-busy"))
+    assert.deepEqual(
+      thirdResult.after,
+      thirdResult.before,
+      "third acquisition during the guarded claim/restore window writes nothing",
+    )
+    const restoredOwner = JSON.parse(readFileSync(lockOwnerPath(project), "utf8"))
+    assert.equal(parseActivationLockOwner(restoredOwner).value?.ownerToken, "live-window-token")
+    assert.equal(parseActivationLockOwner(restoredOwner).value?.pid, process.pid)
+    assert.deepEqual(
+      readdirSync(activationDir).sort(),
+      ["lock"],
+      "no claim or transition guard leftovers; live lock preserved",
+    )
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("stale transition guard and stale lock are reclaimed deterministically and released cleanly", () => {
+  const base = tempRoot("peritia activation stale guard ")
+  try {
+    const project = makeProject(base, "stale-guard")
+    const activationDir = join(project, ".peritia", "activation")
+    mkdirSync(activationDir, { recursive: true })
+    const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], {
+      encoding: "utf8",
+    })
+    assert.equal(dead.status, 0, dead.stderr)
+    const deadPid = Number.parseInt(dead.stdout, 10)
+    writeLockFixture(
+      project,
+      buildActivationLockOwner({
+        pid: deadPid,
+        ownerToken: "stale-guard-lock-token",
+        nonce: "stale-guard-lock-nonce",
+        createdAt: FIXED_CREATED_AT,
+        seenAt: FIXED_CREATED_AT,
+        host: null,
+      }),
+    )
+    const guardPath = join(activationDir, "lock.guard")
+    symlinkSync(
+      JSON.stringify({
+        version: 1,
+        pid: deadPid,
+        token: "dead-guard-token",
+        createdAt: FIXED_CREATED_AT,
+        host: null,
+      }),
+      guardPath,
+    )
+    const acquired = acquireActivationLock({ project })
+    assert.equal(acquired.ok, true, acquired.message)
+    assert.equal(existsSync(guardPath), false)
+    assert.equal(
+      parseActivationLockOwner(JSON.parse(readFileSync(lockOwnerPath(project), "utf8"))).value?.ownerToken,
+      acquired.lock.token,
+    )
+    const released = releaseActivationLock(acquired.lock)
+    assert.equal(released.released, true, released.reason)
+    assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false)
+    assert.equal(
+      readdirSync(activationDir).some((name) => name.startsWith("lock")),
+      false,
+    )
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("partial lock-create cleanup preserves another invocation owner metadata and lock directory", () => {
+  const base = tempRoot("peritia activation partial cleanup ")
+  try {
+    const project = makeProject(base, "partial-cleanup")
+    const activationDir = join(project, ".peritia", "activation")
+    const otherOwner = buildActivationLockOwner({
+      pid: process.pid,
+      ownerToken: "other-owner-token",
+      nonce: "other-owner-nonce",
+      createdAt: FIXED_CREATED_AT,
+      seenAt: FIXED_CREATED_AT,
+      host: null,
+    })
+    let generatedToken = null
+    const result = acquireActivationLock(
+      { project },
+      {
+        hooks: {
+          afterLockDirectoryCreate({ ownerPath, token }) {
+            generatedToken = token
+            assert.notEqual(token, otherOwner.ownerToken)
+            writeFileSync(ownerPath, `${JSON.stringify(otherOwner, null, 2)}\n`)
+          },
+        },
+      },
+    )
+    assert.equal(result.ok, false)
+    assert.ok(result.diagnostics.some((item) => item.code === "lock-unreadable"))
+    assert.ok(typeof generatedToken === "string" && generatedToken.length > 0)
+    const preserved = JSON.parse(readFileSync(lockOwnerPath(project), "utf8"))
+    assert.equal(parseActivationLockOwner(preserved).value?.ownerToken, "other-owner-token")
+    assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), true)
+    assert.equal(existsSync(join(activationDir, "lock.guard")), false)
+    assert.equal(
+      readdirSync(activationDir).some((name) => name.startsWith("lock.claim-") || name === "lock.guard"),
+      false,
+    )
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("no-clobber restore treats an existing empty lock directory as refusal and preserves the claimed lock", () => {
+  const base = tempRoot("peritia activation no clobber restore ")
+  try {
+    const project = makeProject(base, "restore-empty-dir")
+    const activationDir = join(project, ".peritia", "activation")
+    mkdirSync(activationDir, { recursive: true })
+    const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], {
+      encoding: "utf8",
+    })
+    assert.equal(dead.status, 0, dead.stderr)
+    const deadPid = Number.parseInt(dead.stdout, 10)
+    writeLockFixture(
+      project,
+      buildActivationLockOwner({
+        pid: deadPid,
+        ownerToken: "stale-restore-token",
+        nonce: "stale-restore-nonce",
+        createdAt: FIXED_CREATED_AT,
+        seenAt: FIXED_CREATED_AT,
+        host: null,
+      }),
+    )
+    const liveOwner = buildActivationLockOwner({
+      pid: process.pid,
+      ownerToken: "live-restore-token",
+      nonce: "live-restore-nonce",
+      createdAt: FIXED_CREATED_AT,
+      seenAt: FIXED_CREATED_AT,
+      host: null,
+    })
+    let claimedPath = null
+    const result = acquireActivationLock(
+      { project },
+      {
+        hooks: {
+          beforeLockClaim({ lockPath }) {
+            rmSync(lockPath, { recursive: true, force: true })
+            mkdirSync(lockPath, { recursive: true })
+            writeFileSync(join(lockPath, "owner.json"), `${JSON.stringify(liveOwner, null, 2)}\n`)
+          },
+          beforeLockRestore({ lockPath, claimPath }) {
+            claimedPath = claimPath
+            mkdirSync(lockPath, { mode: 0o700 })
+          },
+        },
+      },
+    )
+    assert.equal(result.ok, false)
+    assert.ok(result.diagnostics.some((item) => item.code === "lock-reclaim-refused"))
+    assert.ok(result.diagnostics.some((item) => /occupied|empty|preserv/i.test(item.message)))
+    const lockPath = join(project, ACTIVATION_LOCK_PATH)
+    assert.equal(lstatSync(lockPath).isDirectory(), true)
+    assert.equal(lstatSync(lockPath).isSymbolicLink(), false)
+    assert.deepEqual(readdirSync(lockPath), [], "existing empty lock directory was never replaced")
+    assert.ok(typeof claimedPath === "string" && claimedPath.length > 0)
+    const claimedOwner = JSON.parse(readFileSync(join(claimedPath, "owner.json"), "utf8"))
+    assert.equal(parseActivationLockOwner(claimedOwner).value?.ownerToken, "live-restore-token")
+    assert.equal(existsSync(join(activationDir, "lock.guard")), false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("first-touch concurrent state-directory creation race is retried as lock-busy not state-path-unsafe", () => {
+  const base = tempRoot("peritia activation first touch race ")
+  try {
+    const project = makeProject(base, "first-touch-race")
+    const activationDir = join(project, ".peritia", "activation")
+    assert.equal(existsSync(activationDir), false)
+    let createdByHook = false
+    const acquired = acquireActivationLock(
+      { project },
+      {
+        hooks: {
+          beforeStateDirectoryCreate({ path }) {
+            if (path === activationDir && !existsSync(path)) {
+              mkdirSync(path)
+              createdByHook = true
+            }
+          },
+        },
+      },
+    )
+    assert.equal(createdByHook, true)
+    assert.equal(acquired.ok, true, acquired.message)
+    assert.ok(!acquired.diagnostics?.some((item) => item.code === "state-path-unsafe"))
+    const released = releaseActivationLock(acquired.lock)
+    assert.equal(released.released, true, released.reason)
+    assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("two first-touch concurrent acquisitions report one live owner and lock-busy refusal not state-path-unsafe", async () => {
+  const base = tempRoot("peritia activation first touch processes ")
+  try {
+    const project = makeProject(base, "first-touch-processes")
+    const activationDir = join(project, ".peritia", "activation")
+    assert.equal(existsSync(activationDir), false)
+    const script = writeLockReclaimerScript(base)
+    const release = join(base, "release")
+    const runs = ["a", "b"].map((name) => ({
+      name,
+      ready: join(base, `ready-${name}`),
+      out: join(base, `out-${name}.json`),
+    }))
+    const children = runs.map((runInfo) =>
+      spawnNodeChild(script, [project, runInfo.ready, release, runInfo.out]),
+    )
+    try {
+      for (let attempt = 0; attempt < 800; attempt += 1) {
+        if (runs.every((runInfo) => existsSync(runInfo.out))) break
+        await delay(10)
+      }
+      assert.equal(runs.every((runInfo) => existsSync(runInfo.out)), true)
+      const results = runs.map((runInfo) => ({
+        ...runInfo,
+        output: JSON.parse(readFileSync(runInfo.out, "utf8")),
+      }))
+      const acquired = results.filter((item) => item.output.ok === true)
+      const refused = results.filter((item) => item.output.ok === false)
+      assert.equal(acquired.length, 1, JSON.stringify(results.map((item) => item.output)))
+      assert.equal(refused.length, 1, JSON.stringify(results.map((item) => item.output)))
+      assert.ok(refused[0].output.diagnostics.some((item) => item.code === "lock-busy"))
+      assert.equal(
+        refused[0].output.diagnostics.some((item) => item.code === "state-path-unsafe"),
+        false,
+      )
+      writeFileSync(release, "go")
+      const outcomes = await Promise.all(children.map((child) => waitChild(child)))
+      for (const outcome of outcomes) assert.equal(outcome.signal, null)
+      assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false)
+      if (existsSync(activationDir)) {
+        assert.equal(
+          readdirSync(activationDir).some((name) => name.startsWith("lock")),
+          false,
+        )
+      }
+    } finally {
+      writeFileSync(release, "go")
+      for (const child of children) {
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
+      }
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("releaseActivationLock revalidates ancestor chain before unlink/rmdir and preserves normal own-token release", () => {
+  const base = tempRoot("peritia activation release revalidate ")
+  try {
+    const normal = makeProject(base, "normal-release")
+    const acquiredNormal = acquireActivationLock({ project: normal })
+    assert.equal(acquiredNormal.ok, true, acquiredNormal.message)
+    const releasedNormal = releaseActivationLock(acquiredNormal.lock)
+    assert.equal(releasedNormal.released, true, releasedNormal.reason)
+    assert.equal(existsSync(join(normal, ACTIVATION_LOCK_PATH)), false)
+
+    const project = makeProject(base, "release-swap")
+    const outside = join(base, "outside-release")
+    mkdirSync(outside, { recursive: true })
+    writeFileSync(join(outside, "sentinel.txt"), "outside untouched\n")
+    const beforeOutside = snapshotTree(outside)
+    const acquired = acquireActivationLock({ project })
+    assert.equal(acquired.ok, true, acquired.message)
+    const activationDir = join(project, ".peritia", "activation")
+    const moved = join(project, ".peritia", "activation-moved")
+    const result = releaseActivationLock(acquired.lock, {
+      hooks: {
+        beforeLockRelease({ lockPath }) {
+          assert.equal(lockPath, join(project, ACTIVATION_LOCK_PATH))
+          renameSync(activationDir, moved)
+          symlinkSync(outside, activationDir)
+        },
+      },
+    })
+    assert.equal(result.released, false)
+    assert.match(result.reason, /revalidat|symlink|chain|refus|outside/i)
+    assert.deepEqual(snapshotTree(outside), beforeOutside, "release never writes outside a swapped state path")
+    assert.equal(
+      existsSync(join(moved, "lock", "owner.json")),
+      true,
+      "own lock metadata preserved under the moved state directory",
+    )
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

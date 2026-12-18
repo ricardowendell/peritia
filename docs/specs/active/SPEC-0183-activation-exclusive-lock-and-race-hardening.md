@@ -341,6 +341,24 @@ Implemented the bounded V2.24.0 `SPEC-0183` slice with exactly the 16 declared
 files changed and no dependency/lockfile/policy/CI/new-command/schema-migration
 change:
 
+Review correction notes: after reviewer rejection of the first implementation
+commit, all code/test/evidence findings were fixed in this worktree on the same
+16 declared files: (1 high) acquire/stale-reclaim transitions are serialized by
+an exclusive transition guard so a third acquirer cannot create a lock while a
+stale-reclaim claim/restore moves a newer live lock, with deterministic
+third-acquisition-window/stale-guard tests and no guard/claim leftovers;
+(2 medium) partial lock-create cleanup removes only owner metadata whose parsed
+token matches this invocation's generated token and only an empty lock
+directory; (3 low) restore is no-clobber (exclusive mkdir + exclusive owner
+write; any existing lock path including an empty directory is refusal and the
+claimed lock is preserved); (4 low) concurrent first-touch state-directory
+`EEXIST` creation races re-observe/retry cleanly as `lock-busy` instead of
+misleading `state-path-unsafe`, covered by hook and two-process tests;
+(5 low) lock release revalidates the ancestor chain before unlink/rmdir;
+(6 low) `npx tsc --noEmit` evidence corrected to its actual exit-0/empty-output
+result on TypeScript 7.0.2. The out-of-scope threat-model note remains untouched
+in the 16-file scope.
+
 - **Pure helpers (`src/capabilities/profiles/activation.ts`)**: strict
   effect-free/deterministic lock owner metadata build/parse (`kind:
   "activation-lock"`, schema `1.0.0`, pid/token/nonce/timestamps/host/canonical
@@ -356,11 +374,15 @@ change:
   no-clobber vs atomic-rename residual TOCTOU vs unsupported refusal).
 - **Adapter/CLIs (`scripts/lib/activation-io.mjs`, `scripts/activation-apply.mjs`,
   `scripts/activation-rollback.mjs`, `bin/peritia.mjs`)**: cooperative
-  exclusive project lock `.peritia/activation/lock/owner.json` with atomic
-  exclusive `mkdir` create, owner metadata/token, live/unknown/malformed/
+  exclusive project lock `.peritia/activation/lock/owner.json` serialized by an
+  ephemeral exclusive transition guard `.peritia/activation/lock.guard`
+  (atomic symlink metadata; live guard refuses `lock-busy`, stale guard
+  reclaimed/restored no-clobber), atomic exclusive `mkdir` create, owner
+  metadata/token with token-checked partial cleanup, live/unknown/malformed/
   unknown-version/permission/unsafe refusal exit 1 zero writes, atomic rename
-  claim/recheck/restore stale reclaim (never breaking a live owner or
-  clobbering a concurrent reclaimer, own token released in `finally`), full
+  claim/recheck/no-clobber restore stale reclaim (never breaking a live owner or
+  clobbering a concurrent reclaimer/third acquirer, own token released in
+  `finally` with ancestor-chain revalidation), full
   ancestor-chain/target revalidation immediately before every mutation/unlink/
   rename/state write/compensation, exclusive no-clobber create-link,
   revalidated replace/restore rename, fail-closed race refusals without
@@ -385,15 +407,16 @@ change:
   `docs/product/service-blueprint.md`; created
   `docs/evals/activation-concurrency.md` with exact model-free commands/results,
   subprocess/race cases, actual state assertions, platform coverage and
-  measured lock overhead (acquire+release mean 5.043 ms / refusal mean
-  0.118 ms / full CLI apply mean 155.2 ms, rollback mean 137.3 ms on the
+  measured lock overhead (acquire+release mean 5.938 ms / refusal mean
+  0.295 ms / full CLI apply mean 169.0 ms, rollback mean 140.8 ms on the
   single host sample), with honest single-host/POSIX/same-user TOCTOU residual
   limits and no sandbox/PKI/NFS/cross-user/distributed/global lock claim.
 - **Observed gates (worktree, Node v24.22.3, macOS arm64)**: `node --test
-  scripts/lib/activation.test.mjs` 41/41 pass; `node --test
-  scripts/lib/cli.test.mjs` 27/27 pass; `npx tsc --noEmit` no errors;
-  `npm run --silent boundaries` no violations (123 modules, 366 deps);
-  `node --test scripts/lib/*.test.mjs` 502/502 pass; `node scripts/check-catalog.mjs`
+  scripts/lib/activation.test.mjs` 48/48 pass; `node --test
+  scripts/lib/cli.test.mjs` 27/27 pass; `npx tsc --noEmit` exit 0 with empty
+  output (0 bytes); `npm run --silent boundaries` no violations (123 modules,
+  366 deps); `node --test scripts/lib/*.test.mjs` 509/509 pass;
+  `node scripts/check-catalog.mjs`
   ok (13 checks, 4 profiles, 7 intentional differences, 0 errors/warnings);
   `node scripts/check-evidence.mjs` 6 documents, 0 errors/warnings;
   `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0183-activation-exclusive-lock-and-race-hardening.md --base HEAD~1`

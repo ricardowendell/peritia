@@ -94,11 +94,23 @@ containment-checked `.peritia/activation` directory) for the whole invocation:
 observation, journal/reconciliation, mutations and compensation. `activation
 plan` and read-only `peritia doctor` never take the lock or mutate state.
 
-- **Creation:** exclusive `mkdir` of the lock directory (`EEXIST` on
+- **Creation:** acquire and stale-reclaim transitions are serialized by a
+  short-lived exclusive transition guard `.peritia/activation/lock.guard`
+  (atomic exclusive symlink carrying pid/token/timestamps/host metadata;
+  removed before returning; a live/unknown guard refuses `lock-busy`, a
+  malformed/unsafe guard refuses fail-closed, and a verified stale guard is
+  reclaimed with atomic claim/recheck/removal or restored no-clobber). Under
+  the guard the lock directory is created with exclusive `mkdir` (`EEXIST` on
   contention, no shell, no new dependency, no blocking spin/long sleep/global
-  lock). Owner metadata is versioned/sealed (`kind: "activation-lock"`, schema
-  `1.0.0`, positive `pid`, unique `ownerToken`/`nonce`, `createdAt`/`seenAt`,
-  optional `host`, canonical SHA-256 `digest`). Release removes only this
+  lock). Concurrent first-touch state-directory creation retries/re-observes
+  an `EEXIST` directory creation race instead of reporting a misleading
+  `state-path-unsafe`. Owner metadata is versioned/sealed
+  (`kind: "activation-lock"`, schema `1.0.0`, positive `pid`, unique
+  `ownerToken`/`nonce`, `createdAt`/`seenAt`, optional `host`, canonical
+  SHA-256 `digest`). Partial-create cleanup removes only owner metadata whose
+  parsed token matches this invocation's generated token and only an empty lock
+  directory (never another invocation's owner/directory). Release revalidates
+  the ancestor path chain before unlink/rmdir and removes only this
   invocation's own token lock (`owner.json` and the empty lock directory) in a
   `finally` path; it never removes another token's lock and never performs
   recursive deletion.
@@ -106,19 +118,23 @@ plan` and read-only `peritia doctor` never take the lock or mutate state.
   malformed owner metadata, unknown/incompatible kind/version or unsafe path
   (symlink/non-directory/outside chain) refuses `apply`/`rollback` with exit 1,
   `lock-busy`/`lock-unreadable`/`lock-malformed`/`lock-incompatible`/
-  `lock-unsafe` diagnostics, next steps and **zero writes**. There is no
-  automatic retry on ambiguous lock state.
+  `lock-unsafe` diagnostics, next steps and **zero writes**. A held transition
+  guard refuses `lock-busy` immediately. There is no automatic retry on
+  ambiguous lock state.
 - **Stale-lock safety:** owner liveness is observed without signaling/killing
   (signal 0 existence check, same-host requirement; unknown/`EPERM` fails
-  closed as held). Only a lock observed stale-candidate (non-live owner, same
-  host, matching token) is reclaimed: atomic `rename` of the lock directory to
-  a unique claim path, re-read/re-verify the claimed token and liveness, only
-  remove the claimed directory when it still matches the stale token and
-  contains only `owner.json` (no recursive deletion), then create a fresh
-  exclusive lock. If the moved token differs or is live/unknown/malformed, the
-  claimed lock is restored when the lock path is free and the invocation
-  refuses; a concurrent reclaimer/new live lock is never silently removed or
-  clobbered. An interrupted holder's stale lock is reclaimed deterministically
+  closed as held). Under the exclusive transition guard only a lock observed
+  stale-candidate (non-live owner, same host, matching token) is reclaimed:
+  atomic `rename` of the lock directory to a unique claim path, re-read/
+  re-verify the claimed token and liveness, only remove the claimed directory
+  when it still matches the stale token and contains only `owner.json` (no
+  recursive deletion), then create a fresh exclusive lock before releasing the
+  guard. If the moved token differs or is live/unknown/malformed, the claimed
+  lock is restored **no-clobber** (exclusive `mkdir` + exclusive owner write;
+  any existing lock path including an empty directory is refusal/preserved)
+  and the invocation refuses, so a concurrent new live lock or third acquirer
+  cannot be clobbered while a claim is in flight. An interrupted holder's
+  stale lock (and a crashed transition guard) is reclaimed deterministically
   and the normal journal/recovery/reconciliation path then applies.
 - **Scope limits:** cooperative POSIX macOS/Linux local project-filesystem
   serialization only. No NFS/network/distributed lock, no cross-user lock, no

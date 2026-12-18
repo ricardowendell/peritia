@@ -20,7 +20,8 @@ All activation state is project-local under `<project>/.peritia/activation/`:
 | `journal.json` | Bounded latest-transaction intent/progress record (`kind: "activation-journal"`, schema `1.0.0`): phase, plan digest, ordered operations with expected preimage/postimage, backup digest, postimage digest, `previous` prior-state snapshot for failure ownership, and canonical digest. |
 | `backup.json` | Preimage record for the latest transaction (`kind: "activation-backup"`, schema `1.0.0`). |
 | `receipt.json` | Latest apply/rollback/failure receipt (`kind: "activation-receipt"`, schema `1.0.0`); optional additive `recovery` record is allowed only when `status: "failed"`. |
-| `lock/owner.json` | Ephemeral cooperative exclusive lock (`kind: "activation-lock"`, schema `1.0.0`): positive `pid`, unique `ownerToken`/`nonce`, `createdAt`/`seenAt`, optional `host`, canonical digest. Created exclusively by `apply`/`rollback`, removed on release only for the invocation's own token; `plan` and read-only `doctor` never take it. A present lock may be live, a stale candidate (owner pid observed non-live on the same host, reclaimed with atomic claim/recheck/restore), or refused if malformed/incompatible/unsafe/unreadable or liveness unknown. |
+| `lock/owner.json` | Ephemeral cooperative exclusive lock (`kind: "activation-lock"`, schema `1.0.0`): positive `pid`, unique `ownerToken`/`nonce`, `createdAt`/`seenAt`, optional `host`, canonical digest. Created exclusively by `apply`/`rollback`, removed on release only for the invocation's own token with ancestor-chain revalidation; `plan` and read-only `doctor` never take it. A present lock may be live, a stale candidate (owner pid observed non-live on the same host, reclaimed under an exclusive transition guard with atomic claim/recheck/no-clobber restore), or refused if malformed/incompatible/unsafe/unreadable or liveness unknown. |
+| `lock.guard` (ephemeral symlink) | Short-lived exclusive transition guard (`version: 1`, pid/token/timestamps/host metadata as the symlink target) serializing lock acquire and stale-reclaim transitions; removed before returning, refuses `lock-busy` while live/unknown, fail-closed on malformed/unsafe, and a crashed verified-stale guard is reclaimed atomically. |
 
 Journal phases are `prepared`, `mutating`, `applied`, `failed`, `rolling-back`
 and `rolled-back`. Older v1 receipts/backups without a journal remain readable.
@@ -87,14 +88,16 @@ personal roots or `.agents` unmanaged state as part of activation recovery.
    stop: `apply`/`rollback` exit 2 without writes. Preserve the files for
    inspection; do not delete or rewrite them blindly.
 
-   Also inspect `.peritia/activation/lock` read-only when present: a live
-   owner means another apply/rollback is running (exit 1 `lock-busy`, zero
-   writes); malformed/unknown-version/permission/unsafe lock state refuses
+   Also inspect `.peritia/activation/lock` and any ephemeral `lock.guard`
+   symlink read-only when present: a live owner or held transition guard means
+   another apply/rollback is running (exit 1 `lock-busy`, zero writes);
+   malformed/unknown-version/permission/unsafe lock state refuses
    (`lock-malformed`/`lock-incompatible`/`lock-unreadable`/`lock-unsafe`) and
-   must not be deleted blindly. Only a lock whose owner pid is provably not
-   live on the same host (verified stale candidate) is reclaimed automatically
-   with atomic claim/recheck/restore, after which normal journal recovery
-   applies. `plan` and read-only doctor never take the lock.
+   must not be deleted blindly. Only a lock/guard whose owner pid is provably
+   not live on the same host (verified stale candidate) is reclaimed
+   automatically with atomic claim/recheck/no-clobber restore under the
+   transition guard, after which normal journal recovery applies. `plan` and
+   read-only doctor never take the lock.
 
 3. **Read the read-only doctor status.** `peritia doctor` reports activation
    status, journal phase/incomplete/recovery-required flags, receipt/backup
