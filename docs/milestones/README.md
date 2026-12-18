@@ -1,6 +1,6 @@
 # Release horizons — manifest catalog
 
-**Planning emphasis (non-authorizing):** `V2.23.0` is the active activation-recovery-integrity and production model-free check-catalog/CI horizon: `SPEC-0179` observes actual post-compensation state and reports verified restoration vs `recovery-required` for failed apply/rollback without false reversion claims (#109 slices A–B); `SPEC-0180` defines one static deterministic check catalog/parity validator and wires mandatory CI typecheck, catalog validation and NUL-safe explicit-base changed-spec enforcement (#110 slice 1). No durable journal/locks/recovery CLI, new runner/dependency/lockfile, extra CI jobs/security/coverage ratchets, policy change or tag; #111–#116 production track, #117–#119 evidence lifecycle, TASK-203/204, #71 tarball/#70 adapters and existing remainders stay queued/conditional/budget-gated. Retain canonical vocabulary/manifests; only the `docs/pipeline.md` policy block activates the horizon.
+**Planning emphasis (non-authorizing):** `V2.23.0` (activation recovery integrity and production model-free check catalog/CI) is closed: `SPEC-0179` reproduces the compensation-reporting defect and adds pure observed recovery classification plus truthful verified-restoration vs `recovery-required` reporting for failed apply/rollback with v1 compatibility (#109 slices A–B); `SPEC-0180` adds one static data-only check catalog/parity validator and wires mandatory CI typecheck, catalog validation and NUL-safe explicit-base changed-spec enforcement (#110 slice 1). No durable journal/locks/recovery CLI, new runner/dependency/lockfile, extra CI jobs/security/coverage ratchets, policy change or tag; #109 follow-up slices C–E, #110 follow-ups, #111–#116 production track, #117–#119 evidence lifecycle, TASK-203/204, #71 tarball/#70 adapters and existing remainders stay queued/conditional/budget-gated. Retain canonical vocabulary/manifests; only the `docs/pipeline.md` policy block activates the next horizon.
 
 One manifest per release horizon. This directory is the `milestones.directory`
 declared in the frontmatter of [`docs/pipeline.md`](../pipeline.md), and this
@@ -55,7 +55,7 @@ commit**; a tag alone advances nothing.
 | [`V2.20.0.md`](V2.20.0.md) | `Capability M0`, `M1`, `M5` (planning) | #107; #106 coordination | `pipeline`, `evidence`, `evals` | Peritia closes evidence-integrity gaps with an explicit enforced review boundary/provenance/authority (ADR-0009), relevant evidence binding plus schema/lineage parity, and hardened collector paths/read errors/effects; no PKI/sandbox/new dependency/schema migration/frozen-artifact rewrite/paid draw/tag (SPEC-0173–SPEC-0175 shipped) |
 | [`V2.21.0.md`](V2.21.0.md) | `Capability M5`, `M3` (planning) | #89/#69 apply/rollback; #106/#108 coordination | `pipeline`, `evidence`, `evals` | Peritia adds explicit authorized project-local activation apply/rollback with preimage backups, receipts, idempotence, unmanaged preservation and drift refusal; no global mutation, installer/registry/tarball/npm/#70, runtime dependency/shell/model/network/paid draw/tag (SPEC-0176 shipped) |
 | [`V2.22.0.md`](V2.22.0.md) | `Capability M5`, `M0`, `M3` (planning) | #106, #108 | `pipeline`, `evidence`, `evals` | Peritia inventories evidence schema/TypeScript typing ownership and compatibility policy, then evaluates schema tooling/canonicalization candidates on frozen evidence/review fixtures with measured decision matrix and draft ADR; no adoption/dependency/contract/schema migration/tag (SPEC-0177–SPEC-0178 shipped) |
-| [`V2.23.0.md`](V2.23.0.md) | `Capability M5`, `M0` (planning) | #109, #110 | `pipeline`, `evidence`, `evals` | Peritia reports observed verified restoration vs recovery-required for failed activation apply/rollback and establishes one static model-free check catalog with mandatory CI typecheck/catalog validation and NUL-safe changed-spec enforcement; no journal/locks/recovery CLI, new runner/dependency/lockfile/CI jobs/security/coverage ratchets/policy/tag (SPEC-0179–SPEC-0180 active) |
+| [`V2.23.0.md`](V2.23.0.md) | `Capability M5`, `M0` (planning) | #109, #110 | `pipeline`, `evidence`, `evals` | Peritia reports observed verified restoration vs recovery-required for failed activation apply/rollback and establishes one static model-free check catalog with mandatory CI typecheck/catalog validation and NUL-safe changed-spec enforcement; no journal/locks/recovery CLI, new runner/dependency/lockfile/CI jobs/security/coverage ratchets/policy/tag (SPEC-0179–SPEC-0180 shipped) |
 
 Parked with no horizon: #20, #21 and #22. Each waits on a real consumer, and a
 manifest is a release claim; a horizon is written when the trigger fires. The
@@ -102,9 +102,10 @@ and `evals`, and is closed; `V2.20.0` was the evidence-integrity horizon (SPEC-0
 (SPEC-0176, #89/#69) with capabilities `pipeline`, `evidence` and `evals`, and is
 closed; `V2.22.0` was the schema/typing inventory and schema-tooling evaluation
 horizon (SPEC-0177–SPEC-0178, #106/#108) with capabilities `pipeline`,
-`evidence` and `evals`, and is closed; `V2.23.0` is the active activation
-recovery integrity and production check catalog/CI horizon (SPEC-0179–SPEC-0180,
-#109/#110) with capabilities `pipeline`, `evidence` and `evals`. GitHub
+`evidence` and `evals`, and is closed; `V2.23.0` was the activation recovery integrity and production
+check catalog/CI horizon (SPEC-0179–SPEC-0180, #109/#110) with capabilities
+`pipeline`, `evidence` and `evals`, and is closed; the next horizon awaits a
+human policy commit. GitHub
 `Capability M0`–`M11` milestones are the
 portfolio planning layer from issue #83, not pdlc horizons; see
 [`docs/strategy/v2/reconciliation.md`](../strategy/v2/reconciliation.md).

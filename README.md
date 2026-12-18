@@ -638,15 +638,16 @@ spine. Current state:
   recommendation/draft ADR direction (#108); no dependency
   adoption/contract/schema migration/package/policy change (SPEC-0177–SPEC-0178
   shipped).
-- **Active horizon V2.23.0 (activation recovery integrity and production check
-  catalog/CI):** `SPEC-0179` observes actual post-compensation state and reports
-  verified restoration vs `recovery-required` for failed apply/rollback without
-  false reversion claims (#109 slices A–B; no durable journal/locks/recovery
-  CLI); `SPEC-0180` defines one static model-free check catalog/parity validator
-  and wires mandatory CI typecheck, catalog validation and NUL-safe
-  explicit-base changed-spec enforcement (#110 slice 1; no new runner/
-  dependency/lockfile/CI jobs/security/coverage ratchets). No adoption,
-  dependency, policy change or tag.
+- **Delivered in V2.23.0 (horizon closed 2026-12-18):** activation recovery
+  integrity and production check catalog/CI — observed post-compensation
+  verification and truthful verified-restoration vs `recovery-required`
+  reporting for failed apply/rollback without false reversion claims, preserving
+  v1 receipts/backups and normal CLI 0/1/2/drift/plan parity (#109 slices A–B;
+  SPEC-0179), plus one static data-only model-free check catalog/parity
+  validator with mandatory CI typecheck/catalog validation and NUL-safe
+  explicit-base changed-spec enforcement (#110 slice 1; SPEC-0180). No durable
+  journal/locks/recovery CLI, new runner/dependency/lockfile/extra CI jobs/
+  security/coverage ratchets or policy change.
 - **Next progression (pending horizon activation):** #109 follow-up slices C–E
   (durable transaction/crash/lock protocol, recovery status/runbook), #110
   follow-ups (CI job design/matrix, coverage/lint ratchets), #111–#116

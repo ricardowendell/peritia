@@ -7,8 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The active pdlc horizon is **V2.23.0** (activation recovery integrity and
-production check catalog/CI; SPEC-0179–SPEC-0180, #109/#110). `V2.22.0`
+The latest pdlc horizon **V2.23.0** (activation recovery integrity and
+production check catalog/CI; SPEC-0179–SPEC-0180, #109/#110) is closed; the next
+horizon awaits a human policy commit. `V2.22.0`
 (schema/typing inventory and schema-tooling evaluation; SPEC-0177–SPEC-0178,
 #106/#108) is closed. `V2.21.0` (project-local activation
 apply/rollback; SPEC-0176, #89/#69) is closed. `V2.20.0` (evidence integrity; SPEC-0173–SPEC-0175, #107;
@@ -54,7 +55,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.23.0 active, 2026-12-18)
+## Consumer-value progression (V2.23.0 closed, 2026-12-18)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -129,7 +130,7 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
    dependency mini-spikes deferred; #71/#70 and existing remainders stay queued/
    conditional/budget-gated.
 10. **Activation recovery integrity and production check catalog/CI — #109 +
-    #110 (V2.23.0 active).** `SPEC-0179` reproduces the compensation-failure
+    #110 (V2.23.0 closed 2026-12-18).** `SPEC-0179` reproduces the compensation-failure
     defect, adds pure observed recovery classification and truthful
     verified-restoration vs `recovery-required` reporting for failed apply/
     rollback with v1 compatibility and no overwrite of unmanaged entries (#109
@@ -138,9 +139,9 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
     NUL-safe explicit-base changed-spec enforcement with negative/positive
     fixtures (#110 slice 1). No durable journal/locks/recovery CLI, new
     runner/dependency/lockfile, extra CI jobs/security/coverage ratchets,
-    policy change or tag; #109 C–E, #110 follow-ups, #111–#116, #117–#119,
-    TASK-202/203/204, #71/#70 and remainders stay queued/conditional/
-    budget-gated.
+    policy change or tag; both first slices shipped and were independently
+    reviewed. #109 C–E, #110 follow-ups, #111–#116, #117–#119, TASK-202/203/204,
+    #71/#70 and remainders stay queued/conditional/budget-gated.
 
 These groupings are proposed prioritization, not dispatch permission; horizons
 activate only through the policy block in `docs/pipeline.md`.
@@ -191,11 +192,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V2.21.0** (closed) | #89/#69; #106/#108 coordination | project-local activation apply/rollback: exact plan digest + --yes, preimage backup, project-local native symlinks, apply receipt, idempotence, auto-restore, drift-refusing rollback; no global mutation/installer/registry/tarball/npm/#70/runtime dependency/shell/model/paid draw/tag (SPEC-0176 shipped) |
 
 | **V2.22.0** (closed) | #106, #108 | evidence schema/typing inventory and compatibility ownership policy, then isolated model-free schema-tooling A/B/C + canonical JSON/JCS spike with measured decision matrix/draft ADR; no adoption/dependency/contract/schema migration/package/CI/policy/tag (SPEC-0177–SPEC-0178 shipped; no adoption) |
-| **V2.23.0** (active) | #109, #110 | activation failure recovery observes actual post-compensation state and reports verified restoration vs recovery-required without false reversion claims, plus one static model-free check catalog/parity validator with mandatory CI typecheck/catalog and NUL-safe changed-spec enforcement; no journal/locks/recovery CLI/new runner/dependency/lockfile/extra CI jobs/security/coverage ratchets/policy/tag (SPEC-0179–SPEC-0180 active) |
+| **V2.23.0** (closed) | #109, #110 | activation failure recovery observes actual post-compensation state and reports verified restoration vs recovery-required without false reversion claims, plus one static model-free check catalog/parity validator with mandatory CI typecheck/catalog and NUL-safe changed-spec enforcement; no journal/locks/recovery CLI/new runner/dependency/lockfile/extra CI jobs/security/coverage ratchets/policy/tag (SPEC-0179–SPEC-0180 shipped; #109/#110 follow-ups remain open) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.23.0`, active). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.23.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -226,7 +227,7 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.23.0` is active for activation recovery integrity and check catalog/CI (SPEC-0179–SPEC-0180/#109/#110); `V2.22.0` closed schema/typing inventory and schema-tooling evaluation (SPEC-0177–SPEC-0178/#106/#108; no adoption); `V2.21.0` closed
+benchmark remains unauthorized. `V2.23.0` closed activation recovery integrity and check catalog/CI (SPEC-0179–SPEC-0180/#109/#110; follow-up slices open); `V2.22.0` closed schema/typing inventory and schema-tooling evaluation (SPEC-0177–SPEC-0178/#106/#108; no adoption); `V2.21.0` closed
 project-local activation apply/rollback (SPEC-0176/#89/#69); `V2.20.0` closed evidence integrity
 (SPEC-0173–SPEC-0175/#107, #106 coordination); `V2.19.0` closed first-run installation experience
 (SPEC-0172/#89/#100/#71/#101 coordination); `V2.18.0` closed exploratory

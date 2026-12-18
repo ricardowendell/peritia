@@ -3,9 +3,10 @@ id: TASK-206
 title: >-
   ci: single model-free check catalog with mandatory typecheck and changed-spec
   enforcement
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T12:37:00Z'
+updated_date: '2026-12-18T13:49:00Z'
 labels:
   - v2
   - architecture
@@ -28,5 +29,5 @@ Origin: #110 P0 M5 PROD2 delivery slice 1 + first CI wiring. Inventory determini
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0180 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; typecheck and catalog parity are mandatory in CI and changed-spec base handling is explicit/NUL-safe.
+- [x] #1 SPEC-0180 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; typecheck and catalog parity are mandatory in CI and changed-spec base handling is explicit/NUL-safe.
 <!-- AC:END -->
