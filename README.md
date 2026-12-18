@@ -760,19 +760,37 @@ spine. Current state:
   cycles caught archive allowlist/decompression/mode/boundary/doc and baseline
   count/drift issues before approval; draft workflow/live publication/GitHub
   admin protections remain unobserved.
-- **Next progression (pending horizon activation):** #113 README redesign,
-  #115 contributor onboarding and #114 diagrams/docs assurance (after archive
-  surface), remaining #110 CI multi-job/matrix/coverage/lint/rulesets
-  follow-ups, remaining #111 supply-chain/advisory/scanning/security-regression/
-  admin slices, #112 read-only architecture/readiness assessment, TASK-203
-  strict TypeScript target/ADR-0007 evolution/migration inventory, TASK-204
-  DDD/interfaces/quality scenarios/activation decomposition gate (TASK-202
-  unadopted), #117–#119 evidence lifecycle/store/discovery/bundles, remaining
-  #71 published-release/live workflow observation/admin protection/typed-core
-  decision and #70 adapters, deferred optional tool mini-spikes, #42 EKC, #52
-  applied gates, #102 live outcomes, #91 architecture/kernel, #88
-  authority/apply and #72–#74 data vertical. A new horizon requires a separate
-  human policy commit.
+- **Active horizon V2.26.0 (public docs and contributor experience):**
+  `SPEC-0186` adds canonical baseline diagrams D1/D2/D3/D5 with registry,
+  minimal README/owner links and truthful service-blueprint drift fixes plus
+  pure dependency-free docs-assurance checks (`docs:check` mandatory
+  validate-job step/catalog parity) for links/anchors/registry/SVG/Mermaid/
+  claim fixtures (#114 slice A); `SPEC-0187` (depends 0186) reorganizes
+  CONTRIBUTING around actual commands/clean-checkout/TDD-contract-PR practice
+  and contributor paths, keeps AGENTS a short external-vs-internal router, and
+  adds SUPPORT/CODE_OF_CONDUCT/GitHub issue+PR templates with honest
+  solo-maintainer routes/no invented contacts-SLA/no secrets (#115);
+  `SPEC-0188` (depends 0186+0187) delivers a concise accessible README landing
+  page with verified Try-it snippets/D1 link/capability map/honest evidence-
+  limits/navigation, relocates detailed history to canonical owners with
+  backlinks/provenance, fixes stale contradictions and records before/after
+  findability/render/snippet evidence (#113). No docs site/framework/renderer/
+  deps, D4/D6-D11, architecture/CLI/contract/behavior change, new policy
+  layer/agents, invented contact/SLA/release claim, history rewrite, global
+  mutation, paid draw or tag.
+- **Next progression (pending horizon activation):** remaining #114 D4 context
+  map after #112/TASK-204 and D6–D11 diagram/assurance slices; remaining #110
+  CI multi-job/matrix/coverage/lint/rulesets follow-ups; remaining #111
+  supply-chain/advisory/scanning/security-regression/admin slices; #112
+  read-only architecture/readiness assessment; TASK-203 strict TypeScript
+  target/ADR-0007 evolution/migration inventory; TASK-204 DDD/interfaces/
+  quality scenarios/activation decomposition gate (TASK-202 unadopted);
+  #117–#119 evidence lifecycle/store/discovery/bundles; remaining #71 published-
+  release/live workflow observation/admin protection/typed-core decision and
+  #70 adapters; deferred optional tool mini-spikes, #42 EKC, #52 applied
+  gates, #102 live outcomes, #91 architecture/kernel, #88 authority/apply and
+  #72–#74 data vertical. A new horizon requires a separate human policy
+  commit.
 
 Release horizons are recorded in [`docs/roadmap.md`](docs/roadmap.md) and
 [`docs/strategy/v2/reconciliation.md`](docs/strategy/v2/reconciliation.md).
