@@ -40,40 +40,26 @@ export const RECEIPT_KEYS = Object.freeze([
 ])
 
 const DIGEST = /^sha256:[a-f0-9]{64}$/
+export const RECEIPT_TIMESTAMP = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d+))?)?(Z|[+-]([01]\d|2[0-3]):([0-5]\d))$/
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value)
 const nonEmpty = (value) => typeof value === "string" && value.length > 0
 
-export function canonical(value) {
-  if (value === null || value === undefined) return "null"
-  if (typeof value !== "object") return JSON.stringify(value)
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`
-  return `{${Object.keys(value)
-    .sort()
-    .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
-    .join(",")}}`
+export function isValidReceiptTimestamp(value) {
+  if (typeof value !== "string") return false
+  const match = RECEIPT_TIMESTAMP.exec(value)
+  if (!match) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  return day >= 1 && day <= daysInMonth[month - 1]
 }
 
-function add(errors, code, field, message) {
-  errors.push({ code, field, message })
-}
-
-function checkIdentity(errors, identity, keys, field) {
-  if (!isObject(identity)) {
-    add(errors, `invalid_${field}`, field, `${field} must be an object`)
-    return
-  }
-  for (const key of Object.keys(identity)) {
-    if (!keys.includes(key)) add(errors, "unknown_field", `${field}.${key}`, `unknown ${field} field ${key}`)
-  }
-  for (const key of keys) {
-    if (!nonEmpty(identity[key])) {
-      add(errors, `invalid_${field}`, `${field}.${key}`, `${field}.${key} must be a non-empty string (use "unknown" explicitly if unavailable)`)
-    }
-  }
-}
-
-// Structural schema rules plus caller-supplied subject/policy/input/trust checks.
-export function validateReceipt(receipt, context = {}) {
+// Structural rules are the pure JSON-Schema-aligned checks. They never consult
+// caller trust configuration, subject/policy/input context or a trusted
+// producer set; those contextual/semantic checks live in validateReceipt.
+export function validateReceiptStructure(receipt) {
   const errors = []
   if (!isObject(receipt)) {
     add(errors, "malformed_receipt", "receipt", "receipt must be an object")
@@ -86,8 +72,8 @@ export function validateReceipt(receipt, context = {}) {
     add(errors, "unsupported_schema_version", "schema_version", `schema_version must be ${SCHEMA_VERSION}`)
   }
   if (!nonEmpty(receipt.id)) add(errors, "malformed_id", "id", "id must be a non-empty string")
-  if (!nonEmpty(receipt.created_at) || Number.isNaN(Date.parse(receipt.created_at))) {
-    add(errors, "malformed_created_at", "created_at", "created_at must be a parseable timestamp string")
+  if (!isValidReceiptTimestamp(receipt.created_at)) {
+    add(errors, "malformed_created_at", "created_at", "created_at must be an ISO-8601 timestamp string")
   }
   if (!isObject(receipt.producer)) {
     add(errors, "missing_producer", "producer", "producer must be an object with name and version")
@@ -107,7 +93,9 @@ export function validateReceipt(receipt, context = {}) {
     }
     if (!nonEmpty(receipt.subject.repo)) add(errors, "malformed_subject", "subject.repo", "subject.repo must be a non-empty string")
     if (!DIGEST.test(String(receipt.subject.tree ?? ""))) add(errors, "malformed_subject", "subject.tree", "subject.tree must be a sha256 digest")
-    if (!(receipt.subject.base === null || receipt.subject.base === undefined || DIGEST.test(String(receipt.subject.base)))) {
+    if (!Object.prototype.hasOwnProperty.call(receipt.subject, "base") || receipt.subject.base === undefined) {
+      add(errors, "missing_subject_base", "subject.base", "subject.base is required and must be a sha256 digest or null")
+    } else if (!(receipt.subject.base === null || DIGEST.test(String(receipt.subject.base)))) {
       add(errors, "malformed_subject", "subject.base", "subject.base must be a sha256 digest or null")
     }
   }
@@ -172,8 +160,43 @@ export function validateReceipt(receipt, context = {}) {
       }
     })
   }
+  return { ok: errors.length === 0, errors }
+}
 
-  if (errors.length) return { ok: false, errors }
+export function canonical(value) {
+  if (value === null || value === undefined) return "null"
+  if (typeof value !== "object") return JSON.stringify(value)
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`
+  return `{${Object.keys(value)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+    .join(",")}}`
+}
+
+function add(errors, code, field, message) {
+  errors.push({ code, field, message })
+}
+
+function checkIdentity(errors, identity, keys, field) {
+  if (!isObject(identity)) {
+    add(errors, `invalid_${field}`, field, `${field} must be an object`)
+    return
+  }
+  for (const key of Object.keys(identity)) {
+    if (!keys.includes(key)) add(errors, "unknown_field", `${field}.${key}`, `unknown ${field} field ${key}`)
+  }
+  for (const key of keys) {
+    if (!nonEmpty(identity[key])) {
+      add(errors, `invalid_${field}`, `${field}.${key}`, `${field}.${key} must be a non-empty string (use "unknown" explicitly if unavailable)`)
+    }
+  }
+}
+
+// Structural schema rules plus caller-supplied subject/policy/input/trust checks.
+export function validateReceipt(receipt, context = {}) {
+  const structural = validateReceiptStructure(receipt)
+  const errors = structural.errors
+  if (!structural.ok) return { ok: false, errors }
 
   // Trust is caller-supplied; schema validity alone never grants it.
   const trusted = context.trustedProducers instanceof Set
@@ -338,7 +361,16 @@ export function evaluateGate({
   }
 }
 
+function identityComplete(identity, keys) {
+  return isObject(identity) && keys.every((key) => nonEmpty(identity[key]))
+}
+
 // Can a derived grading receipt safely reuse the original immutable execution?
+// Consequential reuse requires: a resolved immutable parent whose caller-
+// supplied digest matches derived_from, a sufficient execution artifact, a
+// structurally valid pair, complete execution identities, and unchanged
+// relevant execution context (subject/policy/inputs/execution identity).
+// Unknown or absent lineage is never inferred to be equivalent.
 export function regradeEligibility({ original = null, regraded = null, artifactSufficient = false, originalDigest = null } = {}) {
   if (!isObject(original) || !isObject(regraded)) {
     return { status: "unknown", eligible: false, reason: "missing_receipt" }
@@ -346,11 +378,38 @@ export function regradeEligibility({ original = null, regraded = null, artifactS
   if (!artifactSufficient) {
     return { status: "unknown", eligible: false, reason: "insufficient_execution_artifact" }
   }
-  if (!isObject(original.execution_identity) || !isObject(regraded.execution_identity)) {
+  if (!validateReceiptStructure(original).ok) {
+    return { status: "unknown", eligible: false, reason: "unverifiable_parent" }
+  }
+  if (regraded.evidence_basis === "derived_grading" && !isObject(regraded.derived_from)) {
+    return { status: "incompatible", eligible: false, reason: "missing_derived_from" }
+  }
+  if (!validateReceiptStructure(regraded).ok) {
+    return { status: "incompatible", eligible: false, reason: "invalid_regraded_receipt" }
+  }
+  if (
+    !identityComplete(original.execution_identity, EXECUTION_KEYS) ||
+    !identityComplete(regraded.execution_identity, EXECUTION_KEYS)
+  ) {
     return { status: "unknown", eligible: false, reason: "missing_execution_identity" }
+  }
+  if (
+    !identityComplete(original.grading_identity, GRADING_KEYS) ||
+    !identityComplete(regraded.grading_identity, GRADING_KEYS)
+  ) {
+    return { status: "unknown", eligible: false, reason: "missing_grading_identity" }
   }
   if (canonical(original.execution_identity) !== canonical(regraded.execution_identity)) {
     return { status: "incompatible", eligible: false, reason: "execution_identity_changed" }
+  }
+  if (canonical(original.subject) !== canonical(regraded.subject)) {
+    return { status: "incompatible", eligible: false, reason: "parent_subject_changed" }
+  }
+  if (original.policy_digest !== regraded.policy_digest) {
+    return { status: "incompatible", eligible: false, reason: "parent_policy_changed" }
+  }
+  if (canonical(original.inputs) !== canonical(regraded.inputs)) {
+    return { status: "incompatible", eligible: false, reason: "parent_inputs_changed" }
   }
   if (regraded.evidence_basis !== "derived_grading") {
     return { status: "incompatible", eligible: false, reason: "not_derived_grading" }
@@ -367,15 +426,37 @@ export function regradeEligibility({ original = null, regraded = null, artifactS
   if (regraded.derived_from.kind === "artifact" && !nonEmpty(regraded.derived_from.id)) {
     return { status: "incompatible", eligible: false, reason: "derived_from_mismatch" }
   }
-  if (originalDigest !== null && regraded.derived_from.digest !== originalDigest) {
+  const resolvedDigest = normalizeDigestLike(originalDigest)
+  if (!resolvedDigest || !DIGEST.test(resolvedDigest)) {
+    return { status: "unknown", eligible: false, reason: "unresolved_parent_digest" }
+  }
+  if (regraded.derived_from.digest !== resolvedDigest) {
     return { status: "incompatible", eligible: false, reason: "derived_from_digest_mismatch" }
+  }
+  const unknownExecutionFields = EXECUTION_KEYS.filter(
+    (key) => original.execution_identity[key] === "unknown" || regraded.execution_identity[key] === "unknown",
+  )
+  if (unknownExecutionFields.length > 0) {
+    return {
+      status: "incompatible",
+      eligible: false,
+      reason: "unknown_execution_identity",
+      unknown_fields: unknownExecutionFields,
+    }
   }
   const gradingChanged = canonical(original.grading_identity) !== canonical(regraded.grading_identity)
   return {
     status: "compatible",
     eligible: true,
     reason: gradingChanged ? "grading_identity_changed" : "same_grading_identity",
+    execution_identity_equivalence: "declared_equal",
+    semantic_equivalence: "unknown",
   }
+}
+
+function normalizeDigestLike(value) {
+  const text = String(value ?? "").trim().toLowerCase()
+  return DIGEST.test(text) ? text : null
 }
 
 // Protected caller-controlled receipt handover (SPEC-0173). A handover is a

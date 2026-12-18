@@ -1,7 +1,7 @@
 ---
 id: SPEC-0174
 title: Relevant evidence binding and evidence schema/lineage parity
-status: ready
+status: implemented
 priority: high
 milestone: V2.20.0
 capabilities:
@@ -281,4 +281,63 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented 2026-12-17 with no paid/model/network draw, no new dependency, no
+schema version change and no frozen review/E3 evidence rewrite.
+
+- **Implementation receipt relevance/binding**
+  (`scripts/lib/implementation-receipt.mjs`): observed runs now require
+  matching subject/policy/input/oracle binding and evidence receipts verify the
+  observed subject/policy/input closure and oracle identity; passing
+  unrelated/stale/unbound runs cannot satisfy AC/OB claims. `context.eligibility`
+  (caller-owned) maps each `pass`/`satisfied` AC/OB to deterministic run/predicate
+  refs or an explicit labelled semantic judgment with `semantic-support`/
+  `semantic-support-only` info labels and `support_summary`; missing/invalid/
+  unresolved/ineligible refs fail with named findings and semantic support is
+  never promoted to deterministic proof. Fixture corpus expanded 47 -> 56 cases
+  (existing scenarios updated with binding/eligibility context preserving
+  meaning; nine new cases for unrelated green, missing/invalid/unresolved
+  eligibility, unbound/stale/oracle-mismatched runs and valid mixed/semantic-only
+  support) with 9 tests.
+- **Enforced review coverage** (`scripts/lib/review-gate.mjs`,
+  `scripts/lib/review-gate.test.mjs`): `evaluateEnforcedReviewBoundary` resolves
+  `criteria_coverage.evidence_refs` to observed checks/predicates/receipt
+  results/observations or caller-authority explicit semantic judgments for
+  declared subjective ACs, distinguishes deterministic/semantic/unknown support
+  via disclosures, rejects unresolved/invalid deterministic support and invalid
+  criterion/finding relations, and preserves legacy advisory entries without
+  `evidence_refs` with an unresolved disclosure plus frozen assessment outputs
+  and E3 behavior. Review follow-up fixes close two coverage holes:
+  observation-field lookup uses an own-key Map so prototype keys
+  (`observation:constructor`/`toString`/`__proto__`/`hasOwnProperty`) fail
+  unresolved never deterministic, and whole-receipt `receipt:<id>` refs require
+  a non-empty all-pass result set (empty/all-fail/all-unknown/mixed fail
+  `invalid_coverage_evidence`). Regression tests added (15 tests).
+- **Schema/runtime parity and lineage** (`scripts/lib/evidence-contract.mjs`,
+  `scripts/lib/evidence-contract.test.mjs`, `contracts/evidence/evidence.schema.json`,
+  `contracts/evidence/fixtures/schema-parity.json`): separated
+  `validateReceiptStructure` from contextual checks; aligned absent
+  `subject.base` (`missing_subject_base`), full timestamp validity (numeric-range
+  pattern + `format: "date-time"` calendar validation matching runtime
+  `isValidReceiptTimestamp`, including parse-invalid `2026-13-15` and
+  `2026-02-30` differential cases), `derived_from` conditionals and unknown
+  fields. Duplicate predicate ids are documented and tested as a cross-field
+  semantic rule: standard JSON Schema 2020-12 structurally accepts duplicates
+  (`schema_valid: true, boundary: "semantic"`) while runtime rejects
+  `duplicate_predicate`; no private schema keyword is claimed. Added 16
+  differential cases, 17 canonical golden vectors and 2 regrade cases proven
+  against the published schema by a test-only schema reader with no runtime JSON
+  Schema dependency. `regradeEligibility` requires a resolved immutable parent
+  digest, sufficient artifact, structural validity, complete matching identities
+  and unchanged subject/policy/inputs, and rejects explicit unknown execution
+  identity fields as incompatible `unknown_execution_identity` (never inferred
+  equivalent; historical fixture pair remains readable but ineligible) along
+  with missing/incorrect parent, changed execution and unknown-to-concrete or
+  empty-identity equivalence; no history is rehashed and schema version stays
+  `1.0.0` pending #106. 13 tests.
+- **Docs/evidence**: wrote `docs/analysis/evidence/relevance-lineage.md` and
+  `docs/evals/evidence-lineage.md`, updated `contracts/evidence/README.md`.
+  Gates: targeted tests (9 + 13 + 15 pass), full `scripts/lib/*.test.mjs`
+  (416 pass), `check-evidence` (6 documents, 0 errors, 0 warnings),
+  `validate-skills` (18 SKILL.md clear), `eval.mjs check` (137 cases, no
+  findings), `spec-check --base HEAD~1` green; only the 13 declared files
+  changed.
