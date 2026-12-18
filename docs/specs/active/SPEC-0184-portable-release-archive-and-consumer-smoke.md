@@ -480,23 +480,31 @@ distribution/consumption guide is
 
 - **F0 archive model/builder/verifier:** `scripts/lib/release-archive.mjs` +
   `scripts/release-archive.mjs` implement fixed-header gzip and normalized ustar
-  tar entries (sorted paths, regular files only, modes `0644`/`0755`, uid/gid/
-  mtime `0`), explicit canonical runtime allowlist/exclusions (`RUNTIME_ALLOWLIST`,
-  `RUNTIME_EXCLUSIONS`, `REQUIRED_RUNTIME_FILES`), in-archive
+  tar entries (sorted paths, regular files only, canonical modes `0644`/`0755`,
+  uid/gid/mtime `0`), explicit canonical runtime allowlist/exclusions
+  (`RUNTIME_ALLOWLIST`, `RUNTIME_EXCLUSIONS`, `RUNTIME_SCRIPT_FILES`,
+  `RUNTIME_LIBRARY_FILES` explicit 37-module public-CLI import closure with no
+  unreachable dev/release modules, `REQUIRED_RUNTIME_FILES`), in-archive
   `release-manifest.json` (`formatVersion: 1`, package name/version, source
   tag/commit/validated, ordered entry paths/modes/sizes/SHA-256 digests,
-  allowlist metadata), external `<archive>.sha256` checksum, tag/package/
-  CHANGELOG validation, deterministic release-notes extraction, fail-closed
-  verify (`0`/`1`/`2`, no archive code execution/partial output) and safe
-  verify-before-write extraction. Observed build: 234 entries (+manifest),
-  `637154` archive bytes, `2523648` tar bytes, SHA-256
-  `a156dd0017f87e87fc5d3013fb9240122f1a67df6b63de5ad6ad478d51f3bfdd`;
+  allowlist metadata including library files), external `<archive>.sha256`
+  checksum, bounded decompression (`maxOutputLength = 26,116,096`) plus
+  in-parser entry-count/file-size/total-byte limits, canonical-mode/sorted-
+  order/fixed-gzip-header verification, tag/package/CHANGELOG validation,
+  deterministic release-notes extraction, fail-closed verify (`0`/`1`/`2`, no
+  archive code execution/partial output) and safe verify-before-write
+  extraction. Observed corrected-worktree build (explicit `--source-commit
+  a67e14a…`): 217 entries (+manifest), `555456` archive bytes, `2207744` tar
+  bytes, SHA-256
+  `b0731f15676f11341e55144de0ec7b84dbc2a9298047133d88010ecae7cf797d`;
   same-environment rebuild byte-identical and notes identical. Negative fixtures
   cover credential-like content, forbidden answer-key/private-store/allowlist
   paths, missing runtime file, checksum/manifest/entry tamper/missing/extra,
   unsupported formatVersion, tag/package/CHANGELOG mismatch, traversal/
-  absolute/symlink/hardlink/device entries, and existing-destination refusal
-  without partial output.
+  absolute/symlink/hardlink/device entries, non-canonical modes, unsorted tar
+  entries, altered gzip headers, decompression/parser limits, `maxEntries`
+  manifest-slot boundary, CLI extract positive/negative/parse-error coverage and
+  existing-destination refusal without partial output.
 - **F1 clean-consumer smoke/security tests:** `scripts/check-consumer-smoke.mjs`
   builds/accepts a verified archive, safely extracts to a fresh temp directory,
   and runs isolated-HOME/project/temp smoke from the extracted archive and a
@@ -508,7 +516,7 @@ distribution/consumption guide is
   two-version (`1.0.0`/temp `1.0.1`) upgrade/rollback preserving project/profile/
   sentinel, unsupported `formatVersion: 999` refusal with no extraction output,
   isolated HOME snapshot unchanged and temp cleanup in `finally`.
-  `scripts/lib/release-archive.test.mjs` (7 tests) and
+  `scripts/lib/release-archive.test.mjs` (12 tests) and
   `scripts/lib/consumer-smoke.test.mjs` (5 tests) pass, including smoke exit 7
   propagation and failure cleanup.
 - **F2 CI/catalog/release workflow:** `package.json` adds only
@@ -538,18 +546,35 @@ distribution/consumption guide is
   published-artifact claim; tag/environment/ruleset/admin settings remain
   unverified human prerequisites.
 
+Review corrections after the first `a67e14a` commit (covered by the follow-up
+local commit): replaced the `scripts/lib/**` wildcard with the explicit
+`RUNTIME_LIBRARY_FILES` 37-module import closure and a closure/no-unreachable
+regression test; bounded gzip decompression with explicit `maxOutputLength`
+and enforced entry count/file/total limits while parsing with negative bomb/
+limit tests; enforced canonical `0644`/`0755` modes, strictly sorted tar entry
+order and the fixed gzip header with negative tests; separated gzip/tar parse
+errors (exit `2`) from verification/security failures (exit `1`) and added CLI
+junk/malformed parse exit tests; added CLI `extract` positive/negative tests
+(valid extraction, existing destination, tampered/unsafe archive, parse errors,
+no partial/outside writes); reserved the manifest slot so source entries cap at
+3999 and total entries at 4000 with a boundary test; corrected the stale
+`docs/evals/check-catalog.md` honest-limits workflow note; updated guide/
+evidence/spec counts, sizes and hash.
+
 Gates run locally on macOS arm64 Node `v24.22.3` (pinned dev tooling installed
 with `npm ci --ignore-scripts --no-audit --no-fund`; no dependency/lockfile
-change): `node --test scripts/lib/release-archive.test.mjs` — 7 pass, 0 fail;
+change): `node --test scripts/lib/release-archive.test.mjs` — 12 pass, 0 fail;
 `node --test scripts/lib/consumer-smoke.test.mjs` — 5 pass, 0 fail;
 `node scripts/check-consumer-smoke.mjs` — exit 0 (`checks 15`, isolated HOME
 unchanged, workspace cleaned); `node --test scripts/lib/check-catalog.test.mjs`
 — 11 pass, 0 fail; `node scripts/check-catalog.mjs` — exit 0 (14 checks);
-`npx tsc --noEmit` — exit 0; `npm run --silent boundaries` — exit 0 (127
-modules, 380 dependencies cruised, no violations); `node --test
-scripts/lib/*.test.mjs` — 521 pass, 0 fail; `node scripts/check-evidence.mjs` —
-6 documents, 0 errors, 0 warnings; `node scripts/spec-check.mjs --spec
+`npx tsc --noEmit` — exit 0 (`TypeScript: No errors found`); `npm run --silent
+boundaries` — exit 0 (127 modules, 380 dependencies cruised, no violations);
+`node --test scripts/lib/*.test.mjs` — 526 pass, 0 fail;
+`node scripts/check-evidence.mjs` — 6 documents, 0 errors, 0 warnings;
+`node scripts/spec-check.mjs --spec
 docs/specs/active/SPEC-0184-portable-release-archive-and-consumer-smoke.md
---base HEAD~1` — contract holds. Only the 19 declared files changed. Live tag/
-workflow run/draft upload/publication and GitHub admin/ruleset/environment
-protection were not observed and are not claimed; no push/tag/publish occurred.
+--base HEAD~1` and `--base 6e5eb05` — contract holds. Only the 19 declared
+files changed vs base `6e5eb05`. Live tag/workflow run/draft upload/publication
+and GitHub admin/ruleset/environment protection were not observed and are not
+claimed; no push/tag/publish occurred.

@@ -24,13 +24,18 @@ were not run.
   `1f8b08000000000002ff`, mtime `0`, XFL `2`, OS `255`, level `9`, explicit
   CRC32) and normalized ustar tar (sorted relative paths, regular files only,
   modes `0644`/`0755`, uid/gid/mtime `0`, empty uname/gname), explicit runtime
-  allowlist/exclusions, in-archive `release-manifest.json`
-  (`formatVersion: 1`, format, package name/version, source tag/commit/
-  validated, ordered entries path/type/mode/modeOctal/size/sha256, canonical
-  allowlist metadata, gzip/normalization/limits), external SHA-256 checksum,
-  tag/package/CHANGELOG validation and release-note extraction, fail-closed
-  verification, and safe extraction that verifies before writing to a fresh
-  destination.
+  allowlist/exclusions with exact `RUNTIME_LIBRARY_FILES` public-CLI import
+  closure (37 `scripts/lib` modules) instead of a wildcard, in-archive
+  `release-manifest.json` (`formatVersion: 1`, format, package name/version,
+  source tag/commit/validated, ordered entries path/type/mode/modeOctal/size/
+  sha256, canonical allowlist metadata including library files, gzip/
+  normalization/limits), external SHA-256 checksum, bounded gzip decompression
+  (`maxOutputLength = 26,116,096` bytes) and streaming/enforced entry count/
+  file-size/total-size limits while parsing tar, canonical-mode/sorted-order/
+  fixed-gzip-header enforcement, tag/package/CHANGELOG validation and
+  release-note extraction, fail-closed verification (parse errors exit `2`,
+  verification/security failures exit `1`), and safe extraction that verifies
+  before writing to a fresh destination.
 - [`scripts/release-archive.mjs`](../../scripts/release-archive.mjs): thin
   model-free CLI: `build`, `verify` (also `--verify <archive>`), `extract`,
   `notes`, `validate-tag`; exit 0 valid/built, 1 verification/security/tamper/
@@ -86,69 +91,75 @@ were not run.
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0`, `duration_ms ≈ 3039` (`real 3.80s` single sample; run after red first: module absent `ERR_MODULE_NOT_FOUND`) |
-| `node --test scripts/lib/consumer-smoke.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms ≈ 7297` (`real 9.99s` single sample; full smoke test alone `≈ 6.9–9.2s`) |
-| `node scripts/check-consumer-smoke.mjs` | exit 0 — `ok consumer smoke — archive agent-skills@1.0.0 (1); checks 15; isolated HOME unchanged; workspace cleaned` (`real 8.62s` single sample) |
-| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0`, `duration_ms ≈ 2848` |
+| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 12`, `pass 12`, `fail 0`, `duration_ms ≈ 4912` (red first before implementation: module absent `ERR_MODULE_NOT_FOUND`; post-review regression tests added first and failed before fixes) |
+| `node --test scripts/lib/consumer-smoke.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms ≈ 6715` (`real ≈ 8.8–10.0s` single samples) |
+| `node scripts/check-consumer-smoke.mjs` | exit 0 — `ok consumer smoke — archive agent-skills@1.0.0 (1); checks 15; isolated HOME unchanged; workspace cleaned` (`real 8.76s` single sample) |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0`, `duration_ms ≈ 4280` |
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 14 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 521`, `pass 521`, `fail 0` (also run earlier with one expected failure for the then-missing `docs/evals/release-archive.md` link; resolved by this page) |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 526`, `pass 526`, `fail 0`, `duration_ms ≈ 66395` (post-review rerun; earlier 521-test run exposed only the then-missing `docs/evals/release-archive.md` link, resolved by this page) |
 | `npx tsc --noEmit` | exit 0 — no type errors (pinned dev tooling installed with `npm ci --ignore-scripts --no-audit --no-fund`; no lockfile change) |
-| `npm run --silent boundaries` | exit 0 — no dependency violations (boundary gate over `src`, `scripts`, `bin`, `skills/*/scripts`) |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (127 modules, 380 dependencies cruised)` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b` |
-| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0184-portable-release-archive-and-consumer-smoke.md --base HEAD~1` | exit 0 — contract holds (see the spec Results section) |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0184-portable-release-archive-and-consumer-smoke.md --base 6e5eb05` and `--base HEAD~1` | exit 0 — contract holds (see the spec Results section) |
 
 Timings are single local samples on the noted environment, not benchmarks.
 
 ### Archive build, manifest, checksum and reproducibility
 
-A local model-free build on the base commit (before the implementation commit;
-`scripts/release-archive.mjs` files are the implemented versions) was observed:
+A local model-free build on the review-corrected worktree (with explicit
+`--source-commit a67e14a…` metadata) was observed:
 
 ```sh
 node scripts/release-archive.mjs build --tag v1.0.0 \
-  --source-commit 6e5eb05aaea9f82d11989b908414a10d7370c092 \
-  --out <tmp>/a.tar.gz --notes <tmp>/notes.md --json
+  --source-commit a67e14ab7b030c43fe22f22e03bc9a8c144ac44b \
+  --out <tmp>/peritia-v1.0.0.tar.gz --notes <tmp>/notes.md --json
 ```
 
 Observed result: exit 0, `formatVersion: 1`, package `agent-skills@1.0.0`,
-source `{ tag: "v1.0.0", commit: "6e5eb05aaea9f82d11989b908414a10d7370c092",
-validated: true }`, `manifest.entries: 234` (235 tar entries including
-`release-manifest.json`), archive bytes `637154`, decompressed tar bytes
-`2523648`, SHA-256
-`a156dd0017f87e87fc5d3013fb9240122f1a67df6b63de5ad6ad478d51f3bfdd`,
-checksum file name `a.tar.gz` with the same digest; notes began
-`## [1.0.0] — 2026-12-15` (the matching CHANGELOG section, not the next
-section). A second build with the same options produced byte-identical archive
-bytes (`cmp` exit 0) and identical notes (`cmp` exit 0). One `build` sample took
-`real 0.69s` (`user 0.14s`, `sys 0.05s`). Verification of that archive with its
-checksum and `--tag v1.0.0` exited 0.
+source `{ tag: "v1.0.0", commit: "a67e14ab7b030c43fe22f22e03bc9a8c144ac44b",
+validated: true }`, `manifest.entries: 217` (218 tar entries including
+`release-manifest.json`), archive bytes `555456`, decompressed tar bytes
+`2207744`, SHA-256
+`b0731f15676f11341e55144de0ec7b84dbc2a9298047133d88010ecae7cf797d`,
+checksum file with the same digest; notes began `## [1.0.0] — 2026-12-15` (the
+matching CHANGELOG section, not the next section). A second build with the same
+options produced byte-identical archive bytes (`cmp` exit 0) and identical notes
+(`cmp` exit 0). One `build` sample took `real 0.42s` (`user 0.13s`, `sys
+0.05s`). Verification of that archive with its checksum and `--tag v1.0.0`
+exited 0.
 
-Allowlist count in the observed archive (234 files): `bin` 1, `src` 9,
-`scripts` 73 (exact runtime CLI scripts + `scripts/lib/**/*.mjs` excluding
-tests/fixtures/check-catalog/compress-fixtures), `skills` 141, `contracts` 3,
+Allowlist count in the observed archive (217 files): `bin` 1, `src` 9,
+`scripts` 56 (19 explicit `RUNTIME_SCRIPT_FILES` + the 37-module
+`RUNTIME_LIBRARY_FILES` import closure), `skills` 141, `contracts` 3,
 top-level `package.json`, `skills.index.json`, `companion-skills.json`,
-`LICENSE`, `README.md`, `SECURITY.md`, `CHANGELOG.md` (7). Excluded and
-asserted absent by tests: `.git`, `node_modules`, `package-lock.json`,
-`tsconfig.json`, `.dependency-cruiser.mjs`, `.github`, `.githooks`,
-`.opencode`, `.peritia`, `.pdlc`, `.lane`, `backlog/`, `runs/`, `evals/`,
-`docs/`, `*.test.*`, `**/fixtures/**`, `**/__pycache__/**`,
-`skills/**/evals/**`, `contracts/review/e3/**`, maintainer/experiment scripts
-outside the explicit runtime list, credential/secret/private-key/`.env*`
-paths/content, and answer-key paths (`cases.md`, `references/evals.md`).
+`LICENSE`, `README.md`, `SECURITY.md`, `CHANGELOG.md` (7). The closure test
+proves every relative import from `bin/peritia.mjs` + runtime scripts resolves
+and is archived, and that unreachable maintainer/experiment modules
+(`workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`,
+`related.mjs`, `backlog-comment.mjs`, `release-archive.mjs`, `check-catalog.mjs`,
+`classify.mjs`) are absent. Excluded and asserted absent by tests: `.git`,
+`node_modules`, `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`,
+`.github`, `.githooks`, `.opencode`, `.peritia`, `.pdlc`, `.lane`, `backlog/`,
+`runs/`, `evals/`, `docs/`, `*.test.*`, `**/fixtures/**`, `**/__pycache__/**`,
+`skills/**/evals/**`, `contracts/review/e3/**`, scripts/libraries outside the
+explicit runtime lists, credential/secret/private-key/`.env*` paths/content,
+and answer-key paths (`cases.md`, `references/evals.md`).
 
 ### Negative and tamper fixtures (deterministic, temp-only)
 
-Observed in `scripts/lib/release-archive.test.mjs` (7 tests, 0 failures) plus
+Observed in `scripts/lib/release-archive.test.mjs` (12 tests, 0 failures) plus
 the smoke/negative CLI tests:
 
-- **Allowlist/exclusion/security:** credential-like content
+- **Allowlist/closure/exclusion/security:** credential-like content
   (`PRIVATE KEY` header, AWS-style ID, credential assignment) in an allowlisted
   file fails the build (`forbidden-content`); excluded `evals/`, `runs/`,
   `node_modules/` files never enter the archive; missing `bin/peritia.mjs`
-  fails the build (`missing-required-runtime-file`); fabricated archive entries
-  under `evals/`, `runs/`, `skills/.../references/evals.md` and non-allowlisted
-  paths fail verify (`forbidden-path`/`not-allowlisted-path`); `contracts/review/
-  fixtures` and test/fixture paths are absent.
+  fails the build (`missing-required-runtime-file`); the closure test proves
+  every reachable relative import resolves and is archived while unreachable
+  dev/release modules are excluded; fabricated archive entries under `evals/`,
+  `runs/`, `skills/.../references/evals.md` and non-allowlisted paths fail
+  verify (`forbidden-path`/`not-allowlisted-path`); `contracts/review/fixtures`
+  and test/fixture paths are absent.
 - **Tamper/integrity:** wrong checksum (`checksum-mismatch`), malformed
   checksum (`checksum-malformed`), missing checksum (`checksum-missing`),
   changed manifest entry digest (`entry-digest-mismatch`), unsupported
@@ -158,15 +169,29 @@ the smoke/negative CLI tests:
   (`missing-required-runtime-file`), tag/package/CHANGELOG mismatch
   (`tag-version-mismatch`, `changelog-missing`) and bad source commit
   (`source-commit-invalid`).
+- **Canonical format/order/limits:** crafted 0777 modes in both manifest and
+  tar fail (`non-canonical-mode`) and safe extraction refuses; unsorted tar
+  entries fail (`archive-entry-order`); altered gzip mtime/OS header with
+  recomputed checksum fails (`gzip-header-mismatch`); a gzip expansion beyond
+  the explicit `maxOutputLength` fails (`decompressed-size-exceeded`) before
+  unbounded allocation; parser enforces entry-count/file-size/total-byte limits
+  as it reads; the `maxEntries` boundary reserves the manifest slot (3999
+  source files build/verify as 4000 total entries; 4000 source files fail
+  build with `entry-count-exceeded`).
 - **Unsafe tar entries:** traversal `../escape.txt`, absolute `/etc/passwd`
   (`unsafe-path`), symlink typeflag `2`, hardlink typeflag `1`, character
   device typeflag `3` (`unsafe-entry-type`) — all reject verification; safe
   extraction verifies before writing, refuses existing destinations, refuses
   tampered archives, and creates no destination/partial files.
-- **CLI fail-closed/no-writes:** `build`/`verify`/`notes`/`validate-tag`/`extract`
-  return 0 valid, 1 verification/security/tag/changelog/format mismatch, 2
-  usage/read/parse; verify is read-only (directory snapshot unchanged); failed
-  tag build leaves no archive/checksum; `--verify <archive>` alias works.
+- **CLI fail-closed/no-writes/extract:** `build`/`verify`/`notes`/`validate-tag`/
+  `extract` return 0 valid, 1 verification/security/tag/changelog/format
+  mismatch, 2 usage/read/gzip-tar parse; verify is read-only (directory
+  snapshot unchanged); failed tag build leaves no archive/checksum;
+  `--verify <archive>` alias works; the CLI `extract` command is exercised
+  positively (valid archive) and negatively (existing destination, tampered
+  checksum, unsafe symlink archive, junk gzip parse error, short/malformed tar
+  parse error) with no destination/partial/outside writes; junk/corrupt parse
+  returns exit `2`, verification/tamper returns `1`.
 - **Consumer smoke positive/negative:** extracted archive and fresh runtime-only
   checkout smoke pass with isolated HOME unchanged; tampered/incompatible
   archives are refused before extraction; smoke stub with exit 7 fails with the
@@ -196,14 +221,17 @@ repository inputs and applies pure rules.
 ## Observed vs unobserved (honest publication state)
 
 **Observed locally (model-free):** the commands and results above; deterministic
-byte-identical rebuild in the same environment; manifest/checksum/tag/
-CHANGELOG/allowlist/forbidden-content/tamper/unsafe-entry negative fixtures;
-safe extraction refusal with no partial output; extracted-archive and
-fresh-checkout clean-consumer smoke with isolated HOME/project/temp and cleanup;
-standalone skill copy, archive copy/symlink and skill symlink consumption;
-two-version upgrade/rollback and unsupported-format refusal; static inspection
-and negative mutation tests of `.github/workflows/release.yml` and
-`.github/workflows/skills.yml`; `npx tsc --noEmit`, boundaries, catalog,
+byte-identical rebuild in the same environment; explicit library import-closure
+allowlist and unreachable-module exclusion; bounded decompression/parser limits
+and maxEntries boundary; canonical-mode/sorted-order/fixed-gzip-header
+rejection; manifest/checksum/tag/CHANGELOG/allowlist/forbidden-content/tamper/
+unsafe-entry negative fixtures; CLI extract positive/negative and parse-error
+exit-2 coverage; safe extraction refusal with no partial output; extracted-
+archive and fresh-checkout clean-consumer smoke with isolated HOME/project/temp
+and cleanup; standalone skill copy, archive copy/symlink and skill symlink
+consumption; two-version upgrade/rollback and unsupported-format refusal;
+static inspection and negative mutation tests of `.github/workflows/release.yml`
+and `.github/workflows/skills.yml`; `npx tsc --noEmit`, boundaries, catalog,
 evidence and spec checks.
 
 **Not observed / not claimed:** no commit was pushed; no Git tag was created;
@@ -226,8 +254,12 @@ tests do not prove a live GitHub run.
   process with equivalent permissions is outside this boundary.
 - Credential/forbidden-content scanning is a finite high-confidence heuristic
   list; it is not exhaustive DLP and does not replace human review before
-  publishing a draft. Size/count limits are sanity bounds, not adversarial
-  compression-bomb hardening claims beyond gzip decode and entry/size checks.
+  publishing a draft. Gzip decompression is bounded (`maxOutputLength`) and
+  tar entry-count/file-size/total-byte limits run while parsing, with canonical
+  mode/order/header checks; this is bounded fail-closed hardening for the
+  documented normalized format, not a universal compression-bomb or
+  malicious-format parser proof. Source archives are capped at 3999 files so
+  the in-archive manifest makes at most 4000 total entries.
 - Same-environment byte identity is observed on Node `v24.22.3`/macOS arm64;
   different Node/zlib versions or platforms may change compressed bytes even
   with identical inputs. Gzip/deflate settings and the environment are recorded

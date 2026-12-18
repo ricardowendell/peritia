@@ -56,7 +56,7 @@ and public metadata:
 | --- | --- |
 | `bin/peritia.mjs` | Public CLI entry point (static dispatch, help/version, init/doctor/capability/activation commands). |
 | `src/` | Strict TypeScript capability/profile/contract runtime imported by CLI scripts through Node 24 type stripping. |
-| `scripts/` (exact wrapped runtime CLI scripts + `scripts/lib/**/*.mjs` runtime helpers) | Public CLI forwards to these thin scripts; shared pure/effect helpers are required at runtime. `scripts/check-catalog.mjs`/`scripts/lib/check-catalog.mjs`, `compress-fixtures.mjs` and other maintainer/experiment entry scripts are outside the explicit runtime script list. |
+| `scripts/` (`RUNTIME_SCRIPT_FILES`: 19 wrapped public CLI scripts; `RUNTIME_LIBRARY_FILES`: the explicit 37-module transitive import closure under `scripts/lib`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
 | `skills/` | First-party authored skills, references, bundled skill-local scripts and templates. Tests, eval corpora and fixture trees are excluded. |
 | `contracts/` | Public evidence/review contract READMEs and JSON schema; fixture and E3 experimental corpora are excluded. |
 | `skills.index.json`, `companion-skills.json`, `package.json` | Profile/init/doctor/capability metadata and the package name/version read by `peritia --version`. |
@@ -69,12 +69,21 @@ by path/content rules):
 | --- | --- |
 | `.git/`, `node_modules/`, `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`, `.github/`, `.githooks/`, `.opencode/`, `.peritia/`, `.pdlc/`, `.lane/` | VCS/development tooling and local repository/project state are not consumer runtime. |
 | `backlog/`, `runs/`, `evals/`, `docs/` | Working queue, local run/private store, eval answer keys/fixtures and repository docs/evidence are not needed by the consumer CLI/skills. |
-| `**/*.test.*`, `**/fixtures/**`, `**/__pycache__/**`, `skills/**/evals/**`, `contracts/review/e3/**` | Tests, fixture trees, bytecode caches and experimental answer-key corpora are development-only. |
+| `**/*.test.*`, `**/fixtures/**`, `**/__pycache__/**`, `skills/**/evals/**`, `contracts/review/e3/**`, `scripts/lib/*` outside `RUNTIME_LIBRARY_FILES` | Tests, fixture trees, bytecode caches, experimental answer-key corpora, unreachable dev/maintainer helpers and release tooling itself are development-only. |
 | `.env*`, `credentials*`, `secrets*`, `answers*`, `cases.md`, `references/evals.md`, `*.pem`, `*.key` and credential-like content heuristics | Answer-key/credential material must never ship; builds and verification fail closed on credential-like content (`PRIVATE KEY` headers, AWS/GitHub/API/Slack-style tokens, credential assignments). |
 
 Heuristic secret scanning is a high-confidence guard, **not** a substitute for
 human review, a DLP product, signing or attestation. Limits:
-`maxEntries: 4000`, `maxFileBytes: 2,000,000`, `maxTotalBytes: 20,000,000`.
+`maxEntries: 4000` (total tar entries including `release-manifest.json`, so the
+source limit reserves one slot and is 3999 files), `maxFileBytes: 2,000,000`,
+`maxTotalBytes: 20,000,000`, and bounded gzip decompression
+`maxOutputLength = 20,000,000 + 4000 * 1024 + 1,048,576 = 26,116,096` bytes.
+Entry count/file-size/total-byte limits are enforced as the tar stream is
+parsed, and gzip decompression passes an explicit output bound before parsing,
+so a crafted count/size/gzip-bomb archive fails closed before unbounded
+allocation. Verification also enforces canonical file modes (`0644`/`0755`
+only), strictly sorted tar entry paths, normalized metadata and the fixed
+gzip header bytes.
 
 ## Commands (all model-free)
 
@@ -111,13 +120,16 @@ npm run release:check
 ```
 
 Exit codes: `0` valid/built/extracted/smoke passed; `1`
-verification/security/checksum/tamper/manifest/unsupported-format/tag-version/
-CHANGELOG mismatch or smoke failure; `2` usage, unreadable input, parse or
-output/temp-write error. `verify` and `extract` never execute archive code;
-`extract` verifies checksum and manifest before writing and refuses an existing
-destination, leaving no partial trusted output. `check-consumer-smoke` refuses a
-tampered archive before extraction and cleans its temporary workspace in
-`finally` (`--keep` retains it for inspection).
+verification/security/checksum/tamper/manifest/unsupported-format/non-canonical-
+mode/order/gzip-header/tag-version/CHANGELOG mismatch or smoke failure; `2`
+usage, unreadable input, gzip/tar parse error (for example junk/corrupt/truncated
+archive) or output/temp-write error. When tamper-type findings coexist with a
+parse failure (for example a changed byte with a stale checksum), the
+verification failure exits `1`. `verify` and `extract` never execute archive
+code; `extract` verifies checksum and manifest before writing and refuses an
+existing destination, leaving no partial trusted output. `check-consumer-smoke`
+refuses a tampered archive before extraction and cleans its temporary workspace
+in `finally` (`--keep` retains it for inspection).
 
 ## Consuming the archive
 
@@ -230,8 +242,12 @@ human-published GitHub Release plus checksum comparison and this verifier.
   archive and `.sha256`; do not extract. `verify` requires the checksum file.
 - `manifest-invalid`, `unsupported-format-version`, `missing-entry`,
   `extra-entry`, `entry-digest-mismatch`, `entry-mode-mismatch`,
-  `missing-required-runtime-file`: the archive is tampered, incomplete or from
-  an unsupported format; rebuild from the tagged source.
+  `non-canonical-mode`, `archive-entry-order`, `gzip-header-mismatch`,
+  `decompressed-size-exceeded`, `entry-count-exceeded`, `size-limit-exceeded`,
+  `total-size-exceeded`, `missing-required-runtime-file`: the archive is
+  tampered, incomplete, non-normalized or from an unsupported format; rebuild
+  from the tagged source. Gzip/tar parse failures on junk/corrupt/truncated
+  input exit `2`.
 - `unsafe-path`, `unsafe-entry-type`, `archive-metadata-unnormalized`,
   `forbidden-path`, `forbidden-content`, `not-allowlisted-path`: refuse the
   archive; it contains a path/entry/content outside the runtime allowlist or

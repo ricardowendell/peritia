@@ -47,6 +47,12 @@ export const ARCHIVE_LIMITS = Object.freeze({
   maxTotalBytes: 20_000_000,
 })
 
+// Bound gzip decompression so a compressed bomb cannot allocate unbounded
+// memory before tar/entry limits run. The bound covers maxTotalBytes file
+// content, per-entry 1 KiB tar/header overhead, and 1 MiB slack.
+export const MAX_DECOMPRESSED_BYTES =
+  ARCHIVE_LIMITS.maxTotalBytes + ARCHIVE_LIMITS.maxEntries * 1024 + 1024 * 1024
+
 export const ARCHIVE_NORMALIZATION = Object.freeze({
   uid: 0,
   gid: 0,
@@ -79,6 +85,51 @@ export const RUNTIME_SCRIPT_FILES = Object.freeze([
   "scripts/validate-skills.mjs",
 ])
 
+// Explicit runtime-library allowlist: the transitive relative-import closure
+// of RUNTIME_SCRIPT_FILES (public CLI commands). Maintainer/experiment helpers
+// (for example workflow-security, review-enforcement-e3, compress, related,
+// backlog-comment, check-catalog and the release-archive tooling itself) are
+// intentionally excluded even though they live under scripts/lib/.
+export const RUNTIME_LIBRARY_FILES = Object.freeze([
+  "scripts/lib/activation-io.mjs",
+  "scripts/lib/backlog-tasks.mjs",
+  "scripts/lib/decision-frontier.mjs",
+  "scripts/lib/decision-integrity.mjs",
+  "scripts/lib/domain-projection.mjs",
+  "scripts/lib/eval-economics.mjs",
+  "scripts/lib/evals/agent.mjs",
+  "scripts/lib/evals/assertions.mjs",
+  "scripts/lib/evals/cache.mjs",
+  "scripts/lib/evals/commands.mjs",
+  "scripts/lib/evals/events.mjs",
+  "scripts/lib/evals/evidence.mjs",
+  "scripts/lib/evals/execute.mjs",
+  "scripts/lib/evals/fixture.mjs",
+  "scripts/lib/evals/glob.mjs",
+  "scripts/lib/evals/isolation.mjs",
+  "scripts/lib/evals/judge.mjs",
+  "scripts/lib/evals/kinds.mjs",
+  "scripts/lib/evals/leak.mjs",
+  "scripts/lib/evals/parse.mjs",
+  "scripts/lib/evals/rejudge.mjs",
+  "scripts/lib/evals/report.mjs",
+  "scripts/lib/evals/result.mjs",
+  "scripts/lib/evals/runcheck.mjs",
+  "scripts/lib/evals/runs.mjs",
+  "scripts/lib/evals/schedule.mjs",
+  "scripts/lib/evals/speccheck.mjs",
+  "scripts/lib/evals/transcript.mjs",
+  "scripts/lib/evals/verdict.mjs",
+  "scripts/lib/evidence-adapter.mjs",
+  "scripts/lib/evidence-contract.mjs",
+  "scripts/lib/implementation-contract.mjs",
+  "scripts/lib/implementation-receipt.mjs",
+  "scripts/lib/review-collector.mjs",
+  "scripts/lib/review-gate.mjs",
+  "scripts/lib/spec-contract.mjs",
+  "scripts/lib/tdd-signature.mjs",
+])
+
 export const RUNTIME_ALLOWLIST = Object.freeze([
   Object.freeze({
     path: "bin/peritia.mjs",
@@ -96,7 +147,7 @@ export const RUNTIME_ALLOWLIST = Object.freeze([
     path: "scripts",
     kind: "directory",
     rationale:
-      "thin wrapped runtime CLI scripts listed explicitly plus shared scripts/lib runtime helpers; tests, fixtures and maintenance/experiment scripts are excluded",
+      "thin wrapped runtime CLI scripts listed in RUNTIME_SCRIPT_FILES plus the explicit transitive import closure RUNTIME_LIBRARY_FILES under scripts/lib; tests, fixtures, maintainer/experiment helpers and release tooling itself are excluded",
   }),
   Object.freeze({
     path: "skills",
@@ -166,7 +217,11 @@ export const RUNTIME_EXCLUSIONS = Object.freeze([
   Object.freeze({ pattern: "**/*.test.*", rationale: "tests are development tooling" }),
   Object.freeze({ pattern: "**/fixtures/**", rationale: "fixture trees are tests/answer-key-adjacent and never shipped" }),
   Object.freeze({ pattern: "**/__pycache__/**", rationale: "Python bytecode cache is not source" }),
-  Object.freeze({ pattern: "scripts/* not in the explicit runtime list", rationale: "maintainer/experiment scripts stay out of the runtime artifact" }),
+  Object.freeze({
+    pattern: "scripts/* not in RUNTIME_SCRIPT_FILES; scripts/lib/* not in RUNTIME_LIBRARY_FILES",
+    rationale:
+      "maintainer/experiment/release-tooling scripts and libraries outside the public-CLI import closure stay out of the runtime artifact",
+  }),
   Object.freeze({ pattern: "skills/**/evals/**", rationale: "legacy in-skill eval answer keys are excluded" }),
   Object.freeze({ pattern: "contracts/review/e3/**", rationale: "E3 experiment arms/base corpus and cases are development fixtures" }),
   Object.freeze({
@@ -176,23 +231,25 @@ export const RUNTIME_EXCLUSIONS = Object.freeze([
 ])
 
 export const REQUIRED_RUNTIME_FILES = Object.freeze([
-  "package.json",
-  "bin/peritia.mjs",
-  "skills.index.json",
-  "scripts/profile-init.mjs",
-  "scripts/project-doctor.mjs",
-  "scripts/capability-discovery.mjs",
-  "scripts/capability-profile.mjs",
-  "scripts/activation-apply.mjs",
-  "scripts/activation-rollback.mjs",
-  "scripts/eval.mjs",
-  "scripts/validate-skills.mjs",
-  "scripts/lib/activation-io.mjs",
-  "src/capabilities/profiles/first-run.ts",
-  "src/capabilities/profiles/resolver.ts",
-  "src/capabilities/profiles/model.ts",
-  "src/capabilities/profiles/activation.ts",
-  "skills/review-code/SKILL.md",
+  ...new Set([
+    "package.json",
+    "bin/peritia.mjs",
+    "skills.index.json",
+    "scripts/profile-init.mjs",
+    "scripts/project-doctor.mjs",
+    "scripts/capability-discovery.mjs",
+    "scripts/capability-profile.mjs",
+    "scripts/activation-apply.mjs",
+    "scripts/activation-rollback.mjs",
+    "scripts/eval.mjs",
+    "scripts/validate-skills.mjs",
+    ...RUNTIME_LIBRARY_FILES,
+    "src/capabilities/profiles/first-run.ts",
+    "src/capabilities/profiles/resolver.ts",
+    "src/capabilities/profiles/model.ts",
+    "src/capabilities/profiles/activation.ts",
+    "skills/review-code/SKILL.md",
+  ]),
 ])
 
 const TOP_LEVEL_FILES = new Set([
@@ -251,10 +308,7 @@ const CONTENT_RULES = [
   },
 ]
 
-const EXCLUDED_RUNTIME_LIB = new Set([
-  "scripts/lib/compress-fixtures.mjs",
-  "scripts/lib/check-catalog.mjs",
-])
+const RUNTIME_LIBRARY_SET = new Set(RUNTIME_LIBRARY_FILES)
 
 export class ArchiveError extends Error {
   constructor(message, { findings = [], exitCode = 1, code = null } = {}) {
@@ -302,10 +356,7 @@ export function isAllowedRuntimePath(path) {
   if (path === "bin/peritia.mjs") return true
   if (path.startsWith("src/")) return true
   if (/^scripts\/[^/]+\.mjs$/.test(path)) return RUNTIME_SCRIPT_FILES.includes(path)
-  if (path.startsWith("scripts/lib/")) {
-    if (EXCLUDED_RUNTIME_LIB.has(path)) return false
-    return path.endsWith(".mjs") && !path.endsWith(".test.mjs")
-  }
+  if (path.startsWith("scripts/lib/")) return RUNTIME_LIBRARY_SET.has(path)
   if (path.startsWith("skills/")) return true
   if (path.startsWith("contracts/")) return !path.startsWith("contracts/review/e3/")
   return false
@@ -315,6 +366,7 @@ export function canonicalAllowlistMetadata() {
   return {
     policy: "explicit-runtime-allowlist",
     entries: RUNTIME_ALLOWLIST.map(({ path, kind, rationale }) => ({ path, kind, rationale })),
+    libraryFiles: [...RUNTIME_LIBRARY_FILES],
     exclusions: RUNTIME_EXCLUSIONS.map(({ pattern, rationale }) => ({ pattern, rationale })),
   }
 }
@@ -363,13 +415,49 @@ export function createDeterministicGzip(data, { level = GZIP_SETTINGS.level } = 
   return Buffer.concat([header, deflated, trailer])
 }
 
-export function decodeDeterministicGzip(data) {
-  try {
-    return gunzipSync(data)
-  } catch (error) {
-    throw new ArchiveError(`cannot decode gzip archive: ${error?.message ?? error}`, {
-      findings: [{ rule: "archive-parse-error", level: "error", message: `cannot decode gzip archive: ${error?.message ?? error}` }],
+function canonicalGzipHeader() {
+  return Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, GZIP_SETTINGS.xfl, GZIP_SETTINGS.os])
+}
+
+export function decodeDeterministicGzip(data, { maxOutputBytes = MAX_DECOMPRESSED_BYTES } = {}) {
+  const buffer = Buffer.isBuffer(data) ? data : Buffer.from(data ?? "")
+  if (
+    buffer.length < 10 ||
+    buffer[0] !== 0x1f ||
+    buffer[1] !== 0x8b ||
+    buffer[2] !== 0x08 ||
+    (buffer[3] & 0xe0) !== 0
+  ) {
+    const message = "archive is not a valid gzip stream (bad magic/method/header length)"
+    throw new ArchiveError(message, {
+      findings: [{ rule: "archive-parse-error", level: "error", message }],
+      exitCode: 2,
+    })
+  }
+  if (!buffer.subarray(0, 10).equals(canonicalGzipHeader())) {
+    const message = `gzip header ${buffer.subarray(0, 10).toString("hex")} differs from fixed normalized header ${GZIP_SETTINGS.header}`
+    throw new ArchiveError(message, {
+      findings: [{ rule: "gzip-header-mismatch", level: "error", message }],
       exitCode: 1,
+    })
+  }
+  try {
+    return gunzipSync(buffer, { maxOutputLength: maxOutputBytes })
+  } catch (error) {
+    const tooLarge =
+      error?.code === "ERR_BUFFER_TOO_LARGE" ||
+      /larger than|maxOutputLength|Cannot create a Buffer larger/i.test(String(error?.message ?? ""))
+    if (tooLarge) {
+      const message = `gzip archive expands beyond the normalized decompression bound (${maxOutputBytes} bytes)`
+      throw new ArchiveError(message, {
+        findings: [{ rule: "decompressed-size-exceeded", level: "error", message }],
+        exitCode: 1,
+      })
+    }
+    const message = `cannot decode gzip archive: ${error?.message ?? error}`
+    throw new ArchiveError(message, {
+      findings: [{ rule: "archive-parse-error", level: "error", message }],
+      exitCode: 2,
     })
   }
 }
@@ -443,8 +531,10 @@ function tarHeader({ path, size, mode, uid, gid, mtime, typeflag, linkname, unam
   return header
 }
 
-export function encodeTarArchive(inputEntries) {
-  const entries = [...inputEntries].sort((a, b) => compareText(String(a.path ?? ""), String(b.path ?? "")))
+export function encodeTarArchive(inputEntries, { sort = true } = {}) {
+  const entries = sort
+    ? [...inputEntries].sort((a, b) => compareText(String(a.path ?? ""), String(b.path ?? "")))
+    : [...inputEntries]
   const chunks = []
   for (const entry of entries) {
     const data = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data ?? "")
@@ -475,15 +565,29 @@ export function encodeTarArchive(inputEntries) {
   return Buffer.concat(chunks)
 }
 
-export function parseTarArchive(input) {
+export function parseTarArchive(
+  input,
+  {
+    maxEntries = ARCHIVE_LIMITS.maxEntries,
+    maxTotalBytes = ARCHIVE_LIMITS.maxTotalBytes,
+    maxFileBytes = ARCHIVE_LIMITS.maxFileBytes,
+  } = {},
+) {
   const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input ?? "")
   const entries = []
   let offset = 0
   let sawEnd = false
+  let totalBytes = 0
+  const limitFail = (rule, message) => {
+    throw new ArchiveError(message, {
+      findings: [{ rule, level: "error", message }],
+      exitCode: 1,
+    })
+  }
   const fail = (message) => {
     throw new ArchiveError(message, {
       findings: [{ rule: "archive-parse-error", level: "error", message }],
-      exitCode: 1,
+      exitCode: 2,
     })
   }
   while (offset + TAR_BLOCK <= buffer.length) {
@@ -536,6 +640,16 @@ export function parseTarArchive(input) {
     const linkname = readCString(header, 157, 100)
     const uname = readCString(header, 265, 32)
     const gname = readCString(header, 297, 32)
+    if (entries.length + 1 > maxEntries) {
+      limitFail("entry-count-exceeded", `tar archive has more than maxEntries (${maxEntries}) entries`)
+    }
+    if (size > maxFileBytes) {
+      limitFail("size-limit-exceeded", `tar entry ${path} size ${size} exceeds maxFileBytes (${maxFileBytes})`)
+    }
+    totalBytes += size
+    if (totalBytes > maxTotalBytes) {
+      limitFail("total-size-exceeded", `tar entry bytes ${totalBytes} exceed maxTotalBytes (${maxTotalBytes})`)
+    }
     const dataOffset = offset + TAR_BLOCK
     if (dataOffset + size > buffer.length) fail(`truncated tar entry data for ${path}`)
     const data = buffer.subarray(dataOffset, dataOffset + size)
@@ -745,11 +859,12 @@ export function collectRuntimeFiles(root) {
     totalBytes += file.data.length
     for (const finding of scanForbiddenContent(file.path, file.data)) findings.push(finding)
   }
-  if (files.size > ARCHIVE_LIMITS.maxEntries) {
+  const maxSourceEntries = ARCHIVE_LIMITS.maxEntries - 1
+  if (files.size > maxSourceEntries) {
     findings.push({
       rule: "entry-count-exceeded",
       level: "error",
-      message: `runtime file count ${files.size} exceeds maxEntries (${ARCHIVE_LIMITS.maxEntries})`,
+      message: `runtime file count ${files.size} exceeds maxSourceEntries (${maxSourceEntries}); one maxEntries slot is reserved for ${MANIFEST_PATH}`,
     })
   }
   if (totalBytes > ARCHIVE_LIMITS.maxTotalBytes) {
@@ -932,13 +1047,15 @@ export function verifyArchiveBytes(
   }
   const done = (extra = {}) => {
     const sorted = dedupeAndSortFindings(findings)
+    const parseOnly =
+      sorted.length > 0 && sorted.every((finding) => finding.rule === "archive-parse-error")
     return {
       ok: sorted.length === 0,
       findings: sorted,
       sha256: sha256Hex(bytes),
       manifest: extra.manifest ?? null,
       entries: extra.entries ?? [],
-      exitCode: sorted.length === 0 ? 0 : 1,
+      exitCode: sorted.length === 0 ? 0 : parseOnly ? 2 : 1,
     }
   }
 
@@ -977,10 +1094,26 @@ export function verifyArchiveBytes(
   }
 
   const byPath = new Map()
+  let previousActualPath = null
   for (const entry of tarEntries) {
+    if (previousActualPath !== null && compareText(entry.path, previousActualPath) <= 0) {
+      add(
+        "archive-entry-order",
+        `tar entries are not strictly sorted by path at ${JSON.stringify(entry.path)} after ${JSON.stringify(previousActualPath)}`,
+        entry.path,
+      )
+    }
+    previousActualPath = entry.path
     if (!isSafeArchivePath(entry.path)) add("unsafe-path", `unsafe archive entry path: ${JSON.stringify(entry.path)}`, entry.path)
     if (entry.type !== "file") {
       add("unsafe-entry-type", `archive entry ${entry.path} has forbidden type ${entry.typeflag ?? entry.type}`, entry.path)
+    }
+    if (entry.mode !== 0o644 && entry.mode !== 0o755) {
+      add(
+        "non-canonical-mode",
+        `archive entry ${entry.path} mode ${entry.mode.toString(8)} is not canonical 0644/0755`,
+        entry.path,
+      )
     }
     if (
       entry.uid !== 0 ||
@@ -1086,6 +1219,13 @@ export function verifyArchiveBytes(
       continue
     }
     if (!isSafeArchivePath(entry.path)) add("unsafe-path", `manifest contains unsafe path: ${JSON.stringify(entry.path)}`, entry.path)
+    if (entry.mode !== 0o644 && entry.mode !== 0o755) {
+      add(
+        "non-canonical-mode",
+        `manifest entry ${entry.path} mode ${entry.mode.toString(8)} is not canonical 0644/0755`,
+        entry.path,
+      )
+    }
     if (entry.path === MANIFEST_PATH) add("manifest-invalid", `manifest entries must not list ${MANIFEST_PATH} itself`)
     if (previousPath !== null && compareText(entry.path, previousPath) <= 0) {
       add("manifest-entry-order", `manifest entries are not strictly sorted by path at ${entry.path}`)
@@ -1125,7 +1265,7 @@ export function verifyArchiveBytes(
     if (actual.size !== expected.size) {
       add("entry-size-mismatch", `${expected.path} size ${actual.size} does not match manifest size ${expected.size}`, expected.path)
     }
-    if ((actual.mode & 0o777) !== (expected.mode & 0o777)) {
+    if (actual.mode !== expected.mode) {
       add("entry-mode-mismatch", `${expected.path} mode ${actual.mode.toString(8)} does not match manifest mode ${expected.mode.toString(8)}`, expected.path)
     }
     const digest = sha256Hex(actual.data)
@@ -1236,7 +1376,11 @@ export function verifyArchiveFile(
         ...result.findings.filter((finding) => finding.rule !== "checksum-missing"),
       ])
       result.ok = false
-      result.exitCode = 1
+      result.exitCode =
+        result.findings.length > 0 &&
+        result.findings.every((finding) => finding.rule === "archive-parse-error")
+          ? 2
+          : 1
       return result
     }
   }

@@ -68,7 +68,7 @@ never catalog checks or CI gates.
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
 | `npx tsc --noEmit` | exit 0 — no type errors (`SPEC-0184` rerun with pinned dev tooling) |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (127 modules, 380 dependencies cruised)` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 521`, `pass 521`, `fail 0`, duration ≈ 70.5s (`SPEC-0184` rerun) |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 526`, `pass 526`, `fail 0` (`SPEC-0184` rerun after review fixes) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
 | `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) |
@@ -161,8 +161,11 @@ checks are recorded in [`release-archive.md`](release-archive.md).
   pending until the branch is pushed and observed.
 - **Linux-only current workflow.** `.github/workflows/skills.yml` pins
   `ubuntu-24.04` / Node 24; there is no macOS/Windows matrix, caching, coverage
-  floor/ratchet, lint/format ratchet, security/release workflow, Dependabot or
-  ruleset/branch-protection change in this slice.
+  floor/ratchet, lint/format ratchet, Dependabot or ruleset/branch-protection
+  change in this slice. The separate `v*`-tag-triggered
+  `.github/workflows/release.yml` draft-release workflow is statically tested
+  in `scripts/lib/consumer-smoke.test.mjs` and recorded in
+  [`release-archive.md`](release-archive.md), not a live CI/publication run.
 - **Release workflow publication is unobserved.** The release archive/draft
   workflow static checks and catalog parity are local; no push/tag/workflow run
   or GitHub publication occurred in this slice (`SPEC-0184`). See

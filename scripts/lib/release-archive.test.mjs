@@ -16,11 +16,15 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   ARCHIVE_FORMAT_VERSION,
+  ARCHIVE_LIMITS,
   GZIP_SETTINGS,
   MANIFEST_PATH,
+  MAX_DECOMPRESSED_BYTES,
   REQUIRED_RUNTIME_FILES,
   RUNTIME_ALLOWLIST,
   RUNTIME_EXCLUSIONS,
+  RUNTIME_LIBRARY_FILES,
+  RUNTIME_SCRIPT_FILES,
   ArchiveError,
   buildReleaseArchive,
   collectRuntimeFiles,
@@ -180,6 +184,106 @@ test("runtime allowlist excludes dev tooling, tests, fixtures, state, private st
   assert.equal(paths.some((path) => path.includes("/fixtures/")), false)
   assert.equal(paths.some((path) => path.startsWith("scripts/check-catalog.mjs")), false)
   assert.equal(paths.some((path) => path.startsWith("scripts/lib/check-catalog")), false)
+})
+
+function runtimeImportClosure() {
+  const seen = new Set()
+  const libraries = new Set()
+  const allVisited = new Set()
+  const missing = []
+  const roots = ["bin/peritia.mjs", ...RUNTIME_SCRIPT_FILES]
+  const visit = (relativePath) => {
+    const full = join(REPO, relativePath)
+    if (seen.has(relativePath)) return
+    seen.add(relativePath)
+    allVisited.add(relativePath)
+    if (relativePath.startsWith("scripts/lib/")) libraries.add(relativePath)
+    if (!existsSync(full)) {
+      missing.push(`${relativePath} (missing)`)
+      return
+    }
+    const source = readFileSync(full, "utf8")
+    const importRe = /(?:^|\n)\s*(?:import|export)\s+(?:[^;"']*?\s+from\s+)?["']([^"']+)["']/g
+    for (const match of source.matchAll(importRe)) {
+      const spec = match[1]
+      if (!spec.startsWith(".")) continue
+      const base = resolve(dirname(full), spec)
+      const candidates = [base, `${base}.ts`, `${base}.mjs`, `${base}.json`]
+      const resolved = candidates.find((candidate) => existsSync(candidate))
+      if (!resolved) {
+        missing.push(`${relativePath} -> ${spec}`)
+        continue
+      }
+      const rel = resolve(resolved).slice(REPO.length + 1).replaceAll("\\", "/")
+      visit(rel)
+    }
+  }
+  for (const root of roots) visit(root)
+  return { libraries: [...libraries].sort(), allVisited: [...allVisited].sort(), missing }
+}
+
+test("runtime library allowlist is the explicit public-CLI import closure with no unreachable dev modules", () => {
+  const closure = runtimeImportClosure()
+  assert.deepEqual(closure.missing, [])
+  assert.deepEqual([...RUNTIME_LIBRARY_FILES].sort(), closure.libraries)
+  assert.ok(RUNTIME_LIBRARY_FILES.length > 20)
+
+  const unreachable = [
+    "scripts/lib/workflow-security.mjs",
+    "scripts/lib/review-enforcement-e3.mjs",
+    "scripts/lib/compress.mjs",
+    "scripts/lib/related.mjs",
+    "scripts/lib/backlog-comment.mjs",
+    "scripts/lib/release-archive.mjs",
+    "scripts/lib/check-catalog.mjs",
+    "scripts/lib/classify.mjs",
+  ]
+  const result = buildReleaseArchive({ root: REPO })
+  const paths = new Set(result.manifest.entries.map((entry) => entry.path))
+  for (const modulePath of unreachable) {
+    assert.equal(RUNTIME_LIBRARY_FILES.includes(modulePath), false, `unreachable module in lib allowlist: ${modulePath}`)
+    assert.equal(paths.has(modulePath), false, `unreachable module leaked into archive: ${modulePath}`)
+    assert.equal(isAllowedRuntimePath(modulePath), false, `allowlist wildcard still admits ${modulePath}`)
+  }
+  const archiveLibs = result.manifest.entries
+    .map((entry) => entry.path)
+    .filter((path) => path.startsWith("scripts/lib/"))
+    .sort()
+  assert.deepEqual(archiveLibs, [...RUNTIME_LIBRARY_FILES].sort())
+  for (const visited of closure.allVisited) {
+    assert.ok(paths.has(visited), `public CLI import closure file missing from archive: ${visited}`)
+  }
+})
+
+test("archive decompression and parser limits fail closed before unbounded allocation", () => {
+  const huge = Buffer.alloc(MAX_DECOMPRESSED_BYTES + 1024, 0x41)
+  const bomb = createDeterministicGzip(huge)
+  const bombChecksum = formatChecksumText(sha256Hex(bomb), "bomb.tar.gz")
+  const bombResult = verifyArchiveBytes(bomb, { checksumText: bombChecksum })
+  assert.equal(bombResult.ok, false)
+  assert.ok(
+    bombResult.findings.some((finding) => finding.rule === "decompressed-size-exceeded"),
+    JSON.stringify(bombResult.findings),
+  )
+  assert.equal(bombResult.exitCode, 1)
+
+  const tar = encodeTarArchive([
+    { path: "a.txt", data: Buffer.from("aaaa\n"), mode: 0o644, typeflag: "0" },
+    { path: "b.txt", data: Buffer.from("bbbb\n"), mode: 0o644, typeflag: "0" },
+    { path: "c.txt", data: Buffer.from("cccc\n"), mode: 0o644, typeflag: "0" },
+  ])
+  assert.throws(
+    () => parseTarArchive(tar, { maxEntries: 2 }),
+    (error) => error instanceof ArchiveError && error.findings.some((finding) => finding.rule === "entry-count-exceeded"),
+  )
+  assert.throws(
+    () => parseTarArchive(tar, { maxFileBytes: 2 }),
+    (error) => error instanceof ArchiveError && error.findings.some((finding) => finding.rule === "size-limit-exceeded"),
+  )
+  assert.throws(
+    () => parseTarArchive(tar, { maxTotalBytes: 5 }),
+    (error) => error instanceof ArchiveError && error.findings.some((finding) => finding.rule === "total-size-exceeded"),
+  )
 })
 
 test("tag, source commit and CHANGELOG release-notes validation rejects mismatches deterministically", () => {
@@ -441,6 +545,123 @@ test("parsed tar entries carry normalized metadata and deterministic gzip settin
   assert.equal(GZIP_SETTINGS.header, "1f8b08000000000002ff")
 })
 
+test("verifier enforces canonical modes, sorted tar entries and the fixed gzip header", () => {
+  const base = buildReleaseArchive({ root: REPO })
+
+  // Both manifest and tar modes 0777 must fail canonical mode enforcement.
+  const badManifest = structuredClone(base.manifest)
+  const targetEntry = badManifest.entries.find((entry) => entry.path === "README.md")
+  assert.ok(targetEntry)
+  targetEntry.mode = 0o777
+  targetEntry.modeOctal = "0777"
+  const modeFiles = base.files.map((file) =>
+    file.path === "README.md" ? { ...file, mode: 0o777 } : file,
+  )
+  const modeArchive = encodeArchive({
+    manifest: badManifest,
+    files: modeFiles,
+    archiveName: base.filename,
+  })
+  const modeResult = verifyArchiveBytes(modeArchive.archiveBytes, {
+    checksumText: modeArchive.checksumText,
+  })
+  assert.equal(modeResult.ok, false)
+  assert.ok(
+    modeResult.findings.some((finding) => finding.rule === "non-canonical-mode"),
+    JSON.stringify(modeResult.findings),
+  )
+  const modeRoot = tempRoot("release-mode-refusal-")
+  try {
+    const archivePath = join(modeRoot, "mode.tar.gz")
+    writeFileSync(archivePath, modeArchive.archiveBytes)
+    writeFileSync(`${archivePath}.sha256`, modeArchive.checksumText)
+    const dest = join(modeRoot, "extracted")
+    assert.throws(
+      () => safeExtractArchive({ archivePath, checksumPath: `${archivePath}.sha256`, dest }),
+      (error) => error instanceof ArchiveError && error.exitCode === 1,
+    )
+    assert.equal(existsSync(dest), false)
+  } finally {
+    rmSync(modeRoot, { recursive: true, force: true })
+  }
+
+  // Unsorted tar entries fail verification even with a valid checksum/manifest.
+  const manifestBytes = Buffer.from(`${JSON.stringify(base.manifest, null, 2)}\n`, "utf8")
+  const rawEntries = [
+    ...base.files.map((file) => ({
+      path: file.path,
+      data: file.data,
+      mode: file.mode ?? 0o644,
+      typeflag: "0",
+      uid: 0,
+      gid: 0,
+      mtime: 0,
+    })),
+    {
+      path: MANIFEST_PATH,
+      data: manifestBytes,
+      mode: 0o644,
+      typeflag: "0",
+      uid: 0,
+      gid: 0,
+      mtime: 0,
+    },
+  ]
+  const sortedEntries = [...rawEntries].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  const unsortedTar = encodeTarArchive([...sortedEntries].reverse(), { sort: false })
+  const unsortedBytes = createDeterministicGzip(unsortedTar)
+  const unsortedResult = verifyArchiveBytes(unsortedBytes, {
+    checksumText: formatChecksumText(sha256Hex(unsortedBytes), base.filename),
+  })
+  assert.equal(unsortedResult.ok, false)
+  assert.ok(
+    unsortedResult.findings.some((finding) => finding.rule === "archive-entry-order"),
+    JSON.stringify(unsortedResult.findings),
+  )
+
+  // Altered gzip header mtime/OS with a recomputed checksum fails format checks.
+  const altered = Buffer.from(base.archiveBytes)
+  altered[4] = 1
+  altered[9] = 3
+  const alteredResult = verifyArchiveBytes(altered, {
+    checksumText: formatChecksumText(sha256Hex(altered), base.filename),
+  })
+  assert.equal(alteredResult.ok, false)
+  assert.ok(
+    alteredResult.findings.some((finding) => finding.rule === "gzip-header-mismatch"),
+    JSON.stringify(alteredResult.findings),
+  )
+})
+
+test("archive maxEntries reserves the in-archive manifest slot at the boundary", () => {
+  const fixture = runtimeFixture("release-boundary-")
+  try {
+    const sourceLimit = ARCHIVE_LIMITS.maxEntries - 1
+    const baseCount = collectRuntimeFiles(fixture).files.length
+    const bulk = join(fixture, "skills", "bulk")
+    mkdirSync(bulk, { recursive: true })
+    const toAdd = sourceLimit - baseCount
+    assert.ok(toAdd > 0)
+    for (let i = 0; i < toAdd; i += 1) {
+      writeFileSync(join(bulk, `f-${String(i).padStart(5, "0")}.txt`), "x\n")
+    }
+    const built = buildReleaseArchive({ root: fixture })
+    assert.equal(built.manifest.entries.length, sourceLimit)
+    const verified = verifyArchiveBytes(built.archiveBytes, { checksumText: built.checksumText })
+    assert.equal(verified.ok, true, JSON.stringify(verified.findings.filter((finding) => finding.rule === "entry-count-exceeded")))
+
+    writeFileSync(join(bulk, "overflow.txt"), "y\n")
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) =>
+        error instanceof ArchiveError &&
+        error.findings.some((finding) => finding.rule === "entry-count-exceeded"),
+    )
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test("safe extraction verifies checksum/manifest first and writes no partial output on refusal", () => {
   const base = buildReleaseArchive({ root: REPO })
   const root = tempRoot("release-extract-test-")
@@ -573,6 +794,94 @@ test("release archive CLI builds, verifies, extracts notes and fails closed with
     const alias = runCli(["--verify", join(root, "missing.tar.gz")])
     assert.equal(alias.status, 2)
     assert.deepEqual(snapshot(join(REPO, "scripts")), beforeRepo)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("release archive CLI distinguishes gzip/tar parse errors (exit 2) from verification failures and extracts safely", () => {
+  const root = tempRoot("release-cli-extract-test-")
+  try {
+    const base = buildReleaseArchive({ root: REPO })
+    const valid = join(root, "valid.tar.gz")
+    writeFileSync(valid, base.archiveBytes)
+    writeFileSync(`${valid}.sha256`, formatChecksumText(sha256Hex(base.archiveBytes), "valid.tar.gz"))
+
+    const dest = join(root, "extracted")
+    const extracted = runCli(["extract", "--archive", valid, "--dest", dest, "--json"])
+    assert.equal(extracted.status, 0, extracted.stdout + extracted.stderr)
+    assert.equal(JSON.parse(extracted.stdout).ok, true)
+    assert.equal(existsSync(join(dest, "bin", "peritia.mjs")), true)
+    assert.equal(existsSync(join(dest, MANIFEST_PATH)), true)
+
+    const existing = join(root, "existing")
+    mkdirSync(existing)
+    writeFileSync(join(existing, "keep.txt"), "keep\n")
+    const refusedExisting = runCli(["extract", "--archive", valid, "--dest", existing])
+    assert.equal(refusedExisting.status, 1)
+    assert.match(refusedExisting.stdout + refusedExisting.stderr, /extraction-destination-exists/)
+    assert.equal(readFileSync(join(existing, "keep.txt"), "utf8"), "keep\n")
+
+    const tampered = join(root, "tampered.tar.gz")
+    const tamperedBytes = Buffer.from(base.archiveBytes)
+    tamperedBytes[tamperedBytes.length - 1] ^= 0xff
+    writeFileSync(tampered, tamperedBytes)
+    writeFileSync(
+      `${tampered}.sha256`,
+      formatChecksumText(sha256Hex(base.archiveBytes), "tampered.tar.gz"),
+    )
+    const tamperedDest = join(root, "tampered-dest")
+    const refusedTampered = runCli(["extract", "--archive", tampered, "--dest", tamperedDest])
+    assert.equal(refusedTampered.status, 1)
+    assert.equal(existsSync(tamperedDest), false)
+
+    const unsafeBytes = createDeterministicGzip(
+      encodeTarArchive([
+        {
+          path: "escape-link",
+          typeflag: "2",
+          linkname: "../outside",
+          mode: 0o644,
+          uid: 0,
+          gid: 0,
+          mtime: 0,
+          data: Buffer.alloc(0),
+        },
+      ]),
+    )
+    const unsafe = join(root, "unsafe.tar.gz")
+    writeFileSync(unsafe, unsafeBytes)
+    writeFileSync(`${unsafe}.sha256`, formatChecksumText(sha256Hex(unsafeBytes), "unsafe.tar.gz"))
+    const unsafeDest = join(root, "unsafe-dest")
+    const refusedUnsafe = runCli(["extract", "--archive", unsafe, "--dest", unsafeDest])
+    assert.equal(refusedUnsafe.status, 1)
+    assert.match(refusedUnsafe.stdout + refusedUnsafe.stderr, /unsafe-entry-type/)
+    assert.equal(existsSync(unsafeDest), false)
+    assert.equal(existsSync(join(root, "outside")), false)
+
+    const junkBytes = Buffer.from("not a gzip archive\n")
+    const junk = join(root, "junk.tar.gz")
+    writeFileSync(junk, junkBytes)
+    writeFileSync(`${junk}.sha256`, formatChecksumText(sha256Hex(junkBytes), "junk.tar.gz"))
+    const junkVerify = runCli(["verify", "--archive", junk])
+    assert.equal(junkVerify.status, 2, junkVerify.stdout + junkVerify.stderr)
+    assert.match(junkVerify.stdout + junkVerify.stderr, /archive-parse-error|parse/)
+    const junkDest = join(root, "junk-dest")
+    const junkExtract = runCli(["extract", "--archive", junk, "--dest", junkDest])
+    assert.equal(junkExtract.status, 2, junkExtract.stdout + junkExtract.stderr)
+    assert.equal(existsSync(junkDest), false)
+
+    const shortTarBytes = createDeterministicGzip(Buffer.from("short"))
+    const shortTar = join(root, "malformed.tar.gz")
+    writeFileSync(shortTar, shortTarBytes)
+    writeFileSync(`${shortTar}.sha256`, formatChecksumText(sha256Hex(shortTarBytes), "malformed.tar.gz"))
+    const shortVerify = runCli(["verify", "--archive", shortTar])
+    assert.equal(shortVerify.status, 2, shortVerify.stdout + shortVerify.stderr)
+    assert.match(shortVerify.stdout + shortVerify.stderr, /archive-parse-error/)
+    const shortDest = join(root, "short-dest")
+    const shortExtract = runCli(["extract", "--archive", shortTar, "--dest", shortDest])
+    assert.equal(shortExtract.status, 2)
+    assert.equal(existsSync(shortDest), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
