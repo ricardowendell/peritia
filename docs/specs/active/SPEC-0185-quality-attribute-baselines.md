@@ -1,7 +1,7 @@
 ---
 id: SPEC-0185
 title: Model-free quality-attribute baseline protocol and measured baselines
-status: ready
+status: implemented
 priority: high
 milestone: V2.25.0
 capabilities:
@@ -366,5 +366,151 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.25.0
-implementation and review.
+Implemented the bounded V2.25.0 model-free quality-attribute baseline slice
+with exactly the 5 declared files changed and no product/CLI/contract/schema/
+skill/package-script/CI/policy/dependency/lockfile change, no new runner or
+dashboard/store, no tag/push and no paid/model/network/behavioral draw.
+
+### Files changed
+
+- `docs/analysis/quality/quality-attribute-baselines.md` — one common
+  model-free protocol over existing commands/scripts/tests: frozen subject
+  commit `846ddb3a305ad586c1491034f1df650654c0201e` / tree
+  `30d209fe82187a8699e8ffe10e8a3cfdea7744ce` / package `agent-skills@1.0.0` /
+  explicit archive `peritia-v1.0.0.tar.gz` (555460 bytes, SHA-256
+  `cfb58e26936dfc8c8f257baf73c51a0b2851aaae424aee615d14efdd84850518`, 217
+  manifest entries / 218 tar entries), observed tool/platform/hardware facts,
+  fixture identity/digest/cleanup, warm/cold definitions, monotonic timing
+  method, exact argv/env/isolated HOME/TMPDIR, repetitions/sample counts,
+  linear-interpolation-R7 quantile rule (tolerance 0.001), independent
+  correctness oracles, outlier/failure retention, 8-area scenario matrix,
+  advisory-only budgets requiring owner/human approval and not CI-enforced,
+  honest limits and coordination with #109/#110/#112/#71/#65/#102.
+- `docs/evals/quality-baselines.md` — human-readable report with frozen
+  metadata, fixture digests, measured-vs-unmeasured map, per-scenario exact
+  commands/env, raw samples, p50/p95/min/max/mean, correctness outcomes, notes,
+  unmeasured/unsupported gaps, advisory budgets, honest limits, non-readiness
+  statements and coordination.
+- `docs/evals/quality-baselines.json` — machine-readable schemaVersion 1.0.0
+  evidence: subject/tools/platformHardware/fixtures/protocol/scenarios
+  (65 total: 60 measured, 4 unmeasured, 1 unsupported), measuredVsUnmeasured
+  map, 5 advisory budgets (pending-human / not-approved, notEnforced true),
+  limitations, nonReadinessStatement and coordination.
+- `scripts/lib/quality-baselines.test.mjs` — model-free Node builtins-only
+  deterministic validator (reads the three evidence files, no network/model/
+  extraction/spawn side effects): validates schema/frozen metadata/required
+  scenario IDs/commands/sample counts/nonempty raw samples/p50-p95-min-max-mean
+  recomputation against linear-interpolation-R7 within 0.001/correctness fields/
+  nonempty honest limits/matching subject and counts between JSON and report/
+  advisory owner+scope+approval+notEnforced/no enforcement markers; negative
+  in-memory fixtures reject tampered/placeholder/inconsistent/advisory-enforced
+  evidence; never enforces timing thresholds (proved by the consistency-only
+  mutation test).
+- `docs/specs/active/SPEC-0185-quality-attribute-baselines.md` — status
+  implemented and this Results record.
+
+### Measured baseline execution (model-free, single host)
+
+Executed the protocol on the frozen subject worktree at base commit
+`846ddb3...` with existing commands and synthetic temp fixtures under a
+portable temp root (`os.tmpdir()/peritia-quality-baselines-XXXXXX`) with
+per-repetition isolated HOME/XDG/TMPDIR/project copies; all temp workspaces
+were removed and no real user/global state was mutated.
+
+- Environment: macOS arm64 (`darwin 27.2.1`, kernel `Darwin 27.2.0`), Apple
+  M4 Max 14 logical/14 physical CPUs, 38654705664 bytes memory, Node
+  `v24.22.3`, npm/npx `11.19.1`, TypeScript `7.0.2`, dependency-cruiser
+  `18.9.1`; Python not used.
+- Scenario counts: **65 total — 60 measured, 4 unmeasured, 1 unsupported**.
+- CLI startup: cold 7 repetitions / warm 5 over small-project (1 file) and
+  medium-project (201 files) fixtures, checkout vs extracted archive,
+  `--version`/`--help`/`capability list`/`doctor`/`activation plan`; e.g.
+  version p50 ~25–27 ms, help p50 ~25–28 ms, list/doctor/plan p50 ~117–146 ms;
+  correctness oracles pass; memory peak explicitly unmeasured
+  (`cli-memory-peak`).
+- Archive/package: deterministic rebuild 5/5 identical, archive 555460 bytes,
+  manifest entries 217 / tar entries 218; build p50 ~149 ms, verified extract
+  p50 ~87 ms, verify p50 ~46 ms, clean-consumer smoke p50 ~6295 ms (5/5, 15
+  checks including upgrade:switch-to-newer-and-rollback and
+  format:unsupported-version-refusal, isolated HOME unchanged, workspace
+  cleaned); smoke build p50 values use the untagged smoke archive as noted.
+- Activation: plan p50 ~133 ms, apply p50 ~195 ms, rollback p50 ~186 ms,
+  doctor p50 ~160 ms (7 reps each), state bytes 8100 bytes
+  (backup+journal+receipt, deterministic), repeat no-op p50 ~145 ms, real
+  SIGKILL interrupted-journal apply refusal `recovery-required` p50 ~166 ms and
+  verified rollback recovery p50 ~157 ms, real subprocess holder lock-busy
+  apply/rollback refusals p50 ~106 ms with zero project tree changes and lock
+  released; all correctness/refusal/recovery oracles pass.
+- Compatibility: Node 24/macOS observed; wrapper/direct parity (activation
+  plan, capability list, implementation receipt) pass; frozen
+  implementation-receipt valid/stale fixtures exit 0/1 with schema 1.0.0 and
+  stale-spec; frozen spec-contract ready-feature exit 0 (SPEC-9001) and
+  no-frontmatter exit 2; frozen implementation-contract valid exit 0; legacy
+  v1 profile + v1 applied receipt/backup without journal rollback exits 0;
+  archive formatVersion 999 refusal exit 1 with unsupported-format-version and
+  no silent rehash; Linux explicitly unmeasured, Windows explicitly
+  unsupported.
+- Resources: malformed profile/2 MiB large profile/permission EACCES all exit
+  2 with diagnostic and zero writes (p50 ~145–151 ms); large 100-skill tree
+  lint exit 0 (p50 ~95 ms) with non-fatal git probe stderr recorded;
+  subprocess timeout/output-cap unmeasured (no public CLI configuration) and no
+  denial-of-service claim.
+- Developer feedback: catalog p50 ~29 ms, lint p50 ~161 ms, typecheck p50
+  ~250 ms, boundaries p50 ~484 ms, full lib tests 3 reps p50 ~51.2 s (528
+  tests at subject base), cold offline `npm ci` 5 reps p50 ~628 ms (51
+  packages, no network, lockfile unchanged), archive size 555460 bytes;
+  `verification-collector-check-evidence` p50 ~69 ms (6 documents, 0 errors,
+  0 warnings); affected/incremental revalidation explicitly unmeasured.
+- Reliability: full apply→no-op→drift-refusal→repaired-rollback→no-op flow p50
+  ~829 ms (5/5, other targets untouched on refusal, no false green); exact-exit
+  matrix p50 ~705 ms (unknown command 2, missing profile doctor 2, wrong
+  digest apply 1, missing required apply 1, valid receipt 0, stale receipt 1,
+  spec-check help 0).
+- Advisory budgets: 5 proposals with owners/scopes/rationales/prerequisites,
+  `approvalStatus` pending-human (4) or not-approved (1), `notEnforced: true`;
+  not wired into CI/config/package/scripts/policy and not timing-enforced by
+  tests. All raw samples, exact commands/env, fixture digests and correctness
+  facts are in `docs/evals/quality-baselines.json`/`.md`.
+
+### Validation test red/green history (honest)
+
+- Red first: before evidence files existed, `node --test
+  scripts/lib/quality-baselines.test.mjs` failed 4/4 (3 missing-evidence
+  `ENOENT`, plus the quantile unit assertion comparing `3.8499999999999996`
+  with strict equality `3.85`; the assertion was corrected to an explicit
+  floating tolerance).
+- Green: after writing evidence/protocol/report, `node --test
+  scripts/lib/quality-baselines.test.mjs` passes `tests 4`, `pass 4`, `fail 0`
+  (negative in-memory fixtures reject tampered metadata/summary/samples/
+  scenario/command/advisory/limits/report/claims/placeholders/enforcement
+  markers; consistency-only mutation test proves timing thresholds are not
+  enforced).
+
+### Gates run (exact observed results)
+
+| Command | Result |
+| --- | --- |
+| `node --test scripts/lib/quality-baselines.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0`, `duration_ms 118.522583` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 532`, `pass 532`, `fail 0`, `duration_ms 53024.567375` (includes new 4-test quality-baselines suite) |
+| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 14 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
+| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (127 modules, 380 dependencies cruised)` |
+| `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base HEAD~1` | see final verification below |
+
+### Honest limits / non-readiness
+
+Single-host macOS arm64 / Node v24.22.3 small-sample (3–7 reps) observations
+only; no Linux runtime run, Windows explicitly unsupported, no memory peak, no
+gzip cross-platform byte identity, no multi-host/noise/confidence-interval
+claim, no denial-of-service guarantee or adversarial proof, no production
+certification/readiness, no behavioral-superiority or external-outcome claim,
+and no CI/policy/coverage ratchet. Advisory budgets are not CI-enforced and
+require human owner approval before any future use.
+
+### Final verification
+
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0185-quality-attribute-baselines.md --base HEAD~1` — exit 0, `ok <worktree>/docs/specs/active/SPEC-0185-quality-attribute-baselines.md — contract holds` (0 errors, 0 warnings).
+- `git diff --name-only HEAD~1` — exactly the 5 declared files above; no undeclared file touched; no push/tag/policy/CI/dependency/lockfile/product change.
+- `node --test scripts/lib/quality-baselines.test.mjs` rerun after the spec Results update — exit 0, `tests 4`, `pass 4`, `fail 0`.
+
