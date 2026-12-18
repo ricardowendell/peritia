@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "28d39fea-347d-41e4-952e-fce269e79613",
+  "slug": "SPEC-0186-baseline-architecture-diagrams-and-docs-assurance",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T20:49:51.300Z",
+      "ended_at": "2026-12-18T20:49:52.680Z",
+      "duration_ms": 1380,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8cb47492e7f48678c8dc7200fbd4eee2eb71f2720c081d42393c64b2cf53f22e",
+        "head_sha": "64a704b6bd8c0b6f958c44ea232a8d81937e25fd",
+        "policy_hash": "6cdc79691a1091b310987c41aeb330e467168aa8ceae07a02b67cf8e4ce6a7d3"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-18T21:26:31.200Z",
+      "ended_at": "2026-12-18T21:26:31.316Z",
+      "duration_ms": 116,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8cb47492e7f48678c8dc7200fbd4eee2eb71f2720c081d42393c64b2cf53f22e",
+        "head_sha": "f1f331a12589ce70260bae8ab3fdaea08168f9ce",
+        "policy_hash": "6cdc79691a1091b310987c41aeb330e467168aa8ceae07a02b67cf8e4ce6a7d3"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T21:26:31.588Z",
+      "ended_at": "2026-12-18T21:26:33.245Z",
+      "duration_ms": 1657,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8cb47492e7f48678c8dc7200fbd4eee2eb71f2720c081d42393c64b2cf53f22e",
+        "head_sha": "f1f331a12589ce70260bae8ab3fdaea08168f9ce",
+        "policy_hash": "6cdc79691a1091b310987c41aeb330e467168aa8ceae07a02b67cf8e4ce6a7d3"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T21:26:33.248Z",
+      "ended_at": "2026-12-18T21:27:41.345Z",
+      "duration_ms": 68097,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8cb47492e7f48678c8dc7200fbd4eee2eb71f2720c081d42393c64b2cf53f22e",
+        "head_sha": "f1f331a12589ce70260bae8ab3fdaea08168f9ce",
+        "policy_hash": "6cdc79691a1091b310987c41aeb330e467168aa8ceae07a02b67cf8e4ce6a7d3"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T21:26:31.468Z",
+      "ended_at": "2026-12-18T21:27:41.539Z",
+      "duration_ms": 70071,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8cb47492e7f48678c8dc7200fbd4eee2eb71f2720c081d42393c64b2cf53f22e",
+        "head_sha": "f1f331a12589ce70260bae8ab3fdaea08168f9ce",
+        "policy_hash": "6cdc79691a1091b310987c41aeb330e467168aa8ceae07a02b67cf8e4ce6a7d3"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T21:27:42.525Z",
+      "ended_at": "2026-12-18T21:27:43.257Z",
+      "duration_ms": 732,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8cb47492e7f48678c8dc7200fbd4eee2eb71f2720c081d42393c64b2cf53f22e",
+        "head_sha": "f1f331a12589ce70260bae8ab3fdaea08168f9ce",
+        "policy_hash": "6cdc79691a1091b310987c41aeb330e467168aa8ceae07a02b67cf8e4ce6a7d3"
+      }
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 ---
 id: TASK-212
 title: 'diagrams: baseline architecture diagrams, registry and docs assurance checks'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T20:35:00Z'
+updated_date: '2026-12-18T21:27:00Z'
 labels:
   - v2
   - documentation
@@ -27,5 +28,5 @@ Origin: #114 P1 PROD6 slice A (V2.26.0). Add canonical diagram D1 product concep
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0186 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; D1/D2/D3/D5 diagrams + registry + docs:check mandatory CI step/catalog parity/negative fixtures verified model-free, no unsupported claims/new deps.
+- [x] #1 SPEC-0186 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; D1/D2/D3/D5 diagrams + registry + docs:check mandatory CI step/catalog parity/negative fixtures verified model-free, no unsupported claims/new deps.
 <!-- AC:END -->
