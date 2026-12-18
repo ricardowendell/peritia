@@ -1704,6 +1704,15 @@ export function summarizeActivationState(input: ActivationDoctorInput): Activati
   const journalIncomplete = journalAssessment ? journalAssessment.incomplete : false
   const journalRecoveryRequired = journalAssessment ? journalAssessment.recoveryRequired : false
   const journalActive = journalAssessment ? journalAssessment.active : false
+  const journalMatchesAppliedReceipt =
+    parsedJournal !== null &&
+    parsedReceipt?.status === "applied" &&
+    parsedJournal.planDigest === parsedReceipt.planDigest &&
+    parsedJournal.backupDigest === parsedReceipt.backupDigest
+  const journalFailedOtherTransaction =
+    parsedJournal?.phase === "failed" &&
+    parsedReceipt?.status === "applied" &&
+    !journalMatchesAppliedReceipt
 
   const targetRecords = new Map<
     string,
@@ -1718,13 +1727,15 @@ export function summarizeActivationState(input: ActivationDoctorInput): Activati
       targetRecords.set(target, { expectedPreimage: null, expectedPostimage: null })
     }
   }
-  for (const operation of parsedJournal?.operations ?? []) {
-    if (!isSafeRelativeActivationTarget(operation.target)) continue
-    ensureTarget(operation.target)
-    const record = targetRecords.get(operation.target)
-    if (record) {
-      record.expectedPreimage = recoveryExpectedFromPreimage(operation.preimage)
-      record.expectedPostimage = { kind: "symlink", target: operation.source }
+  if (!journalFailedOtherTransaction) {
+    for (const operation of parsedJournal?.operations ?? []) {
+      if (!isSafeRelativeActivationTarget(operation.target)) continue
+      ensureTarget(operation.target)
+      const record = targetRecords.get(operation.target)
+      if (record) {
+        record.expectedPreimage = recoveryExpectedFromPreimage(operation.preimage)
+        record.expectedPostimage = { kind: "symlink", target: operation.source }
+      }
     }
   }
   for (const entry of parsedBackup?.targets ?? []) {
@@ -1804,7 +1815,11 @@ export function summarizeActivationState(input: ActivationDoctorInput): Activati
             : "inactive"
 
   const failedRollbackMismatches =
-    baseStatus === "applied" && parsedJournal?.phase === "failed"
+    baseStatus === "applied" &&
+    parsedJournal?.phase === "failed" &&
+    journalMatchesAppliedReceipt &&
+    parsedJournal.previous.receipt === null &&
+    parsedJournal.previous.backup === null
       ? targets
           .filter((item) => item.state !== "applied-postimage")
           .map((item) => item.target)

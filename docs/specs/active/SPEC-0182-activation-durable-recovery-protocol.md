@@ -422,26 +422,30 @@ changed:
   25-run overhead and honest limits in
   `docs/evals/activation-recovery-protocol.md`.
 
-Review correction (follow-up commit after review REJECT of `13a0aa6`): fixed
-the failed-rollback journal finalization regression (`applied` on verified
-compensation, `failed` on recovery-required, with doctor/next-apply regression
-tests), eliminated duplicate target-prefixed+raw compensation error text
-(single representation; regression assertions), made doctor report
+Review corrections (follow-up commits after review REJECT of `13a0aa6` and of
+`3e76e7f`): fixed the failed-rollback journal finalization regression (`applied`
+on verified compensation, `failed` on recovery-required, with doctor/next-apply
+regression tests), eliminated duplicate target-prefixed+raw compensation error
+text (single representation; regression assertions), made doctor report
 `verified-recovery` instead of `broken` for verified failed receipt recovery
 without a pre-mutation backup while keeping genuinely missing backups broken
 (regression test), corrected stale no-journal/no-fsync/backup-only documentation
-and adapter header claims, and removed the unreachable `active` status value
-from the type/docs/help while keeping the `active` boolean. All still within the
-same 19 declared files.
+and adapter header claims, removed the unreachable `active` status value from
+the type/docs/help while keeping the `active` boolean, and scoped
+failed-rollback doctor detection to a failed journal matching the applied
+receipt (`planDigest`/`backupDigest`, empty `previous`) while excluding
+failed-new-transaction-only targets so prior-applied-then-failed-apply reports
+`applied` with normal next-apply observed behavior (regression test). All still
+within the same 19 declared files.
 
-Verification results: `node --test scripts/lib/activation.test.mjs` (33 pass),
+Verification results: `node --test scripts/lib/activation.test.mjs` (34 pass),
 `node --test scripts/lib/cli.test.mjs` (26 pass), `node --test
 scripts/lib/first-run.test.mjs` (15 pass), `npx tsc --noEmit` (no errors),
 `npm run --silent boundaries` (123 modules/365 dependencies, no violations),
-`node --test scripts/lib/*.test.mjs` (493 pass), `node scripts/check-catalog.mjs`
+`node --test scripts/lib/*.test.mjs` (494 pass), `node scripts/check-catalog.mjs`
 (0 errors/warnings), `node scripts/check-evidence.mjs` (6 documents, 0 errors/
 warnings) and `node scripts/spec-check.mjs --spec
 docs/specs/active/SPEC-0182-activation-durable-recovery-protocol.md --base
-HEAD~1` (exit 0). Diff against base `6e43e8d` still touches exactly the 19
-declared files. No paid/model/network draw or global/personal root mutation was
-performed.
+6e43e8d` / `--base HEAD~1` (exit 0). Diff against base `6e43e8d` still touches
+exactly the 19 declared files. No paid/model/network draw or global/personal
+root mutation was performed.

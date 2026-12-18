@@ -3429,3 +3429,114 @@ test("failed rollback finalizes the journal so doctor and next apply keep prior 
     rmSync(base, { recursive: true, force: true })
   }
 })
+
+test("doctor after prior-applied-then-failed-apply stays applied without failed-rollback recovery and next apply follows observed state", async () => {
+  const base = tempRoot("peritia activation prior failed apply doctor ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") }
+    const planFor = (project) => {
+      const plan = run(profileScript, ["--project", project, "--json"], { env })
+      assert.equal(plan.status, 0, plan.stderr)
+      return JSON.parse(plan.stdout).digest
+    }
+    const project = makeProject(base, "project")
+    const firstDigest = planFor(project)
+    const first = run(applyScript, [
+      "--project",
+      project,
+      "--plan-digest",
+      firstDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ], { env })
+    assert.equal(first.status, 0, first.stderr)
+    const receiptPath = join(project, ".peritia", "activation", "receipt.json")
+    const backupPath = join(project, ".peritia", "activation", "backup.json")
+    const priorReceiptBytes = readFileSync(receiptPath, "utf8")
+    const priorBackupBytes = readFileSync(backupPath, "utf8")
+    writeProfile(project, { version: 1, extends: "core", enabled: ["python-luminary"] })
+    const secondDigest = planFor(project)
+    let receiptFailureInjected = false
+    const second = await runActivationApply(
+      {
+        project,
+        planDigest: secondDigest,
+        yes: true,
+        createdAt: ROLLBACK_CREATED_AT,
+      },
+      {
+        hooks: {
+          beforeWrite({ kind }) {
+            if (kind !== "receipt" || receiptFailureInjected) return
+            receiptFailureInjected = true
+            throw new Error("injected post-mutation receipt failure")
+          },
+        },
+      },
+    )
+    assert.equal(second.status, "failed")
+    assert.equal(second.recovery.outcome, "verified")
+    assert.ok(second.diagnostics.some((item) => item.code === "prior-state-restored"))
+    assert.equal(readFileSync(receiptPath, "utf8"), priorReceiptBytes)
+    assert.equal(readFileSync(backupPath, "utf8"), priorBackupBytes)
+    assert.equal(
+      existsSync(join(project, ".opencode", "skills", "python-luminary")),
+      false,
+    )
+    const doctor = run(doctorScript, ["--project", project, "--json"], { env })
+    assert.equal(doctor.status, 0, doctor.stderr)
+    const report = JSON.parse(doctor.stdout)
+    assert.equal(report.activation.status, "applied")
+    assert.equal(report.activation.active, false)
+    assert.equal(report.activation.journal.phase, "failed")
+    assert.equal(report.activation.journal.incomplete, false)
+    assert.equal(report.activation.journal.recoveryRequired, false)
+    assert.equal(report.activation.receipt.status, "applied")
+    assert.deepEqual(report.activation.affectedTargets, [])
+    assert.equal(
+      report.activation.targets.some((item) => item.target === ".opencode/skills/python-luminary"),
+      false,
+      "failed new-transaction-only target is not reported as an applied-state target",
+    )
+    assert.equal(
+      report.activation.nextSteps.some((step) => /failed rollback/i.test(step)),
+      false,
+      "no false failed-rollback recovery guidance",
+    )
+    assert.equal(
+      report.activation.targets.length,
+      3,
+      "only the restored prior applied transaction targets are reported",
+    )
+    assert.equal(
+      report.activation.targets.every((item) => item.state === "applied-postimage" && item.verified),
+      true,
+    )
+    const nextApply = run(applyScript, [
+      "--project",
+      project,
+      "--plan-digest",
+      secondDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ], { env })
+    assert.equal(nextApply.status, 0, nextApply.stderr)
+    assert.equal(JSON.parse(nextApply.stdout).status, "applied")
+    assert.equal(
+      isSymlink(join(project, ".opencode", "skills", "python-luminary")),
+      true,
+      "next apply follows normal observed state",
+    )
+    const afterApplyDoctor = run(doctorScript, ["--project", project, "--json"], { env })
+    assert.equal(afterApplyDoctor.status, 0, afterApplyDoctor.stderr)
+    assert.equal(JSON.parse(afterApplyDoctor.stdout).activation.status, "applied")
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})

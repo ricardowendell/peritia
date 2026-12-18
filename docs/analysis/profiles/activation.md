@@ -364,7 +364,13 @@ observed/classified state, affected targets, errors and next steps. A failed
 receipt whose recovery is verified from observations is reported as
 `verified-recovery` even when a pre-mutation backup write failed and no backup
 file exists (not misclassified as broken); genuinely missing backups for other
-receipt states remain explicit broken findings. The doctor
+receipt states remain explicit broken findings. Failed-rollback recovery
+detection is scoped to a `failed` journal describing the same applied
+transaction (`planDigest`/`backupDigest` match the applied receipt and no
+`previous` snapshot); a failed new apply over a prior applied receipt that
+verified compensation restored is reported as `applied` with the restored prior
+targets only (no false failed-rollback recovery or extra failed-transaction
+target). The doctor
 adapter reads state files and host roots with lstat/realpath containment checks,
 never follows unsafe symlinks, never writes, never executes recovery and never
 claims readiness authority; malformed/version-incompatible activation state is
