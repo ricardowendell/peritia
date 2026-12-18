@@ -67,6 +67,11 @@ jobs:
       - run: node --test skills/bootstrap-project-harness/scripts/*.test.mjs
       # The JS and Python docs-check sensors must agree (references/docs-check.md).
       - run: node scripts/check-sensor-parity.mjs
+      # Portable release archive integrity/security and clean-consumer smoke:
+      # model-free Node built-ins only, mandatory (no continue-on-error).
+      - name: Portable release archive and clean-consumer smoke
+        timeout-minutes: 10
+        run: node scripts/check-consumer-smoke.mjs
       # This repo ships authored skills only. Third-party skills stay installed
       # locally (see README) and must never become tracked files again.
       - name: No third-party skills redistributed

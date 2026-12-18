@@ -1,0 +1,78 @@
+name: release
+
+# Draft-only release artifact workflow. The top-level token is read-only; only
+# the single release job may write release metadata with GITHUB_TOKEN, and the
+# workflow never auto-publishes a release, pushes a tag or bumps a version. A
+# human reviews and publishes the draft from the GitHub UI.
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      # Actions are pinned to immutable commit SHAs; the comment names the
+      # verified release. Full history keeps the tagged commit intact; no
+      # credentials are persisted into the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Verify release tag matches package version and CHANGELOG
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/release-archive.mjs validate-tag --tag "$RELEASE_TAG"
+      - name: Build deterministic release archive and checksum
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          mkdir -p dist
+          node scripts/release-archive.mjs build \
+            --tag "$RELEASE_TAG" \
+            --source-commit "$SOURCE_COMMIT" \
+            --out "dist/peritia-${RELEASE_TAG}.tar.gz" \
+            --notes dist/RELEASE-NOTES.md \
+            --json
+      - name: Verify artifact security, manifest, checksum and clean consumer smoke
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node --test scripts/lib/release-archive.test.mjs
+          node --test scripts/lib/consumer-smoke.test.mjs
+          node scripts/release-archive.mjs verify --archive "dist/peritia-${RELEASE_TAG}.tar.gz" --tag "$RELEASE_TAG" --json
+          node scripts/check-consumer-smoke.mjs --archive "dist/peritia-${RELEASE_TAG}.tar.gz" --json
+      - name: Upload archive, checksum and notes to a draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          state="$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null || true)"
+          if [ "$state" = "false" ]; then
+            echo "::error::release $tag is already published; refusing to modify it"
+            exit 1
+          fi
+          if [ "$state" = "true" ]; then
+            gh release edit "$tag" --title "Peritia $tag" --notes-file dist/RELEASE-NOTES.md
+          else
+            gh release create "$tag" --draft --title "Peritia $tag" --notes-file dist/RELEASE-NOTES.md
+          fi
+          gh release upload "$tag" "dist/peritia-${tag}.tar.gz" "dist/peritia-${tag}.tar.gz.sha256" --clobber

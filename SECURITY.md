@@ -1,15 +1,23 @@
 # Security Policy
 
 Peritia is a local-first, public-source engineering capability repository. It is
-used from a local checkout today; there is no npm package, registry publication,
-release tarball or installer yet (tracked by #71). The project's security posture
-is intentionally proportionate: it documents what is verified, what is not, and
-where residual risk remains (same-user hostile processes, no sandbox, no PKI or
-attestation, and no verified GitHub admin settings).
+used from a local checkout today, and a preview deterministic release-archive
+builder/verifier plus a tag-triggered **draft** GitHub Release workflow now
+exist (SPEC-0184; #71 first slice). There is still no npm package, registry
+publication, global installer, binary distribution, signing/PKI/attestation
+service or published release artifact claimed by this slice; a release artifact
+exists publicly only after a human publishes a draft GitHub Release (not
+observed here). The project's security posture is intentionally proportionate:
+it documents what is verified, what is not, and where residual risk remains
+(same-user hostile processes, no sandbox, no PKI or attestation, no signature
+or attestation service, heuristic archive scans and unverified GitHub admin
+settings).
 
-Read the full [threat model and risk register](docs/security/threat-model.md) and
+Read the full [threat model and risk register](docs/security/threat-model.md),
 the model-free [security baseline evidence](docs/evals/security-baseline.md)
-before reporting a known limitation as a vulnerability.
+and the [release archive guide](docs/guides/release-archive.md) /
+[release archive evidence](docs/evals/release-archive.md) before reporting a
+known limitation as a vulnerability.
 
 ## Supported versions
 
@@ -17,12 +25,17 @@ before reporting a known limitation as a vulnerability.
 | --- | --- | --- |
 | `main` / current unreleased checkout | Active development source preview | Best effort: fixes land on `main`. No backport branches. |
 | Feature branches, preview snapshots and local worktrees | Unreleased work in progress | Not separately supported; use the latest `main`. |
+| Locally built/verified release archive (`scripts/release-archive.mjs`) | Preview / draft-workflow artifact only (checksum + manifest + allowlist verification; no live tag or publication observed) | Best effort on `main`; verify checksum/manifest before extraction. Unsigned; heuristic content scan is not a substitute for human review or signature/PKI. |
+| Draft / human-published GitHub Release archive | Draft exists only when the workflow runs; publication requires a human review/publication gate | Published release artifacts are not claimed available today; if a human publishes a draft later, treat it as an unsigned artifact and compare its SHA-256 checksum and manifest. |
 | Historical Git tags (`v0.x`, `v1.0.0`, etc.) | Archived historical record of the V1 baseline | Not maintained for security fixes; no backports or patches. |
-| Published package / registry version / release tarball / installer | **None exist** — distribution/installer is pending #71 | No release-artifact support claim is made. |
+| Published package / registry version / global installer / binary distribution | **None exist** — npm/registry/installer/binaries remain pending #71 | No registry/installer support claim is made. |
 
-There are no LTS branches, security patch releases or supported binary
-artifacts at this time. If you are unsure which checkout you run, report the
-commit SHA and date from `git rev-parse HEAD`.
+There are no LTS branches, security patch releases, signed artifacts or
+supported binary artifacts at this time. The release workflow runs only on
+human-created `v*` tags with top-level read-only permissions and single-job
+`contents: write`; it never auto-publishes, auto-tags or bumps versions. If you
+are unsure which checkout you run, report the commit SHA and date from
+`git rev-parse HEAD`.
 
 ## Reporting a vulnerability
 
@@ -65,8 +78,10 @@ material to an unverified address.
 
 ### What to include
 
-- Affected commit/branch and how you obtained the checkout (no published release
-  version exists yet).
+- Affected commit/branch and how you obtained the checkout or preview archive
+  (no published release artifact is claimed available yet; if you used a local
+  or draft archive, include its checksum and `release-manifest.json`
+  `source.tag`/`commit`, never credentials).
 - The asset/entrypoint affected and the realistic threat assumed (see the
   [threat model](docs/security/threat-model.md) for assets, actors, entrypoints
   and the trust boundary).
@@ -104,7 +119,11 @@ This is a solo-maintained project with best-effort support; there is no SLA,
 - **No sandbox:** scripts, checks and caller-authorized collector commands run
   as ordinary user processes. Effect classes are labels, not isolation.
 - **No PKI / signatures / attestation:** provenance is process-local handover
-  classification and does not prove who ran a check on another host.
+  classification and does not prove who ran a check on another host. The
+  preview release archive's SHA-256 checksum and manifest provide integrity
+  against accidental corruption/tampering relative to a trusted source, not a
+  cryptographic signature or attestation; heuristic credential/path/allowlist
+  scans are not exhaustive and remain a human review gate.
 - **No storage trust uplift:** saved/indexed/bundled evidence is not
   authenticated by persistence (#117–#119 must preserve provenance/redaction;
   see the threat model).
@@ -112,13 +131,33 @@ This is a solo-maintained project with best-effort support; there is no SLA,
   `permissions: contents: read`, SHA-pinned `actions/checkout` and
   `actions/setup-node` with readable version comments, `pull_request` (not
   `pull_request_target`), no repository secrets and no credential persistence.
+  The validate job runs the model-free `release:check` consumer smoke without
+  `continue-on-error`.
+- **Draft release workflow:** `.github/workflows/release.yml` is tag-triggered
+  (`v*`) only, with top-level `permissions: contents: read` and job-scoped
+  `contents: write` only for the single release job, SHA-pinned
+  `actions/checkout`/`actions/setup-node` with version comments, Node 24,
+  `fetch-depth: 0`, timeout/concurrency, no repository secrets, no PR/fork
+  triggers and no untrusted run-script interpolation. It verifies tag/package/
+  CHANGELOG, builds/verifies the deterministic archive/checksum and runs
+  security/consumer smoke before uploading only a **draft** GitHub Release
+  with the job token/`gh`; it never auto-publishes, auto-tags or bumps a
+  version, refuses to modify published releases and uses `--clobber` for safe
+  draft reruns. A human publishes the draft. Admin protection settings (tag/
+  release environment protection, rulesets, Dependabot/CodeQL/secret scanning)
+  are proposed/unverified human follow-ups, not auto-configured here.
 - **Supply chain:** zero runtime dependencies; four exact-pinned devDependencies
   with a committed lockfile and `npm ci --ignore-scripts --no-audit --no-fund`;
-  no dependency/advisory scanner is adopted and no clean scan is claimed. GitHub
-  admin/scanner settings remain human follow-ups.
+  the release archive uses Node built-ins only and changes no dependency or
+  lockfile. No dependency/advisory scanner is adopted and no clean scan is
+  claimed. GitHub admin/scanner settings remain human follow-ups.
 - **Publication/retention:** persisting, indexing or bundling evidence must not
   raise its provenance or drop redaction/retention constraints (#117–#119).
-  Release artifacts are not published yet (#71).
+  Release publication remains human-gated: no artifact is published by CI and
+  no live tag/workflow/publication is observed in the SPEC-0184 preview slice;
+  the runtime allowlist excludes private eval store/run directories, answer
+  keys, credentials and project/Git state. Residual risk: unsigned archives,
+  heuristic scans, unverified admin settings and same-user tampering remain.
 
 ## Verification and tests
 
@@ -126,6 +165,11 @@ This is a solo-maintained project with best-effort support; there is no SLA,
   [`scripts/lib/workflow-security.mjs`](scripts/lib/workflow-security.mjs),
   [`scripts/lib/workflow-security.test.mjs`](scripts/lib/workflow-security.test.mjs)
   (run by `node --test scripts/lib/*.test.mjs`).
+- Release archive/security/consumer smoke and static draft-workflow checks:
+  [`scripts/lib/release-archive.test.mjs`](scripts/lib/release-archive.test.mjs),
+  [`scripts/lib/consumer-smoke.test.mjs`](scripts/lib/consumer-smoke.test.mjs),
+  [`docs/guides/release-archive.md`](docs/guides/release-archive.md) and
+  [`docs/evals/release-archive.md`](docs/evals/release-archive.md).
 - Threat model, risk register, supply-chain policy and #117–#119 constraints:
   [`docs/security/threat-model.md`](docs/security/threat-model.md).
 - Model-free commands, observed results, verified vs human admin items and

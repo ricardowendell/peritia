@@ -331,6 +331,41 @@ export const CHECKS = [
     ],
   },
   {
+    id: "release-check",
+    title: "Portable release archive and clean-consumer smoke",
+    description:
+      "Builds or verifies the deterministic Node-builtins-only release archive from the explicit runtime allowlist and runs clean-consumer smoke from the extracted archive and a fresh runtime-only checkout without node_modules or dev dependencies, under isolated HOME/project/temp directories.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-consumer-smoke.mjs"],
+    profiles: ["full", "ci"],
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "writable temporary directory for isolated archive/extraction/smoke fixtures",
+    ],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 180,
+    exitCodes: {
+      0: "archive verified and every clean-consumer smoke check passed",
+      1: "archive manifest/checksum/security/tamper/tag/format or smoke failure",
+      2: "usage error, unreadable input or temp-write error",
+    },
+    output:
+      "ok consumer smoke — archive <package>@<version> (<formatVersion>); checks N; isolated HOME unchanged; workspace cleaned | deterministic error findings",
+    skipRules: [],
+    owner: "release",
+    files: [
+      "scripts/check-consumer-smoke.mjs",
+      "scripts/lib/release-archive.mjs",
+      "scripts/release-archive.mjs",
+      "scripts/lib/release-archive.test.mjs",
+      "scripts/lib/consumer-smoke.test.mjs",
+    ],
+    intentionalDifferences: [
+      "full/ci only: not in the pre-commit hook or pipeline selftest yet; mandatory in the CI validate job and available as package release:check",
+    ],
+  },
+  {
     id: "no-third-party-skills",
     title: "No redistributed third-party skills",
     description:
@@ -410,7 +445,7 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "legacy-aliases-preserved",
     summary:
-      "package.json keeps lint, selftest, typecheck and boundaries behavior unchanged and adds only check:catalog.",
+      "package.json keeps lint, selftest, typecheck and boundaries behavior unchanged and adds only check:catalog and release:check.",
   },
   {
     id: "ci-coverage-flag",
@@ -441,6 +476,7 @@ export const PACKAGE_SCRIPTS = {
   typecheck: [{ entry: "typecheck" }],
   boundaries: [{ entry: "boundaries" }],
   "check:catalog": [{ entry: "check-catalog" }],
+  "release:check": [{ entry: "release-check" }],
 }
 
 export const PIPELINE_DECLARATIONS = {
@@ -487,6 +523,10 @@ export const WORKFLOW = {
     { entry: "lib-tests" },
     { entry: "bootstrap-tests" },
     { entry: "check-sensor-parity" },
+    {
+      entry: "release-check",
+      run: "node scripts/check-consumer-smoke.mjs",
+    },
     { entry: "no-third-party-skills", inlineStep: "No third-party skills redistributed" },
   ],
   informationalCommands: ["node --version"],
@@ -1174,7 +1214,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
     add("intentional-difference-mismatch", "spec-check-pr-only", "CI changed-spec step must stay PR-only via check-changed-specs")
   }
   const hookEntrySet = new Set((catalog.hook?.steps ?? []).map((step) => step.entry))
-  for (const id of ["typecheck", "check-catalog", "check-changed-specs", "spec-check", "no-third-party-skills"]) {
+  for (const id of ["typecheck", "check-catalog", "check-changed-specs", "spec-check", "release-check", "no-third-party-skills"]) {
     if (hookEntrySet.has(id)) {
       add("intentional-difference-mismatch", "hook-subset", `${id} must not enter the pre-commit hook subset yet`)
     }

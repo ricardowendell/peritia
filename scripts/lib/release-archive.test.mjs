@@ -1,0 +1,579 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import {
+  ARCHIVE_FORMAT_VERSION,
+  GZIP_SETTINGS,
+  MANIFEST_PATH,
+  REQUIRED_RUNTIME_FILES,
+  RUNTIME_ALLOWLIST,
+  RUNTIME_EXCLUSIONS,
+  ArchiveError,
+  buildReleaseArchive,
+  collectRuntimeFiles,
+  createDeterministicGzip,
+  encodeArchive,
+  encodeTarArchive,
+  extractReleaseNotes,
+  formatChecksumText,
+  isAllowedRuntimePath,
+  isSafeArchivePath,
+  parseChecksumText,
+  parseTarArchive,
+  safeExtractArchive,
+  sha256Hex,
+  validateReleaseTag,
+  verifyArchiveBytes,
+  verifyArchiveFile,
+  writeRuntimeCheckout,
+} from "./release-archive.mjs"
+
+const here = dirname(fileURLToPath(import.meta.url))
+const REPO = resolve(here, "..", "..")
+const CLI = join(REPO, "scripts", "release-archive.mjs")
+
+function tempRoot(prefix = "release-archive-test-") {
+  return mkdtempSync(join(tmpdir(), prefix))
+}
+
+function runtimeFixture(prefix = "release-archive-fixture-") {
+  const root = tempRoot(prefix)
+  writeRuntimeCheckout(REPO, root)
+  return root
+}
+
+function runCli(args, options = {}) {
+  return spawnSync(process.execPath, [CLI, ...args], {
+    cwd: options.cwd ?? REPO,
+    encoding: "utf8",
+    env: options.env ?? process.env,
+  })
+}
+
+function snapshot(dir) {
+  const out = []
+  const walk = (current, rel) => {
+    for (const item of readdirSync(current, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = join(current, item.name)
+      const name = rel ? `${rel}/${item.name}` : item.name
+      if (item.isDirectory()) {
+        out.push([name, "dir"])
+        walk(full, name)
+      } else {
+        out.push([name, "file", sha256Hex(readFileSync(full))])
+      }
+    }
+  }
+  walk(dir, "")
+  return out
+}
+
+// --- deterministic archive, manifest, checksum, verification ---------------
+
+test("build produces byte-identical deterministic archive, sorted manifest entries and external checksum", () => {
+  const first = buildReleaseArchive({ root: REPO })
+  const second = buildReleaseArchive({ root: REPO })
+  assert.equal(Buffer.compare(first.archiveBytes, second.archiveBytes), 0)
+  assert.deepEqual(first.manifest, second.manifest)
+  assert.equal(first.checksumText, second.checksumText)
+  assert.match(first.checksumText, /^[0-9a-f]{64}  peritia-1\.0\.0\.tar\.gz\n$/)
+  assert.equal(first.checksum, sha256Hex(first.archiveBytes))
+  assert.equal(parseChecksumText(first.checksumText).ok, true)
+
+  const manifest = first.manifest
+  assert.equal(manifest.formatVersion, ARCHIVE_FORMAT_VERSION)
+  assert.equal(manifest.format, "peritia-release-archive")
+  assert.deepEqual(manifest.package, { name: "agent-skills", version: "1.0.0" })
+  assert.deepEqual(manifest.source, { tag: null, commit: null, validated: false })
+  assert.deepEqual(manifest.archive.gzip, GZIP_SETTINGS)
+  assert.equal(manifest.archive.manifestPath, MANIFEST_PATH)
+  assert.deepEqual(manifest.allowlist.entries, RUNTIME_ALLOWLIST)
+  assert.deepEqual(manifest.allowlist.exclusions, RUNTIME_EXCLUSIONS)
+  assert.ok(Array.isArray(manifest.entries) && manifest.entries.length > 30)
+  const paths = manifest.entries.map((entry) => entry.path)
+  assert.deepEqual(paths, [...paths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
+  assert.equal(new Set(paths).size, paths.length)
+  assert.equal(paths.includes(MANIFEST_PATH), false)
+  for (const required of REQUIRED_RUNTIME_FILES) assert.ok(paths.includes(required), `missing ${required}`)
+  for (const expected of [
+    "bin/peritia.mjs",
+    "package.json",
+    "skills.index.json",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "scripts/eval.mjs",
+    "scripts/profile-init.mjs",
+    "scripts/project-doctor.mjs",
+    "scripts/capability-profile.mjs",
+    "scripts/activation-apply.mjs",
+    "scripts/activation-rollback.mjs",
+    "scripts/lib/activation-io.mjs",
+    "src/capabilities/profiles/first-run.ts",
+    "skills/review-code/SKILL.md",
+    "contracts/evidence/evidence.schema.json",
+  ]) {
+    assert.ok(paths.includes(expected), `expected runtime file ${expected}`)
+  }
+  for (const entry of manifest.entries) {
+    assert.equal(isSafeArchivePath(entry.path), true, entry.path)
+    assert.equal(isAllowedRuntimePath(entry.path), true, entry.path)
+    assert.match(entry.sha256, /^[0-9a-f]{64}$/)
+    assert.equal(entry.sha256, sha256Hex(entry.path === "release-manifest.json" ? Buffer.alloc(0) : readFileSync(join(REPO, entry.path))))
+    assert.equal(entry.size, readFileSync(join(REPO, entry.path)).length)
+    assert.ok(entry.mode === 0o644 || entry.mode === 0o755)
+  }
+
+  const verified = verifyArchiveBytes(first.archiveBytes, {
+    checksumText: first.checksumText,
+    requireChecksum: true,
+  })
+  assert.equal(verified.ok, true, JSON.stringify(verified.findings))
+  assert.deepEqual(verified.findings, [])
+  assert.equal(verified.manifest.formatVersion, ARCHIVE_FORMAT_VERSION)
+})
+
+test("runtime allowlist excludes dev tooling, tests, fixtures, state, private store and answer keys", () => {
+  const result = buildReleaseArchive({ root: REPO })
+  const paths = result.manifest.entries.map((entry) => entry.path)
+  const excluded = [
+    "package-lock.json",
+    "tsconfig.json",
+    "AGENTS.md",
+    "docs/evals/coverage.md",
+    "evals/review-code/cases.md",
+    "backlog/config.yml",
+    "runs/README.md",
+    ".peritia/profile.json",
+    ".opencode/opencode.json",
+    ".gitignore",
+    "scripts/check-catalog.mjs",
+    "scripts/lib/check-catalog.mjs",
+    "scripts/lib/check-catalog.test.mjs",
+    "scripts/lib/activation.test.mjs",
+    "scripts/lib/fixtures/implementation-receipts.json",
+    "scripts/lib/evals/fixtures/stream.jsonl",
+    "skills/bootstrap-project-harness/scripts/fixtures/plan-baseline.json",
+    "skills/bootstrap-project-harness/scripts/harness-state.test.mjs",
+    "skills/rust-luminary/scripts/scan.test.mjs",
+    "contracts/review/fixtures/healthy-diff.json",
+    "contracts/review/e3/cases.json",
+    "contracts/evidence/fixtures/valid-receipt.json",
+  ]
+  for (const path of excluded) assert.equal(paths.includes(path), false, `excluded path leaked: ${path}`)
+  assert.equal(paths.some((path) => path.includes("/node_modules/")), false)
+  assert.equal(paths.some((path) => path.endsWith(".test.mjs")), false)
+  assert.equal(paths.some((path) => path.includes("/fixtures/")), false)
+  assert.equal(paths.some((path) => path.startsWith("scripts/check-catalog.mjs")), false)
+  assert.equal(paths.some((path) => path.startsWith("scripts/lib/check-catalog")), false)
+})
+
+test("tag, source commit and CHANGELOG release-notes validation rejects mismatches deterministically", () => {
+  const changelog = readFileSync(join(REPO, "CHANGELOG.md"), "utf8")
+  const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))
+  const ok = validateReleaseTag({
+    tag: `v${pkg.version}`,
+    packageName: pkg.name,
+    packageVersion: pkg.version,
+    changelogText: changelog,
+  })
+  assert.equal(ok.ok, true, JSON.stringify(ok.findings))
+  assert.equal(ok.version, pkg.version)
+
+  const notes = extractReleaseNotes(changelog, pkg.version)
+  assert.equal(notes.ok, true)
+  assert.match(notes.notes, /^## \[1\.0\.0\]/)
+  assert.match(notes.notes, /First stable release/)
+  assert.doesNotMatch(notes.notes, /## \[0\.10\.1\]/)
+  assert.equal(notes.notes, extractReleaseNotes(changelog, pkg.version).notes)
+
+  const badFormat = validateReleaseTag({
+    tag: "1.0.0",
+    packageName: pkg.name,
+    packageVersion: pkg.version,
+    changelogText: changelog,
+  })
+  assert.equal(badFormat.ok, false)
+  assert.ok(badFormat.findings.some((finding) => finding.rule === "tag-format-invalid"))
+
+  const mismatch = validateReleaseTag({
+    tag: "v9.9.9",
+    packageName: pkg.name,
+    packageVersion: pkg.version,
+    changelogText: changelog,
+  })
+  assert.equal(mismatch.ok, false)
+  assert.ok(mismatch.findings.some((finding) => finding.rule === "tag-version-mismatch"))
+  assert.ok(mismatch.findings.some((finding) => finding.rule === "changelog-missing"))
+
+  const missingNotes = extractReleaseNotes(changelog, "9.9.9")
+  assert.equal(missingNotes.ok, false)
+  assert.ok(missingNotes.findings.some((finding) => finding.rule === "changelog-missing"))
+
+  const commit = "a".repeat(40)
+  const tagged = buildReleaseArchive({ root: REPO, tag: `v${pkg.version}`, sourceCommit: commit })
+  assert.deepEqual(tagged.manifest.source, { tag: `v${pkg.version}`, commit, validated: true })
+  const verified = verifyArchiveBytes(tagged.archiveBytes, {
+    checksumText: tagged.checksumText,
+    expectedTag: `v${pkg.version}`,
+  })
+  assert.equal(verified.ok, true, JSON.stringify(verified.findings))
+  const wrongTag = verifyArchiveBytes(tagged.archiveBytes, {
+    checksumText: tagged.checksumText,
+    expectedTag: "v9.9.9",
+  })
+  assert.equal(wrongTag.ok, false)
+  assert.ok(wrongTag.findings.some((finding) => finding.rule === "tag-version-mismatch"))
+
+  assert.throws(
+    () => buildReleaseArchive({ root: REPO, tag: "v9.9.9" }),
+    (error) => error instanceof ArchiveError && error.findings.some((finding) => finding.rule === "tag-version-mismatch"),
+  )
+  assert.throws(
+    () => buildReleaseArchive({ root: REPO, sourceCommit: "not-a-sha" }),
+    (error) => error instanceof ArchiveError && error.findings.some((finding) => finding.rule === "source-commit-invalid"),
+  )
+})
+
+test("negative security fixtures reject credentials, forbidden paths, unsafe entries and tampering", () => {
+  const fixture = runtimeFixture()
+  try {
+    // Credential-like content inside an otherwise allowlisted file fails the build.
+    writeFileSync(
+      join(fixture, "skills", "review-code", "references", "sensitive-example.md"),
+      "example only\napi_key = \"AKIAIOSFODNN7EXAMPLE\"\n-----BEGIN OPENSSH PRIVATE KEY-----\n",
+    )
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) => error instanceof ArchiveError && error.findings.some((finding) => finding.rule === "forbidden-content"),
+    )
+    rmSync(join(fixture, "skills", "review-code", "references", "sensitive-example.md"))
+
+    // Excluded answer-key/private-store/test files never leak into the archive.
+    mkdirSync(join(fixture, "evals", "demo"), { recursive: true })
+    writeFileSync(join(fixture, "evals", "demo", "cases.md"), "# answer key\n")
+    mkdirSync(join(fixture, "runs"), { recursive: true })
+    writeFileSync(join(fixture, "runs", "private.json"), "{\"private\":true}\n")
+    mkdirSync(join(fixture, "node_modules", "pkg"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", "pkg", "index.js"), "module.exports = 1\n")
+    const clean = buildReleaseArchive({ root: fixture })
+    const cleanPaths = clean.manifest.entries.map((entry) => entry.path)
+    assert.equal(cleanPaths.some((path) => path.startsWith("evals/") || path.startsWith("runs/")), false)
+    assert.equal(cleanPaths.some((path) => path.includes("node_modules")), false)
+
+    // Missing runtime file fails closed.
+    rmSync(join(fixture, "bin", "peritia.mjs"))
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) =>
+        error instanceof ArchiveError &&
+        error.findings.some((finding) => finding.rule === "missing-required-runtime-file"),
+    )
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+  }
+
+  // Archive-level tampering and unsafe entries.
+  const base = buildReleaseArchive({ root: REPO })
+  const files = base.files
+  assert.ok(files.some((file) => file.path === "bin/peritia.mjs"))
+
+  // Checksum tamper/malformed/missing.
+  const wrongChecksum = formatChecksumText("0".repeat(64), base.filename)
+  const mismatched = verifyArchiveBytes(base.archiveBytes, { checksumText: wrongChecksum })
+  assert.equal(mismatched.ok, false)
+  assert.ok(mismatched.findings.some((finding) => finding.rule === "checksum-mismatch"))
+  const malformed = verifyArchiveBytes(base.archiveBytes, { checksumText: "not a checksum\n" })
+  assert.equal(malformed.ok, false)
+  assert.ok(malformed.findings.some((finding) => finding.rule === "checksum-malformed"))
+  const missingChecksum = verifyArchiveBytes(base.archiveBytes, { requireChecksum: true })
+  assert.equal(missingChecksum.ok, false)
+  assert.ok(missingChecksum.findings.some((finding) => finding.rule === "checksum-missing"))
+
+  // Manifest tamper: digest changed, format version unsupported, allowlist metadata changed.
+  const tamperedManifest = structuredClone(base.manifest)
+  tamperedManifest.entries[0].sha256 = "0".repeat(64)
+  const tamperedDigest = encodeArchive({ manifest: tamperedManifest, files, archiveName: base.filename })
+  const digestResult = verifyArchiveBytes(tamperedDigest.archiveBytes, { checksumText: tamperedDigest.checksumText })
+  assert.equal(digestResult.ok, false)
+  assert.ok(digestResult.findings.some((finding) => finding.rule === "entry-digest-mismatch"))
+
+  const unsupported = structuredClone(base.manifest)
+  unsupported.formatVersion = 999
+  const unsupportedArchive = encodeArchive({ manifest: unsupported, files, archiveName: base.filename })
+  const unsupportedResult = verifyArchiveBytes(unsupportedArchive.archiveBytes, {
+    checksumText: unsupportedArchive.checksumText,
+  })
+  assert.equal(unsupportedResult.ok, false)
+  assert.ok(unsupportedResult.findings.some((finding) => finding.rule === "unsupported-format-version"))
+
+  const changedAllowlist = structuredClone(base.manifest)
+  changedAllowlist.allowlist.entries[0].path = "everything"
+  const allowlistArchive = encodeArchive({ manifest: changedAllowlist, files, archiveName: base.filename })
+  const allowlistResult = verifyArchiveBytes(allowlistArchive.archiveBytes, {
+    checksumText: allowlistArchive.checksumText,
+  })
+  assert.equal(allowlistResult.ok, false)
+  assert.ok(allowlistResult.findings.some((finding) => finding.rule === "manifest-allowlist-mismatch"))
+
+  // Missing and extra entries.
+  const missingFiles = files.filter((file) => file.path !== "README.md")
+  const missingArchive = encodeArchive({ manifest: base.manifest, files: missingFiles, archiveName: base.filename })
+  const missingResult = verifyArchiveBytes(missingArchive.archiveBytes, { checksumText: missingArchive.checksumText })
+  assert.equal(missingResult.ok, false)
+  assert.ok(missingResult.findings.some((finding) => finding.rule === "missing-entry"))
+
+  const extraFiles = [
+    ...files,
+    { path: "skills/review-code/references/extra.md", data: Buffer.from("extra\n"), mode: 0o644 },
+  ]
+  const extraArchive = encodeArchive({ manifest: base.manifest, files: extraFiles, archiveName: base.filename })
+  const extraResult = verifyArchiveBytes(extraArchive.archiveBytes, { checksumText: extraArchive.checksumText })
+  assert.equal(extraResult.ok, false)
+  assert.ok(extraResult.findings.some((finding) => finding.rule === "extra-entry"))
+
+  // Not-allowlisted path, forbidden answer key/private store path.
+  for (const [path, expectedRule] of [
+    ["notes.txt", "not-allowlisted-path"],
+    ["evals/demo/cases.md", "forbidden-path"],
+    ["runs/private.json", "forbidden-path"],
+    ["skills/review-code/references/evals.md", "forbidden-path"],
+  ]) {
+    const withFile = [
+      ...files,
+      { path, data: Buffer.from("fixture\n"), mode: 0o644 },
+    ]
+    const manifest = structuredClone(base.manifest)
+    manifest.entries.push({
+      path,
+      type: "file",
+      mode: 0o644,
+      modeOctal: "0644",
+      size: Buffer.byteLength("fixture\n"),
+      sha256: sha256Hex(Buffer.from("fixture\n")),
+    })
+    manifest.entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    const archive = encodeArchive({ manifest, files: withFile, archiveName: base.filename })
+    const result = verifyArchiveBytes(archive.archiveBytes, { checksumText: archive.checksumText })
+    assert.equal(result.ok, false, path)
+    assert.ok(
+      result.findings.some((finding) => finding.rule === expectedRule || finding.rule === "not-allowlisted-path"),
+      `${path}: ${JSON.stringify(result.findings)}`,
+    )
+  }
+
+  // Missing required runtime file when manifest and archive agree.
+  const prunedManifest = structuredClone(base.manifest)
+  prunedManifest.entries = prunedManifest.entries.filter((entry) => entry.path !== "bin/peritia.mjs")
+  const prunedFiles = files.filter((file) => file.path !== "bin/peritia.mjs")
+  const pruned = encodeArchive({ manifest: prunedManifest, files: prunedFiles, archiveName: base.filename })
+  const prunedResult = verifyArchiveBytes(pruned.archiveBytes, { checksumText: pruned.checksumText })
+  assert.equal(prunedResult.ok, false)
+  assert.ok(prunedResult.findings.some((finding) => finding.rule === "missing-required-runtime-file"))
+
+  // Unsafe tar paths and entry types: traversal, absolute, symlink, hardlink, device.
+  const unsafeCases = [
+    [{ path: "../escape.txt" }, "unsafe-path"],
+    [{ path: "/etc/passwd" }, "unsafe-path"],
+    [{ path: "safe/link", typeflag: "2", linkname: "../outside" }, "unsafe-entry-type"],
+    [{ path: "safe/hard", typeflag: "1", linkname: "bin/peritia.mjs" }, "unsafe-entry-type"],
+    [{ path: "safe/dev", typeflag: "3" }, "unsafe-entry-type"],
+  ]
+  for (const [entry, rule] of unsafeCases) {
+    const tar = encodeTarArchive([
+      {
+        path: entry.path,
+        typeflag: entry.typeflag ?? "0",
+        linkname: entry.linkname ?? "",
+        mode: 0o644,
+        uid: 0,
+        gid: 0,
+        mtime: 0,
+        data: Buffer.from("payload\n"),
+      },
+    ])
+    const bytes = createDeterministicGzip(tar)
+    const checksumText = formatChecksumText(sha256Hex(bytes), "fixture.tar.gz")
+    const result = verifyArchiveBytes(bytes, { checksumText, requireChecksum: true })
+    assert.equal(result.ok, false, JSON.stringify(entry))
+    assert.ok(result.findings.some((finding) => finding.rule === rule), `${JSON.stringify(entry)}: ${JSON.stringify(result.findings)}`)
+  }
+})
+
+test("parsed tar entries carry normalized metadata and deterministic gzip settings are fixed", () => {
+  const tar = encodeTarArchive([
+    {
+      path: "a.txt",
+      typeflag: "0",
+      mode: 0o644,
+      uid: 0,
+      gid: 0,
+      mtime: 0,
+      data: Buffer.from("alpha\n"),
+    },
+  ])
+  const parsed = parseTarArchive(tar)
+  assert.equal(parsed.length, 1)
+  assert.equal(parsed[0].path, "a.txt")
+  assert.equal(parsed[0].type, "file")
+  assert.equal(parsed[0].mode, 0o644)
+  assert.equal(parsed[0].uid, 0)
+  assert.equal(parsed[0].gid, 0)
+  assert.equal(parsed[0].mtime, 0)
+  assert.equal(parsed[0].data.toString("utf8"), "alpha\n")
+  const gz = createDeterministicGzip(tar)
+  assert.deepEqual([...gz.subarray(0, 10)], [0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x02, 0xff])
+  assert.equal(Buffer.compare(gz, createDeterministicGzip(tar)), 0)
+  assert.equal(GZIP_SETTINGS.header, "1f8b08000000000002ff")
+})
+
+test("safe extraction verifies checksum/manifest first and writes no partial output on refusal", () => {
+  const base = buildReleaseArchive({ root: REPO })
+  const root = tempRoot("release-extract-test-")
+  try {
+    const archivePath = join(root, base.filename)
+    const checksumPath = `${archivePath}.sha256`
+    const dest = join(root, "extracted")
+    writeFileSync(archivePath, base.archiveBytes)
+    writeFileSync(checksumPath, base.checksumText)
+    const extracted = safeExtractArchive({ archivePath, checksumPath, dest })
+    assert.equal(extracted.ok, true)
+    assert.deepEqual(extracted.sha256, base.checksum)
+    assert.equal(existsSync(join(dest, "bin", "peritia.mjs")), true)
+    assert.equal(existsSync(join(dest, MANIFEST_PATH)), true)
+    assert.equal(existsSync(join(dest, "node_modules")), false)
+    assert.equal(statSync(join(dest, "package.json")).isFile(), true)
+
+    // Tampered archive: extraction refuses and creates no destination.
+    const badArchive = join(root, "bad.tar.gz")
+    const badDest = join(root, "bad-extracted")
+    const tampered = Buffer.from(base.archiveBytes)
+    tampered[tampered.length - 1] ^= 0xff
+    writeFileSync(badArchive, tampered)
+    writeFileSync(`${badArchive}.sha256`, base.checksumText)
+    assert.throws(
+      () => safeExtractArchive({ archivePath: badArchive, checksumPath: `${badArchive}.sha256`, dest: badDest }),
+      (error) => error instanceof ArchiveError && error.exitCode !== 0,
+    )
+    assert.equal(existsSync(badDest), false)
+
+    // Existing destination is refused with no writes.
+    const existing = join(root, "existing")
+    mkdirSync(existing)
+    writeFileSync(join(existing, "keep.txt"), "keep\n")
+    const validArchive = join(root, "valid.tar.gz")
+    writeFileSync(validArchive, base.archiveBytes)
+    writeFileSync(`${validArchive}.sha256`, base.checksumText)
+    assert.throws(
+      () => safeExtractArchive({ archivePath: validArchive, checksumPath: `${validArchive}.sha256`, dest: existing }),
+      (error) => error instanceof ArchiveError,
+    )
+    assert.equal(readFileSync(join(existing, "keep.txt"), "utf8"), "keep\n")
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("release archive CLI builds, verifies, extracts notes and fails closed with 0/1/2 exits without repo writes", () => {
+  const root = tempRoot("release-cli-test-")
+  try {
+    const out = join(root, "peritia-v1.0.0.tar.gz")
+    const beforeRepo = snapshot(join(REPO, "scripts"))
+    const build = runCli([
+      "build",
+      "--out",
+      out,
+      "--tag",
+      "v1.0.0",
+      "--source-commit",
+      "b".repeat(40),
+      "--notes",
+      join(root, "notes.md"),
+      "--json",
+    ])
+    assert.equal(build.status, 0, build.stderr + build.stdout)
+    assert.equal(existsSync(out), true)
+    assert.equal(existsSync(`${out}.sha256`), true)
+    const buildResult = JSON.parse(build.stdout)
+    assert.equal(buildResult.ok, true)
+    assert.equal(buildResult.package.version, "1.0.0")
+    assert.equal(buildResult.source.tag, "v1.0.0")
+    assert.match(readFileSync(join(root, "notes.md"), "utf8"), /^## \[1\.0\.0\]/)
+    assert.match(readFileSync(`${out}.sha256`, "utf8"), /^[0-9a-f]{64}  peritia-v1\.0\.0\.tar\.gz\n$/)
+
+    const verify = runCli(["verify", "--archive", out, "--tag", "v1.0.0", "--json"])
+    assert.equal(verify.status, 0, verify.stderr + verify.stdout)
+    const verifyResult = JSON.parse(verify.stdout)
+    assert.equal(verifyResult.ok, true)
+    assert.equal(verifyResult.formatVersion, ARCHIVE_FORMAT_VERSION)
+    const beforeVerify = snapshot(root)
+    const again = runCli(["verify", "--archive", out])
+    assert.equal(again.status, 0, again.stderr)
+    assert.match(again.stdout, /ok release archive/)
+    assert.deepEqual(snapshot(root), beforeVerify, "verify must be read-only")
+
+    const help = runCli(["--help"])
+    assert.equal(help.status, 0)
+    assert.match(help.stdout, /Usage: node scripts\/release-archive\.mjs/)
+
+    // Tampered archive -> verification failure exit 1.
+    const tampered = Buffer.from(readFileSync(out))
+    tampered[tampered.length - 1] ^= 0x01
+    writeFileSync(out, tampered)
+    const badVerify = runCli(["verify", "--archive", out])
+    assert.equal(badVerify.status, 1, badVerify.stdout + badVerify.stderr)
+    assert.match(badVerify.stdout + badVerify.stderr, /checksum-mismatch|error/)
+
+    // Missing archive -> read/usage error exit 2.
+    const missing = runCli(["verify", "--archive", join(root, "missing.tar.gz")])
+    assert.equal(missing.status, 2)
+
+    // Usage error exit 2.
+    const usage = runCli(["verify", "--archive"])
+    assert.equal(usage.status, 2)
+    assert.match(usage.stderr, /release-archive:/)
+
+    // Tag mismatch fails build (exit 1), leaves no output.
+    const badOut = join(root, "bad.tar.gz")
+    const badTag = runCli(["build", "--out", badOut, "--tag", "v9.9.9"])
+    assert.equal(badTag.status, 1)
+    assert.equal(existsSync(badOut), false)
+    assert.equal(existsSync(`${badOut}.sha256`), false)
+
+    // Notes extraction command is deterministic and read-only.
+    const notesA = runCli(["notes", "--tag", "v1.0.0"])
+    const notesB = runCli(["notes", "--tag", "v1.0.0"])
+    assert.equal(notesA.status, 0)
+    assert.equal(notesA.stdout, notesB.stdout)
+    assert.match(notesA.stdout, /^## \[1\.0\.0\]/)
+    const notesBad = runCli(["notes", "--tag", "v9.9.9"])
+    assert.equal(notesBad.status, 1)
+
+    // Validate-tag matches package/CHANGELOG, rejects mismatch.
+    const validTag = runCli(["validate-tag", "--tag", "v1.0.0"])
+    assert.equal(validTag.status, 0, validTag.stderr)
+    const invalidTag = runCli(["validate-tag", "--tag", "v9.9.9"])
+    assert.equal(invalidTag.status, 1)
+
+    // --verify alias works and extraction CLI is safe/read-only on refusals.
+    const alias = runCli(["--verify", join(root, "missing.tar.gz")])
+    assert.equal(alias.status, 2)
+    assert.deepEqual(snapshot(join(REPO, "scripts")), beforeRepo)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

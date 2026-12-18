@@ -44,9 +44,21 @@ When contributing:
   commit-SHA-pinned actions with readable version comments, `pull_request`/
   `push` triggers (never `pull_request_target`), no repository secrets,
   `persist-credentials: false`, and every existing mandatory validate step
-  without `continue-on-error`. Run
+  without `continue-on-error` (including the model-free
+  `node scripts/check-consumer-smoke.mjs` release check). Run
   `node --test scripts/lib/workflow-security.test.mjs` (included in the
   `scripts/lib/*.test.mjs` gate) and `node scripts/check-catalog.mjs`.
+- Release workflow changes (`.github/workflows/release.yml`) must stay
+  `v*`-tag-triggered only, top-level read-only with job-scoped
+  `contents: write` only for the single release job, SHA-pinned actions with
+  version comments, no repository secrets or PR/fork triggers, verify
+  tag/package/CHANGELOG + archive/manifest/checksum/security/consumer smoke,
+  and upload only a **draft** GitHub Release for human publication (never
+  auto-publish, auto-tag or bump versions). The archive allowlist/exclusions
+  and binding commands are in
+  [`docs/guides/release-archive.md`](docs/guides/release-archive.md); run
+  `node --test scripts/lib/release-archive.test.mjs scripts/lib/consumer-smoke.test.mjs`
+  and `node scripts/check-consumer-smoke.mjs`.
 - Dependencies stay zero-runtime and lockfile-pinned; do not add a dependency,
   lockfile change or scanner/GitHub-admin automation without a human decision.
   Install with `npm ci --ignore-scripts --no-audit --no-fund`. No advisory scan,
@@ -409,6 +421,9 @@ node scripts/check-evidence.mjs
 # catalog integrity and parity with package.json, CI, hook and pipeline gates:
 node scripts/check-catalog.mjs
 node scripts/check-catalog.mjs --json
+# preview release tag/package/CHANGELOG validation and clean-consumer smoke:
+node scripts/release-archive.mjs validate-tag --tag v1.0.0
+node scripts/check-consumer-smoke.mjs
 ```
 
 `spec-check` exits 1 on an error and prints one line per finding; warnings (a
@@ -457,12 +472,20 @@ node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs
 node --test scripts/lib/*.test.mjs
 node --test skills/bootstrap-project-harness/scripts/*.test.mjs
 node scripts/check-sensor-parity.mjs
+node scripts/check-consumer-smoke.mjs
 ```
 
-`npm run typecheck` and `node scripts/check-catalog.mjs` are mandatory steps in
-the existing `validate` job without `continue-on-error`; the catalog validator
-exits 1 on drift, missing check/script/empty glob, duplicate ID, unknown
-profile or a required check downgraded to advisory, and never executes checks.
+`npm run typecheck`, `node scripts/check-catalog.mjs` and
+`node scripts/check-consumer-smoke.mjs` (package `release:check`) are mandatory
+steps in the existing `validate` job without `continue-on-error`; the catalog
+validator exits 1 on drift, missing check/script/empty glob, duplicate ID,
+unknown profile or a required check downgraded to advisory, and never executes
+checks. The consumer smoke builds/verifies the deterministic allowlisted release
+archive and exercises the extracted archive and a fresh runtime-only checkout
+under isolated HOME/project/temp directories; the tag-triggered
+`.github/workflows/release.yml` uploads only a **draft** GitHub Release for a
+human to publish (no auto-publish/tag/version bump/secrets; see
+[`docs/guides/release-archive.md`](docs/guides/release-archive.md)).
 `spec-check` runs only on a `pull_request` event: the branch point is the base
 its `files:` list is written against. That PR-only step delegates to
 `node scripts/check-changed-specs.mjs --base "$BASE_SHA"`, which requires a
@@ -476,9 +499,10 @@ The shared catalog in `scripts/lib/check-catalog.mjs` is the single authority
 for the deterministic checks and their profiles (`fast`, `full`, `ci`, `hook`),
 documenting intentional differences: `check-evidence` is local-only (full/hook;
 CI has no eval store), `spec-check` is PR-only in CI, the pre-commit hook runs a
-subset without typecheck, catalog validation or changed-spec enforcement, and
-legacy `lint`/`selftest`/`typecheck`/`boundaries` aliases are preserved (only
-`check:catalog` was added to `package.json`). `.githooks/pre-commit` mirrors the
+subset without typecheck, catalog validation, release smoke or changed-spec
+enforcement, and legacy `lint`/`selftest`/`typecheck`/`boundaries` aliases are
+preserved (only `check:catalog` and `release:check` were added to
+`package.json`). `.githooks/pre-commit` mirrors the
 local subset with `set -e` and installs the pinned dev dependencies only when
 `node_modules/.bin/depcruise` is absent; `docs/pipeline.md`'s `lint` also runs
 the boundary check with a self-contained `npm ci`, while its `selftest` stays

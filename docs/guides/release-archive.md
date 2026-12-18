@@ -1,0 +1,261 @@
+# Portable release archive and consumer smoke
+
+Status: **V2.25.0 preview release-readiness slice** (`SPEC-0184`; issue #71
+first slice, coordinating #110 consumer smoke and #111 release-artifact
+security). This guide documents the deterministic, model-free release archive
+builder/verifier, its explicit runtime allowlist and exclusions, the clean
+consumer smoke, and the tag-triggered **draft** GitHub Release workflow. It is
+a local preview: there is no npm package, registry publication, global
+installer, binary distribution, typed-core replacement, signing/PKI/attestation
+or automatic publication, and no release artifact is claimed published or
+available until a human publishes a draft GitHub Release.
+
+Model-free evidence for the commands and results below is in
+[`docs/evals/release-archive.md`](../evals/release-archive.md). Security policy
+and residual risk are in [`SECURITY.md`](../../SECURITY.md) and the
+[threat model](../security/threat-model.md).
+
+## What the archive is
+
+`node scripts/release-archive.mjs build` writes a deterministic `.tar.gz` and an
+external SHA-256 checksum file using **Node built-ins only** (no system `tar`,
+no shell, no model, no network, no runtime dependency):
+
+- **Normalized ustar tar + fixed-header gzip.** Entries are sorted
+  lexicographically by relative POSIX path; only regular files are allowed;
+  `uid`/`gid`/`mtime` are `0`, `uname`/`gname` are empty; modes are normalized
+  to `0644` (`0755` when the source file has an execute bit); no traversal,
+  absolute paths, symlinks, hardlinks, devices or FIFOs. Gzip uses fixed header
+  bytes `1f8b08000000000002ff` (mtime `0`, XFL `2`, OS `255`) and level `9` via
+  `zlib.deflateRawSync` plus an explicit CRC32. Rebuilding the same committed
+  tree/version/options in the same Node environment produces byte-identical
+  archive bytes and an identical manifest.
+- **In-archive manifest** `release-manifest.json` (at archive root, sorted with
+  the other entries) with `formatVersion: 1`, format
+  `peritia-release-archive`, package `name`/`version`, `source` metadata
+  (`tag`, `commit`, `validated`), ordered `entries` (`path`, `type`, `mode`,
+  `modeOctal`, `size`, `sha256`), canonical `allowlist` metadata
+  (entries + exclusions + rationale) and archive gzip/normalization/limits
+  metadata. The manifest does not list its own digest; verification requires
+  exactly one manifest entry and compares every other archive entry to it.
+- **External checksum** `<archive>.sha256` in the standard
+  `<64-hex-sha256>  <filename>` single-line format.
+- **Release tag and notes validation.** A release tag must be `vX.Y.Z`
+  matching `package.json` `version` and an existing `CHANGELOG.md` section for
+  that version. `notes` / `build --notes` extracts that section deterministically.
+
+## Allowlist and exclusions
+
+The allowlist is explicit and canonical in
+[`scripts/lib/release-archive.mjs`](../../scripts/lib/release-archive.mjs)
+(`RUNTIME_ALLOWLIST`, `RUNTIME_EXCLUSIONS`, `REQUIRED_RUNTIME_FILES`). The
+archive carries only runtime files needed for the public `peritia` CLI/skills
+and public metadata:
+
+| Included path/root | Why |
+| --- | --- |
+| `bin/peritia.mjs` | Public CLI entry point (static dispatch, help/version, init/doctor/capability/activation commands). |
+| `src/` | Strict TypeScript capability/profile/contract runtime imported by CLI scripts through Node 24 type stripping. |
+| `scripts/` (exact wrapped runtime CLI scripts + `scripts/lib/**/*.mjs` runtime helpers) | Public CLI forwards to these thin scripts; shared pure/effect helpers are required at runtime. `scripts/check-catalog.mjs`/`scripts/lib/check-catalog.mjs`, `compress-fixtures.mjs` and other maintainer/experiment entry scripts are outside the explicit runtime script list. |
+| `skills/` | First-party authored skills, references, bundled skill-local scripts and templates. Tests, eval corpora and fixture trees are excluded. |
+| `contracts/` | Public evidence/review contract READMEs and JSON schema; fixture and E3 experimental corpora are excluded. |
+| `skills.index.json`, `companion-skills.json`, `package.json` | Profile/init/doctor/capability metadata and the package name/version read by `peritia --version`. |
+| `LICENSE`, `README.md`, `SECURITY.md`, `CHANGELOG.md` | Public license, overview, security policy and release-notes source. |
+
+Explicit exclusions (documented with reasons in manifest metadata and matched
+by path/content rules):
+
+| Excluded | Why |
+| --- | --- |
+| `.git/`, `node_modules/`, `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`, `.github/`, `.githooks/`, `.opencode/`, `.peritia/`, `.pdlc/`, `.lane/` | VCS/development tooling and local repository/project state are not consumer runtime. |
+| `backlog/`, `runs/`, `evals/`, `docs/` | Working queue, local run/private store, eval answer keys/fixtures and repository docs/evidence are not needed by the consumer CLI/skills. |
+| `**/*.test.*`, `**/fixtures/**`, `**/__pycache__/**`, `skills/**/evals/**`, `contracts/review/e3/**` | Tests, fixture trees, bytecode caches and experimental answer-key corpora are development-only. |
+| `.env*`, `credentials*`, `secrets*`, `answers*`, `cases.md`, `references/evals.md`, `*.pem`, `*.key` and credential-like content heuristics | Answer-key/credential material must never ship; builds and verification fail closed on credential-like content (`PRIVATE KEY` headers, AWS/GitHub/API/Slack-style tokens, credential assignments). |
+
+Heuristic secret scanning is a high-confidence guard, **not** a substitute for
+human review, a DLP product, signing or attestation. Limits:
+`maxEntries: 4000`, `maxFileBytes: 2,000,000`, `maxTotalBytes: 20,000,000`.
+
+## Commands (all model-free)
+
+```sh
+# Validate a release tag against package.json and CHANGELOG.md
+node scripts/release-archive.mjs validate-tag --tag v1.0.0
+
+# Build deterministic archive + external checksum + matching CHANGELOG notes
+mkdir -p dist
+node scripts/release-archive.mjs build \
+  --tag v1.0.0 \
+  --source-commit "$(git rev-parse HEAD)" \
+  --out dist/peritia-v1.0.0.tar.gz \
+  --notes dist/RELEASE-NOTES.md \
+  --json
+
+# Verify checksum, manifest, allowlist/content security, tag/version/CHANGELOG
+node scripts/release-archive.mjs verify --archive dist/peritia-v1.0.0.tar.gz --tag v1.0.0
+
+# Print deterministic release notes for a tag's CHANGELOG section
+node scripts/release-archive.mjs notes --tag v1.0.0
+
+# Verify first, then safely extract into a fresh destination (never partial)
+node scripts/release-archive.mjs extract \
+  --archive dist/peritia-v1.0.0.tar.gz \
+  --dest /tmp/peritia-v1.0.0
+
+# Clean-consumer smoke: build/accept archive, safe extract, isolated HOME/project
+node scripts/check-consumer-smoke.mjs
+# or against an explicit verified archive:
+node scripts/check-consumer-smoke.mjs --archive dist/peritia-v1.0.0.tar.gz --json
+# package script alias:
+npm run release:check
+```
+
+Exit codes: `0` valid/built/extracted/smoke passed; `1`
+verification/security/checksum/tamper/manifest/unsupported-format/tag-version/
+CHANGELOG mismatch or smoke failure; `2` usage, unreadable input, parse or
+output/temp-write error. `verify` and `extract` never execute archive code;
+`extract` verifies checksum and manifest before writing and refuses an existing
+destination, leaving no partial trusted output. `check-consumer-smoke` refuses a
+tampered archive before extraction and cleans its temporary workspace in
+`finally` (`--keep` retains it for inspection).
+
+## Consuming the archive
+
+1. Obtain the `.tar.gz` and its `.sha256` checksum (when a draft is published
+   by a human, from the GitHub Release assets; locally from the build command).
+2. Compare the checksum with `sha256sum`/`shasum -a 256` or
+   `node scripts/release-archive.mjs verify --archive <path>` before use.
+3. Extract with `node scripts/release-archive.mjs extract --archive <path>
+   --dest <fresh-dir>` (or after verifying manually, your own archive tool; the
+   archive contains only normalized regular files).
+4. Run the public CLI from the extracted or copied tree with Node 24+:
+   `node <dir>/bin/peritia.mjs --version`, `--help`, `capability list|show|doctor`,
+   `init`, `doctor`, `activation plan|apply --plan-digest <digest> --yes|rollback`.
+5. Skills can be consumed by copying a standalone skill directory (for example
+   `skills/review-code`) into a host skill root, or by symlinking the extracted
+   skill directory into a project-local native root. The archive is
+   self-contained without `node_modules`, `.git`, `backlog` or dev tooling.
+
+`scripts/check-consumer-smoke.mjs` proves these flows model-free:
+
+- extracts the archive into a fresh temp directory after checksum/manifest
+  verification;
+- runs `peritia --version`/`--help`, read-only `capability list`/`doctor`, and
+  a temp project `init` -> `doctor` -> `activation plan` ->
+  `apply --plan-digest <digest> --yes --created-at ...` -> `rollback` with
+  actual exit/stdout/JSON/state-file assertions;
+- repeats the same smoke from a fresh **runtime-only checkout copy** (no
+  `node_modules`/`.git`/`backlog`/`evals`), not just the extracted archive;
+- copies a standalone skill and runs `skill lint` / `capability show`, consumes
+  the extracted archive via copy and via symlink, and consumes a skill via a
+  project-local host-root symlink;
+- builds/extracts two temporary versions (current and a temp `1.0.1` copy),
+  switches the active extracted version to the newer one, checks preserved
+  project profile/sentinel/state, rolls back to the previous version, and runs
+  `activation rollback`;
+- crafts an archive with an unsupported `formatVersion: 999`, confirms
+  verification reports `unsupported-format-version`, and confirms safe
+  extraction refuses without creating output;
+- uses isolated `HOME`/`XDG_*`/`TMPDIR`/project directories, snapshots the
+  isolated HOME before/after, and asserts it is unchanged (no global/personal
+  root mutation, no real user project touched). Temp workspaces are removed in
+  `finally`.
+
+## Upgrade, rollback and uninstall
+
+There is no global installer or background update service. An "upgrade" is a
+new verified extracted/copied archive directory (or a refreshed checkout); a
+"rollback" is switching back to the previous extracted/copied directory and/or
+running `peritia activation rollback` for project-local activation links. The
+consumer smoke exercises two temp extracted versions (`1.0.0` and `1.0.1`)
+switching and rolling back while project files/profile/state stay preserved.
+Uninstall by removing the directory you extracted or copied and any
+project-local links you created (`peritia activation rollback` removes managed
+links; manual symlinks/copies are removed only after inspecting their targets).
+Unsupported archive format versions (anything other than `formatVersion: 1`)
+are refused before extraction; there is no migration or auto-upgrade.
+
+## Supported runtime and platforms
+
+- Node 24+ (uses ESM, `node:zlib`, `node:crypto`, `node:fs`; verified locally on
+  macOS arm64 Node `v24.22.3`, CI pinned to `ubuntu-24.04`/Node 24).
+- POSIX-like local filesystems (macOS/Linux); no Windows-specific path,
+  ACL/xattr, NFS/cross-user/distributed lock or network filesystem guarantee is
+  claimed. No platform binaries, native adapters, npm/registry package or
+  global installer exist.
+- `activation apply`/`rollback` retain their documented POSIX local
+  cooperative lock and same-user TOCTOU residual limits; archive verification
+  is not a sandbox and does not execute archive code.
+
+## Tag-triggered draft GitHub Release workflow
+
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml) runs on
+pushed `v*` tags only, with top-level `permissions: contents: read` and
+job-scoped `permissions: contents: write` only for the single `release` job.
+It pins `actions/checkout` and `actions/setup-node` to verified immutable
+40-hex commit SHAs with readable version comments, sets Node 24,
+`fetch-depth: 0`, `persist-credentials: false`, job timeout and concurrency,
+and uses no repository secrets, PR/fork triggers or untrusted expression
+interpolation in run scripts. Steps:
+
+1. `validate-tag` verifies the tag matches `package.json` version and
+   `CHANGELOG.md`;
+2. build writes the deterministic archive, external checksum and release notes
+   on the tagged commit;
+3. `release-archive.test.mjs`, `consumer-smoke.test.mjs`,
+   `release-archive.mjs verify` and `check-consumer-smoke.mjs --archive ...`
+   run artifact-security/allowlist/tamper and clean-consumer checks before any
+   upload;
+4. `gh` with the job's `GITHUB_TOKEN` (`GH_TOKEN: ${{ github.token }}`) creates
+   or updates only a **draft** GitHub Release and uploads the archive,
+   checksum and notes (`--clobber` for reruns). It refuses to modify an
+   already-published release, never auto-publishes, never creates/pushes tags
+   and never bumps versions. A human reviews the draft and publishes it in the
+   GitHub UI.
+
+**Observed vs unobserved.** Local model-free archive/smoke/static workflow
+tests are observed in [`docs/evals/release-archive.md`](../evals/release-archive.md).
+The live workflow run, tag creation, draft upload and GitHub publication were
+**not** executed in this slice (no push/tag/publish), so they are not claimed
+observed. Human admin prerequisites — tag protection/ruleset, release
+environment protection, branch protection, least-privilege token policy,
+Dependabot/CodeQL/secret scanning — are proposed follow-ups and are **not**
+auto-configured or verified here. There is no signing, PKI, attestation, SBOM
+service or automated publication; trust in a downloaded archive rests on the
+human-published GitHub Release plus checksum comparison and this verifier.
+
+## Troubleshooting
+
+- `checksum-mismatch` / `checksum-missing` / `checksum-malformed`: re-fetch the
+  archive and `.sha256`; do not extract. `verify` requires the checksum file.
+- `manifest-invalid`, `unsupported-format-version`, `missing-entry`,
+  `extra-entry`, `entry-digest-mismatch`, `entry-mode-mismatch`,
+  `missing-required-runtime-file`: the archive is tampered, incomplete or from
+  an unsupported format; rebuild from the tagged source.
+- `unsafe-path`, `unsafe-entry-type`, `archive-metadata-unnormalized`,
+  `forbidden-path`, `forbidden-content`, `not-allowlisted-path`: refuse the
+  archive; it contains a path/entry/content outside the runtime allowlist or
+  credential-like material.
+- `tag-version-mismatch`, `changelog-missing`: make the release tag `vX.Y.Z`
+  match `package.json` version and add the matching `CHANGELOG.md` section.
+- `extraction-destination-exists`: extract to a fresh directory; the verifier
+  never overwrites an existing destination or leaves partial files.
+- Smoke fails under a restricted environment: ensure Node 24+, a writable temp
+  directory and no dependence on global/personal skill roots; the smoke uses
+  isolated `HOME`/`XDG_*` and removes its temp workspace.
+
+## Honest limits
+
+- No npm package, registry release, global installer, native binary or
+  marketplace distribution; no typed-core replacement or architecture redesign
+  (#113/#115/#70 remain out of scope).
+- No cryptographic signing, PKI, attestation, provenance service or SBOM; the
+  checksum/manifest detect accidental corruption/tampering relative to the
+  trusted source, not a compromised GitHub account or same-user process.
+- Heuristic credential/content scans are high-confidence but not exhaustive;
+  human review remains required before publication.
+- Admin settings (tag/release environment protection, rulesets, scanners) are
+  unverified human prerequisites; live workflow execution/publication is not
+  observed in this slice.
+- `activation apply`/`rollback` remain project-local; no global mutation,
+  background service, auto-update or automatic install.

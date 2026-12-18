@@ -52,6 +52,7 @@ const EXPECTED_CHECKS = [
   "eval-harness-tests",
   "lib-tests",
   "no-third-party-skills",
+  "release-check",
   "spec-check",
   "typecheck",
   "validate-skills",
@@ -107,7 +108,12 @@ function makeValidFixture() {
     "scripts/spec-check.mjs",
     "scripts/check-catalog.mjs",
     "scripts/check-changed-specs.mjs",
+    "scripts/check-consumer-smoke.mjs",
+    "scripts/release-archive.mjs",
     "scripts/lib/check-catalog.mjs",
+    "scripts/lib/release-archive.mjs",
+    "scripts/lib/release-archive.test.mjs",
+    "scripts/lib/consumer-smoke.test.mjs",
     "scripts/lib/evals/fixture.test.mjs",
     "scripts/lib/fixture.test.mjs",
     "skills/bootstrap-project-harness/scripts/fixture.test.mjs",
@@ -185,6 +191,7 @@ test("catalog defines every required deterministic check with complete model-fre
     "boundaries",
     "check:catalog",
     "lint",
+    "release:check",
     "selftest",
     "typecheck",
   ])
@@ -200,14 +207,14 @@ test("the real repository passes catalog validation deterministically", () => {
   assert.equal(first.status, 0, first.stdout + first.stderr)
   assert.equal(first.stderr, "")
   assert.equal(first.stdout, second.stdout)
-  assert.match(first.stdout, /^ok check catalog — 13 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings\n$/)
+  assert.match(first.stdout, /^ok check catalog — 14 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings\n$/)
 
   const jsonRun = runCatalogCli(null, ["--json"])
   assert.equal(jsonRun.status, 0, jsonRun.stderr)
   const parsed = JSON.parse(jsonRun.stdout)
   assert.equal(parsed.ok, true)
   assert.equal(parsed.summary.errors, 0)
-  assert.equal(parsed.summary.checks, 13)
+  assert.equal(parsed.summary.checks, 14)
   assert.equal(parsed.summary.profiles, 4)
   assert.equal(parsed.summary.intentionalDifferences, 7)
   assert.deepEqual(parsed.findings, [])
@@ -235,6 +242,7 @@ test("workflow mandates typecheck and catalog validation without continue-on-err
     "node --test scripts/lib/*.test.mjs",
     "node --test skills/bootstrap-project-harness/scripts/*.test.mjs",
     "node scripts/check-sensor-parity.mjs",
+    "node scripts/check-consumer-smoke.mjs",
   ]) {
     const step = find(required)
     assert.ok(step, `missing workflow command: ${required}`)
@@ -255,10 +263,18 @@ test("workflow mandates typecheck and catalog validation without continue-on-err
   assert.match(thirdParty.run, /skills\/\(agent-browser\|impeccable\|graphify\|find-skills\|orchestration\|skill-creator\)/)
 })
 
-test("package and pipeline declarations preserve legacy aliases and add only check:catalog", () => {
+test("package and pipeline declarations preserve legacy aliases and add only check:catalog and release:check", () => {
   const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))
-  assert.deepEqual(Object.keys(pkg.scripts).sort(), ["boundaries", "check:catalog", "lint", "selftest", "typecheck"])
+  assert.deepEqual(Object.keys(pkg.scripts).sort(), [
+    "boundaries",
+    "check:catalog",
+    "lint",
+    "release:check",
+    "selftest",
+    "typecheck",
+  ])
   assert.equal(pkg.scripts["check:catalog"], "node scripts/check-catalog.mjs")
+  assert.equal(pkg.scripts["release:check"], "node scripts/check-consumer-smoke.mjs")
   assert.equal(pkg.scripts.lint, "node scripts/validate-skills.mjs --root skills")
   assert.equal(pkg.scripts.typecheck, "tsc --noEmit")
   assert.equal(
@@ -334,6 +350,32 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
         const file = join(root, ".github/workflows/skills.yml")
         const text = readFileSync(file, "utf8")
         writeFileSync(file, text.replace("      - run: npm run typecheck\n", ""))
+      },
+    },
+    {
+      name: "workflow drift (missing release smoke step)",
+      rule: /workflow-drift|intentional-difference-mismatch/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        const step =
+          "      # Portable release archive integrity/security and clean-consumer smoke:\n" +
+          "      # model-free Node built-ins only, mandatory (no continue-on-error).\n" +
+          "      - name: Portable release archive and clean-consumer smoke\n" +
+          "        timeout-minutes: 10\n" +
+          "        run: node scripts/check-consumer-smoke.mjs\n"
+        assert.ok(text.includes(step), "fixture precondition: release smoke step missing from workflow")
+        writeFileSync(file, text.replace(step, ""))
+      },
+    },
+    {
+      name: "release package script drift",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.scripts["release:check"] = "node scripts/other.mjs"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
       },
     },
     {

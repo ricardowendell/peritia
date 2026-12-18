@@ -48,7 +48,13 @@ verifies and where its evidence stops is in
 ## Try it in 5 minutes
 
 Peritia is used from a local checkout today (Node 24+): the repository is the
-source and there is no npm/tarball/registry install or installer yet.
+source; there is no npm/registry package, global installer, binary distribution
+or published release artifact claimed yet. A deterministic preview release
+archive builder/verifier, allowlist/manifest/checksum checks and clean-consumer
+smoke are available locally, and a tag-triggered `v*` workflow uploads only a
+**draft** GitHub Release for human publication (see the
+[release archive guide](docs/guides/release-archive.md);
+npm/registry packaging and automated publication remain planned).
 `peritia init` writes an explicit project profile, read-only `peritia doctor`
 reports that profile's readiness plus additive read-only activation recovery/
 target status, and `peritia activation plan` prints a plan-only activation
@@ -60,8 +66,10 @@ apply receipt, observed reconciliation/recovery (verified restoration vs
 `recovery-required`) and drift refusal, plus a cooperative exclusive project
 lock (`.peritia/activation/lock/owner.json`) and immediate path-chain/target
 revalidation before mutations/compensation. Read-only capability discovery/doctor
-and the plan-only profile resolver are also available. Installer, release
-tarball/npm/registry distribution (#71), native host adapters (#70), sync and
+and the plan-only profile resolver are also available. The preview release
+archive/consumer smoke and draft-release workflow are documented in the
+[release archive guide](docs/guides/release-archive.md); npm/registry package
+distribution, global installer, native host adapters (#70), sync and
 contextual automatic activation (#68/#89) remain `planned`/not available today.
 
 ```sh
@@ -313,6 +321,8 @@ node scripts/check-sensor-parity.mjs              # JS/Python docs sensor parity
 node scripts/check-capability-transparency.mjs    # capability claims, host order and local links
 node scripts/check-evidence.mjs                   # cited evidence docs exist and match the store
 node scripts/check-catalog.mjs                    # catalog integrity and parity (npm run check:catalog)
+node scripts/release-archive.mjs validate-tag --tag v1.0.0 # preview tag/package/CHANGELOG check
+node scripts/check-consumer-smoke.mjs             # release archive + clean-consumer smoke (npm run release:check)
 node scripts/check-changed-specs.mjs --base <ref> # NUL-safe spec-check per changed spec
 ```
 
@@ -328,10 +338,15 @@ and `docs/pipeline.md`. Intentional differences are documented in the catalog:
 `spec-check` and `check-changed-specs` are PR-only in CI and run locally with an
 explicit `--base`; the pre-commit hook is a subset without typecheck, catalog
 validation or changed-spec enforcement; legacy `lint`/`selftest`/`typecheck`/
-`boundaries` scripts remain unchanged and only `check:catalog` is added. CI
-mandates `npm run typecheck` and catalog validation without
-`continue-on-error`, and the PR-only changed-spec step delegates to
-`node scripts/check-changed-specs.mjs --base "$BASE_SHA"`. Paid/behavioural
+`boundaries` scripts remain unchanged and only `check:catalog` and
+`release:check` are added. CI mandates `npm run typecheck`, catalog validation
+and the model-free `node scripts/check-consumer-smoke.mjs` release/consumer
+smoke without `continue-on-error`, and the PR-only changed-spec step delegates
+to `node scripts/check-changed-specs.mjs --base "$BASE_SHA"`. The tag-triggered
+`.github/workflows/release.yml` builds/verifies the deterministic archive and
+uploads only a **draft** GitHub Release for human publication (no auto-publish/
+auto-tag/version bump, no repository secrets or PR/fork triggers); see
+[`docs/guides/release-archive.md`](docs/guides/release-archive.md). Paid/behavioural
 evals stay local-only and are never catalog checks or CI gates.
 
 Current inventory: **18 skills**, **137 eval cases** (135 runnable, 2 manual;
@@ -551,7 +566,12 @@ in #68/#69/#70/#71.
 recorded in [`ADR-0001`](docs/decisions/ADR-0001-peritia-identity.md):
 renaming published package/command surfaces is deferred until external-consumer
 evidence justifies a breaking change. The repo is the only source; there is no
-registry package, global installer or marketplace distribution. V2.12.0 added
+registry package, global installer, marketplace distribution or claimed
+published release artifact. V2.25.0 adds a deterministic Node-builtins-only
+preview release archive builder/verifier and a tag-triggered **draft** GitHub
+Release workflow with a human publication gate
+([guide](docs/guides/release-archive.md), [evidence](docs/evals/release-archive.md)).
+V2.12.0 added
 pinned development-only tooling (`typescript`, `@types/node`) for the bounded
 TypeScript core pilot and V2.13.0 added the pinned boundary-gate dev tooling
 (`dependency-cruiser`, with `@swc/core` as its TypeScript parser); runtime
@@ -572,9 +592,11 @@ dependencies remain zero.
   workflows: they report findings/readiness and never set spec status, grant
   approval or replace a reviewer. The review gate is fail-closed over
   caller-supplied trust and exceptions; trust is not a signature scheme.
-- **Not implemented yet.** Sync, installer, registry/package distribution and
-  npm/tarball publication, native host adapters (#70), contextual automatic
-  activation (#68/#69), the deferred bootstrap authority/apply CLI slice and
+- **Not implemented yet.** Sync, global installer, npm/registry/package
+  distribution and automated publication (the preview archive builder and
+  draft-release workflow exist with a human publish gate), native host adapters
+  (#70), contextual automatic activation (#68/#69), the deferred bootstrap
+  authority/apply CLI slice and
   bootstrap plan/readiness/apply adapters (#88), further
   architecture/kernel slices (#91 beyond the delivered dependency-cruiser
   boundary gate and parser extraction), exploratory-activity contracts
@@ -763,8 +785,14 @@ This is a working repository, not a promise that every open issue ships.
 Security reporting is separate from feature and bug support. Do not put
 vulnerability details, credentials, real user data or private paths in public
 issues or fixtures; see [SECURITY.md](SECURITY.md) for supported versions (no
-npm package, registry release or tarball exists yet — #71) and the verified or
-documented reporting route. The [threat model and risk register](docs/security/threat-model.md)
+npm package, registry release, global installer or published artifact is
+claimed; a preview deterministic archive builder and draft-release workflow
+exist with checksum/manifest verification and a human publication gate — #71)
+and the verified or documented reporting route. The
+[release archive guide](docs/guides/release-archive.md) and
+[release archive evidence](docs/evals/release-archive.md) document archive
+content/verification/limits. The
+[threat model and risk register](docs/security/threat-model.md)
 records assets, actors, entrypoints, the trust-boundary diagram, ADR-0009
 authority/provenance separation, explicit same-user/no-sandbox/no-PKI limits,
 the four-devDependency supply-chain policy and the #117–#119
@@ -799,6 +827,7 @@ node --test skills/bootstrap-project-harness/scripts/*.test.mjs
 node scripts/check-sensor-parity.mjs
 node scripts/check-evidence.mjs
 node scripts/check-catalog.mjs
+node scripts/check-consumer-smoke.mjs
 node scripts/check-changed-specs.mjs --base <ref>
 node scripts/spec-check.mjs --spec docs/specs/active/<spec>.md
 ```
@@ -806,9 +835,13 @@ node scripts/spec-check.mjs --spec docs/specs/active/<spec>.md
 With the pinned development tooling installed (`npm ci`), `npm run boundaries`
 enforces the architecture boundary rules (`.dependency-cruiser.mjs`, ADR-0008)
 and `npm run typecheck` checks the typed core; CI also mandates `npm run
-typecheck` and `node scripts/check-catalog.mjs` without `continue-on-error`, and
-the PR-only changed-spec step delegates to `node scripts/check-changed-specs.mjs
---base "$BASE_SHA"`. `node scripts/check-catalog.mjs` (`npm run check:catalog`)
+typecheck`, `node scripts/check-catalog.mjs` and the model-free
+`node scripts/check-consumer-smoke.mjs` release/consumer smoke without
+`continue-on-error`, and the PR-only changed-spec step delegates to
+`node scripts/check-changed-specs.mjs --base "$BASE_SHA"`.
+`npm run release:check` aliases the consumer smoke; the release archive and
+draft workflow are documented in
+[`docs/guides/release-archive.md`](docs/guides/release-archive.md). `node scripts/check-catalog.mjs` (`npm run check:catalog`)
 is the parity validator for the single static catalog in
 `scripts/lib/check-catalog.mjs` (argv, profiles `fast`/`full`/`ci`/`hook`,
 required/advisory, prerequisites, effects, timeouts, exit semantics, skip rules,

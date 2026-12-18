@@ -1,7 +1,7 @@
 ---
 id: SPEC-0184
 title: Portable release archive, clean-consumer smoke and artifact security verification
-status: ready
+status: implemented
 priority: high
 milestone: V2.25.0
 capabilities:
@@ -470,5 +470,86 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.25.0
-implementation and review.
+Implemented locally in the `SPEC-0184` worktree on branch
+`pdlc/SPEC-0184-portable-release-archive-and-consumer-smoke` (no push, tag or
+publication). Model-free evidence with exact commands, sizes, timings, negative
+fixtures, static workflow checks and observed-vs-unobserved limits is in
+[`docs/evals/release-archive.md`](../../evals/release-archive.md); the
+distribution/consumption guide is
+[`docs/guides/release-archive.md`](../../guides/release-archive.md).
+
+- **F0 archive model/builder/verifier:** `scripts/lib/release-archive.mjs` +
+  `scripts/release-archive.mjs` implement fixed-header gzip and normalized ustar
+  tar entries (sorted paths, regular files only, modes `0644`/`0755`, uid/gid/
+  mtime `0`), explicit canonical runtime allowlist/exclusions (`RUNTIME_ALLOWLIST`,
+  `RUNTIME_EXCLUSIONS`, `REQUIRED_RUNTIME_FILES`), in-archive
+  `release-manifest.json` (`formatVersion: 1`, package name/version, source
+  tag/commit/validated, ordered entry paths/modes/sizes/SHA-256 digests,
+  allowlist metadata), external `<archive>.sha256` checksum, tag/package/
+  CHANGELOG validation, deterministic release-notes extraction, fail-closed
+  verify (`0`/`1`/`2`, no archive code execution/partial output) and safe
+  verify-before-write extraction. Observed build: 234 entries (+manifest),
+  `637154` archive bytes, `2523648` tar bytes, SHA-256
+  `a156dd0017f87e87fc5d3013fb9240122f1a67df6b63de5ad6ad478d51f3bfdd`;
+  same-environment rebuild byte-identical and notes identical. Negative fixtures
+  cover credential-like content, forbidden answer-key/private-store/allowlist
+  paths, missing runtime file, checksum/manifest/entry tamper/missing/extra,
+  unsupported formatVersion, tag/package/CHANGELOG mismatch, traversal/
+  absolute/symlink/hardlink/device entries, and existing-destination refusal
+  without partial output.
+- **F1 clean-consumer smoke/security tests:** `scripts/check-consumer-smoke.mjs`
+  builds/accepts a verified archive, safely extracts to a fresh temp directory,
+  and runs isolated-HOME/project/temp smoke from the extracted archive and a
+  fresh runtime-only checkout copy without `node_modules`/`.git`/`backlog`/
+  `evals`: `peritia --version`/`--help`, `capability list`/`doctor`, temp-project
+  `init` -> `doctor` -> `activation plan` -> `apply --plan-digest <digest>
+  --yes --created-at ...` -> `rollback`, standalone skill copy + `skill lint`/
+  `capability show`, archive copy/symlink and skill symlink consumption,
+  two-version (`1.0.0`/temp `1.0.1`) upgrade/rollback preserving project/profile/
+  sentinel, unsupported `formatVersion: 999` refusal with no extraction output,
+  isolated HOME snapshot unchanged and temp cleanup in `finally`.
+  `scripts/lib/release-archive.test.mjs` (7 tests) and
+  `scripts/lib/consumer-smoke.test.mjs` (5 tests) pass, including smoke exit 7
+  propagation and failure cleanup.
+- **F2 CI/catalog/release workflow:** `package.json` adds only
+  `"release:check": "node scripts/check-consumer-smoke.mjs"` (no dependency/
+  lockfile change); `.github/workflows/skills.yml` adds the mandatory named
+  `node scripts/check-consumer-smoke.mjs` validate step without
+  `continue-on-error` and preserves existing steps/permissions/pins;
+  `scripts/lib/check-catalog.mjs`/tests and `docs/evals/check-catalog.md` register
+  `release-check`/`release:check`/workflow step (catalog exits 0 with 14 checks,
+  4 profiles, 7 intentional differences; new negative drift/missing-step/script
+  tests pass). `.github/workflows/release.yml` is `v*` tag-triggered only,
+  top-level read with job-scoped `contents: write`, pinned immutable checkout/
+  setup-node SHAs with comments, Node 24, `fetch-depth: 0`, timeout/concurrency,
+  no secrets/PR/fork triggers/untrusted run interpolation, verifies tag/package/
+  CHANGELOG + archive/security/tests + clean-consumer smoke, and uploads
+  archive/checksum/CHANGELOG notes only to a **draft** GitHub Release via
+  `gh`/`GITHUB_TOKEN` (draft create/update, `--clobber` rerun safety, refuses
+  published releases, never auto-publishes/auto-tags/bumps versions). Static
+  tests inspect these properties and negative mutations.
+- **F3 docs/evidence:** updated `SECURITY.md`, `docs/security/threat-model.md`,
+  `docs/guides/release-archive.md`, `README.md`, `CONTRIBUTING.md`,
+  `docs/cli.md`, `docs/evals/check-catalog.md` and created
+  `docs/evals/release-archive.md` with exact model-free commands/results/
+  sizes/timings/negative tests/static workflow checks and honest
+  observed-vs-unobserved publication limits. No npm/registry/global installer/
+  binary/typed-core replacement/signing-PKI/attestation/sandbox/auto-publish/
+  published-artifact claim; tag/environment/ruleset/admin settings remain
+  unverified human prerequisites.
+
+Gates run locally on macOS arm64 Node `v24.22.3` (pinned dev tooling installed
+with `npm ci --ignore-scripts --no-audit --no-fund`; no dependency/lockfile
+change): `node --test scripts/lib/release-archive.test.mjs` — 7 pass, 0 fail;
+`node --test scripts/lib/consumer-smoke.test.mjs` — 5 pass, 0 fail;
+`node scripts/check-consumer-smoke.mjs` — exit 0 (`checks 15`, isolated HOME
+unchanged, workspace cleaned); `node --test scripts/lib/check-catalog.test.mjs`
+— 11 pass, 0 fail; `node scripts/check-catalog.mjs` — exit 0 (14 checks);
+`npx tsc --noEmit` — exit 0; `npm run --silent boundaries` — exit 0 (127
+modules, 380 dependencies cruised, no violations); `node --test
+scripts/lib/*.test.mjs` — 521 pass, 0 fail; `node scripts/check-evidence.mjs` —
+6 documents, 0 errors, 0 warnings; `node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0184-portable-release-archive-and-consumer-smoke.md
+--base HEAD~1` — contract holds. Only the 19 declared files changed. Live tag/
+workflow run/draft upload/publication and GitHub admin/ruleset/environment
+protection were not observed and are not claimed; no push/tag/publish occurred.

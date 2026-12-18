@@ -3,9 +3,12 @@
 Deterministic, model-free evidence for the first `V2.23.0` production-quality
 slice: one static data-only check catalog with a parity validator, mandatory
 CI `typecheck` and catalog validation, NUL-safe explicit-base changed-spec
-enforcement, and negative/positive tests. No new runner, dependency,
-lockfile, policy change, paid/model/network draw, release tag or extra CI job
-was added.
+enforcement, and negative/positive tests. Extended for `V2.25.0` (`SPEC-0184`)
+with the `release-check` catalog entry, package `release:check` script and
+mandatory validate-job clean-consumer smoke step; the release archive/draft
+workflow evidence is in [`release-archive.md`](release-archive.md). No new
+runner, dependency, lockfile, policy change, paid/model/network draw, release
+tag or extra CI job beyond the release workflow was added.
 
 Environment: macOS arm64, Node `v24.22.3`, npm `11.19.1`, TypeScript `7.0.2`
 (pinned dev tooling, zero runtime dependency), package `agent-skills@1.0.0`
@@ -36,6 +39,7 @@ store), `full` (local complete deterministic gate), `ci` (GitHub Actions
 | `check-catalog` | fast, full, ci | required | read-only | 60s | pipeline |
 | `spec-check` | full, ci (via `check-changed-specs`) | required | read-only | 60s | pipeline |
 | `check-changed-specs` | full, ci | required | read-only | 120s | pipeline |
+| `release-check` | full, ci | required | temp-fixture-write | 180s | release |
 | `no-third-party-skills` | ci | required | read-only | 30s | ci |
 
 Each entry also declares argv without shell syntax, prerequisites, exit/output
@@ -48,8 +52,8 @@ never catalog checks or CI gates.
 | --- | --- |
 | `check-evidence-local-only` | runs in local full/hook and pipeline `selftest`; absent from package scripts and CI workflow (no eval store) |
 | `spec-check-pr-only` | CI has no direct `spec-check` step; PR-only changed-spec step delegates to `check-changed-specs --base "$BASE_SHA"`; local pre-merge uses explicit `--base` |
-| `hook-subset` | `.githooks/pre-commit` keeps `set -e` and runs validate-skills, boundaries, eval-check, eval/sensor tests and check-evidence; omits typecheck, catalog, changed-spec and the inline CI third-party guard |
-| `legacy-aliases-preserved` | package `lint`, `selftest`, `typecheck`, `boundaries` keep exact commands; only `check:catalog` is added |
+| `hook-subset` | `.githooks/pre-commit` keeps `set -e` and runs validate-skills, boundaries, eval-check, eval/sensor tests and check-evidence; omits typecheck, catalog, release smoke, changed-spec and the inline CI third-party guard |
+| `legacy-aliases-preserved` | package `lint`, `selftest`, `typecheck`, `boundaries` keep exact commands; only `check:catalog` and `release:check` are added |
 | `ci-coverage-flag` | CI `eval-harness-tests` runs `node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs`; report only, no floor |
 | `paid-evals-local-only` | no `eval.mjs run` / `eval.mjs compare` / `inspect --judge` in workflow, package scripts, hook or pipeline gates |
 | `install-variants` | CI runs plain `npm ci`, hook installs only when `.bin/depcruise` is absent, pipeline `lint` uses `--silent` `npm ci` |
@@ -58,13 +62,13 @@ never catalog checks or CI gates.
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (red first: module absent `ERR_MODULE_NOT_FOUND`; then green) |
-| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 13 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
-| `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 13`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (extended for release-check parity/negative fixtures; green) |
+| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 14 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
+| `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 14`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
-| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
-| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (122 modules, 363 dependencies cruised)` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 465`, `pass 465`, `fail 0`, duration ≈ 49.5s |
+| `npx tsc --noEmit` | exit 0 — no type errors (`SPEC-0184` rerun with pinned dev tooling) |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (127 modules, 380 dependencies cruised)` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 521`, `pass 521`, `fail 0`, duration ≈ 70.5s (`SPEC-0184` rerun) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
 | `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) |
@@ -90,16 +94,19 @@ uses temporary fixture roots and in-memory catalog mutations (cleaned up in
   (`required-advisory-downgrade`), removed required check
   (`missing-required-check`/`unknown-check`);
 - repository parity: changed/removed package script (`package-drift`), removed
-  or `continue-on-error` workflow step (`workflow-drift`), local-only
-  `check-evidence` leaked into CI (`intentional-difference-mismatch`/
-  `workflow-drift`), removed hook command (`hook-drift`), removed pipeline
-  `selftest` command (`pipeline-drift`), missing referenced script
-  (`missing-file`), and empty test glob (`empty-test-glob`) — each exits 1;
+  or `continue-on-error` workflow step (`workflow-drift`), missing required
+  `release` smoke step and `release:check` script drift (`workflow-drift`/
+  `package-drift`), local-only `check-evidence` leaked into CI
+  (`intentional-difference-mismatch`/`workflow-drift`), removed hook command
+  (`hook-drift`), removed pipeline `selftest` command (`pipeline-drift`),
+  missing referenced script (`missing-file`), and empty test glob
+  (`empty-test-glob`) — each exits 1;
 - usage/read/parse: unknown option, malformed `package.json` and missing root
   input exit 2;
-- workflow wiring: mandatory `npm run typecheck` and
-  `node scripts/check-catalog.mjs` present without `continue-on-error`, legacy
-  steps preserved, PR-only spec step delegates to
+- workflow wiring: mandatory `npm run typecheck`,
+  `node scripts/check-catalog.mjs` and
+  `node scripts/check-consumer-smoke.mjs` present without `continue-on-error`,
+  legacy steps preserved, PR-only spec step delegates to
   `node scripts/check-changed-specs.mjs --base "$BASE_SHA"` and the inline shell
   loop is gone;
 - changed-spec helper in temporary git repositories: missing/empty/invalid
@@ -137,10 +144,14 @@ argv (no shell). It exits 1 on any failing spec, 2 on usage/invalid-base/git
 errors, and 0 with an explicit message for a valid base with no changed specs.
 It reuses `scripts/spec-check.mjs` and duplicates none of its logic.
 
-`package.json` only gains `"check:catalog": "node scripts/check-catalog.mjs"`.
+`package.json` only gains `"check:catalog": "node scripts/check-catalog.mjs"`
+and (for `SPEC-0184`) `"release:check": "node scripts/check-consumer-smoke.mjs"`.
 No dependency, devDependency, `package-lock.json`, `docs/pipeline.md`,
 `scripts/spec-check.mjs`, eval harness, contract, CLI or frozen artifact was
-changed.
+changed. `.github/workflows/skills.yml` adds the mandatory
+`node scripts/check-consumer-smoke.mjs` validate step without
+`continue-on-error`; the separate tag-triggered draft workflow and its static
+checks are recorded in [`release-archive.md`](release-archive.md).
 
 ## Honest limits
 
@@ -152,6 +163,10 @@ changed.
   `ubuntu-24.04` / Node 24; there is no macOS/Windows matrix, caching, coverage
   floor/ratchet, lint/format ratchet, security/release workflow, Dependabot or
   ruleset/branch-protection change in this slice.
+- **Release workflow publication is unobserved.** The release archive/draft
+  workflow static checks and catalog parity are local; no push/tag/workflow run
+  or GitHub publication occurred in this slice (`SPEC-0184`). See
+  [`release-archive.md`](release-archive.md) for observed vs unobserved limits.
 - **Static parity only.** `check-catalog.mjs` never executes any catalog check;
   it validates structure, declarations, referenced files/globs and source
   parity. Timeouts/effects/exit semantics are declared catalog metadata, not

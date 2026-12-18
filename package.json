@@ -21,7 +21,8 @@
     "selftest": "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs",
     "typecheck": "tsc --noEmit",
     "boundaries": "depcruise --config .dependency-cruiser.mjs src scripts bin skills/*/scripts",
-    "check:catalog": "node scripts/check-catalog.mjs"
+    "check:catalog": "node scripts/check-catalog.mjs",
+    "release:check": "node scripts/check-consumer-smoke.mjs"
   },
   "devDependencies": {
     "@swc/core": "1.16.31",

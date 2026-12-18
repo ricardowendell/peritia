@@ -1,12 +1,16 @@
 # Peritia threat model and security baseline
 
-Status: baseline for `V2.24.0` (`SPEC-0181`, issue #111 first slice). This is a
-proportionate threat model for a local-first, public-source engineering
-capability repository with **no** sandbox, **no** PKI/signature service and
-**no** published package or release tarball yet (#71). It documents current
-architecture and limits; it does not change policy, contracts, CLI behavior or
-activation semantics, and it does not claim unverified GitHub settings,
-advisory scans or runtime protections.
+Status: baseline for `V2.24.0` (`SPEC-0181`, issue #111 first slice), extended
+for the `V2.25.0` preview release boundary (`SPEC-0184`: deterministic
+Node-builtins-only archive builder/verifier, allowlist/checksum/manifest,
+clean-consumer smoke and tag-triggered **draft** release workflow; no live tag/
+publication observed). This is a proportionate threat model for a local-first,
+public-source engineering capability repository with **no** sandbox, **no**
+PKI/signature/attestation service and **no** published package, registry
+release, global installer, binaries or observed published release artifact
+(#71). It documents current architecture and limits; it does not change policy,
+contracts, CLI behavior or activation semantics, and it does not claim
+unverified GitHub settings, advisory scans or runtime protections.
 
 Related records: [`SECURITY.md`](../../SECURITY.md),
 [`docs/architecture.md`](../architecture.md),
@@ -40,7 +44,7 @@ records the residual risk rather than a claim of protection.
 | Evidence and authority | Specs, review packets/findings/verdicts, implementation contracts/receipts, ADR/glossary records, observations and check descriptors decide what is allowed. | `docs/`, `contracts/`, `runs/`, local commands and caller-supplied objects. |
 | Managed activation links and state | Project-local skill symlinks, preimage backup `<project>/.peritia/activation/backup.json` and apply receipt `<project>/.peritia/activation/receipt.json` mutate a consuming project. | Consumer project `.peritia/` and native host skill roots. |
 | Credentials | Provider keys, tokens and any GitHub token are high-value secrets and must never enter tracked files, fixtures, logs or evidence bundles. | Developer environment, ignored local files and host configuration; none are stored in this repository. |
-| Release artifacts | Future package/tarball/registry outputs and CI artifacts become consumer-facing supply-chain inputs. | None published today (#71 pending); CI runner artifacts and future release boundary. |
+| Release artifacts | Deterministic `.tar.gz` archive + external SHA-256 checksum + in-archive manifest and release notes; consumer-facing supply-chain input. | Built locally by `scripts/release-archive.mjs`; uploaded only as a **draft** GitHub Release by `.github/workflows/release.yml` when a human pushes a `v*` tag; no live tag/draft/publication observed and no npm/registry/installer/binary artifact exists. |
 | Local evaluation runs | Transcripts, tool calls, fixture staging and run directories may contain repository content, paths or model output. | Local store `~/.local/share/opencode/evals/runs/` (outside tracked files). |
 
 ## Actors
@@ -64,7 +68,7 @@ records the residual risk rather than a claim of protection.
 | Profile / backup / receipt / journal state | `.peritia/profile.json`, activation backup/receipt and (follow-up) journal state | Project-local state can be edited by a same-user process; it is validated structurally and observed against filesystem targets, never treated as authority by mere presence. |
 | Subprocess / install | Model-free scripts, eval runner/collector commands, `npm ci --ignore-scripts --no-audit --no-fund` | Direct argv without a shell where scripts dispatch; child environment is filtered for evals; caller-authorized commands are not a sandbox; dependency install is pinned by lockfile. |
 | CI / forks | `.github/workflows/skills.yml` on `push`/`pull_request`, fork pull requests, GitHub runner | Fork runs are untrusted input: minimal top-level `permissions: contents: read`, immutable action SHA pins, no `pull_request_target`, no repository secrets, no credential persistence. |
-| Artifact publishing | Future #71 tarballs/registry/installers, evidence bundles (#119) | Not implemented today; would require a new human-gated release boundary and integrity/provenance policy. No auto-publish is enabled. |
+| Artifact publishing | Release archive/checksum/notes in a draft GitHub Release (`release.yml`), future registry/installers and evidence bundles (#119) | Preview archive build/verify and draft-only upload exist; a **human** must publish the draft. No auto-publish, auto-tag or version bump; tag-triggered top-level read permissions + job-scoped `contents: write`; published releases are refused/untouched on rerun. Registry/global installer/evidence bundles are not implemented. |
 | Skill/Markdown content | `SKILL.md`, references, docs and prompt instructions | Untrusted text that informs an agent; third-party content never becomes executable authority or an instruction override. |
 
 ## Trust-boundary diagram
@@ -108,7 +112,7 @@ flowchart LR
 
     subgraph GitHub["Separate GitHub runner & release boundary"]
         CI[Shared CI runner on pull_request/push<br/>contents: read, SHA-pinned actions,<br/>no secrets, no pull_request_target]
-        REL[Release artifact boundary<br/>#71 pending / not implemented]
+        REL[Draft release workflow on v* tags<br/>top read / release job contents: write,<br/>SHA-pinned, no secrets, draft-only upload;<br/>human publish gate, no auto-publish]
     end
 
     P --> AG
@@ -136,7 +140,10 @@ Boundary notes:
 - **Evidence consumer**: decisions report provenance and unknown/incomplete
   states; consuming authority is the caller's, not the artifact's.
 - **GitHub runner/release**: separate environment with read-only token and no
-  secrets; release publication is future, human-gated work (#71).
+  secrets for validation; the tag-triggered draft release job is a separate
+  boundary with job-scoped `contents: write` only, pinned actions, no secrets,
+  artifact verification before upload, draft-only upload and a human
+  publication gate. No auto-publish/auto-tag/version bump is enabled.
 
 ## Trusted inputs vs untrusted claims
 
@@ -218,9 +225,9 @@ a response SLA or sandbox guarantee.
 | R-07 | Logs, transcripts or artifacts leak secrets, PII, paths or sensitive content. | Medium | Medium | Local store outside tracked tree; run leak detector and `check-eval-run` findings; synthetic fixtures; CI has no eval store and does not run paid evals; evidence docs cite run dirs without copying secrets; no credentials in tracked files. | Transcripts/model output can contain content the detector does not know is sensitive; local store retention is user-managed and not encrypted/redacted wholesale. | Maintainer (evidence) |
 | R-08 | Stale policy, authority, trust configuration or expired exceptions authorizing an old decision. | Medium | High | Policy/subject/spec/check/input digests bound in observation; re-observation on each enforced decision; expiry checked against validated independent `now`; missing/invalid time fails closed; stale/mismatch tests; review gate is fail-closed over caller trust. | Caller can supply stale/incorrect trust configuration or run an old CLI; stale policy in an already-merged artifact is not continuously revalidated unless re-run. | Maintainer (evidence) |
 | R-09 | Publication/storage/retention causes trust uplift, provenance loss or unintended data disclosure (#117–#119, future bundles). | Medium | High | Explicit constraint below: persistence/storage/discovery/bundling never raises provenance; provenance labels and redaction rules travel with artifacts; lifecycle actions preserve or explicitly record removal; no storage or bundle implementation exists in this slice to overclaim. | #117–#119 are not implemented yet; future store/index/bundle designs must carry this threat model forward and test redaction/retention/provenance; current local store is user-controlled and mutable. | Maintainer (evidence lifecycle) |
-| R-10 | CI workflow supply-chain compromise: mutable action tag, excessive token scope, fork secret access or credential persistence. | Medium | High | `.github/workflows/skills.yml` declares top-level `permissions: contents: read`, pins `actions/checkout` (`3d3c42e5…`, v7.0.1) and `actions/setup-node` (`8fccf151…`, v7.2.0) to verified 40-hex commit SHAs with readable comments, uses `pull_request` only, no secrets, `persist-credentials: false`, and preserves all mandatory steps; pure validator + negative fixtures in `scripts/lib/workflow-security.test.mjs`; catalog parity check. | Action repository/commit trust and GitHub runner remain external; workflow changes are statically verified locally, not observed in a live GitHub run from this unpushed branch; admin settings/scanners are unverified human follow-ups. | Maintainer (pipeline) |
+| R-10 | CI/release workflow supply-chain compromise: mutable action tag, excessive token scope, fork secret access or credential persistence. | Medium | High | `.github/workflows/skills.yml` declares top-level `permissions: contents: read`, pins `actions/checkout` (`3d3c42e5…`, v7.0.1) and `actions/setup-node` (`8fccf151…`, v7.2.0) to verified 40-hex commit SHAs with readable comments, uses `pull_request` only, no secrets, `persist-credentials: false`, and preserves all mandatory steps; pure validator + negative fixtures in `scripts/lib/workflow-security.test.mjs`; catalog parity check. `.github/workflows/release.yml` is tag-triggered `v*` only, top-level read with job-scoped `contents: write` only for the single release job, same pinned actions/comments, Node 24, `fetch-depth: 0`, timeout/concurrency, no secrets/PR/fork triggers/untrusted run interpolation; static tests in `scripts/lib/consumer-smoke.test.mjs`. | Action repository/commit trust and GitHub runner remain external; workflow changes are statically verified locally, not observed in a live GitHub run from this unpushed branch; tag/release environment protection, rulesets and scanners are unverified human admin follow-ups. | Maintainer (pipeline) |
 | R-11 | Malicious/compromised or vulnerable dev dependency, lockfile or transitive package. | Medium | High | Zero runtime dependencies; four exact-pinned devDependencies with lockfile v3 integrity for all 81 entries; install with `npm ci --ignore-scripts --no-audit --no-fund`; only `@swc/core` has an install script (skipped); native platform packages are optional and integrity-pinned; update/advisory policy below; no dependency/lockfile change in this slice. | No Dependabot/CodeQL/advisory scanner/SBOM automation adopted or verified; `--no-audit` skips audit; registry/network compromise during `npm ci` is outside local checks; native prebuilt binaries are not independently audited. | Maintainer (supply chain) |
-| R-12 | Unsafe future release artifact publication/distribution (#71) outside reviewed main. | Low (not implemented) | High | No package/tarball/registry/installer or auto-publish exists today; distribution is tracked by #71 and requires a human-gated release boundary; CI has no write permission or secrets to publish. | Future #71 must add integrity/provenance/review policy; no signing/PKI/attestation claim is made now. | Maintainer (release, future #71) |
+| R-12 | Unsafe/tampered release artifact publication or distribution (#71) outside reviewed main. | Low–Medium (preview builder + draft workflow; no publication observed) | High | Deterministic Node-builtins-only archive with explicit runtime allowlist/exclusions (tests/fixtures/evals/answer keys/private store/credentials/project state excluded), normalized safe tar+gzip entries (no traversal/absolute/symlink/hardlink/device), manifest formatVersion + ordered modes/sizes/SHA-256 digests + canonical allowlist metadata, external SHA-256 checksum, tag/package/CHANGELOG validation, fail-closed verify/extract without executing archive code or partial output, heuristic forbidden-content scans and artifact-security negative tests (`scripts/lib/release-archive.test.mjs`); tag-triggered workflow builds/verifies/tests and uploads only a **draft** GitHub Release (job-scoped write, no secrets, rerun-safe, refuses published releases); clean-consumer smoke in isolated HOME/no dev deps (`scripts/lib/consumer-smoke.test.mjs`, `scripts/check-consumer-smoke.mjs`). | Archives are unsigned: checksum/manifest detect corruption/tampering relative to a trusted source, not a compromised GitHub account or malicious maintainer; heuristic scans are not exhaustive; admin/tag/release-environment protection and scanner settings are unverified human prerequisites; no npm/registry/installer/binary/signing/PKI/attestation/auto-publish claim; live publication was not observed in this slice. | Maintainer (release) |
 
 ## #117–#119 publication and retention constraints
 
@@ -275,7 +282,9 @@ Policy:
   No install hook is added by this baseline.
 - **Zero runtime dependencies.** `package.json` has no `dependencies`; the four
   devDependencies are development/CI tooling only. No new dependency or lockfile
-  change is part of this slice.
+  change is part of this slice. The preview release archive builder/verifier and
+  consumer smoke use Node 24 built-ins only and the test/CI release checks need
+  no installed dependency.
 - **Updates.** Dependency updates are explicit human-reviewed changes: bump the
   exact pin and lockfile together, inspect changelog/advisory/native-binary and
   install-script changes, run all model-free gates and record the evidence.
@@ -305,6 +314,11 @@ unverified split.
   reference, `continue-on-error` and malformed text; validator purity check).
 - Workflow/catalog parity: `node scripts/check-catalog.mjs` and the full
   `node --test scripts/lib/*.test.mjs` suite.
+- Release artifact security/consumer boundary: `node --test
+  scripts/lib/release-archive.test.mjs`, `node --test
+  scripts/lib/consumer-smoke.test.mjs`, `node scripts/check-consumer-smoke.mjs`
+  and the static draft-workflow assertions; observed results are in
+  [`docs/evals/release-archive.md`](../evals/release-archive.md).
 - Evidence/authority boundaries: review-gate, enforcement and evidence-contract
   tests in `scripts/lib/` plus `docs/analysis/evidence/enforcement-boundary.md`.
 - Activation path/symlink/recovery behavior: activation and first-run tests in

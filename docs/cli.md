@@ -18,14 +18,21 @@ spec/implementation/decision/helper and bootstrap inspection operations,
 read-only capability discovery/doctor and plan-only activation planning,
 first-run project profile writing/project doctor, and explicit authorized
 project-local activation apply/rollback to the existing scripts. The
-legacy `scripts/*.mjs` entry points remain authoritative; installer, sync,
-registry, distribution, npm/tarball packaging and other authority operations
-remain deferred/unavailable.
+legacy `scripts/*.mjs` entry points remain authoritative; global installer,
+sync, npm/registry packaging, automated publication and other authority
+operations remain deferred/unavailable (the preview deterministic release
+archive builder/verifier and tag-triggered **draft** GitHub Release workflow
+are separate maintainer tools with a human publish gate, documented in
+[`guides/release-archive.md`](guides/release-archive.md)).
 
 ## Runtime and entry point
 
 - Node 24 ESM (same as CI; `package.json` `engines.node: ">=24"`; tested on
-  v24.22.3). No dependencies, registry release or global install.
+  v24.22.3). No runtime dependencies, npm/registry release, global install or
+  claimed published artifact; the preview release archive builder/verifier and
+  draft workflow are documented in
+  [`guides/release-archive.md`](guides/release-archive.md) and are not
+  `peritia` CLI verbs.
 - Entry point: `bin/peritia.mjs`, exposed in the local package as
   `bin.peritia`. In a checkout run it with `./bin/peritia.mjs` or
   `node bin/peritia.mjs`.
@@ -182,10 +189,13 @@ recovery command; see
 [`activation.md`](analysis/profiles/activation.md),
 [`activation-recovery.md`](analysis/profiles/activation-recovery.md) and
 [`evals/activation-concurrency.md`](evals/activation-concurrency.md)). Sync,
-installer, registry
-distribution, npm/tarball packaging and contextual automatic activation remain
-planned/unavailable; read-only capability discovery/doctor and plan-only
-`peritia activation plan` remain available for inspection.
+global installer, npm/registry distribution, automated publication and
+contextual automatic activation remain planned/unavailable; read-only
+capability discovery/doctor and plan-only `peritia activation plan` remain
+available for inspection. The preview deterministic release archive
+builder/verifier and draft GitHub Release workflow are separate maintainer
+tooling with a human publish gate; see
+[`guides/release-archive.md`](guides/release-archive.md).
 
 ### CLI0 commands
 
@@ -293,9 +303,11 @@ command exists. Unmanaged/conflict/preserved/unexpected targets and
 global/personal roots are never mutated and nothing is deleted recursively;
 `peritia doctor` reports additive read-only activation recovery/target status
 without writing/recovering/taking the lock/following unsafe symlinks.
-Installer,
-registry, distribution, npm/tarball packaging and contextual automatic
-activation remain **not available** through CLI4. Capability
+Global installer, npm/registry distribution, automated publication and
+contextual automatic activation remain **not available** through CLI4; the
+preview release archive builder/verifier and draft workflow are separate
+maintainer tooling documented in
+[`guides/release-archive.md`](guides/release-archive.md). Capability
 list/show/doctor reports unsupported hosts (`codex`, `pi`), unknown hosts,
 dangling symlinks, files/name collisions, duplicates/shadows/cross-host
 overlaps and missing prerequisites honestly; unknown host availability/version
@@ -403,8 +415,11 @@ Apply writes `.peritia/activation/backup.json` before any symlink change and
 `.peritia/activation/receipt.json` after mutations; a repeat apply is an
 idempotent no-op, skip/preserve-only plans write nothing, drift/missing/malformed
 state is refused without removals, and `rollback` targets the latest applied
-transaction. Global/personal roots, unmanaged/conflict targets and
-installer/registry/tarball/npm distribution remain untouched/unavailable.
+transaction. Global/personal roots, unmanaged/conflict targets, global
+installer, npm/registry distribution and automated publication remain
+untouched/unavailable; see
+[`guides/release-archive.md`](guides/release-archive.md) for the preview
+archive/checksum/manifest verification and draft human-publish workflow.
 
 First-run top-level commands (run from an existing project directory with Node
 24+; `init` writes only `.peritia/profile.json` and `doctor` is read-only):
@@ -507,12 +522,46 @@ plan-only capability helpers described above.
 | CLI3 | #88 | read-only slice shipped in `V2.11.0` (this slice; authority/apply deferred, #88 open) | `peritia spec check/contract/frontier/project`, `peritia implementation contract/receipt`, `peritia bootstrap state --json` and `bootstrap rust` read-only/plan-only | `spec-check`, `spec-contract`, `decision-frontier`, `domain-projection`, `implementation-contract`, `implementation-receipt`, `harness-state`, `bootstrap-rust` |
 | CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
 | First-run | SPEC-0172 | delivered in `V2.19.0` (explicit project profile writer + read-only project doctor) | `peritia init` and `peritia doctor` | `profile-init.mjs`, `project-doctor.mjs` |
-| Activation apply/rollback | #89/#69 (SPEC-0176, SPEC-0179 recovery integrity, SPEC-0182 durable journal/recovery status, SPEC-0183 exclusive lock/race hardening) | delivered in `V2.21.0` with `V2.23.0` observed recovery reporting and `V2.24.0` bounded durable intent journal/reconciliation + read-only doctor status + cooperative exclusive project lock/stale-lock safety/path-target revalidation (explicit authorized project-local apply/rollback with journal+preimage backup before mutation, fsync/atomic-rename ordering where supported, schema 1.0.0 receipt, verified restoration vs `recovery-required` with next steps, drift refusal, prior ownership preservation and idempotent recovery; lock-busy/malformed/unknown/permission refusal exit 1 zero writes, safe stale reclaim and no-clobber/fail-closed races; POSIX macOS/Linux cooperative scope with documented same-user residual limits; process-termination vs power-loss limits documented; no new recovery CLI; installer/registry/tarball/npm/#70 remain planned) | `peritia activation apply`, `peritia activation rollback` and read-only `peritia doctor` activation status | `activation-apply.mjs`, `activation-rollback.mjs`, `project-doctor.mjs` (+ `scripts/lib/activation-io.mjs`, pure `src/capabilities/profiles/activation.ts`, `first-run.ts`) |
+| Activation apply/rollback | #89/#69 (SPEC-0176, SPEC-0179 recovery integrity, SPEC-0182 durable journal/recovery status, SPEC-0183 exclusive lock/race hardening) | delivered in `V2.21.0` with `V2.23.0` observed recovery reporting and `V2.24.0` bounded durable intent journal/reconciliation + read-only doctor status + cooperative exclusive project lock/stale-lock safety/path-target revalidation (explicit authorized project-local apply/rollback with journal+preimage backup before mutation, fsync/atomic-rename ordering where supported, schema 1.0.0 receipt, verified restoration vs `recovery-required` with next steps, drift refusal, prior ownership preservation and idempotent recovery; lock-busy/malformed/unknown/permission refusal exit 1 zero writes, safe stale reclaim and no-clobber/fail-closed races; POSIX macOS/Linux cooperative scope with documented same-user residual limits; process-termination vs power-loss limits documented; no new recovery CLI; global installer/npm/registry/automated publication/#70 remain planned or separate preview release tooling) | `peritia activation apply`, `peritia activation rollback` and read-only `peritia doctor` activation status | `activation-apply.mjs`, `activation-rollback.mjs`, `project-doctor.mjs` (+ `scripts/lib/activation-io.mjs`, pure `src/capabilities/profiles/activation.ts`, `first-run.ts`) |
 
 Legacy scripts remain the implementation and callers during and after
 CLI0–CLI4 and the first-run/activation slices; later slices must add
 parity/authority tests and cannot silently change legacy flags, outputs or exit
-codes. These slices do not ship sync, installer, registry distribution,
-npm/tarball packaging, contextual automatic activation or global root mutation;
-activation apply/rollback never mutate unmanaged entries or global/personal
-roots.
+codes. These slices do not ship sync, global installer, npm/registry
+distribution, automated publication, contextual automatic activation or global
+root mutation; activation apply/rollback never mutate unmanaged entries or
+global/personal roots. The preview release archive builder/verifier and draft
+GitHub Release workflow are separate maintainer tooling, not `peritia` CLI
+verbs; see [`guides/release-archive.md`](guides/release-archive.md).
+
+## Preview release archive and consumer smoke (maintainer tooling)
+
+The deterministic release archive/verifier and clean-consumer smoke are
+model-free Node-builtins-only scripts, not `peritia` subcommands and not an
+installer:
+
+```sh
+node scripts/release-archive.mjs validate-tag --tag v1.0.0
+node scripts/release-archive.mjs build --tag v1.0.0 --source-commit "$(git rev-parse HEAD)" --out dist/peritia-v1.0.0.tar.gz --notes dist/RELEASE-NOTES.md --json
+node scripts/release-archive.mjs verify --archive dist/peritia-v1.0.0.tar.gz --tag v1.0.0 --json
+node scripts/release-archive.mjs extract --archive dist/peritia-v1.0.0.tar.gz --dest /tmp/peritia-v1.0.0
+node scripts/release-archive.mjs notes --tag v1.0.0
+node scripts/check-consumer-smoke.mjs
+npm run release:check
+```
+
+`verify`/`extract` exit 0 valid, 1 verification/security/tamper/tag/version/
+CHANGELOG/unsupported-format mismatch, 2 usage/read/parse error; verification
+does not execute archive code and extraction verifies before writing to a fresh
+destination. `check-consumer-smoke` builds/accepts the archive, safely extracts
+it, runs isolated-HOME public CLI `init`/`doctor`/`activation plan`/`apply`/
+`rollback`, standalone skill copy, copy/symlink and upgrade/rollback checks
+without `node_modules`/dev tooling. `.github/workflows/release.yml` is triggered
+by `v*` tags, has top-level read and job-scoped `contents: write` only for the
+release job, pinned actions, no secrets/PR/fork triggers, and uploads only a
+**draft** GitHub Release for human publication (never auto-publishes/auto-tags/
+bumps versions). No npm/registry/installer/binary/signing-PKI/attestation or
+published-artifact claim is made; see
+[`guides/release-archive.md`](guides/release-archive.md),
+[`evals/release-archive.md`](evals/release-archive.md) and
+[`../SECURITY.md`](../SECURITY.md).
