@@ -5,10 +5,18 @@ import { readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
+  ALLOWLIST_COMPATIBILITY_NOTE,
+  PROTECTED_HANDOVER_PROVENANCE,
+  PROVENANCE_LEVELS,
   SCHEMA_VERSION,
   OUTCOMES,
   canonical,
+  classifyProducerProvenance,
+  classifyReceiptProvenance,
+  createReceiptHandover,
   evaluateGate,
+  isProtectedReceiptHandover,
+  readReceiptHandover,
   regradeEligibility,
   validateReceipt,
 } from "./evidence-contract.mjs"
@@ -233,6 +241,73 @@ test("regrading is compatible only with unchanged execution and a sufficient nam
   detached.derived_from = null
   assert.equal(validateReceipt(detached, contextFor(valid)).ok, false)
   assert.ok(codes(validateReceipt(detached, contextFor(valid))).includes("invalid_derived_from"))
+})
+
+test("producer provenance levels are explicit and allowlist is compatibility metadata, not provenance", () => {
+  const valid = fixture("valid-receipt.json")
+  assert.deepEqual(PROVENANCE_LEVELS, [
+    "declared",
+    "structurally_validated",
+    "observed",
+    "independently_verified",
+    "attested",
+  ])
+  assert.deepEqual(PROTECTED_HANDOVER_PROVENANCE, ["observed", "independently_verified"])
+  assert.match(ALLOWLIST_COMPATIBILITY_NOTE, /compatibility/)
+  assert.match(ALLOWLIST_COMPATIBILITY_NOTE, /not authentication or provenance/)
+
+  const embedded = classifyReceiptProvenance(valid, { handover: null, trustedProducers: TRUSTED })
+  assert.equal(embedded.level, "structurally_validated")
+  assert.equal(embedded.structural, true)
+  assert.equal(embedded.allowlisted, true)
+  assert.equal(embedded.enforce_eligible, false)
+  assert.equal(classifyProducerProvenance(valid, { handover: null }), "structurally_validated")
+
+  const malformed = fixture("malformed-missing-producer.json")
+  const declared = classifyReceiptProvenance(malformed, { handover: null, trustedProducers: TRUSTED })
+  assert.equal(declared.level, "declared")
+  assert.equal(declared.structural, false)
+  assert.equal(declared.enforce_eligible, false)
+  assert.equal(classifyProducerProvenance(malformed), "declared")
+})
+
+test("protected caller-controlled receipt handover is required for observed provenance", () => {
+  const valid = fixture("valid-receipt.json")
+  const observed = createReceiptHandover({ adapter: "test-adapter", provenance: "observed", receipts: [valid] })
+  assert.equal(isProtectedReceiptHandover(observed), true)
+  const info = readReceiptHandover(observed)
+  assert.equal(info.adapter, "test-adapter")
+  assert.equal(info.provenance, "observed")
+  assert.deepEqual(info.receipts, [valid])
+  assert.notEqual(info.receipts[0], valid)
+  assert.equal(classifyProducerProvenance(valid, { handover: observed }), "observed")
+  const classified = classifyReceiptProvenance(valid, { handover: observed, trustedProducers: [] })
+  assert.equal(classified.level, "observed")
+  assert.equal(classified.structural, true)
+  assert.equal(classified.allowlisted, false)
+  assert.equal(classified.enforce_eligible, true)
+
+  const verified = createReceiptHandover({
+    adapter: "independent-adapter",
+    provenance: "independently_verified",
+    receipts: [valid],
+  })
+  const verifiedClass = classifyReceiptProvenance(valid, { handover: verified })
+  assert.equal(verifiedClass.level, "independently_verified")
+  assert.equal(verifiedClass.enforce_eligible, true)
+
+  const forged = { kind: "protected_receipt_handover", adapter: "fake", provenance: "observed" }
+  assert.equal(isProtectedReceiptHandover(forged), false)
+  assert.equal(readReceiptHandover(forged), null)
+  const forgedClass = classifyReceiptProvenance(valid, { handover: forged, trustedProducers: TRUSTED })
+  assert.equal(forgedClass.level, "structurally_validated")
+  assert.equal(forgedClass.enforce_eligible, false)
+  assert.notEqual(forgedClass.level, "observed")
+
+  assert.throws(() => createReceiptHandover({ provenance: "observed", receipts: [valid] }), /adapter/)
+  assert.throws(() => createReceiptHandover({ adapter: "x", provenance: "declared", receipts: [valid] }), /provenance/)
+  assert.throws(() => createReceiptHandover({ adapter: "x", provenance: "attested", receipts: [valid] }), /attested/)
+  assert.throws(() => createReceiptHandover({ adapter: "x", provenance: "observed", receipts: "nope" }), /array/)
 })
 
 test("validation/gate are deterministic and the module is pure", () => {

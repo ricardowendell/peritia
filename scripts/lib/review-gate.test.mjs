@@ -5,13 +5,16 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   SCHEMA_VERSION,
+  evaluateEnforcedReviewBoundary,
   evaluateReviewGate,
   findingsDigest,
+  isValidReviewTimestamp,
   packetDigest,
   validateFindings,
   validatePacket,
   validateVerdict,
 } from "./review-gate.mjs"
+import { createReceiptHandover } from "./evidence-contract.mjs"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, "../..")
@@ -187,4 +190,280 @@ test("the module is pure: no filesystem, network, clock, randomness or model acc
   assert.doesNotMatch(source, /from "node:fs"|from "node:http"|from "node:https"|from "node:net"|from "node:child_process"/)
   assert.doesNotMatch(source, /readFile|writeFile|appendFile|createWriteStream|rmSync|unlinkSync/)
   assert.doesNotMatch(source, /Date\.now|new Date\(|Math\.random|fetch\(|openai|chat\/completions/)
+})
+
+function rebind(data) {
+  const digest = packetDigest(data.packet)
+  data.findings.packet_digest = digest
+  data.findings.findings_digest = findingsDigest(data.findings)
+  data.verdict.packet_digest = digest
+  data.verdict.findings_digest = data.findings.findings_digest
+  return data
+}
+
+function observationsFor(packet, { provenance = "observed", receipts = null, inputs = null, ...overrides } = {}) {
+  const observedReceipts = receipts ?? packet.evidence
+  const handover = createReceiptHandover({
+    adapter: "review-gate-test",
+    provenance,
+    receipts: observedReceipts,
+  })
+  const closure = inputs ?? [
+    ...new Map(
+      observedReceipts.flatMap((receipt) => (receipt.inputs ?? []).map((input) => [input.ref, { ...input }])),
+    ).values(),
+  ]
+  return {
+    subject: clone(packet.subject),
+    spec: clone(packet.spec),
+    policy_digest: packet.policy_digest,
+    diff: clone(packet.diff),
+    checks: clone(packet.checks),
+    inputs: closure,
+    receiptHandover: handover,
+    status: "complete",
+    ...overrides,
+  }
+}
+
+function authorityFor(data, overrides = {}) {
+  return {
+    trustedProducers: clone(data.gateOptions?.trustedProducers ?? []),
+    authorizedExceptions: clone(data.gateOptions?.authorizedExceptions ?? []),
+    requiredChecks: [],
+    now: data.gateOptions?.now ?? null,
+    ...overrides,
+  }
+}
+
+function enforced(data, observations, authority) {
+  return evaluateEnforcedReviewBoundary({
+    packet: data.packet,
+    findings: data.findings,
+    verdict: data.verdict,
+    observations,
+    authority,
+  })
+}
+
+test("enforced boundary allows fresh observed healthy packet without changing assessment", () => {
+  const data = fixture("healthy-diff")
+  const observations = observationsFor(data.packet)
+  const result = enforced(data, observations, authorityFor(data))
+  assert.equal(result.decision, "allow", JSON.stringify(result.reasons))
+  assert.equal(reasonCodes(result).length, 0)
+  assert.ok(disclosureCodes(result).includes("receipt_provenance"))
+  assert.ok(disclosureCodes(result).includes("packet_receipt_provenance"))
+  assert.equal(
+    evaluateReviewGate({
+      packet: data.packet,
+      findings: data.findings,
+      verdict: data.verdict,
+      trustedProducers: data.gateOptions.trustedProducers,
+      authorizedExceptions: data.gateOptions.authorizedExceptions,
+      now: data.gateOptions.now,
+    }).decision,
+    "allow",
+  )
+})
+
+test("enforced boundary yields incomplete for missing observations, handover, inputs and check definitions", () => {
+  const data = fixture("healthy-diff")
+  const missingAll = evaluateEnforcedReviewBoundary({
+    packet: data.packet,
+    findings: data.findings,
+    verdict: data.verdict,
+  })
+  assert.equal(missingAll.decision, "incomplete")
+  assert.ok(reasonCodes(missingAll).includes("missing_observation"))
+
+  const noHandover = observationsFor(data.packet)
+  delete noHandover.receiptHandover
+  const handoverResult = enforced(data, noHandover, authorityFor(data))
+  assert.equal(handoverResult.decision, "incomplete")
+  assert.ok(reasonCodes(handoverResult).includes("missing_receipt_handover"))
+
+  const noInputs = observationsFor(data.packet)
+  delete noInputs.inputs
+  const inputsResult = enforced(data, noInputs, authorityFor(data))
+  assert.equal(inputsResult.decision, "incomplete")
+  assert.ok(reasonCodes(inputsResult).includes("missing_input_closure"))
+
+  const noChecks = observationsFor(data.packet)
+  delete noChecks.checks
+  const checksResult = enforced(data, noChecks, authorityFor(data))
+  assert.equal(checksResult.decision, "incomplete")
+  assert.ok(reasonCodes(checksResult).includes("missing_check_definition"))
+
+  const missingRequiredDefinition = enforced(
+    data,
+    observationsFor(data.packet),
+    authorityFor(data, { requiredChecks: ["lint", "not-observed"] }),
+  )
+  assert.equal(missingRequiredDefinition.decision, "incomplete")
+  assert.ok(reasonCodes(missingRequiredDefinition).includes("missing_check_definition"))
+})
+
+test("enforced boundary denies stale subject/spec/policy/diff and edited packets with recomputed hashes", () => {
+  const data = fixture("healthy-diff")
+
+  const staleSubjectObs = observationsFor(data.packet)
+  staleSubjectObs.subject.reviewed_subject_digest = `sha256:${"9".repeat(64)}`
+  const staleSubject = enforced(data, staleSubjectObs, authorityFor(data, { trustedProducers: [] }))
+  assert.equal(staleSubject.decision, "deny")
+  assert.ok(reasonCodes(staleSubject).includes("stale_subject"))
+
+  const staleSpecObs = observationsFor(data.packet)
+  staleSpecObs.spec.digest = `sha256:${"0".repeat(64)}`
+  const staleSpec = enforced(data, staleSpecObs, authorityFor(data, { trustedProducers: [] }))
+  assert.equal(staleSpec.decision, "deny")
+  assert.ok(reasonCodes(staleSpec).includes("stale_spec"))
+
+  const stalePolicyObs = observationsFor(data.packet)
+  stalePolicyObs.policy_digest = `sha256:${"0".repeat(64)}`
+  const stalePolicy = enforced(data, stalePolicyObs, authorityFor(data, { trustedProducers: [] }))
+  assert.equal(stalePolicy.decision, "deny")
+  assert.ok(reasonCodes(stalePolicy).includes("stale_policy"))
+
+  const staleDiffObs = observationsFor(data.packet)
+  staleDiffObs.diff.files = ["src/outside-scope.js"]
+  const staleDiff = enforced(data, staleDiffObs, authorityFor(data, { trustedProducers: [] }))
+  assert.equal(staleDiff.decision, "deny")
+  assert.ok(reasonCodes(staleDiff).includes("stale_diff"))
+
+  const removed = clone(data)
+  removed.packet.checks = removed.packet.checks.filter((check) => check.id !== "lint")
+  rebind(removed)
+  const removedResult = enforced(removed, observationsFor(data.packet), authorityFor(data))
+  assert.equal(removedResult.decision, "deny")
+  assert.ok(reasonCodes(removedResult).includes("removed_required_check"))
+
+  const downgraded = clone(data)
+  downgraded.packet.checks[0].required = false
+  rebind(downgraded)
+  const downgradedResult = enforced(downgraded, observationsFor(data.packet), authorityFor(data))
+  assert.equal(downgradedResult.decision, "deny")
+  assert.ok(reasonCodes(downgradedResult).includes("removed_required_check"))
+
+  const editedEvidence = clone(fixture("authorized-exception"))
+  editedEvidence.packet.evidence[0].results[0].result = "pass"
+  rebind(editedEvidence)
+  const editedResult = enforced(editedEvidence, observationsFor(fixture("authorized-exception").packet), authorityFor(editedEvidence))
+  assert.equal(editedResult.decision, "deny")
+  assert.ok(reasonCodes(editedResult).includes("packet_evidence_mismatch"))
+
+  const historicalObs = observationsFor(data.packet)
+  historicalObs.subject.reviewed_subject_digest = `sha256:${"a".repeat(64)}`
+  historicalObs.subject.head = "d".repeat(40)
+  const historical = enforced(data, historicalObs, authorityFor(data, { trustedProducers: [] }))
+  assert.equal(historical.decision, "deny")
+  assert.ok(reasonCodes(historical).includes("stale_subject"))
+})
+
+test("enforced boundary rejects self-authored/unprotected receipts and never counts embedded receipts as observed", () => {
+  const data = fixture("healthy-diff")
+  const forgedObs = observationsFor(data.packet)
+  forgedObs.receiptHandover = {
+    kind: "protected_receipt_handover",
+    adapter: "fixture",
+    provenance: "observed",
+    receipts: clone(data.packet.evidence),
+  }
+  const forged = enforced(data, forgedObs, authorityFor(data))
+  assert.equal(forged.decision, "deny")
+  assert.ok(reasonCodes(forged).includes("invalid_receipt_provenance"))
+
+  const emptyHandover = observationsFor(data.packet, { receipts: [] })
+  const emptyResult = enforced(data, emptyHandover, authorityFor(data))
+  assert.notEqual(emptyResult.decision, "allow")
+  assert.equal(emptyResult.decision, "incomplete")
+  assert.ok(reasonCodes(emptyResult).includes("missing_required_predicate"))
+
+  const failingObserved = observationsFor(data.packet, {
+    receipts: [{ ...clone(data.packet.evidence[0]), results: [{ id: "lint", result: "fail" }, { id: "unit-tests", result: "pass" }] }],
+  })
+  const failing = enforced(data, failingObserved, authorityFor(data))
+  assert.equal(failing.decision, "deny")
+  assert.ok(reasonCodes(failing).includes("packet_evidence_mismatch"))
+  assert.ok(reasonCodes(failing).includes("required_predicate_failed"))
+
+  const notApplicableData = clone(data)
+  notApplicableData.packet.evidence[0].results = [
+    { id: "lint", result: "not_applicable" },
+    { id: "unit-tests", result: "pass" },
+  ]
+  rebind(notApplicableData)
+  const notApplicableObserved = observationsFor(data.packet, {
+    receipts: clone(notApplicableData.packet.evidence),
+  })
+  const notApplicable = enforced(notApplicableData, notApplicableObserved, authorityFor(notApplicableData))
+  assert.equal(notApplicable.decision, "incomplete")
+  assert.ok(reasonCodes(notApplicable).includes("not_applicable_required_predicate"))
+})
+
+test("enforced boundary requires external exception authority and valid independent now when an exception expires", () => {
+  const base = fixture("authorized-exception")
+  const authorizedResult = enforced(base, observationsFor(base.packet), authorityFor(base))
+  assert.equal(authorizedResult.decision, "requires_approval")
+  const unauthorizedResult = enforced(
+    base,
+    observationsFor(base.packet),
+    authorityFor(base, { authorizedExceptions: [] }),
+  )
+  assert.equal(unauthorizedResult.decision, "deny")
+  assert.ok(reasonCodes(unauthorizedResult).includes("unauthorized_exception"))
+
+  const expiring = clone(base)
+  expiring.packet.exceptions[0].expires_at = "2026-12-15T00:00:00.000Z"
+  expiring.gateOptions.authorizedExceptions[0].expires_at = "2026-12-15T00:00:00.000Z"
+  rebind(expiring)
+  const observations = observationsFor(expiring.packet)
+
+  const missingTime = enforced(expiring, observations, authorityFor(expiring, { now: null }))
+  assert.equal(missingTime.decision, "incomplete")
+  assert.ok(reasonCodes(missingTime).includes("exception_time_missing"))
+  assert.ok(disclosureCodes(missingTime).includes("exception_expiry_unchecked"))
+
+  const invalidTime = enforced(expiring, observations, authorityFor(expiring, { now: "not-a-timestamp" }))
+  assert.equal(invalidTime.decision, "incomplete")
+  assert.ok(reasonCodes(invalidTime).includes("invalid_time"))
+
+  const expired = enforced(expiring, observations, authorityFor(expiring, { now: "2026-12-16T00:00:00.000Z" }))
+  assert.equal(expired.decision, "deny")
+  assert.ok(reasonCodes(expired).includes("exception_expired"))
+
+  const validFuture = enforced(expiring, observations, authorityFor(expiring, { now: "2026-12-14T00:00:00.000Z" }))
+  assert.equal(validFuture.decision, "requires_approval")
+
+  assert.equal(isValidReviewTimestamp("2026-12-16T00:00:00.000Z"), true)
+  assert.equal(isValidReviewTimestamp("2026-12-16"), false)
+  assert.equal(isValidReviewTimestamp("not-a-timestamp"), false)
+})
+
+test("enforced boundary ignores packet/fixture authority fields and uses caller policy and required checks", () => {
+  const data = fixture("healthy-diff")
+  const packetWithAuthority = clone(data)
+  packetWithAuthority.packet.gateOptions = { trustedProducers: ["gate-runner@1.0.0"], authorizedExceptions: [] }
+  const rejectedPacket = enforced(packetWithAuthority, observationsFor(data.packet), authorityFor(data))
+  assert.equal(rejectedPacket.decision, "deny")
+  assert.ok(reasonCodes(rejectedPacket).includes("invalid_packet"))
+
+  const authorityRequired = enforced(
+    data,
+    observationsFor(data.packet),
+    authorityFor(data, { requiredChecks: ["lint"] }),
+  )
+  assert.equal(authorityRequired.decision, "allow")
+
+  const disabledObs = observationsFor(data.packet)
+  disabledObs.checks = disabledObs.checks.map((check) =>
+    check.id === "lint" ? { ...check, required: false } : check,
+  )
+  const disabled = enforced(data, disabledObs, authorityFor(data))
+  assert.equal(disabled.decision, "deny")
+  assert.ok(reasonCodes(disabled).includes("check_definition_mismatch"))
+
+  const noTrust = enforced(data, observationsFor(data.packet), authorityFor(data, { trustedProducers: [] }))
+  assert.equal(noTrust.decision, "deny")
+  assert.ok(reasonCodes(noTrust).includes("untrusted_producer"))
 })

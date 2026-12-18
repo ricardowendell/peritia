@@ -1,7 +1,7 @@
 ---
 id: SPEC-0173
 title: Enforced review boundary with current-subject binding, producer provenance and explicit authority
-status: ready
+status: implemented
 priority: high
 milestone: V2.20.0
 capabilities:
@@ -295,4 +295,50 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented the dedicated enforced review boundary without changing pure
+assessment outputs on the 13 frozen review fixtures or the frozen E3 corpus.
+
+- `scripts/lib/evidence-contract.mjs` exports explicit producer provenance
+  levels (`declared`, `structurally_validated`, `observed`,
+  `independently_verified`, optional reserved `attested`), protected
+  caller-controlled receipt handover creation/reading/classification, and keeps
+  the trusted-producer allowlist as compatibility trust configuration rather
+  than authentication. Plain packet/fixture JSON cannot forge a protected
+  handover; embedded receipts remain at most `structurally_validated` and are
+  never observed in enforced mode.
+- `scripts/lib/review-gate.mjs` adds `evaluateEnforcedReviewBoundary` separate
+  from `evaluateReviewGate`. It takes separately supplied observed subject/
+  spec/policy/diff/check-definition/input-closure/receipt-handover facts and
+  caller authority (trusted producers, authorized exceptions, required-check
+  authority, validated current time). Missing observation/handover/closure/
+  check definitions yield `incomplete`; stale subject/spec/policy/diff, removed
+  required check, mismatched check definition, edited packet with recomputed
+  hashes, unprotected/self-authored provenance or conflicting packet evidence
+  yield `deny`. Packet/fixture content cannot choose policy/checks/authority;
+  exceptions require external matching records and an independent valid `now`
+  whenever they expire.
+- `scripts/check-review-gate.mjs` preserves assessment behavior and `0`/`2`
+  exits with `--input` assessment-only, and adds `--enforce` freshly observing
+  current facts locally through the protected adapter/handover using
+  caller-supplied check descriptors and exported collector helpers (no separate
+  observation JSON authority input). Enforced exits are `0` only for `allow`,
+  `1` for `deny`/`incomplete`/`requires_approval`, `2` for invalid
+  invocation/read/observation error; `--now` is validated whenever supplied,
+  writes/merge/push/model/network behavior is absent, and repository state is
+  read-only.
+- `bin/peritia.mjs` help and `docs/cli.md` describe the enforced mode, flags,
+  authority separation and exits; the wrapper forwards argv unchanged.
+  `contracts/review/README.md`,
+  `docs/analysis/evidence/enforcement-boundary.md` (assessment vs enforcement,
+  provenance levels, protected handover/threat model, shared-permission
+  residual risks, allowlist not auth, time/expiry, fixture boundary, exits/no
+  merge) and `docs/evals/evidence-enforcement.md` (exact commands/results/
+  limits) are updated.
+- Verification: `node --test scripts/lib/review-gate.test.mjs` 12/12 pass,
+  `node --test scripts/lib/evidence-contract.test.mjs` 10/10 pass,
+  `node --test scripts/lib/review-integration.test.mjs` 9/9 pass,
+  `node --test scripts/lib/*.test.mjs` 408/408 pass,
+  `node scripts/check-evidence.mjs` 6 documents 0 errors/0 warnings, and
+  `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0173-enforced-review-boundary.md --base HEAD~1`
+  contract holds. Zero paid draws/model/network; only the 12 declared files
+  changed.

@@ -6,8 +6,12 @@
 import { createHash } from "node:crypto"
 import {
   EVIDENCE_BASES,
+  PROTECTED_HANDOVER_PROVENANCE,
   canonical,
+  classifyReceiptProvenance,
   evaluateGate,
+  isProtectedReceiptHandover,
+  readReceiptHandover,
   validateReceipt,
 } from "./evidence-contract.mjs"
 
@@ -37,6 +41,11 @@ const isObject = (value) => Boolean(value) && typeof value === "object" && !Arra
 const nonEmpty = (value) => typeof value === "string" && value.length > 0
 const isDigest = (value) => typeof value === "string" && DIGEST.test(value)
 const isTimestamp = (value) => typeof value === "string" && !Number.isNaN(Date.parse(value))
+const REVIEW_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/
+
+export function isValidReviewTimestamp(value) {
+  return typeof value === "string" && REVIEW_TIMESTAMP.test(value) && !Number.isNaN(Date.parse(value))
+}
 
 function add(errors, code, field, message) {
   errors.push({ code, field, message })
@@ -535,6 +544,597 @@ export function evaluateReviewGate({
     pushReason(denyReasons, { code: "semantic_reject" })
   } else if (verdict.semantic === "withheld") {
     pushReason(incompleteReasons, { code: "verdict_withheld" })
+  }
+
+  let decision
+  if (denyReasons.length > 0) decision = "deny"
+  else if (incompleteReasons.length > 0) decision = "incomplete"
+  else if (approvalNeeded) decision = "requires_approval"
+  else decision = "allow"
+
+  return {
+    decision,
+    reasons: [...denyReasons, ...incompleteReasons],
+    disclosures,
+  }
+}
+
+function observationSpecValid(spec) {
+  if (!isObject(spec)) return false
+  if (!nonEmpty(spec.id) || !isDigest(spec.digest)) return false
+  if (!Array.isArray(spec.scope) || spec.scope.length === 0 || spec.scope.some((item) => !nonEmpty(item))) return false
+  if (!Array.isArray(spec.criteria) || spec.criteria.length === 0) return false
+  return spec.criteria.every(
+    (criterion, index) =>
+      isObject(criterion) && criterion.id === `AC-${index + 1}` && isDigest(criterion.text_digest),
+  )
+}
+
+function normalizeObservedChecks(raw) {
+  if (!Array.isArray(raw)) return { ok: false, checks: null, message: "observed checks must be an array" }
+  const checks = []
+  const seen = new Set()
+  for (const [index, entry] of raw.entries()) {
+    if (!isObject(entry)) return { ok: false, checks: null, message: `observed checks[${index}] must be an object` }
+    if (!nonEmpty(entry.id)) return { ok: false, checks: null, message: `observed checks[${index}].id must be non-empty` }
+    if (seen.has(entry.id)) return { ok: false, checks: null, message: `duplicate observed check id ${entry.id}` }
+    if (typeof entry.required !== "boolean") {
+      return { ok: false, checks: null, message: `observed checks[${index}].required must be boolean` }
+    }
+    const check = { id: entry.id, required: entry.required }
+    if (entry.approval !== undefined) {
+      if (typeof entry.approval !== "boolean") {
+        return { ok: false, checks: null, message: `observed checks[${index}].approval must be boolean` }
+      }
+      check.approval = entry.approval
+    }
+    if (entry.accepted_bases !== undefined) {
+      if (
+        !Array.isArray(entry.accepted_bases) ||
+        entry.accepted_bases.length === 0 ||
+        entry.accepted_bases.some((basis) => !EVIDENCE_BASES.includes(basis))
+      ) {
+        return {
+          ok: false,
+          checks: null,
+          message: `observed checks[${index}].accepted_bases must be drawn from ${EVIDENCE_BASES.join(", ")}`,
+        }
+      }
+      check.accepted_bases = [...entry.accepted_bases]
+    }
+    seen.add(entry.id)
+    checks.push(check)
+  }
+  return { ok: true, checks }
+}
+
+// Explicit enforced review boundary (SPEC-0173), separate from the pure
+// assessment gate evaluateReviewGate. It takes current observations and caller
+// authority separately from the packet/findings/verdict: packet checks, policy,
+// subject, receipts and fixture gateOptions are claims only, never authority.
+export function evaluateEnforcedReviewBoundary({
+  packet,
+  findings,
+  verdict,
+  observations = null,
+  authority = {},
+} = {}) {
+  const denyReasons = []
+  const incompleteReasons = []
+  const disclosures = []
+
+  const packetCheck = validatePacket(packet)
+  const findingsCheck = validateFindings(findings, { packet: packetCheck.ok ? packet : null })
+  const verdictCheck = validateVerdict(verdict, {
+    packet: packetCheck.ok ? packet : null,
+    findings: findingsCheck.ok ? findings : null,
+  })
+  if (!packetCheck.ok || !findingsCheck.ok || !verdictCheck.ok) {
+    if (!packetCheck.ok) {
+      pushReason(denyReasons, { code: "invalid_packet", field: "packet", message: "packet failed validation" })
+      for (const error of packetCheck.errors) pushReason(denyReasons, { ...error, source: "packet" })
+    }
+    if (!findingsCheck.ok) {
+      pushReason(denyReasons, { code: "invalid_findings", field: "findings", message: "findings failed validation" })
+      for (const error of findingsCheck.errors) pushReason(denyReasons, { ...error, source: "findings" })
+    }
+    if (!verdictCheck.ok) {
+      pushReason(denyReasons, { code: "invalid_verdict", field: "verdict", message: "verdict failed validation" })
+      for (const error of verdictCheck.errors) pushReason(denyReasons, { ...error, source: "verdict" })
+    }
+    return { decision: "deny", reasons: [...denyReasons, ...incompleteReasons], disclosures }
+  }
+
+  const packetHash = packetDigest(packet)
+  const findingsHash = findingsDigest(findings)
+  if (findings.packet_digest !== packetHash) {
+    pushReason(denyReasons, {
+      code: "verdict_contradicts_packet",
+      field: "findings.packet_digest",
+      message: "findings are detached from packet",
+    })
+  }
+  if (verdict.packet_digest !== packetHash) {
+    pushReason(denyReasons, {
+      code: "verdict_packet_mismatch",
+      field: "verdict.packet_digest",
+      message: "verdict references a different packet",
+    })
+  }
+  if (verdict.findings_digest !== findingsHash) {
+    pushReason(denyReasons, {
+      code: "verdict_findings_mismatch",
+      field: "verdict.findings_digest",
+      message: "verdict references different findings",
+    })
+  }
+
+  const auth = isObject(authority) ? authority : {}
+  if (!isObject(authority)) {
+    pushReason(incompleteReasons, {
+      code: "missing_authority",
+      field: "authority",
+      message: "caller authority must be supplied separately from the packet",
+    })
+  }
+  const trustedProducers = Array.isArray(auth.trustedProducers) ? auth.trustedProducers : []
+  const authorizedExceptions = Array.isArray(auth.authorizedExceptions) ? auth.authorizedExceptions : []
+
+  const nowSupplied = auth.now !== undefined && auth.now !== null
+  const nowValid = !nowSupplied || isValidReviewTimestamp(auth.now)
+  if (nowSupplied && !nowValid) {
+    pushReason(incompleteReasons, {
+      code: "invalid_time",
+      field: "now",
+      message: "supplied current time is not a valid ISO timestamp",
+    })
+  }
+  const now = nowValid ? (nowSupplied ? auth.now : null) : null
+  const expiringExceptions = packet.exceptions.filter(
+    (exception) => exception.expires_at !== undefined && exception.expires_at !== null,
+  )
+  if (expiringExceptions.length > 0 && !nowSupplied) {
+    pushReason(incompleteReasons, {
+      code: "exception_time_missing",
+      field: "now",
+      message: "enforced mode requires an independent valid now when an exception has an expiry",
+    })
+  }
+
+  if (!isObject(observations)) {
+    pushReason(incompleteReasons, {
+      code: "missing_observation",
+      field: "observations",
+      message: "current observations were not supplied",
+    })
+    if (verdict.semantic === "REJECT") pushReason(denyReasons, { code: "semantic_reject" })
+    if (verdict.semantic === "withheld") pushReason(incompleteReasons, { code: "verdict_withheld" })
+    const blockingFindings = findings.findings.filter((finding) => finding.severity === "blocking")
+    if (blockingFindings.length > 0) {
+      pushReason(denyReasons, {
+        code: "blocking_finding",
+        findings: blockingFindings.map((finding) => finding.id).sort(),
+      })
+    }
+    let decision
+    if (denyReasons.length > 0) decision = "deny"
+    else if (incompleteReasons.length > 0) decision = "incomplete"
+    else decision = "allow"
+    return { decision, reasons: [...denyReasons, ...incompleteReasons], disclosures }
+  }
+
+  const obs = observations
+  const obsSubject = isObject(obs.subject) ? obs.subject : null
+  const subjectComplete =
+    obsSubject !== null &&
+    nonEmpty(obsSubject.base) &&
+    nonEmpty(obsSubject.head) &&
+    isDigest(obsSubject.working_tree_digest) &&
+    isDigest(obsSubject.reviewed_subject_digest)
+  if (!subjectComplete) {
+    pushReason(incompleteReasons, {
+      code: "missing_observation",
+      field: "subject",
+      message: "observed current subject (base/head/working_tree/reviewed digest) is missing or malformed",
+    })
+  } else {
+    for (const field of SUBJECT_KEYS) {
+      if (packet.subject[field] !== obsSubject[field]) {
+        pushReason(denyReasons, {
+          code: "stale_subject",
+          field: `subject.${field}`,
+          message: `packet subject.${field} does not match the observed current subject`,
+        })
+      }
+    }
+  }
+
+  const obsSpec = isObject(obs.spec) ? obs.spec : null
+  const specComplete = observationSpecValid(obsSpec)
+  if (!specComplete) {
+    pushReason(incompleteReasons, {
+      code: "missing_observation",
+      field: "spec",
+      message: "observed current spec id/digest/scope/AC identity is missing or malformed",
+    })
+  } else {
+    for (const field of SPEC_KEYS) {
+      if (canonical(packet.spec[field]) !== canonical(obsSpec[field])) {
+        pushReason(denyReasons, {
+          code: "stale_spec",
+          field: `spec.${field}`,
+          message: `packet spec.${field} does not match the observed current spec`,
+        })
+      }
+    }
+  }
+
+  const obsPolicy = obs.policy_digest
+  const policyComplete = isDigest(obsPolicy)
+  if (!policyComplete) {
+    pushReason(incompleteReasons, {
+      code: "missing_observation",
+      field: "policy_digest",
+      message: "observed current policy digest is missing or malformed",
+    })
+  } else if (packet.policy_digest !== obsPolicy) {
+    pushReason(denyReasons, {
+      code: "stale_policy",
+      field: "policy_digest",
+      message: "packet policy digest does not match the observed current policy",
+    })
+  }
+
+  const obsDiff =
+    isObject(obs.diff) && Array.isArray(obs.diff.files) && obs.diff.files.every((file) => nonEmpty(file))
+      ? { files: [...obs.diff.files] }
+      : null
+  if (obsDiff === null) {
+    pushReason(incompleteReasons, {
+      code: "missing_observation",
+      field: "diff",
+      message: "observed current diff files are missing or malformed",
+    })
+  } else if (canonical(packet.diff.files) !== canonical(obsDiff.files)) {
+    pushReason(denyReasons, {
+      code: "stale_diff",
+      field: "diff.files",
+      message: "packet diff files do not match the observed current diff",
+    })
+  }
+
+  const observedChecksResult = normalizeObservedChecks(obs.checks)
+  const obsChecks = observedChecksResult.ok ? observedChecksResult.checks : null
+  if (!observedChecksResult.ok) {
+    pushReason(incompleteReasons, {
+      code: "missing_check_definition",
+      field: "checks",
+      message: `observed current check definitions are unavailable: ${observedChecksResult.message}`,
+    })
+  } else {
+    const observedById = new Map(obsChecks.map((check) => [check.id, check]))
+    const packetById = new Map(packet.checks.map((check) => [check.id, check]))
+    for (const observedCheck of obsChecks) {
+      const claimed = packetById.get(observedCheck.id)
+      if (!claimed) {
+        if (observedCheck.required) {
+          pushReason(denyReasons, {
+            code: "removed_required_check",
+            check: observedCheck.id,
+            message: "packet omits a required check present in current observation",
+          })
+        } else {
+          pushReason(denyReasons, {
+            code: "check_definition_mismatch",
+            check: observedCheck.id,
+            message: "packet omits an optional check present in current observation",
+          })
+        }
+        continue
+      }
+      if (canonical(claimed) !== canonical(observedCheck)) {
+        if (observedCheck.required && claimed.required === false) {
+          pushReason(denyReasons, {
+            code: "removed_required_check",
+            check: observedCheck.id,
+            message: "packet downgrades a required check to optional",
+          })
+        }
+        pushReason(denyReasons, {
+          code: "check_definition_mismatch",
+          check: observedCheck.id,
+          message: "packet check definition does not match current observation",
+        })
+      }
+    }
+    for (const claimed of packet.checks) {
+      if (!observedById.has(claimed.id)) {
+        pushReason(denyReasons, {
+          code: "check_definition_mismatch",
+          check: claimed.id,
+          message: "packet declares a check absent from current observation",
+        })
+      }
+    }
+  }
+
+  const requiredAuthorityRaw = auth.requiredChecks
+  if (requiredAuthorityRaw !== undefined && requiredAuthorityRaw !== null) {
+    if (!Array.isArray(requiredAuthorityRaw)) {
+      pushReason(incompleteReasons, {
+        code: "missing_check_definition",
+        field: "authority.requiredChecks",
+        message: "caller required-check authority must be an array of check ids",
+      })
+    } else {
+      for (const entry of requiredAuthorityRaw) {
+        const id = typeof entry === "string" ? entry : isObject(entry) ? entry.id : null
+        if (!nonEmpty(id)) {
+          pushReason(incompleteReasons, {
+            code: "missing_check_definition",
+            field: "authority.requiredChecks",
+            message: "caller required-check authority contains an invalid check id",
+          })
+          continue
+        }
+        if (obsChecks === null) continue
+        const observedCheck = obsChecks.find((check) => check.id === id)
+        if (!observedCheck) {
+          pushReason(incompleteReasons, {
+            code: "missing_check_definition",
+            field: `authority.requiredChecks.${id}`,
+            message: `caller-required check ${id} has no observed current definition`,
+          })
+        } else if (observedCheck.required !== true) {
+          pushReason(denyReasons, {
+            code: "check_definition_mismatch",
+            check: id,
+            message: `caller-required check ${id} is not required in the observed current definition`,
+          })
+        }
+      }
+    }
+  }
+
+  const handoverRaw =
+    obs.receiptHandover !== undefined && obs.receiptHandover !== null
+      ? obs.receiptHandover
+      : obs.receipt_handover !== undefined && obs.receipt_handover !== null
+        ? obs.receipt_handover
+        : null
+  let handoverInfo = null
+  if (handoverRaw === null) {
+    pushReason(incompleteReasons, {
+      code: "missing_receipt_handover",
+      field: "receiptHandover",
+      message: "protected caller-controlled receipt handover was not observed",
+    })
+  } else if (!isProtectedReceiptHandover(handoverRaw)) {
+    pushReason(denyReasons, {
+      code: "invalid_receipt_provenance",
+      field: "receiptHandover",
+      message: "receipt handover is not a protected caller-controlled handover and cannot be observed",
+    })
+  } else {
+    handoverInfo = readReceiptHandover(handoverRaw)
+    if (!PROTECTED_HANDOVER_PROVENANCE.includes(handoverInfo.provenance)) {
+      pushReason(denyReasons, {
+        code: "invalid_receipt_provenance",
+        field: "receiptHandover.provenance",
+        message: "receipt handover provenance is not observed or independently_verified",
+      })
+    }
+  }
+
+  const observedReceipts = handoverInfo ? handoverInfo.receipts : []
+  if (handoverInfo) {
+    for (const receipt of observedReceipts) {
+      const classification = classifyReceiptProvenance(receipt, {
+        handover: handoverRaw,
+        trustedProducers,
+      })
+      if (!classification.enforce_eligible) {
+        pushReason(denyReasons, {
+          code: "invalid_receipt_provenance",
+          receipt: isObject(receipt) ? receipt.id ?? null : null,
+          message: "observed receipt does not carry enforce-eligible provenance",
+        })
+      }
+      pushDisclosure(disclosures, {
+        code: "receipt_provenance",
+        receipt: isObject(receipt) ? receipt.id ?? null : null,
+        level: classification.level,
+        adapter: handoverInfo.adapter,
+      })
+    }
+  }
+
+  for (const receipt of packet.evidence) {
+    if (!isObject(receipt)) continue
+    const classification = classifyReceiptProvenance(receipt, { handover: null, trustedProducers })
+    pushDisclosure(disclosures, {
+      code: "packet_receipt_provenance",
+      receipt: receipt.id ?? null,
+      level: classification.level,
+    })
+  }
+
+  const observedOutcomes = new Map()
+  for (const receipt of observedReceipts) {
+    if (!isObject(receipt) || !Array.isArray(receipt.results)) continue
+    for (const result of receipt.results) {
+      if (isObject(result) && nonEmpty(result.id) && !observedOutcomes.has(result.id)) {
+        observedOutcomes.set(result.id, result.result)
+      }
+    }
+  }
+  for (const receipt of packet.evidence) {
+    if (!isObject(receipt) || !Array.isArray(receipt.results)) continue
+    for (const result of receipt.results) {
+      if (!isObject(result) || !nonEmpty(result.id)) continue
+      if (observedOutcomes.has(result.id)) {
+        if (observedOutcomes.get(result.id) !== result.result) {
+          pushReason(denyReasons, {
+            code: "packet_evidence_mismatch",
+            receipt: receipt.id ?? null,
+            predicate: result.id,
+            message: "packet-embedded receipt outcome does not match the observed receipt handover",
+          })
+        }
+      } else {
+        pushDisclosure(disclosures, {
+          code: "packet_receipt_unobserved",
+          receipt: receipt.id ?? null,
+          predicate: result.id,
+        })
+      }
+    }
+  }
+
+  const inputsRaw = obs.inputs
+  let inputClosure = null
+  if (!Array.isArray(inputsRaw)) {
+    pushReason(incompleteReasons, {
+      code: "missing_input_closure",
+      field: "inputs",
+      message: "observed relevant input closure was not supplied",
+    })
+  } else {
+    const closure = new Map()
+    let invalid = false
+    for (const input of inputsRaw) {
+      if (!isObject(input) || !nonEmpty(input.ref) || !isDigest(input.digest)) {
+        invalid = true
+        break
+      }
+      if (closure.has(input.ref) && closure.get(input.ref) !== input.digest) {
+        invalid = true
+        break
+      }
+      closure.set(input.ref, input.digest)
+    }
+    if (invalid) {
+      pushReason(incompleteReasons, {
+        code: "missing_input_closure",
+        field: "inputs",
+        message: "observed input closure is malformed or conflicting",
+      })
+    } else {
+      inputClosure = closure
+    }
+  }
+  if (inputClosure && handoverInfo) {
+    for (const receipt of observedReceipts) {
+      if (!isObject(receipt) || !Array.isArray(receipt.inputs)) continue
+      for (const input of receipt.inputs) {
+        if (!isObject(input) || !nonEmpty(input.ref) || !isDigest(input.digest)) continue
+        if (!inputClosure.has(input.ref)) {
+          pushReason(incompleteReasons, {
+            code: "unverifiable_input_closure",
+            receipt: receipt.id ?? null,
+            field: input.ref,
+            message: "observed receipt input is not present in the observed input closure",
+          })
+        } else if (inputClosure.get(input.ref) !== input.digest) {
+          pushReason(denyReasons, {
+            code: "mismatched_input",
+            receipt: receipt.id ?? null,
+            field: input.ref,
+            message: "observed receipt input digest does not match the observed input closure",
+          })
+        }
+      }
+    }
+  }
+
+  if (obs.status !== undefined && obs.status !== null && obs.status !== "complete") {
+    pushReason(incompleteReasons, {
+      code: "observation_incomplete",
+      field: "status",
+      message: `current observation status is ${obs.status}`,
+    })
+    for (const reason of Array.isArray(obs.collection_reasons) ? obs.collection_reasons : []) {
+      pushReason(incompleteReasons, {
+        code: "observation_incomplete_reason",
+        observation_code: isObject(reason) ? reason.code ?? null : null,
+        predicate: isObject(reason) ? reason.predicate ?? null : null,
+      })
+    }
+  }
+
+  const coreComplete =
+    subjectComplete && specComplete && policyComplete && obsDiff !== null && obsChecks !== null
+  let approvalNeeded = false
+  if (coreComplete) {
+    const effectivePacket = {
+      schema_version: packet.schema_version,
+      id: packet.id,
+      created_at: packet.created_at,
+      subject: {
+        base: obsSubject.base,
+        head: obsSubject.head,
+        working_tree_digest: obsSubject.working_tree_digest,
+        reviewed_subject_digest: obsSubject.reviewed_subject_digest,
+      },
+      spec: {
+        id: obsSpec.id,
+        digest: obsSpec.digest,
+        scope: [...obsSpec.scope],
+        criteria: obsSpec.criteria.map((criterion) => ({
+          id: criterion.id,
+          text_digest: criterion.text_digest,
+        })),
+      },
+      policy_digest: obsPolicy,
+      diff: { files: [...obsDiff.files] },
+      checks: obsChecks.map((check) => ({ ...check })),
+      evidence: observedReceipts.map((receipt) => JSON.parse(JSON.stringify(receipt))),
+      exceptions: packet.exceptions.map((exception) => JSON.parse(JSON.stringify(exception))),
+    }
+    const effectiveDigest = packetDigest(effectivePacket)
+    const reboundFindings = { ...findings, packet_digest: effectiveDigest }
+    reboundFindings.findings_digest = findingsDigest(reboundFindings)
+    const reboundVerdict = {
+      ...verdict,
+      packet_digest: effectiveDigest,
+      findings_digest: reboundFindings.findings_digest,
+    }
+    const assessed = evaluateReviewGate({
+      packet: effectivePacket,
+      findings: reboundFindings,
+      verdict: reboundVerdict,
+      trustedProducers,
+      authorizedExceptions,
+      now,
+    })
+    if (assessed.decision === "deny") {
+      for (const reason of assessed.reasons) pushReason(denyReasons, reason)
+    } else if (assessed.decision === "incomplete") {
+      for (const reason of assessed.reasons) pushReason(incompleteReasons, reason)
+    } else if (assessed.decision === "requires_approval") {
+      approvalNeeded = true
+      for (const reason of assessed.reasons) pushReason(incompleteReasons, reason)
+    }
+    for (const disclosure of assessed.disclosures) pushDisclosure(disclosures, disclosure)
+  } else {
+    if (verdict.semantic === "REJECT") pushReason(denyReasons, { code: "semantic_reject" })
+    else if (verdict.semantic === "withheld") pushReason(incompleteReasons, { code: "verdict_withheld" })
+    const blockingFindings = findings.findings.filter((finding) => finding.severity === "blocking")
+    if (blockingFindings.length > 0) {
+      pushReason(denyReasons, {
+        code: "blocking_finding",
+        findings: blockingFindings.map((finding) => finding.id).sort(),
+      })
+    }
+    if (specComplete && obsDiff !== null) {
+      const scopeViolations = obsDiff.files.filter((file) => !pathAllowed(obsSpec.scope, file))
+      if (scopeViolations.length > 0) {
+        pushReason(denyReasons, {
+          code: "scope_violation",
+          files: [...new Set(scopeViolations)].sort(),
+        })
+      }
+    }
   }
 
   let decision

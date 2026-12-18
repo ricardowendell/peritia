@@ -8,6 +8,20 @@
 export const SCHEMA_VERSION = "1.0.0"
 export const OUTCOMES = Object.freeze(["pass", "fail", "unknown", "error", "not_applicable"])
 export const EVIDENCE_BASES = Object.freeze(["execution", "replay", "derived_grading"])
+// Producer provenance classification. "attested" is reserved for a future
+// attestation service; this slice creates no signatures or PKI. The producer
+// allowlist is compatibility trust configuration, not authentication: being
+// allowlisted never raises a receipt's provenance level.
+export const PROVENANCE_LEVELS = Object.freeze([
+  "declared",
+  "structurally_validated",
+  "observed",
+  "independently_verified",
+  "attested",
+])
+export const PROTECTED_HANDOVER_PROVENANCE = Object.freeze(["observed", "independently_verified"])
+export const ALLOWLIST_COMPATIBILITY_NOTE =
+  "trustedProducers is compatibility trust configuration, not authentication or provenance"
 export const EXECUTION_KEYS = Object.freeze(["model", "harness", "prompt_context", "fixtures_skills", "isolation", "environment"])
 export const GRADING_KEYS = Object.freeze(["oracle_assertions", "rubric", "judge", "scoring_policy"])
 export const RECEIPT_KEYS = Object.freeze([
@@ -361,5 +375,92 @@ export function regradeEligibility({ original = null, regraded = null, artifactS
     status: "compatible",
     eligible: true,
     reason: gradingChanged ? "grading_identity_changed" : "same_grading_identity",
+  }
+}
+
+// Protected caller-controlled receipt handover (SPEC-0173). A handover is a
+// live object branded in module-private state; plain JSON from a packet or
+// fixture cannot forge it, so embedded/self-authored receipts stay at most
+// declared/structurally_validated. This is a process-local trust boundary,
+// not a signature: a caller with equal workspace/process permissions can still
+// invoke the adapter or change the code it runs.
+const PROTECTED_HANDOVERS = new WeakMap()
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value))
+}
+
+function producerKeyOf(receipt) {
+  if (!isObject(receipt) || !isObject(receipt.producer)) return null
+  const { name, version } = receipt.producer
+  if (!nonEmpty(name) || !nonEmpty(version)) return null
+  return `${name}@${version}`
+}
+
+function structuralReceiptValid(receipt) {
+  const key = producerKeyOf(receipt)
+  if (!key) return false
+  return validateReceipt(receipt, { trustedProducers: [key] }).ok
+}
+
+export function createReceiptHandover({ adapter, provenance = "observed", receipts = [] } = {}) {
+  if (!nonEmpty(adapter)) throw new Error("protected receipt handover requires a caller-controlled adapter name")
+  if (provenance === "attested") {
+    throw new Error("attested provenance is optional and requires an attestation service not present in this slice")
+  }
+  if (!PROTECTED_HANDOVER_PROVENANCE.includes(provenance)) {
+    throw new Error(`receipt handover provenance must be one of ${PROTECTED_HANDOVER_PROVENANCE.join(", ")}`)
+  }
+  if (!Array.isArray(receipts)) throw new Error("receipt handover receipts must be an array")
+  const copies = receipts.map((receipt, index) => {
+    if (!isObject(receipt)) throw new Error(`receipt handover receipts[${index}] must be an object`)
+    return cloneJson(receipt)
+  })
+  const handover = Object.freeze({ kind: "protected_receipt_handover", adapter, provenance })
+  PROTECTED_HANDOVERS.set(handover, Object.freeze({ adapter, provenance, receipts: Object.freeze(copies) }))
+  return handover
+}
+
+export function isProtectedReceiptHandover(value) {
+  return isObject(value) && PROTECTED_HANDOVERS.has(value)
+}
+
+export function readReceiptHandover(handover) {
+  if (!isProtectedReceiptHandover(handover)) return null
+  const entry = PROTECTED_HANDOVERS.get(handover)
+  return {
+    adapter: entry.adapter,
+    provenance: entry.provenance,
+    receipts: entry.receipts.map(cloneJson),
+  }
+}
+
+// Highest provenance supported by protected handover, otherwise declared or
+// structurally_validated. The trusted-producer allowlist is deliberately not
+// consulted here: it is compatibility trust configuration, not authentication.
+export function classifyProducerProvenance(receipt, { handover = null } = {}) {
+  if (isProtectedReceiptHandover(handover)) {
+    const entry = PROTECTED_HANDOVERS.get(handover)
+    const wanted = canonical(receipt)
+    if (entry.receipts.some((candidate) => canonical(candidate) === wanted)) return entry.provenance
+  }
+  return structuralReceiptValid(receipt) ? "structurally_validated" : "declared"
+}
+
+export function classifyReceiptProvenance(receipt, { handover = null, trustedProducers = [] } = {}) {
+  const level = classifyProducerProvenance(receipt, { handover })
+  const trusted = trustedProducers instanceof Set
+    ? trustedProducers
+    : new Set(Array.isArray(trustedProducers) ? trustedProducers : [])
+  const key = producerKeyOf(receipt)
+  const structural =
+    level === "structurally_validated" || level === "observed" || level === "independently_verified"
+      ? structuralReceiptValid(receipt)
+      : false
+  return {
+    level,
+    structural,
+    allowlisted: Boolean(key && trusted.has(key)),
+    enforce_eligible: PROTECTED_HANDOVER_PROVENANCE.includes(level),
   }
 }

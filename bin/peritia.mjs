@@ -54,7 +54,7 @@ Commands:
   eval economics [options]  read-only model-free economics audit (audit-eval-economics)
   skill lint --root <path>  lint SKILL.md files and their eval corpus
   review packet [options]    collect a ReviewPacket (evidence only, not a gate)
-  review gate [options]      explicit fail-closed ReviewGateDecision
+  review gate [options]      explicit fail-closed ReviewGateDecision (assessment; --enforce current observed facts)
   evidence run <run-dir>...  read-only assessment of eval run directories
   evidence audit [options]   read-only audit of evidence documentation citations
   spec check [options]       read-only spec contract check (spec-check.mjs)
@@ -91,7 +91,10 @@ the legacy scripts' behavior; eval inspect status/--replay/--leaks, run-dir
 compare and eval economics are model-free. Legacy JSON artifacts record
 per-draw execution.cost/tokens; text output/economics show tokens and duration,
 not a new cost aggregate. review packet collects evidence only; review gate is
-the explicit fail-closed gate decision; evidence run/audit are read-only
+the explicit fail-closed gate decision (default assessment over supplied
+artifacts; --enforce freshly observes current facts through a protected local
+adapter/handover and exits 0 only for allow, 1 for deny/incomplete/
+requires_approval, 2 for invalid/read/observation errors); evidence run/audit are read-only
 assessments, not gate decisions or permission. CLI3 spec/implementation/decision
 and bootstrap operations are read-only assessments/observations, never
 authority; bootstrap state requires --json (legacy default text smoke mode is
@@ -421,15 +424,32 @@ are handled by the legacy collector exactly as before. Legacy exit codes remain.
 `
 
 const REVIEW_GATE_HELP = `Usage: peritia review gate [options]
+       peritia review gate --enforce --packet <file> --findings <file> --verdict <file>
+         --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path>
+         --checks <descriptor-json> [--trusted-producer <name@version>]...
+         [--authorized-exception <file>]... [--required-check <id>]...
+         [--now <iso>] [--json]
 
-Forwarded to scripts/check-review-gate.mjs unchanged. Computes the explicit
-fail-closed ReviewGateDecision (allow, deny, incomplete, requires_approval) from
-a verified fixture input or packet/findings/verdict files. Legacy options:
---input <fixture.json> or --packet <file> --findings <file> --verdict <file>,
---trusted-producer <name@version>, --authorized-exception <file>, --now <iso>,
---json. Trust comes only from caller-supplied options; the wrapper grants no
-trust, approval or merge authority. Legacy exit codes remain (0 valid gate
-result, 2 usage/read/JSON error); read-only, no model or network.
+Forwarded to scripts/check-review-gate.mjs unchanged.
+
+Assessment (default) computes the pure fail-closed ReviewGateDecision (allow,
+deny, incomplete, requires_approval) from --input <fixture.json> (assessment-
+only) or --packet/--findings/--verdict. Assessment exits 0 for any valid gate
+result and 2 for usage/read/JSON/argument errors; --input fixture gateOptions
+remain assessment-only and never supply enforcement authority.
+
+--enforce adds the explicit enforced review boundary: it freshly observes
+current subject/spec/policy/required-check/input facts locally through the
+protected caller-controlled adapter/handover using caller-supplied --checks
+descriptors, treats packet receipts as claims, and takes trusted producers,
+authorized exceptions, required checks and --now independently from the caller.
+Enforced exits: 0 only for allow, 1 for deny/incomplete/requires_approval, 2
+for invalid invocation/read/observation error. --now is validated whenever
+supplied and an expiring exception requires a valid independent --now (missing
+or invalid time never silently allows/approves). Exceptions are scoped and
+externally authorized; no producer self-waiver. The command is read-only for
+repository state, never merges, pushes, writes approvals or calls a model/
+network; the wrapper adds no trust, approval or merge authority.
 `
 
 const EVIDENCE_HELP = `Usage: peritia evidence <verb> [options]

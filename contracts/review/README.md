@@ -100,6 +100,57 @@ every contributing reason object, not just the winner.
   exception waives only the named required failure and still yields
   `requires_approval`, never `allow`.
 
+## Enforced review boundary (SPEC-0173)
+
+`evaluateReviewGate` remains the pure offline assessment over a self-contained
+packet/findings/verdict: it is useful for frozen fixtures and E1/E3 replay, but
+its subject/spec/policy/checks/evidence are packet claims and its CLI exits 0
+for every computed decision. The separate exported
+`evaluateEnforcedReviewBoundary({packet, findings, verdict, observations,
+authority})` is the explicit current-authorization boundary:
+
+- **Separately supplied current observations** cover the observed subject
+  (`base`, `head`, `working_tree_digest`, `reviewed_subject_digest`), observed
+  spec (`id`, `digest`, `scope`, positional AC criteria), observed policy
+  digest, observed `diff.files`, observed check definitions, the relevant
+  input closure, and a protected caller-controlled receipt handover. A missing
+  observation yields `incomplete`; stale/mismatched subject, spec, policy,
+  diff or check definition, a removed required check or an edited packet with
+  recomputed hashes yields `deny`. Missing required check definitions or an
+  unverifiable input closure yields `incomplete`.
+- **Caller authority** is separate from the packet/fixture: trusted producers
+  (compatibility allowlist, not authentication), authorized exceptions,
+  caller required-check authority and valid current time. Packet/fixture
+  `gateOptions` are assessment-only and never supply enforcement authority.
+  No producer may self-waive (`not_applicable` on a required check stays
+  incomplete). Exceptions must match the observed predicate/subject/spec/scope
+  and an externally supplied authorized record.
+- **Producer provenance** is explicit: `declared`, `structurally_validated`,
+  `observed`, `independently_verified` or optional reserved `attested` (no PKI
+  or attestation service in this slice). Receipts embedded/self-authored in a
+  packet or fixture are at most `declared`/`structurally_validated` and never
+  count as `observed`. Only a live protected handover created by the
+  caller-controlled adapter (`createReceiptHandover`, branded in module-private
+  state so plain JSON cannot forge it) can mark receipts `observed` or
+  `independently_verified`. This is a process-local trust boundary, not a
+  signature; callers sharing workspace/process permissions can still replace
+  code, descriptors or git state (see
+  [`docs/analysis/evidence/enforcement-boundary.md`](../../docs/analysis/evidence/enforcement-boundary.md)).
+- **Time and expiry**: a supplied `now` must be a valid ISO timestamp. In
+  enforced mode an exception with `expires_at` requires an independently
+  supplied valid `now`; missing time yields `incomplete`
+  (`exception_time_missing`) and invalid time yields `incomplete`
+  (`invalid_time`), never a silent `allow`/`requires_approval`. Assessment keeps
+  its historical disclosure behavior.
+- **CLI exits**: `scripts/check-review-gate.mjs` keeps assessment exits `0`/`2`
+  with `--input` assessment-only. `--enforce` freshly observes current facts
+  locally through the protected adapter/handover using caller-supplied check
+  descriptors (reusing the collector helpers; no separate observation JSON
+  authority file), and exits `0` only for `allow`, `1` for
+  `deny`/`incomplete`/`requires_approval`, and `2` for invalid
+  invocation/read/observation errors. It never merges, pushes, writes
+  approvals, or calls a model/network.
+
 ## Frozen fixtures
 
 `contracts/review/fixtures/*.json` are frozen inputs with expected decision,

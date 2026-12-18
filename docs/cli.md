@@ -3,7 +3,9 @@
 Status: **CLI4 read-only slice** (`V2.16.0` horizon, issues #89/#101) after
 CLI3 (`V2.11.0`, issue #88), CLI2 (`V2.11.0`, issue #87), CLI1 (`V2.10.0`, issue
 #86) and CLI0 (`V2.7.0`, issue #85), plus the `V2.19.0` **first-run** top-level
-commands `peritia init` and `peritia doctor` (`SPEC-0172`). One local,
+commands `peritia init` and `peritia doctor` (`SPEC-0172`), plus the `V2.20.0`
+explicit enforced review boundary behind `peritia review gate --enforce`
+(`SPEC-0173`). One local,
 dependency-free entry point forwarding existing evaluation/model-free and
 explicit paid/model operations, evidence/review operations, read-only
 spec/implementation/decision/helper and bootstrap inspection operations,
@@ -157,7 +159,7 @@ planned/unavailable; read-only capability discovery/doctor and plan-only
 | Command | Forwards to | Boundary and notes |
 | --- | --- | --- |
 | `peritia review packet [options]` | `scripts/review-packet.mjs [...]` | evidence collection only, not a gate or merge approval; forwards `--repo`, `--base`, `--head`, `--spec`, `--checks`, `--receipt`, `--trusted-producer`, `--created-at`, `--id`, `--json`; caller-supplied check descriptors are handled by the legacy collector and the wrapper adds no trust |
-| `peritia review gate [options]` | `scripts/check-review-gate.mjs [...]` | **explicit fail-closed gate**: computes the pure `ReviewGateDecision` (`allow`, `deny`, `incomplete`, `requires_approval`) from `--input <fixture>` or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`; trust only from caller options; exit 0 for any valid gate result, 2 for usage/read/JSON errors; a decision is policy data, not semantic approval or merge authorization |
+| `peritia review gate [options]` | `scripts/check-review-gate.mjs [...]` | **assessment or explicit enforced review boundary**. Assessment (default) computes the pure `ReviewGateDecision` (`allow`, `deny`, `incomplete`, `requires_approval`) from `--input <fixture>` (assessment-only) or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`; exit 0 for any valid assessment result, 2 for usage/read/JSON/argument errors; embedded fixture `gateOptions` are assessment-only. `--enforce` adds `--repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>` plus optional `--required-check <id>`; it freshly observes current subject/spec/policy/check/input facts locally through the protected caller-controlled adapter/handover (reusing collector helpers; no separate observation JSON authority file), treats packet receipts as claims, takes trusted producers/exceptions/required checks/`--now` only from the caller, and exits 0 only for `allow`, 1 for `deny`/`incomplete`/`requires_approval`, 2 for invalid invocation/read/observation error. `--now` is validated whenever supplied; an expiring exception requires a valid independent `--now` in enforced mode. A decision is policy data, never semantic approval, write or merge authorization |
 | `peritia evidence run <run-dir>...` | `scripts/check-eval-run.mjs [...]` | **read-only assessment** of eval run directories (leaks, contamination, lost gate, provenance, aborted/incomplete runs); not a gate or permission; exits 0/1/2 preserved |
 | `peritia evidence audit [options]` | `scripts/check-evidence.mjs [...]` | **read-only assessment** of evidence citations in coverage/matrix docs and the local store; `--store`, `--strict`, `--json`; not a gate or permission; exits 0/1/2 preserved |
 
@@ -200,12 +202,19 @@ add a cost report or change legacy artifacts.
 
 **Assessment vs explicit gate.** `review packet` only collects evidence;
 `evidence run` and `evidence audit` report read-only findings/assessments and
-never authorize anything; only `review gate` computes the explicit fail-closed
-gate decision, and still only over caller-supplied trust/exceptions. CLI3
-spec/implementation/decision/domain/bootstrap outputs are read-only
-assessments/observations (readiness is data, `--plan` is plan-only, `--stamp`
-prints only) and never grant authority. None of the commands grants merge
-authority, changes policy or invents trust.
+never authorize anything. `review gate` assessment computes the fail-closed
+decision over supplied artifacts using caller-supplied trust/exceptions and is
+useful for frozen fixtures/E3 replay; it is not current authorization. The
+separate `review gate --enforce` mode freshly observes current facts locally
+through the protected caller-controlled adapter/handover using caller-supplied
+check descriptors and takes trusted producers, authorized exceptions, required
+checks and time independently from the packet/fixture; it is documented in
+`docs/analysis/evidence/enforcement-boundary.md` with provenance levels,
+missing observations, expiring exceptions and enforced exits. `--input` and embedded `gateOptions` remain assessment-only and are
+rejected as enforcement authority. CLI3 spec/implementation/decision/domain/
+bootstrap outputs are read-only assessments/observations (readiness is data,
+`--plan` is plan-only, `--stamp` prints only) and never grant authority. None
+of the commands grants merge authority, changes policy or invents trust.
 
 ### CLI4 read-only capability commands
 
@@ -257,6 +266,18 @@ node bin/peritia.mjs evidence audit --json
 `review gate` on the healthy fixture prints `"decision": "allow"`; on
 `red-required-model-approve.json` it prints `"decision": "deny"`. Both outputs
 are the unchanged legacy `ReviewGateDecision` JSON.
+
+`review gate --enforce` (model-free, read-only; exits 0 only allow, 1
+deny/incomplete/requires_approval, 2 invalid/read/observation error):
+
+```sh
+node bin/peritia.mjs review gate --enforce --repo <dir> --base <rev> --head <rev> \
+  --spec <repo-relative-path> --checks <descriptor-json> \
+  --packet <packet.json> --findings <findings.json> --verdict <verdict.json> \
+  --trusted-producer review-collector@1.0.0 \
+  [--authorized-exception <authorized.json>] [--required-check <id>] \
+  [--now <iso>] --json
+```
 
 CLI2 model-free evaluation operations (no model or network):
 
@@ -353,7 +374,7 @@ Classes: **public** = reusable capability/checker for maintainers or agents;
 | `check-eval-run.mjs` | public | publication/evidence workflows, docs | `<run-dir>...`, `--help`; report stdout; exit 0/1/2 | read-only eval store; cwd paths; no model/network |
 | `check-evidence.mjs` | maintainer | selftest, docs publication checks | `--store <dir>`, `--strict`, `--json`, `--help`; findings stdout; exit 0/1/2 | reads coverage/matrix docs + store; default repo docs cwd + store home; no model/network |
 | `check-prose.mjs` | maintainer | prose corpus/evidence | `<corpus-dir>`, `--help`; JSON stdout + summary stderr; exit 0/1/2 | read-only; cwd path; no model/network |
-| `check-review-gate.mjs` | public | review-gate integration/tests/docs | `--input` or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`, `--help`; JSON/text stdout; exit 0/2 | read-only files; cwd paths; no model/network |
+| `check-review-gate.mjs` | public | review-gate integration/tests/docs | Assessment: `--input` (assessment-only) or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`, `--help`; exit 0/2. Enforced: `--enforce --repo --base --head --spec --checks --packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--required-check`, `--now`, `--json`; exit 0 allow / 1 deny-incomplete-requires_approval / 2 invalid-read-observation error; JSON/text stdout | read-only files and fresh local git/spec/check observation (caller descriptors run as existing collector behavior); cwd paths; no model/network/writes |
 | `check-sensor-parity.mjs` | maintainer | selftest, CI, bootstrap docs | no flags; summary stdout; exit 0/1 | reads fixtures and spawns JS/Python doc sensors; repo-relative paths; no model/network |
 | `check-staleness.mjs` | maintainer | coverage/staleness audit | `--check`, `--store <dir>`, `--coverage <file>`, `--skills <dir>`, `--json`, `--help`; report stdout; exit 0/1/2 | read-only store/coverage/skills; defaults cwd + home; no model/network |
 | `check-tdd-signature.mjs` | public | eval-run evidence reader | `<run-dir>...`, `--json`, `--help`; report stdout; exit 0/2 | read-only transcripts/run dirs; cwd paths; no model/network |
