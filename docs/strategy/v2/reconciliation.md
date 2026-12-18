@@ -1263,3 +1263,21 @@ tooling spike was mapped to #83/M5 and feeds #106 separately without blocking;
 after this horizon. No global/personal root mutation, `.agents` links,
 installer/registry/tarball/npm, new runtime dependency/shell/model/network/paid
 draw/schema/policy/CI change or tag is authorized.
+
+Delivered and closed (2026-12-18): `SPEC-0176`/TASK-199 (commits `cb82866`,
+`118d58e`, merge `f2e0a2d`) adds pure `activation.ts`, shared
+`activation-io.mjs`/`capability-profile.mjs` managed-observation model, thin
+apply/rollback scripts, wrapper dispatch/help and truthful docs/claims/
+transparency/evidence for authorized project-local activation apply/rollback
+(plan-digest + `--yes`, preimage backup/receipt `.peritia/activation/`,
+project-local native roots only, unmanaged preservation, idempotence,
+auto-restore, drift-refusing rollback, exits and limits; no global mutation/
+installer/registry/tarball/npm/#70/runtime dependency/shell/model/paid draw/
+tag). First review REJECTed idempotent short-circuit and plan/apply observation
+mismatch plus three low doc/null/temp-collision findings; fix commit `118d58e`
+was APPROVEd with no findings. Gates on main: validate-skills 18 clear; eval
+check 137 cases; capability transparency 6 docs; 448 lib/575 eval-lib/90
+bootstrap; parity 2/2; evidence 6/0/0; boundaries 119 modules/357 deps/0;
+typecheck; spec-check/preflight; plan empty. V2.21.0 is closed; #71 tarball and
+#70 adapters are next queued; #106/#108 schema/typing track, #42/#52/#102/#91/
+#88/#95/#98/#99/#72–#74 remainders stay open/conditional/budget-gated.

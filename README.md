@@ -594,14 +594,14 @@ spine. Current state:
   SPEC-0173–SPEC-0175 shipped). `#106` schema/typing inventory remains open; no
   PKI/sandbox/new dependency/schema version migration/frozen-artifact rewrite/
   paid draw.
-- **Active horizon V2.21.0 (project-local activation apply/rollback):**
-  `SPEC-0176` adds authorized `peritia activation apply` (exact plan digest +
-  `--yes`, preimage backup, atomic project-local native-root symlinks, apply
-  receipt, idempotence, auto-restore) and `peritia activation rollback`
+- **Delivered in V2.21.0 (horizon closed 2026-12-18):** project-local activation
+  apply/rollback — explicit `peritia activation apply` (exact plan digest +
+  `--yes`, preimage backup, project-local native symlinks only, apply receipt,
+  idempotence, auto-restore on failure) and `peritia activation rollback`
   (postimage verification, restore/remove only applied managed targets, drift
-  refusal), with truthful CLI/profile/capability/transparency docs and
-  model-free evidence. No global mutation/installer/registry/tarball/npm/#70/
-  runtime dependency/shell/model/paid draw/tag.
+  refusal), with truthful docs/claims/transparency and model-free evidence
+  (SPEC-0176 shipped). Queued next: #71 release tarball distribution and #70
+  native adapters; #106/#108 schema/typing track separately.
 - **Next progression (pending horizon activation):** #71 GitHub release tarball
   distribution (npm/npx later), #70 native adapters, #108/#106 schema/typing
   architecture track, #42 EKC, #52 applied gate evolution, #102 live outcome
