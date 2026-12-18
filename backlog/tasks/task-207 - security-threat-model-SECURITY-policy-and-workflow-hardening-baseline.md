@@ -1,9 +1,10 @@
 ---
 id: TASK-207
 title: 'security: threat model, SECURITY policy and workflow hardening baseline'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T13:57:00Z'
+updated_date: '2026-12-18T14:32:00Z'
 labels:
   - v2
   - security
@@ -27,5 +28,5 @@ Origin: #111 P0 M5 PROD3 first bounded slice (V2.24.0). Document threat model/tr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0181 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; threat model/SECURITY.md/workflow hardening/supply-chain baseline documented with honest limits and verified by negative tests.
+- [x] #1 SPEC-0181 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; threat model/SECURITY.md/workflow hardening/supply-chain baseline documented with honest limits and verified by negative tests.
 <!-- AC:END -->

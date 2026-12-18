@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "afdcf796-d560-4067-92af-18c1125c1cc6",
+  "slug": "SPEC-0181-security-baseline-threat-model-and-workflow-hardening",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T14:13:36.655Z",
+      "ended_at": "2026-12-18T14:13:38.120Z",
+      "duration_ms": 1465,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "f19536a5bf44e21bbe504ca6710a7c1ec6b9d6c81ea377b698cd73e7258db126",
+        "head_sha": "c34df3cf8c604781296ef889dbd0c90d90e31b68",
+        "policy_hash": "7b00246aff8994a33e3f1e3b4ff84c5cc6713818ac72c61544289730ade16a70"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-18T14:30:59.350Z",
+      "ended_at": "2026-12-18T14:30:59.467Z",
+      "duration_ms": 117,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "f19536a5bf44e21bbe504ca6710a7c1ec6b9d6c81ea377b698cd73e7258db126",
+        "head_sha": "5aea02f480f8fc4bf5aaf8e2bf27a8a734f3200a",
+        "policy_hash": "7b00246aff8994a33e3f1e3b4ff84c5cc6713818ac72c61544289730ade16a70"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T14:30:59.730Z",
+      "ended_at": "2026-12-18T14:31:01.130Z",
+      "duration_ms": 1400,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "f19536a5bf44e21bbe504ca6710a7c1ec6b9d6c81ea377b698cd73e7258db126",
+        "head_sha": "5aea02f480f8fc4bf5aaf8e2bf27a8a734f3200a",
+        "policy_hash": "7b00246aff8994a33e3f1e3b4ff84c5cc6713818ac72c61544289730ade16a70"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T14:31:01.133Z",
+      "ended_at": "2026-12-18T14:32:03.466Z",
+      "duration_ms": 62333,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "f19536a5bf44e21bbe504ca6710a7c1ec6b9d6c81ea377b698cd73e7258db126",
+        "head_sha": "5aea02f480f8fc4bf5aaf8e2bf27a8a734f3200a",
+        "policy_hash": "7b00246aff8994a33e3f1e3b4ff84c5cc6713818ac72c61544289730ade16a70"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T14:30:59.607Z",
+      "ended_at": "2026-12-18T14:32:03.656Z",
+      "duration_ms": 64049,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "f19536a5bf44e21bbe504ca6710a7c1ec6b9d6c81ea377b698cd73e7258db126",
+        "head_sha": "5aea02f480f8fc4bf5aaf8e2bf27a8a734f3200a",
+        "policy_hash": "7b00246aff8994a33e3f1e3b4ff84c5cc6713818ac72c61544289730ade16a70"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-18T14:32:04.641Z",
+      "ended_at": "2026-12-18T14:32:05.379Z",
+      "duration_ms": 738,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "f19536a5bf44e21bbe504ca6710a7c1ec6b9d6c81ea377b698cd73e7258db126",
+        "head_sha": "5aea02f480f8fc4bf5aaf8e2bf27a8a734f3200a",
+        "policy_hash": "7b00246aff8994a33e3f1e3b4ff84c5cc6713818ac72c61544289730ade16a70"
+      }
+    }
+  ]
+}
