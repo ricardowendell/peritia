@@ -704,21 +704,20 @@ spine. Current state:
   dependency/lockfile/extra CI jobs/security/coverage ratchets or policy
   change; the bounded durable journal and read-only recovery status arrived in
   the V2.24.0 horizon below.
-- **Active horizon V2.24.0 (security baseline and activation crash-safety):**
-  `SPEC-0181` documents a proportionate threat model/risk register and honest
-  SECURITY policy, hardens the workflow with minimal permissions, verified
-  immutable action pins and fork-safe no-secret handling, and adds a pure
-  workflow-security validator plus supply-chain inventory (#111 first slice);
-  `SPEC-0182` adds a bounded durable activation transaction/recovery protocol
-  (pre-mutation journal/preimage ordering, fsync/atomic-rename decision, prior
-  rollback ownership, existing-CLI refusal/reconciliation/repeated recovery,
-  v1 compatibility/version refusal, doctor recovery status, runbook/diagrams,
-  V2.23 fidelity fixes; #109 slices C+E); `SPEC-0183` adds cooperative
-  per-project exclusive lock/stale-lock safety, immediate path-chain/target
-  revalidation/no-clobber and race hardening with real-subprocess tests (#109
-  slice D). No new dependency/lockfile, GitHub admin/security settings, new CI
-  jobs/scanners, DB/daemon/network/global lock, sandbox/PKI claim, global
-  mutation, policy/CI change, paid draw or tag.
+- **Delivered in V2.24.0 (horizon closed 2026-12-18):** security baseline and
+  activation crash-safety — threat model/risk register and honest SECURITY
+  policy, minimal-permission SHA-pinned fork-safe workflow hardening with pure
+  workflow-security validator and dev-dependency supply-chain policy (#111
+  first slice; SPEC-0181); bounded durable activation journal/preimage+fsync
+  ordering, prior rollback ownership, existing-CLI refusal/reconciliation/
+  repeated recovery, v1/version compatibility, read-only doctor recovery
+  status, runbook/state diagrams and V2.23 fidelity fixes (#109 slices C+E;
+  SPEC-0182); cooperative per-project exclusive lock/transition guard/
+  stale-lock safety, immediate path-chain/target revalidation/no-clobber and
+  race hardening with real-subprocess tests (#109 slice D; SPEC-0183). No new
+  dependency/lockfile, GitHub admin/security settings, new CI jobs/scanners,
+  DB/daemon/network/global lock, sandbox/PKI claim, global mutation, policy/CI
+  change, paid draw or tag.
 - **Next progression (pending horizon activation):** #110 follow-ups (CI job
   design/matrix, coverage/lint ratchets, rulesets/release workflow), remaining
   #111 supply-chain/scanner slices, #112 read-only architecture/readiness
