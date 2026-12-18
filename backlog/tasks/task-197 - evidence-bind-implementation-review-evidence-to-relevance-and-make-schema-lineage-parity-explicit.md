@@ -3,9 +3,10 @@ id: TASK-197
 title: >-
   evidence: bind implementation/review evidence to relevance and make
   schema/lineage parity explicit
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T00:21:00Z'
+updated_date: '2026-12-18T01:54:00Z'
 labels:
   - v2
   - evidence
@@ -33,5 +34,5 @@ Origin: #107 P0 evidence integrity (I3/I6), split into SPEC-0174; depends on SPE
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0174 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
+- [x] #1 SPEC-0174 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
 <!-- AC:END -->

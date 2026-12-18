@@ -3,9 +3,10 @@ id: TASK-196
 title: >-
   review: enforce current-subject binding, provenance and explicit authority at
   the review gate boundary
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T00:21:00Z'
+updated_date: '2026-12-18T01:54:00Z'
 labels:
   - v2
   - evidence
@@ -30,5 +31,5 @@ Origin: #107 P0 evidence integrity (I1/I2/I5), split into SPEC-0173. Add an expl
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0173 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
+- [x] #1 SPEC-0173 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
 <!-- AC:END -->

@@ -3,9 +3,10 @@ id: TASK-198
 title: >-
   review: harden collector exact paths, read failures, fingerprints and effect
   boundaries
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T00:21:00Z'
+updated_date: '2026-12-18T01:54:00Z'
 labels:
   - v2
   - evidence
@@ -30,5 +31,5 @@ Origin: #107 P0/P1 evidence integrity (I4), split into SPEC-0175. Harden review-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0175 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
+- [x] #1 SPEC-0175 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
 <!-- AC:END -->
