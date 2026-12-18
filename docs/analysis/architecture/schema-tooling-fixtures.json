@@ -1,0 +1,3801 @@
+{
+  "fixture_version": "1.0.0",
+  "description": "Frozen model-free oracle fixtures and canonical golden vectors for SPEC-0178 (#108) schema tooling evaluation. Frozen before candidate runs; no repository contract/validator/fixture/dependency change.",
+  "frozen_at_base_commit": "2e7d4b737a2d4f27daf74910b186446e0afc5928",
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "darwin arm64",
+    "npm": "11.19.1",
+    "date": "2026-12-18"
+  },
+  "oracle_sources": [
+    "contracts/evidence/evidence.schema.json (JSON Schema 2020-12)",
+    "contracts/evidence/README.md and contracts/evidence/fixtures/schema-parity.json",
+    "scripts/lib/evidence-contract.mjs at base commit",
+    "contracts/review/README.md, contracts/review/fixtures/healthy-diff.json and scripts/lib/review-gate.mjs at base commit",
+    "RFC 8785 JCS / canonicalize@5.1.0 observed behavior for JCS fields; independent reference source in independent_reference"
+  ],
+  "hard_constraints": [
+    "No repository package.json/package-lock.json/node_modules change; isolated temp provisioning only.",
+    "No runtime/schema dependency adoption, no normative contract/validator/fixture/history change.",
+    "No coercion/defaults/field removal; strict closed schemas; unnamed/unknown outcomes fail closed.",
+    "Strict dialect JSON Schema 2020-12; trusted local schemas only; no remote schema fetch; no runtime network; bounded input; no dynamic code from untrusted input.",
+    "Preserve historical digests; no silent rehash; schema validity never grants trust/authority; structural vs semantic/contextual/policy layers remain separate.",
+    "No model/paid draw; no tag; clean public-fork/no-credential workflow."
+  ],
+  "evidence_receipt_cases": [
+    {
+      "name": "valid-explicit-digest-base",
+      "source": "contracts/evidence/fixtures/schema-parity.json#valid-explicit-digest-base",
+      "description": "base digest is explicit and accepted by schema and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490"
+    },
+    {
+      "name": "valid-explicit-null-base",
+      "source": "contracts/evidence/fixtures/schema-parity.json#valid-explicit-null-base",
+      "description": "base:null is explicitly allowed by schema oneOf and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": null,
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:d6f47fc3b7363ec70c91e656688183b6bb1a769b42fb10382ccc83f5677eacd5"
+    },
+    {
+      "name": "absent-subject-base",
+      "source": "contracts/evidence/fixtures/schema-parity.json#absent-subject-base",
+      "description": "absent subject.base is rejected by both schema required and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "missing_subject_base"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:14c1b013089e37b139f82f8c616914a97cf34269231dae3ecd6ea88805b6ae93"
+    },
+    {
+      "name": "valid-created-at-no-millis",
+      "source": "contracts/evidence/fixtures/schema-parity.json#valid-created-at-no-millis",
+      "description": "second-precision ISO timestamp is accepted by schema pattern and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:caa707cc718106cab928fa3099d2c729d592af9837980396388962eea1839029"
+    },
+    {
+      "name": "invalid-created-at",
+      "source": "contracts/evidence/fixtures/schema-parity.json#invalid-created-at",
+      "description": "non ISO timestamp fails schema pattern and runtime format",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15 00:00:00",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "malformed_created_at"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:965969a834913e38ecf52200d51a012480e44d442239d0ec9e45f6bbdcd804c1"
+    },
+    {
+      "name": "invalid-created-at-month",
+      "source": "contracts/evidence/fixtures/schema-parity.json#invalid-created-at-month",
+      "description": "regex-shaped timestamp with invalid month 13 fails schema pattern and runtime calendar validation",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-13-15T00:00:00Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "malformed_created_at"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:7fc13a8ff6993654aae20be6703b861f26b9e249c2ad571ed5da9b0e2dde382a"
+    },
+    {
+      "name": "invalid-created-at-calendar-day",
+      "source": "contracts/evidence/fixtures/schema-parity.json#invalid-created-at-calendar-day",
+      "description": "timestamp passing numeric range pattern but invalid calendar day fails date-time format validation and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-02-30T00:00:00Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "malformed_created_at"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:0c5b36f45e53964948f30de571f9aa0d9e3e8916cd09595dd3d0c899005f483f"
+    },
+    {
+      "name": "derived-grading-missing-derived-from",
+      "source": "contracts/evidence/fixtures/schema-parity.json#derived-grading-missing-derived-from",
+      "description": "derived_grading requires a parent reference object",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "invalid_derived_from"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:f1fcb90bde04207eb7d9e9b5ebaa4352f4b1ec5c814f4056228cd96d01f01220"
+    },
+    {
+      "name": "derived-grading-null-derived-from",
+      "source": "contracts/evidence/fixtures/schema-parity.json#derived-grading-null-derived-from",
+      "description": "derived_grading cannot use a null parent",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "invalid_derived_from"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:784ee5eb956ce132e707d1dddbdf3a8bdc202466b0d50d34fedad01cb5821f39"
+    },
+    {
+      "name": "execution-with-derived-from",
+      "source": "contracts/evidence/fixtures/schema-parity.json#execution-with-derived-from",
+      "description": "non derived_grading receipt cannot carry a parent object",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": {
+          "kind": "receipt",
+          "id": "receipt-parent-001",
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "invalid_derived_from"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:c2aa0f204f40bbf7912b480ae199f34439c243d991854b5a2dbc76097b761b9b"
+    },
+    {
+      "name": "execution-with-null-derived-from",
+      "source": "contracts/evidence/fixtures/schema-parity.json#execution-with-null-derived-from",
+      "description": "non derived_grading receipt may carry explicit null derived_from",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490"
+    },
+    {
+      "name": "valid-derived-grading-artifact",
+      "source": "contracts/evidence/fixtures/schema-parity.json#valid-derived-grading-artifact",
+      "description": "derived_grading with one artifact parent object is valid",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": {
+          "kind": "artifact",
+          "id": "artifact-execution-001",
+          "digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": true,
+        "runtime_codes": [],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:925de72609cee5356499b7931979fbc2f7fd81a358307bf8e7d6d2eb41833acb"
+    },
+    {
+      "name": "unknown-receipt-field",
+      "source": "contracts/evidence/fixtures/schema-parity.json#unknown-receipt-field",
+      "description": "unknown receipt field is rejected by additionalProperties and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ],
+        "confidence": "high"
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "unknown_field"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:26a19ecef45b519b8b5d44842f699ca883cf753e8c6872ab0a71c7803bb9af94"
+    },
+    {
+      "name": "unknown-subject-field",
+      "source": "contracts/evidence/fixtures/schema-parity.json#unknown-subject-field",
+      "description": "unknown subject field is rejected by schema and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "extra": "x"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "unknown_field"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:304322e14839b7559b4288c0f01f2362490df4f8b64b06f25080ce4f5a6928b1"
+    },
+    {
+      "name": "unknown-identity-field",
+      "source": "contracts/evidence/fixtures/schema-parity.json#unknown-identity-field",
+      "description": "unknown execution identity field is rejected by schema and runtime",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown",
+          "extra": "x"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": false,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "unknown_field"
+        ],
+        "boundary": "structural"
+      },
+      "receipt_digest": "sha256:330efc588b607556c6e40367b837b0e9fb61e8badecc35ec4965e777d654ea01"
+    },
+    {
+      "name": "duplicate-predicate-id",
+      "source": "contracts/evidence/fixtures/schema-parity.json#duplicate-predicate-id",
+      "description": "standard JSON Schema 2020-12 accepts duplicate predicate ids structurally; runtime rejects duplicate_predicate as a separate cross-field semantic rule",
+      "receipt": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass"
+          },
+          {
+            "id": "run-provenance",
+            "result": "fail"
+          }
+        ]
+      },
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": false,
+        "runtime_codes": [
+          "duplicate_predicate"
+        ],
+        "boundary": "semantic"
+      },
+      "receipt_digest": "sha256:c41abd6246d950bd529f406b1e35255aa5b642f45e15d68c75ca4b788a8ac1b7"
+    },
+    {
+      "name": "valid-known-identity-regrade",
+      "source": "contracts/evidence/fixtures/schema-parity.json#valid-known-identity-regrade",
+      "description": "known complete execution identity, resolved parent digest, sufficient artifact and unchanged context permit compatible regrade",
+      "kind": "regrade_lineage",
+      "original": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "model-a@1",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "prompt-context@1",
+          "fixtures_skills": "fixtures-skills@1",
+          "isolation": "isolation@1",
+          "environment": "environment@1"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "regraded": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "model-a@1",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "prompt-context@1",
+          "fixtures_skills": "fixtures-skills@1",
+          "isolation": "isolation@1",
+          "environment": "environment@1"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": {
+          "kind": "receipt",
+          "id": "receipt-valid-001",
+          "digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "original_digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228",
+      "artifact_sufficient": true,
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": true,
+        "runtime_codes": [],
+        "boundary": "semantic",
+        "regrade": {
+          "status": "compatible",
+          "eligible": true,
+          "reason": "grading_identity_changed"
+        }
+      },
+      "original_digest_sha256": "sha256:a016a192f9323e25b5266cb2271d0806e2222d5a75465a50354fdf651ae19c6b",
+      "regraded_digest_sha256": "sha256:57bd7505541c5d16cfc1f27d80fcd43bb64f6688558e537633ecebfd05517469"
+    },
+    {
+      "name": "unknown-execution-identity-regrade",
+      "source": "contracts/evidence/fixtures/schema-parity.json#unknown-execution-identity-regrade",
+      "description": "explicit unknown execution identity fields are not inferred equivalent and are ineligible for consequential reuse",
+      "kind": "regrade_lineage",
+      "original": {
+        "schema_version": "1.0.0",
+        "id": "receipt-valid-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "checkRun@1.0.0",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "checkRun@1.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "regraded": {
+        "schema_version": "1.0.0",
+        "id": "receipt-regraded-001",
+        "created_at": "2026-12-15T00:00:00.000Z",
+        "producer": {
+          "name": "runcheck",
+          "version": "1.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "tree": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "inputs": [
+          {
+            "ref": "runs/run-1/manifest.json",
+            "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          {
+            "ref": "runs/run-1/cases/sample--01/result.json",
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "checkRun@1.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "oracle@2",
+          "rubric": "run provenance (leak, skillGate, infrastructure)",
+          "judge": "unknown",
+          "scoring_policy": "regrade-policy@2"
+        },
+        "evidence_basis": "derived_grading",
+        "derived_from": {
+          "kind": "receipt",
+          "id": "receipt-valid-001",
+          "digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228"
+        },
+        "results": [
+          {
+            "id": "run-provenance",
+            "result": "pass",
+            "message": "no findings"
+          }
+        ]
+      },
+      "original_digest": "sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228",
+      "artifact_sufficient": true,
+      "oracle": {
+        "schema_structural_valid": true,
+        "runtime_structural_valid": true,
+        "runtime_codes": [],
+        "boundary": "semantic",
+        "regrade": {
+          "status": "incompatible",
+          "eligible": false,
+          "reason": "unknown_execution_identity",
+          "unknown_fields": [
+            "model",
+            "prompt_context",
+            "isolation",
+            "environment"
+          ]
+        }
+      },
+      "original_digest_sha256": "sha256:43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490",
+      "regraded_digest_sha256": "sha256:aeba08c1450d8c39aecce4f886c91be4d00f9c114cb58b63bda797e0370905ce"
+    }
+  ],
+  "review_subset": {
+    "source": "contracts/review/fixtures/healthy-diff.json + derived adversarial variants",
+    "expected_decisions_present_in_repo_fixtures": "3 allow, 8 deny, 1 incomplete, 1 requires_approval across 13 files",
+    "cases": [
+      {
+        "name": "healthy-diff",
+        "description": "Frozen healthy-diff packet/findings/verdict (allow, evidence_basis disclosure)",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": true,
+          "runtime_validators_ok": true,
+          "structural_codes": [],
+          "gate": {
+            "decision": "allow",
+            "reason_codes": [],
+            "disclosure_codes": [
+              "evidence_basis"
+            ]
+          },
+          "boundary": "cross_field_semantic"
+        },
+        "case_digest": "sha256:3e05ad5b16b388aa8f7cfc8158b5437065cf1483e2c2808556b44279744f57f5"
+      },
+      {
+        "name": "packet-missing-nested-required",
+        "description": "Packet check missing required boolean: structural failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint"
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": false,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "malformed_checks"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_packet",
+              "malformed_checks"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "structural"
+        },
+        "case_digest": "sha256:9cc2b7ff5c0023311473bce4ca1238aa790b0b78b20a435f3b1b8e55dacbb58e"
+      },
+      {
+        "name": "packet-unknown-nested-field",
+        "description": "Unknown field inside nested spec criterion: structural failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+                "extra": "x"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": false,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "unknown_field"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_packet",
+              "unknown_field"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "structural"
+        },
+        "case_digest": "sha256:17172ca9d17962455d5253b9f038ab934b07f3c482ddda3649060a337376da87"
+      },
+      {
+        "name": "finding-invalid-enum",
+        "description": "Finding severity outside blocking|should-fix|nit: structural failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [
+            {
+              "id": "F-1",
+              "severity": "blocker",
+              "criterion_refs": [
+                "AC-1"
+              ],
+              "file": "scripts/lib/review-gate.mjs",
+              "line": 1,
+              "evidence_refs": [
+                "lint"
+              ],
+              "expected": "x",
+              "observed": "y",
+              "action": "z"
+            }
+          ],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": false,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "invalid_severity"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_findings",
+              "invalid_severity"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "structural"
+        },
+        "case_digest": "sha256:61a5637295f6ad5a5547238aa66cd41689dcc0ecc10211c3795bc8b2321e67f7"
+      },
+      {
+        "name": "verdict-invalid-enum",
+        "description": "Verdict semantic outside APPROVE|REJECT|withheld: structural failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "PASS",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": false,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "invalid_semantic_verdict"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_verdict",
+              "invalid_semantic_verdict"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "structural"
+        },
+        "case_digest": "sha256:9b12620c687a11e2f5243aa13b10f30a1d46afa99af62aec8b7942d0418d0440"
+      },
+      {
+        "name": "packet-invalid-digest",
+        "description": "Malformed policy_digest: structural failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "not-a-digest",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": false,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "malformed_policy_digest"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_packet",
+              "malformed_policy_digest"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "structural"
+        },
+        "case_digest": "sha256:23eda115a9953f53c5aabbf591461de2d5e684c56ba74980f8ffbb9ebea9f2c2"
+      },
+      {
+        "name": "packet-missing-subject-field",
+        "description": "Missing nested subject.head: structural failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": false,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "malformed_subject"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_packet",
+              "malformed_subject"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "structural"
+        },
+        "case_digest": "sha256:fc19e5ebb3a9fa2c8bd728edfe391839117f5844a257fb2cb0d0a9489cc70583"
+      },
+      {
+        "name": "duplicate-check-id",
+        "description": "Duplicate check id: standard-schema-accepts/runtime-rejects uniqueness boundary (documented semantic boundary)",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "lint",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": true,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "duplicate_check"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_packet",
+              "duplicate_check"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "schema_semantic_boundary"
+        },
+        "case_digest": "sha256:07570575b872cdb5126322ff7c7abb933d5124c879e4456ba59d1039e9da7bc2"
+      },
+      {
+        "name": "findings-digest-mismatch",
+        "description": "Findings body edited without updating findings_digest: cross-field semantic failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": true,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "findings_digest_mismatch"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_findings",
+              "findings_digest_mismatch"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "cross_field_semantic"
+        },
+        "case_digest": "sha256:2c42792930ddc1502c691e8b01123c7672a4bb91403eac5aa31d6b951116d4fe"
+      },
+      {
+        "name": "verdict-digest-mismatch",
+        "description": "Verdict references a different findings digest: cross-field semantic failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:acbfaad2bbfbf519b9b8016599c327bc6cb47458e0710b8be62a995d466d58aa"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": true,
+          "runtime_validators_ok": false,
+          "structural_codes": [
+            "verdict_findings_mismatch"
+          ],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "invalid_verdict",
+              "verdict_findings_mismatch"
+            ],
+            "disclosure_codes": []
+          },
+          "boundary": "cross_field_semantic"
+        },
+        "case_digest": "sha256:a58a7a477f2a7897e5d3b37653d8a26092144b1aea733e96224f0e10be1d7e01"
+      },
+      {
+        "name": "scope-violation",
+        "description": "Changed file outside spec.scope; packet/findings/verdict digest chain consistent: cross-field semantic failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs",
+              "scripts/lib/other.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:a121fe47e4722a6e2f48eefbcfb15604ab3d324d7c9a528709768592522f6977",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:3e5e66c8c48831d61efda1ceb1a16201209e9f19e28c16127da443ede7af16c2"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:a121fe47e4722a6e2f48eefbcfb15604ab3d324d7c9a528709768592522f6977",
+          "findings_digest": "sha256:3e5e66c8c48831d61efda1ceb1a16201209e9f19e28c16127da443ede7af16c2",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": true,
+          "runtime_validators_ok": true,
+          "structural_codes": [],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "scope_violation"
+            ],
+            "disclosure_codes": [
+              "evidence_basis"
+            ]
+          },
+          "boundary": "cross_field_semantic"
+        },
+        "case_digest": "sha256:61ca861bd9e7e9013a3ef3ceb756e045988bff390acdfa17067da4d6a7471d82"
+      },
+      {
+        "name": "missing-ac-coverage",
+        "description": "AC-2 missing from findings criteria_coverage; digests recomputed: cross-field semantic failure",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "satisfied",
+              "evidence_refs": [
+                "lint"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:19cb748b87b269b2b8325ac9c3d56050cf95885823824b874a7e95d616d633c5"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:19cb748b87b269b2b8325ac9c3d56050cf95885823824b874a7e95d616d633c5",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": true,
+          "runtime_validators_ok": true,
+          "structural_codes": [],
+          "gate": {
+            "decision": "incomplete",
+            "reason_codes": [
+              "missing_ac_coverage"
+            ],
+            "disclosure_codes": [
+              "evidence_basis"
+            ]
+          },
+          "boundary": "cross_field_semantic"
+        },
+        "case_digest": "sha256:3a7626f42338e1db2bae48fd17bbeac8d0d0149c0f176f1184fe9d8e17096ec3"
+      },
+      {
+        "name": "blocking-finding-approve",
+        "description": "Blocking finding + violated AC-1 despite semantic APPROVE: cross-field semantic deny",
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-healthy-001",
+          "created_at": "2026-12-16T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0126",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "scripts/lib/review-gate.mjs",
+              "contracts/review/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "scripts/lib/review-gate.mjs"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            },
+            {
+              "id": "unit-tests",
+              "required": true
+            }
+          ],
+          "evidence": [
+            {
+              "schema_version": "1.0.0",
+              "id": "receipt-review-001",
+              "created_at": "2026-12-16T00:00:00.000Z",
+              "producer": {
+                "name": "gate-runner",
+                "version": "1.0.0"
+              },
+              "subject": {
+                "repo": "ricardowendell/peritia",
+                "base": null,
+                "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+              },
+              "inputs": [
+                {
+                  "ref": "diff.patch",
+                  "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+                }
+              ],
+              "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+              "execution_identity": {
+                "model": "unknown",
+                "harness": "gate-runner@1.0.0",
+                "prompt_context": "unknown",
+                "fixtures_skills": "unknown",
+                "isolation": "unknown",
+                "environment": "unknown"
+              },
+              "grading_identity": {
+                "oracle_assertions": "gate-runner@1.0.0",
+                "rubric": "declared checks",
+                "judge": "unknown",
+                "scoring_policy": "gate-runner@1.0.0"
+              },
+              "evidence_basis": "execution",
+              "derived_from": null,
+              "results": [
+                {
+                  "id": "lint",
+                  "result": "pass"
+                },
+                {
+                  "id": "unit-tests",
+                  "result": "pass"
+                }
+              ]
+            }
+          ],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings": [
+            {
+              "id": "F-1",
+              "severity": "blocking",
+              "criterion_refs": [
+                "AC-1"
+              ],
+              "file": "scripts/lib/review-gate.mjs",
+              "line": 1,
+              "evidence_refs": [
+                "lint"
+              ],
+              "expected": "lint passes",
+              "observed": "lint fails",
+              "action": "fix lint"
+            }
+          ],
+          "criteria_coverage": [
+            {
+              "id": "AC-1",
+              "status": "violated",
+              "evidence_refs": [
+                "lint"
+              ],
+              "finding_ids": [
+                "F-1"
+              ]
+            },
+            {
+              "id": "AC-2",
+              "status": "satisfied",
+              "evidence_refs": [
+                "unit-tests"
+              ]
+            }
+          ],
+          "findings_digest": "sha256:6c1bbd2be7be7fa61f7b858a986a62fc7b54a807fcdd21080d2bea344f257a7a"
+        },
+        "verdict": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:3576149c1e05a1e4fc9567723813ca0047fc5060218c23a761926b6f758dac41",
+          "findings_digest": "sha256:6c1bbd2be7be7fa61f7b858a986a62fc7b54a807fcdd21080d2bea344f257a7a",
+          "semantic": "APPROVE",
+          "rationale": null
+        },
+        "gateOptions": {
+          "trustedProducers": [
+            "gate-runner@1.0.0"
+          ],
+          "authorizedExceptions": [],
+          "now": null
+        },
+        "oracle": {
+          "structural_schema_valid": true,
+          "runtime_validators_ok": true,
+          "structural_codes": [],
+          "gate": {
+            "decision": "deny",
+            "reason_codes": [
+              "blocking_finding"
+            ],
+            "disclosure_codes": [
+              "evidence_basis"
+            ]
+          },
+          "boundary": "cross_field_semantic"
+        },
+        "case_digest": "sha256:841ddf539537f1a0e89736479ed8c84a746b89c491219b806f25e2604a7c8e13"
+      }
+    ]
+  },
+  "canonical_json": {
+    "algorithm": "RFC 8785 JSON Canonicalization Scheme (JCS) compared against current sorted-key canonical() implementation",
+    "features": {
+      "unicode_escape": "UTF-16 code-unit sort; no non-ASCII escaping; JSON.stringify string escaping"
+    },
+    "independent_reference": {
+      "description": "Independent reference implementation of RFC 8785 JCS subset (UTF-16 key sort, JSON.stringify string/number serialization, rejection of non-finite/lone-surrogate/undefined/BigInt) plus duplicate-key scanner; written in the spike temp workspace, not a repository file.",
+      "independent_jcs_sha256": "f258dceb9e5e63ae26f3729c57f6d7e69a2f2db41e6eb74a1e7284ecdc7b23c2",
+      "independent_jcs_source": "function independentJcs(value) {\n  const isWellFormed = (s) => typeof s.toWellFormed === \"function\" ? s.toWellFormed() === s : true;\n  const enc = (v) => {\n    if (v === null) return \"null\";\n    if (typeof v === \"boolean\") return v ? \"true\" : \"false\";\n    if (typeof v === \"number\") {\n      if (!Number.isFinite(v)) throw new Error(\"non-finite number\");\n      return JSON.stringify(v);\n    }\n    if (typeof v === \"string\") {\n      if (!isWellFormed(v)) throw new Error(\"lone surrogate\");\n      return JSON.stringify(v);\n    }\n    if (Array.isArray(v)) return \"[\" + v.map((x) => {\n      if (x === undefined) throw new Error(\"undefined array element\");\n      return enc(x);\n    }).join(\",\") + \"]\";\n    if (typeof v === \"object\") {\n      const keys = Object.keys(v).sort();\n      const parts = [];\n      for (const k of keys) {\n        if (v[k] === undefined) throw new Error(\"undefined object property\");\n        if (!isWellFormed(k)) throw new Error(\"lone surrogate key\");\n        parts.push(JSON.stringify(k) + \":\" + enc(v[k]));\n      }\n      return \"{\" + parts.join(\",\") + \"}\";\n    }\n    throw new Error(\"unsupported JSON value: \" + typeof v);\n  };\n  return enc(value);\n}",
+      "duplicate_key_scanner_sha256": "e4ddfaf00a508dc2fc99bb1077f6b2f3d8ce1a89d315dcfe8473f199f152b431",
+      "duplicate_key_scanner_source": "function rejectDuplicateKeys(raw) {\n  let i = 0;\n  const ws = () => { while (/\\s/.test(raw[i] || \"\")) i++; };\n  const str = () => { const start = i; i++; while (i < raw.length) { if (raw[i] === \"\\\\\") { i += 2; continue; } if (raw[i] === '\"') { i++; return JSON.parse(raw.slice(start, i)); } i++; } throw new Error(\"unterminated string\"); };\n  const val = () => {\n    ws();\n    if (raw[i] === \"{\") {\n      i++; ws(); const keys = new Set();\n      if (raw[i] === \"}\") { i++; return; }\n      while (true) {\n        ws(); if (raw[i] !== '\"') throw new Error(\"expected key\"); const k = str();\n        if (keys.has(k)) throw new Error(\"duplicate key \" + k);\n        keys.add(k); ws(); if (raw[i] !== \":\") throw new Error(\"expected colon\"); i++;\n        val(); ws();\n        if (raw[i] === \",\") { i++; continue; }\n        if (raw[i] === \"}\") { i++; return; }\n        throw new Error(\"expected object end\");\n      }\n    }\n    if (raw[i] === \"[\") { i++; ws(); if (raw[i] === \"]\") { i++; return; } while (true) { val(); ws(); if (raw[i] === \",\") { i++; continue; } if (raw[i] === \"]\") { i++; return; } throw new Error(\"expected array end\"); } }\n    if (raw[i] === '\"') { str(); return; }\n    const m = /^-?(0|[1-9]\\d*)(\\.\\d+)?([eE][+-]?\\d+)?|^(true|false|null)/.exec(raw.slice(i));\n    if (!m) throw new Error(\"unexpected token\"); i += m[0].length;\n  };\n  val(); ws(); if (i !== raw.length) throw new Error(\"trailing data\");\n}"
+    },
+    "vectors": [
+      {
+        "name": "key-order-permutation",
+        "description": "Object key order is invariant; nested objects sort keys, arrays preserve order",
+        "input": {
+          "z": 1,
+          "a": {
+            "c": 3,
+            "b": 2
+          },
+          "m": [
+            3,
+            1,
+            2
+          ]
+        },
+        "expected": {
+          "existing_canonical": "{\"a\":{\"b\":2,\"c\":3},\"m\":[3,1,2],\"z\":1}",
+          "existing_sha256": "193727b0a5effcf8dcc8e562b20deb002bdc26a1b3f11d3adecf221d3f1fb4eb",
+          "jcs_canonicalize": "{\"a\":{\"b\":2,\"c\":3},\"m\":[3,1,2],\"z\":1}",
+          "jcs_sha256": "193727b0a5effcf8dcc8e562b20deb002bdc26a1b3f11d3adecf221d3f1fb4eb",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"a\":{\"b\":2,\"c\":3},\"m\":[3,1,2],\"z\":1}",
+            "sha256": "193727b0a5effcf8dcc8e562b20deb002bdc26a1b3f11d3adecf221d3f1fb4eb"
+          }
+        }
+      },
+      {
+        "name": "unicode-key-order-utf16",
+        "description": "Keys sort by UTF-16 code units (é U+00E9 < emoji surrogate D83D < U+E000), matching RFC 8785 JCS",
+        "input_js": "{\"\\ue000\":1,\"😀\":2,\"\\u00e9\":3}",
+        "expected": {
+          "existing_canonical": "{\"é\":3,\"😀\":2,\"\":1}",
+          "existing_sha256": "e4cd4f6cad016673608088c0fd84d9d7b982bafd30874ed9af2d08b9bedcd950",
+          "jcs_canonicalize": "{\"é\":3,\"😀\":2,\"\":1}",
+          "jcs_sha256": "e4cd4f6cad016673608088c0fd84d9d7b982bafd30874ed9af2d08b9bedcd950",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"é\":3,\"😀\":2,\"\":1}",
+            "sha256": "e4cd4f6cad016673608088c0fd84d9d7b982bafd30874ed9af2d08b9bedcd950"
+          }
+        }
+      },
+      {
+        "name": "array-order-preserved",
+        "description": "Array element order is preserved, not sorted",
+        "input": {
+          "list": [
+            "b",
+            "a",
+            3,
+            1
+          ]
+        },
+        "expected": {
+          "existing_canonical": "{\"list\":[\"b\",\"a\",3,1]}",
+          "existing_sha256": "a9d3f38e47ceadcc2f451d4e26df00bd2c92278b561d98a0fc652554d98d7534",
+          "jcs_canonicalize": "{\"list\":[\"b\",\"a\",3,1]}",
+          "jcs_sha256": "a9d3f38e47ceadcc2f451d4e26df00bd2c92278b561d98a0fc652554d98d7534",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"list\":[\"b\",\"a\",3,1]}",
+            "sha256": "a9d3f38e47ceadcc2f451d4e26df00bd2c92278b561d98a0fc652554d98d7534"
+          }
+        }
+      },
+      {
+        "name": "string-escaping-controls",
+        "description": "Quote, backslash and control characters use JSON.stringify escaping; JCS agrees",
+        "input_js": "({s:\"quote:\\\" slash:\\\\ newline:\\n tab:\\t nul:\\u0000 us:\\u001f del:\\u007f\"})",
+        "expected": {
+          "existing_canonical": "{\"s\":\"quote:\\\" slash:\\\\ newline:\\n tab:\\t nul:\\u0000 us:\\u001f del:\"}",
+          "existing_sha256": "1d22382af3bcc8e61412d80da33cc476fe37ea03c5aa8392f4f2d00d0bd784ff",
+          "jcs_canonicalize": "{\"s\":\"quote:\\\" slash:\\\\ newline:\\n tab:\\t nul:\\u0000 us:\\u001f del:\"}",
+          "jcs_sha256": "1d22382af3bcc8e61412d80da33cc476fe37ea03c5aa8392f4f2d00d0bd784ff",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"s\":\"quote:\\\" slash:\\\\ newline:\\n tab:\\t nul:\\u0000 us:\\u001f del:\"}",
+            "sha256": "1d22382af3bcc8e61412d80da33cc476fe37ea03c5aa8392f4f2d00d0bd784ff"
+          }
+        }
+      },
+      {
+        "name": "unicode-string-unescaped",
+        "description": "Non-ASCII strings remain raw UTF-8 characters, not \\u escapes",
+        "input": {
+          "s": "café 😀"
+        },
+        "expected": {
+          "existing_canonical": "{\"s\":\"café 😀\"}",
+          "existing_sha256": "074e5e00c1af2d46201bf2fa4301e00308f38d0948352c60253fc3071f402b61",
+          "jcs_canonicalize": "{\"s\":\"café 😀\"}",
+          "jcs_sha256": "074e5e00c1af2d46201bf2fa4301e00308f38d0948352c60253fc3071f402b61",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"s\":\"café 😀\"}",
+            "sha256": "074e5e00c1af2d46201bf2fa4301e00308f38d0948352c60253fc3071f402b61"
+          }
+        }
+      },
+      {
+        "name": "negative-zero",
+        "description": "Negative zero serializes as 0 in both existing canonical and JCS",
+        "input_js": "({n:-0})",
+        "expected": {
+          "existing_canonical": "{\"n\":0}",
+          "existing_sha256": "f3013f933b9fb80ab6d995e7ad9da36f683837ba1d81e950c943d40111eac2f0",
+          "jcs_canonicalize": "{\"n\":0}",
+          "jcs_sha256": "f3013f933b9fb80ab6d995e7ad9da36f683837ba1d81e950c943d40111eac2f0",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"n\":0}",
+            "sha256": "f3013f933b9fb80ab6d995e7ad9da36f683837ba1d81e950c943d40111eac2f0"
+          }
+        }
+      },
+      {
+        "name": "number-serialization",
+        "description": "ES6 Number serialization (exponent thresholds, integer-like floats, safe integer)",
+        "input_js": "({a:1e21,b:1e-7,c:1e-6,d:0.1,e:1.0,f:9007199254740991,g:-42,h:0.30000000000000004})",
+        "expected": {
+          "existing_canonical": "{\"a\":1e+21,\"b\":1e-7,\"c\":0.000001,\"d\":0.1,\"e\":1,\"f\":9007199254740991,\"g\":-42,\"h\":0.30000000000000004}",
+          "existing_sha256": "ce3ac67848db212a06ceb100981a8161b54aed494284da9ea68b0a65c6226b62",
+          "jcs_canonicalize": "{\"a\":1e+21,\"b\":1e-7,\"c\":0.000001,\"d\":0.1,\"e\":1,\"f\":9007199254740991,\"g\":-42,\"h\":0.30000000000000004}",
+          "jcs_sha256": "ce3ac67848db212a06ceb100981a8161b54aed494284da9ea68b0a65c6226b62",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"a\":1e+21,\"b\":1e-7,\"c\":0.000001,\"d\":0.1,\"e\":1,\"f\":9007199254740991,\"g\":-42,\"h\":0.30000000000000004}",
+            "sha256": "ce3ac67848db212a06ceb100981a8161b54aed494284da9ea68b0a65c6226b62"
+          }
+        }
+      },
+      {
+        "name": "nonfinite-nan",
+        "description": "NaN is not I-JSON: existing canonical emits null, JCS library and independent reference reject",
+        "input_js": "({n:NaN})",
+        "expected": {
+          "existing_canonical": "{\"n\":null}",
+          "existing_sha256": "5b4da02351c1c20974b216a5e3a4edb59ac51cbda6be3e9d82952b4f5beea463",
+          "jcs_canonicalize": null,
+          "jcs_sha256": null,
+          "jcs_error": "NaN is not allowed",
+          "jcs_matches_existing": false,
+          "independent_reference": {
+            "error": "non-finite number"
+          },
+          "rfc8785_policy": "reject non-finite numbers; null substitution is not accepted as canonical identity"
+        }
+      },
+      {
+        "name": "nonfinite-infinity",
+        "description": "Infinity is not I-JSON: existing canonical emits null, JCS library and independent reference reject",
+        "input_js": "({n:Infinity})",
+        "expected": {
+          "existing_canonical": "{\"n\":null}",
+          "existing_sha256": "5b4da02351c1c20974b216a5e3a4edb59ac51cbda6be3e9d82952b4f5beea463",
+          "jcs_canonicalize": null,
+          "jcs_sha256": null,
+          "jcs_error": "Infinity is not allowed",
+          "jcs_matches_existing": false,
+          "independent_reference": {
+            "error": "non-finite number"
+          },
+          "rfc8785_policy": "reject non-finite numbers; null substitution is not accepted as canonical identity"
+        }
+      },
+      {
+        "name": "undefined-object-property",
+        "description": "JavaScript undefined property is not JSON: existing emits null, canonicalize drops it, independent rejects",
+        "input_js": "({a:1,b:undefined})",
+        "expected": {
+          "existing_canonical": "{\"a\":1,\"b\":null}",
+          "existing_sha256": "46e0ff59f6164548317489fbea1133a48f7a83c325c3535e44559c9619afb76b",
+          "jcs_canonicalize": "{\"a\":1}",
+          "jcs_sha256": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862",
+          "jcs_matches_existing": false,
+          "independent_reference": {
+            "error": "undefined object property"
+          },
+          "interoperability_note": "undefined is outside the JCS JSON data model; canonicalize omits object properties with undefined while existing canonical writes null; independent reference rejects"
+        }
+      },
+      {
+        "name": "undefined-array-element",
+        "description": "undefined array element becomes null in both existing canonical and canonicalize; independent rejects as outside JSON data model",
+        "input_js": "([1,undefined,2])",
+        "expected": {
+          "existing_canonical": "[1,null,2]",
+          "existing_sha256": "1c23fa80cb2ff873ebd7b1ab23948cef02042de199810c9a58dc7e01ba709967",
+          "jcs_canonicalize": "[1,null,2]",
+          "jcs_sha256": "1c23fa80cb2ff873ebd7b1ab23948cef02042de199810c9a58dc7e01ba709967",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "error": "undefined array element"
+          }
+        }
+      },
+      {
+        "name": "lone-surrogate",
+        "description": "Lone UTF-16 surrogate is rejected by JCS and independent reference; existing canonical leaves JSON.stringify escape",
+        "input_js": "({s:\"\\ud800\"})",
+        "expected": {
+          "existing_canonical": "{\"s\":\"\\ud800\"}",
+          "existing_sha256": "d06a70a1ca4d3ac4099cd5f35ecbb551be652247e0950c05790e8f0c58010851",
+          "jcs_canonicalize": null,
+          "jcs_sha256": null,
+          "jcs_error": "Lone surrogate is not allowed",
+          "jcs_matches_existing": false,
+          "independent_reference": {
+            "error": "lone surrogate"
+          },
+          "interoperability_note": "existing canonical returns a JSON.stringify-escaped lone surrogate; RFC 8785 requires well-formed Unicode scalar values"
+        }
+      },
+      {
+        "name": "bigint",
+        "description": "BigInt is not JSON; both reject/serialize-fail",
+        "input_js": "({n:1n})",
+        "expected": {
+          "existing_canonical": null,
+          "existing_sha256": null,
+          "existing_error": "Do not know how to serialize a BigInt",
+          "jcs_canonicalize": null,
+          "jcs_sha256": null,
+          "jcs_error": "Do not know how to serialize a BigInt",
+          "jcs_matches_existing": false,
+          "independent_reference": {
+            "error": "unsupported JSON value: bigint"
+          },
+          "interoperability_note": "BigInt outside JSON data model; no canonical digest"
+        }
+      },
+      {
+        "name": "top-level-primitive-number",
+        "description": "Top-level JSON number canonicalizes identically",
+        "input_js": "(42)",
+        "expected": {
+          "existing_canonical": "42",
+          "existing_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049",
+          "jcs_canonicalize": "42",
+          "jcs_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "42",
+            "sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+          }
+        }
+      },
+      {
+        "name": "top-level-primitive-string",
+        "description": "Top-level JSON string canonicalizes identically",
+        "input": "x",
+        "expected": {
+          "existing_canonical": "\"x\"",
+          "existing_sha256": "ba2df4903a2c14e86dc3bcca58911b44ac1d2514b7227bf6eb08cfb978f55a1b",
+          "jcs_canonicalize": "\"x\"",
+          "jcs_sha256": "ba2df4903a2c14e86dc3bcca58911b44ac1d2514b7227bf6eb08cfb978f55a1b",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "\"x\"",
+            "sha256": "ba2df4903a2c14e86dc3bcca58911b44ac1d2514b7227bf6eb08cfb978f55a1b"
+          }
+        }
+      },
+      {
+        "name": "top-level-boolean",
+        "description": "Top-level boolean canonicalizes identically",
+        "input": true,
+        "expected": {
+          "existing_canonical": "true",
+          "existing_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "jcs_canonicalize": "true",
+          "jcs_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "true",
+            "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+          }
+        }
+      },
+      {
+        "name": "top-level-null",
+        "description": "Top-level null canonicalizes identically",
+        "input": null,
+        "expected": {
+          "existing_canonical": "null",
+          "existing_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "jcs_canonicalize": "null",
+          "jcs_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "null",
+            "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+          }
+        }
+      },
+      {
+        "name": "top-level-array",
+        "description": "Top-level array preserves order and sorts object elements",
+        "input": [
+          {
+            "b": 1,
+            "a": 2
+          },
+          "x"
+        ],
+        "expected": {
+          "existing_canonical": "[{\"a\":2,\"b\":1},\"x\"]",
+          "existing_sha256": "7567bd486e64baf5c2d8bc3207c4de212fb840d6f202dc6d8eeeaceba1e1da18",
+          "jcs_canonicalize": "[{\"a\":2,\"b\":1},\"x\"]",
+          "jcs_sha256": "7567bd486e64baf5c2d8bc3207c4de212fb840d6f202dc6d8eeeaceba1e1da18",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "[{\"a\":2,\"b\":1},\"x\"]",
+            "sha256": "7567bd486e64baf5c2d8bc3207c4de212fb840d6f202dc6d8eeeaceba1e1da18"
+          }
+        }
+      },
+      {
+        "name": "raw-bytes-vs-canonical-object",
+        "description": "Different raw byte encodings of the same JSON object share canonical bytes/digest while raw bytes differ",
+        "input": {
+          "b": 2,
+          "a": 1
+        },
+        "expected": {
+          "existing_canonical": "{\"a\":1,\"b\":2}",
+          "existing_sha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+          "jcs_canonicalize": "{\"a\":1,\"b\":2}",
+          "jcs_sha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+          "jcs_matches_existing": true,
+          "independent_reference": {
+            "canonical": "{\"a\":1,\"b\":2}",
+            "sha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+          },
+          "raw_inputs": [
+            {
+              "raw": "{\"b\":2,\"a\":1}",
+              "raw_sha256": "3fb75453225c732a76b7899ea2096dda1455189c89817239732182f73fe5a09f"
+            },
+            {
+              "raw": "{\n  \"a\": 1,\n  \"b\": 2\n}",
+              "raw_sha256": "c81ded0f93b4c797225630516d7e3e02ada5e65cd20b7e91736767d4496793d3"
+            }
+          ],
+          "raw_digests_differ": true
+        }
+      },
+      {
+        "name": "duplicate-json-keys-policy",
+        "description": "Duplicate JSON object keys are rejected at the contract parse boundary (I-JSON); JSON.parse last-wins is recorded but is not the policy",
+        "raw_input": "{\"a\":1,\"a\":2}",
+        "expected": {
+          "policy": "reject duplicate object keys at parse boundary; no silent last-wins identity",
+          "duplicate_scanner": {
+            "ok": false,
+            "error": "duplicate key a"
+          },
+          "json_parse_default": {
+            "value": {
+              "a": 2
+            },
+            "canonical_if_parsed": "{\"a\":2}",
+            "note": "JSON.parse silently keeps last key; must not be used as duplicate-key oracle"
+          },
+          "rfc8785_note": "RFC 8785 I-JSON input forbids duplicate / unpredictable keys; duplicate keys have no canonical identity"
+        }
+      }
+    ]
+  },
+  "historical_digest_compatibility": {
+    "source": "contracts/evidence/fixtures/schema-parity.json",
+    "source_sha256": "da1bb124a19322b0036f2b83680cbeb2f7c0d7e3d44c1629744454a08f9d347b",
+    "count": 17,
+    "vectors": [
+      {
+        "name": "valid-explicit-digest-base",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/valid-explicit-digest-base",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490"
+      },
+      {
+        "name": "valid-explicit-null-base",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/valid-explicit-null-base",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":null,\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "d6f47fc3b7363ec70c91e656688183b6bb1a769b42fb10382ccc83f5677eacd5",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "d6f47fc3b7363ec70c91e656688183b6bb1a769b42fb10382ccc83f5677eacd5"
+      },
+      {
+        "name": "absent-subject-base",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/absent-subject-base",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "14c1b013089e37b139f82f8c616914a97cf34269231dae3ecd6ea88805b6ae93",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "14c1b013089e37b139f82f8c616914a97cf34269231dae3ecd6ea88805b6ae93"
+      },
+      {
+        "name": "valid-created-at-no-millis",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/valid-created-at-no-millis",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "caa707cc718106cab928fa3099d2c729d592af9837980396388962eea1839029",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "caa707cc718106cab928fa3099d2c729d592af9837980396388962eea1839029"
+      },
+      {
+        "name": "invalid-created-at",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/invalid-created-at",
+        "canonical": "{\"created_at\":\"2026-12-15 00:00:00\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "965969a834913e38ecf52200d51a012480e44d442239d0ec9e45f6bbdcd804c1",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "965969a834913e38ecf52200d51a012480e44d442239d0ec9e45f6bbdcd804c1"
+      },
+      {
+        "name": "invalid-created-at-month",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/invalid-created-at-month",
+        "canonical": "{\"created_at\":\"2026-13-15T00:00:00Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "7fc13a8ff6993654aae20be6703b861f26b9e249c2ad571ed5da9b0e2dde382a",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "7fc13a8ff6993654aae20be6703b861f26b9e249c2ad571ed5da9b0e2dde382a"
+      },
+      {
+        "name": "invalid-created-at-calendar-day",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/invalid-created-at-calendar-day",
+        "canonical": "{\"created_at\":\"2026-02-30T00:00:00Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "0c5b36f45e53964948f30de571f9aa0d9e3e8916cd09595dd3d0c899005f483f",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "0c5b36f45e53964948f30de571f9aa0d9e3e8916cd09595dd3d0c899005f483f"
+      },
+      {
+        "name": "derived-grading-missing-derived-from",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/derived-grading-missing-derived-from",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"evidence_basis\":\"derived_grading\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"oracle@2\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"regrade-policy@2\"},\"id\":\"receipt-regraded-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "f1fcb90bde04207eb7d9e9b5ebaa4352f4b1ec5c814f4056228cd96d01f01220",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "f1fcb90bde04207eb7d9e9b5ebaa4352f4b1ec5c814f4056228cd96d01f01220"
+      },
+      {
+        "name": "derived-grading-null-derived-from",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/derived-grading-null-derived-from",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"derived_grading\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"oracle@2\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"regrade-policy@2\"},\"id\":\"receipt-regraded-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "784ee5eb956ce132e707d1dddbdf3a8bdc202466b0d50d34fedad01cb5821f39",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "784ee5eb956ce132e707d1dddbdf3a8bdc202466b0d50d34fedad01cb5821f39"
+      },
+      {
+        "name": "execution-with-derived-from",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/execution-with-derived-from",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":{\"digest\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"id\":\"receipt-parent-001\",\"kind\":\"receipt\"},\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "c2aa0f204f40bbf7912b480ae199f34439c243d991854b5a2dbc76097b761b9b",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "c2aa0f204f40bbf7912b480ae199f34439c243d991854b5a2dbc76097b761b9b"
+      },
+      {
+        "name": "execution-with-null-derived-from",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/execution-with-null-derived-from",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "43b4c6489e212a41b68da7a15a7a24e9aa09253855535337886414a80c0b3490"
+      },
+      {
+        "name": "valid-derived-grading-artifact",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/valid-derived-grading-artifact",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":{\"digest\":\"sha256:3ac474a7c7fa7bea5b9a0ee649ea01a25d2ae460c27dff0585baf68299860228\",\"id\":\"artifact-execution-001\",\"kind\":\"artifact\"},\"evidence_basis\":\"derived_grading\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"oracle@2\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"regrade-policy@2\"},\"id\":\"receipt-regraded-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "925de72609cee5356499b7931979fbc2f7fd81a358307bf8e7d6d2eb41833acb",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "925de72609cee5356499b7931979fbc2f7fd81a358307bf8e7d6d2eb41833acb"
+      },
+      {
+        "name": "unknown-receipt-field",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/unknown-receipt-field",
+        "canonical": "{\"confidence\":\"high\",\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "26a19ecef45b519b8b5d44842f699ca883cf753e8c6872ab0a71c7803bb9af94",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "26a19ecef45b519b8b5d44842f699ca883cf753e8c6872ab0a71c7803bb9af94"
+      },
+      {
+        "name": "unknown-subject-field",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/unknown-subject-field",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"extra\":\"x\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "304322e14839b7559b4288c0f01f2362490df4f8b64b06f25080ce4f5a6928b1",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "304322e14839b7559b4288c0f01f2362490df4f8b64b06f25080ce4f5a6928b1"
+      },
+      {
+        "name": "unknown-identity-field",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/unknown-identity-field",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"extra\":\"x\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"message\":\"no findings\",\"result\":\"pass\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "330efc588b607556c6e40367b837b0e9fb61e8badecc35ec4965e777d654ea01",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "330efc588b607556c6e40367b837b0e9fb61e8badecc35ec4965e777d654ea01"
+      },
+      {
+        "name": "duplicate-predicate-id",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/duplicate-predicate-id",
+        "canonical": "{\"created_at\":\"2026-12-15T00:00:00.000Z\",\"derived_from\":null,\"evidence_basis\":\"execution\",\"execution_identity\":{\"environment\":\"unknown\",\"fixtures_skills\":\"sha256:1111111111111111111111111111111111111111111111111111111111111111\",\"harness\":\"checkRun@1.0.0\",\"isolation\":\"unknown\",\"model\":\"unknown\",\"prompt_context\":\"unknown\"},\"grading_identity\":{\"judge\":\"unknown\",\"oracle_assertions\":\"checkRun@1.0.0\",\"rubric\":\"run provenance (leak, skillGate, infrastructure)\",\"scoring_policy\":\"checkRun@1.0.0\"},\"id\":\"receipt-valid-001\",\"inputs\":[{\"digest\":\"sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"ref\":\"runs/run-1/manifest.json\"},{\"digest\":\"sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"ref\":\"runs/run-1/cases/sample--01/result.json\"}],\"policy_digest\":\"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"producer\":{\"name\":\"runcheck\",\"version\":\"1.0.0\"},\"results\":[{\"id\":\"run-provenance\",\"result\":\"pass\"},{\"id\":\"run-provenance\",\"result\":\"fail\"}],\"schema_version\":\"1.0.0\",\"subject\":{\"base\":\"sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"repo\":\"ricardowendell/peritia\",\"tree\":\"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}",
+        "sha256": "c41abd6246d950bd529f406b1e35255aa5b642f45e15d68c75ca4b788a8ac1b7",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "c41abd6246d950bd529f406b1e35255aa5b642f45e15d68c75ca4b788a8ac1b7"
+      },
+      {
+        "name": "canonical-key-order-invariance",
+        "source": "contracts/evidence/fixtures/schema-parity.json#golden_vectors/canonical-key-order-invariance",
+        "canonical": "{\"a\":{\"b\":2,\"c\":3},\"list\":[\"b\",\"a\"],\"z\":1}",
+        "sha256": "82f2433aef19edeeebf622bd4e9a3f2f0836e7cfc873a37dcbfc95a55da9aeea",
+        "jcs_equal_existing": true,
+        "jcs_sha256": "82f2433aef19edeeebf622bd4e9a3f2f0836e7cfc873a37dcbfc95a55da9aeea"
+      }
+    ]
+  },
+  "fixture_digest_note": "Per-case digests are canonical JSON SHA-256 over the exact embedded inputs; historical vector sha256 values are raw hex SHA-256 of canonical bytes matching schema-parity.json."
+}
