@@ -21,10 +21,15 @@ project-local native host roots only (.opencode/skills, .github/skills,
 .claude/skills). Requires the exact plan digest and --yes. Writes an atomic
 preimage backup (.peritia/activation/backup.json) before any mutation, creates
 or replaces only managed links via temp+rename, writes an atomic apply receipt
-(.peritia/activation/receipt.json), and auto-restores on failure. Never touches
-unmanaged/conflict/preserved targets, global/personal roots, a shell, a model
-or the network. Repeat apply with a matching applied postimage is an idempotent
-no-op; skip/preserve-only plans write nothing.
+(.peritia/activation/receipt.json), and on failure attempts compensation only
+on targets matching the produced state and observes actual per-target state:
+it reports verified restoration only when every touched target matches its
+expected preimage, otherwise recovery-required/partial with expected vs
+observed state, affected targets and next steps. Never claims restoration from
+attempted writes, never overwrites/removes unexpected/unmanaged entries, never
+touches global/personal roots, a shell, a model or the network. Repeat apply
+with a matching applied postimage is an idempotent no-op; skip/preserve-only
+plans write nothing. No durable crash journal, fsync durability or locking.
 
 Options:
   --project <dir>        project root (default cwd)
@@ -40,7 +45,8 @@ Options:
 Exit codes:
   0  applied or idempotent/skip-only no-op
   1  refused (stale/mismatched digest, missing approval, blocking/conflict,
-     unsafe path, drift/unreadable source) or apply failure (auto-restored)
+     unsafe path, drift/unreadable source) or apply failure (verified
+     restoration or recovery-required; inspect recovery facts on exit 1)
   2  usage, read or parse error, or invalid --created-at
 `
 

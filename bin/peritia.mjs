@@ -106,9 +106,12 @@ authority; bootstrap state requires --json (legacy default text smoke mode is
 not exposed). CLI4 capability discovery/doctor and activation plan remain
 read-only/plan-only; peritia activation apply requires the exact plan digest
 plus --yes and performs only project-local native-root link creation/replacement
-after an atomic preimage backup with an apply receipt and auto-restore on
-failure; peritia activation rollback verifies the applied postimage and
-restores/removes only applied managed targets, refusing drift with no removals.
+after an atomic preimage backup with an apply receipt, reporting verified
+restoration or recovery-required from observed per-target state after failure;
+peritia activation rollback verifies the applied postimage and
+restores/removes only applied managed targets, refusing drift with no removals,
+and reports verified recovery or recovery-required after failure. No durable
+crash journal, fsync durability or locking is provided.
 Global/personal root mutation/installer/registry/tarball/npm distribution
 remain unavailable. Top-level init writes only the explicit project
 .peritia/profile.json; top-level doctor is read-only. The wrapper adds no
@@ -278,10 +281,15 @@ Verbs:
 
 Run 'peritia activation <verb> --help' for options. plan is plan-only and
 read-only. apply creates/replaces only managed project-local native-root links
-after an atomic preimage backup and writes an apply receipt; rollback verifies
-the applied postimage and restores/removes only applied managed targets,
-refusing drift with no removals. No command touches unmanaged/conflict targets,
-global/personal roots, a shell, a model, the network or argv rewriting.
+after an atomic preimage backup and writes an apply receipt; on failure it
+attempts compensation only on matching produced state, observes per-target
+state and reports verified restoration or recovery-required with next steps.
+rollback verifies the applied postimage and restores/removes only applied
+managed targets, refusing drift with no removals; on failure it observes
+per-target applied-postimage state and reports verified recovery or
+recovery-required. No command touches unmanaged/conflict targets,
+global/personal roots, a shell, a model, the network or argv rewriting; no
+durable crash journal, fsync durability or locking.
 Installer/registry/tarball/npm distribution remains unavailable.
 Other activation verbs exit 2 without a child.
 `
@@ -305,13 +313,19 @@ conflict/unsafe/drifted plans with no writes. Writes project-local state only:
 atomic preimage backup .peritia/activation/backup.json before any mutation,
 atomic symlink create/replace via temp+rename inside exact native project roots
 (.opencode/skills, .github/skills, .claude/skills), and atomic apply receipt
-.peritia/activation/receipt.json; auto-restores partial failures. Repeat apply
-with matching applied postimage and skip/preserve-only plans are no-ops.
+.peritia/activation/receipt.json. On failure it attempts compensation only on
+targets matching the produced state and observes actual per-target state,
+reporting verified restoration only when every touched target matches its
+expected preimage, otherwise recovery-required/partial with expected vs
+observed state, affected targets and next steps. Repeat apply with matching
+applied postimage and skip/preserve-only plans are no-ops.
 Options: --project <dir>, --plan-digest <digest>, --yes, --profile <path>,
 --skills <dir>, --skills-index <path>, --created-at <iso>, --json, --help.
-Exit 0 applied/no-op, 1 refused/stale/conflict/failure (auto-restored), 2
-usage/read/parse/invalid timestamp. Never overwrites/removes unmanaged entries,
-mutates global roots, runs a shell or calls a model/network.
+Exit 0 applied/no-op, 1 refused/stale/conflict/failure (verified restoration or
+recovery-required; inspect recovery facts), 2 usage/read/parse/invalid
+timestamp. Never claims restoration from attempted writes, overwrites/removes
+unexpected/unmanaged entries, mutates global roots, runs a shell, calls a
+model/network or provides durable crash/lock guarantees.
 `
 
 const ACTIVATION_ROLLBACK_HELP = `Usage: peritia activation rollback [options]
@@ -321,12 +335,19 @@ Forwarded to scripts/activation-rollback.mjs unchanged. Reads
 still matches the applied postimage, removes only links created by that apply
 and restores only replaced managed preimages, then marks the receipt
 rolled_back; repeat rollback is an idempotent no-op. Drift/missing/non-applied/
-unsafe state is refused with zero removals. Options: --project <dir>,
---profile <path>, --skills <dir>, --skills-index <path>, --created-at <iso>,
---json, --help. Exit 0 rolled_back/no-op, 1 missing/non-applied/drift/failure,
-2 usage/read/parse/malformed/invalid timestamp. Never removes unmanaged/unknown
-targets, follows symlinked state/host roots outside the project, mutates global
-roots, runs a shell or calls a model/network.
+unsafe state is refused with zero removals. On failure it attempts compensation
+only on targets matching the attempted rollback state and observes actual
+per-target applied-postimage state, reporting verified prior-state recovery
+only when every touched target matches the applied postimage, otherwise
+recovery-required/partial with expected vs observed state, affected targets and
+next steps (never claims reversion from attempted writes). Options:
+--project <dir>, --profile <path>, --skills <dir>, --skills-index <path>,
+--created-at <iso>, --json, --help. Exit 0 rolled_back/no-op, 1
+missing/non-applied/drift/failure (verified recovery or recovery-required), 2
+usage/read/parse/malformed/invalid timestamp. Never removes unmanaged/unknown/
+unexpected targets, follows symlinked state/host roots outside the project,
+mutates global roots, runs a shell, calls a model/network or provides durable
+crash/lock guarantees.
 `
 
 const INIT_HELP = `Usage: peritia init [options]

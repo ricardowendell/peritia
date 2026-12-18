@@ -5,9 +5,10 @@ not a new project structure: no bootstrap, scaffold, migration or global config
 change is mandatory. **Activation** (explicit, authorized placement into
 project-local host roots) is available through `peritia activation plan` then
 explicit authorized `peritia activation apply --plan-digest <digest> --yes` with
-preimage backup, apply receipt, idempotence and auto-restore, plus
-drift-refusing `peritia activation rollback`; an explicit per-skill manual
-symlink you can inspect and remove remains a fallback. The measured onboarding
+preimage backup, apply receipt, idempotence and observed failure recovery
+(verified restoration or `recovery-required`), plus drift-refusing
+`peritia activation rollback`; an explicit per-skill manual symlink you can
+inspect and remove remains a fallback. The measured onboarding
 journey and its limitations are in
 [onboarding adoption evidence](../evals/onboarding-adoption.md); the frozen
 method is [`../analysis/onboarding/protocol.md`](../analysis/onboarding/protocol.md).
@@ -112,12 +113,20 @@ any mutation, managed symlinks inside exact project-local native roots
 (`.opencode/skills`, `.github/skills`, `.claude/skills`) and the apply receipt
 `.peritia/activation/receipt.json` (schema `1.0.0`); it never writes or edits
 `.peritia/profile.json`. It refuses stale/mismatched/blocking/conflict/drifted
-plans with zero writes, preserves unmanaged/conflict/preserved targets,
-treats repeat apply and skip/preserve-only plans as no-op and auto-restores
-partial failures.
+plans with zero writes, preserves unmanaged/conflict/preserved targets and
+treats repeat apply and skip/preserve-only plans as no-op. On apply failure it
+attempts compensation only on targets still matching the produced state,
+observes actual per-target state and reports verified restoration (only when
+every touched target matches its expected preimage) or `recovery-required` with
+expected vs observed state, affected targets, errors and manual next steps; a
+failure-receipt write error does not mask the observed outcome.
 Rollback verifies the applied postimage, removes only links created by that
 apply, restores only replaced managed preimages and refuses drift with no
-removals; a repeat rollback is a no-op.
+removals; a repeat rollback is a no-op. On rollback failure it observes each
+touched target against the applied postimage and reports verified prior-state
+recovery or `recovery-required`, never claiming unverified reversion. No
+durable crash journal, fsync durability, locking or recovery CLI exists in this
+slice.
 
 Manual fallback is still explicit per-skill only: choose one skill and choose
 the destination for your host. Pick one line (the comments are not commands):
@@ -262,7 +271,8 @@ distribution, npm/tarball packaging, native host adapters and contextual
 automatic activation remain planned/not available. Activation apply writes only
 managed project-local links and `.peritia/activation` backup/receipt state after
 `--plan-digest` + `--yes`; it never mutates unmanaged entries or global/personal
-roots.
+roots; failures report observed verified recovery or `recovery-required`
+without durable crash/lock guarantees or a recovery CLI.
 The profile is project-local and separate from any manual symlink; `peritia
 doctor` covers the profile's skills, host roots and relevant global
 duplicate/shadow checks (unrelated global skills are suppressed) while
@@ -285,7 +295,12 @@ evidence, commands and limitations (including no live host sessions, no
 tarball/npm install and manual fallback rollback) are recorded in
 [`../evals/first-run.md`](../evals/first-run.md). Authorized project-local
 activation apply/rollback evidence, exact model-free commands/results and limits
-(backup before mutation, schema `1.0.0` receipt, repeat no-op, mid-apply
-auto-restore, drift-refusing rollback, path escape refusal and global non-
-mutation) are recorded in
-[`../evals/activation-apply.md`](../evals/activation-apply.md).
+(backup before mutation, schema `1.0.0` receipt, repeat no-op, drift-refusing
+rollback, path escape refusal and global non-mutation) are recorded in
+[`../evals/activation-apply.md`](../evals/activation-apply.md). The
+`SPEC-0179` observed failure-recovery evidence (fault-injection reproduction of
+the pre-fix compensation-reporting defect, pure verified vs `recovery-required`
+classification, per-target observed state, receipt-write failure handling,
+legacy v1 compatibility and explicit limits: no durable journal/fsync crash
+guarantee, no locks/concurrency protection and no recovery CLI) is in
+[`../evals/activation-recovery.md`](../evals/activation-recovery.md).

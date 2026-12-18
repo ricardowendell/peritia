@@ -64,6 +64,45 @@ export type ActivationPreimage =
 
 export type ActivationAction = "create-link" | "replace-managed"
 
+export type ActivationRecoveryExpected =
+  | { kind: "absent" }
+  | { kind: "symlink"; target: string | null }
+  | { kind: "unsupported"; reason: string }
+
+export type ActivationRecoveryObserved =
+  | { kind: "absent" }
+  | { kind: "symlink"; target: string | null }
+  | { kind: "file" }
+  | { kind: "directory" }
+  | { kind: "other" }
+  | { kind: "unreadable"; error: string }
+
+export type ActivationRecoveryTargetInput = {
+  target: string
+  expected: ActivationRecoveryExpected
+  observed: ActivationRecoveryObserved
+  error?: string | null
+}
+
+export type ActivationRecoveryTargetResult = {
+  target: string
+  verified: boolean
+  expected: ActivationRecoveryExpected
+  observed: ActivationRecoveryObserved
+  error: string | null
+}
+
+export type ActivationRecoveryRecord = {
+  outcome: "verified" | "recovery-required"
+  verified: boolean
+  expectedState: "preimage" | "applied-postimage"
+  targets: ActivationRecoveryTargetResult[]
+  affectedTargets: string[]
+  errors: string[]
+  nextSteps: string[]
+  message: string
+}
+
 export type ActivationBackupTarget = {
   target: string
   host: string
@@ -145,6 +184,7 @@ export type ActivationReceipt = {
   postimageDigest: string
   rollback: ActivationRollbackRecord | null
   error: string | null
+  recovery?: ActivationRecoveryRecord
   digest: string
 }
 
@@ -315,6 +355,108 @@ export function postimageMatches(
     if (!observationMatchesPreimage(observation, expected)) return false
   }
   return true
+}
+
+export function recoveryExpectedFromPreimage(
+  preimage: ActivationPreimage,
+): ActivationRecoveryExpected {
+  if (preimage.kind === "missing") return { kind: "absent" }
+  if (preimage.kind === "symlink") return { kind: "symlink", target: preimage.target }
+  return {
+    kind: "unsupported",
+    reason: `expected ${preimage.kind} preimage is not restorable`,
+  }
+}
+
+function recoveryObservationMatches(
+  expected: ActivationRecoveryExpected,
+  observed: ActivationRecoveryObserved,
+): boolean {
+  if (expected.kind === "absent") return observed.kind === "absent"
+  if (expected.kind === "symlink") {
+    return (
+      typeof expected.target === "string" &&
+      observed.kind === "symlink" &&
+      observed.target === expected.target
+    )
+  }
+  return false
+}
+
+function compareRecoveryTargets(a: ActivationRecoveryTargetResult, b: ActivationRecoveryTargetResult): number {
+  return a.target < b.target ? -1 : a.target > b.target ? 1 : 0
+}
+
+function recoveryNextSteps(
+  outcome: "verified" | "recovery-required",
+  expectedState: "preimage" | "applied-postimage",
+): string[] {
+  if (outcome === "verified") {
+    return [
+      "Inspect the original error, then re-run peritia activation plan or the failed activation command when ready.",
+    ]
+  }
+  if (expectedState === "preimage") {
+    return [
+      "Inspect each affected target with ls -la and readlink before any further activation command.",
+      "Restore each affected target to the preimage recorded in .peritia/activation/backup.json (or absent for a created link) manually; nothing is repaired automatically.",
+      "Re-run peritia activation plan and peritia activation apply only after every affected target matches its expected preimage.",
+    ]
+  }
+  return [
+    "Inspect each affected target with ls -la and readlink before any further activation command.",
+    "Restore each affected target to the applied symlink recorded in .peritia/activation/backup.json and .peritia/activation/receipt.json manually; nothing is repaired automatically.",
+    "Re-run peritia activation rollback only after every affected target matches the applied postimage.",
+  ]
+}
+
+export function classifyActivationRecovery(input: {
+  expectedState: "preimage" | "applied-postimage"
+  targets: readonly ActivationRecoveryTargetInput[]
+  errors?: readonly string[]
+}): ActivationRecoveryRecord {
+  const sorted = [...input.targets].sort((a, b) =>
+    a.target < b.target ? -1 : a.target > b.target ? 1 : 0,
+  )
+  const targets: ActivationRecoveryTargetResult[] = sorted.map((item) => {
+    const readError = item.observed.kind === "unreadable" ? item.observed.error : null
+    const error = item.error ?? readError
+    const verified = recoveryObservationMatches(item.expected, item.observed) && error === null
+    return {
+      target: item.target,
+      verified,
+      expected: item.expected,
+      observed: item.observed,
+      error,
+    }
+  })
+  const affectedTargets = targets.filter((item) => !item.verified).map((item) => item.target)
+  const verified = targets.length > 0 && affectedTargets.length === 0
+  const outcome: "verified" | "recovery-required" = verified ? "verified" : "recovery-required"
+  const errors: string[] = []
+  for (const item of input.errors ?? []) {
+    if (typeof item === "string" && item.length > 0 && !errors.includes(item)) errors.push(item)
+  }
+  for (const item of targets) {
+    if (item.error && !errors.includes(item.error)) errors.push(item.error)
+  }
+  const expectedLabel =
+    input.expectedState === "preimage" ? "expected preimage" : "applied postimage"
+  const message = verified
+    ? `verified restoration: all ${targets.length} touched target(s) match the ${expectedLabel}`
+    : targets.length === 0
+      ? "recovery-required: no touched targets were observed against the expected state"
+      : `recovery-required: ${affectedTargets.length} of ${targets.length} touched target(s) differ from the ${expectedLabel}`
+  return {
+    outcome,
+    verified,
+    expectedState: input.expectedState,
+    targets: targets.sort(compareRecoveryTargets),
+    affectedTargets,
+    errors,
+    nextSteps: recoveryNextSteps(outcome, input.expectedState),
+    message,
+  }
 }
 
 function emptySummary(): ActivationSummary {
@@ -526,6 +668,94 @@ function parsePostimage(value: unknown): ActivationPostimage | null {
   return { targets }
 }
 
+function parseRecoveryExpected(value: unknown): ActivationRecoveryExpected | null {
+  if (!isRecord(value)) return null
+  if (value.kind === "absent") return { kind: "absent" }
+  if (value.kind === "symlink") {
+    if (!(value.target === null || typeof value.target === "string")) return null
+    return { kind: "symlink", target: value.target }
+  }
+  if (value.kind === "unsupported") {
+    if (!isNonEmptyString(value.reason)) return null
+    return { kind: "unsupported", reason: value.reason }
+  }
+  return null
+}
+
+function parseRecoveryObserved(value: unknown): ActivationRecoveryObserved | null {
+  if (!isRecord(value)) return null
+  if (value.kind === "absent") return { kind: "absent" }
+  if (value.kind === "symlink") {
+    if (!(value.target === null || typeof value.target === "string")) return null
+    return { kind: "symlink", target: value.target }
+  }
+  if (value.kind === "file") return { kind: "file" }
+  if (value.kind === "directory") return { kind: "directory" }
+  if (value.kind === "other") return { kind: "other" }
+  if (value.kind === "unreadable") {
+    if (!isNonEmptyString(value.error)) return null
+    return { kind: "unreadable", error: value.error }
+  }
+  return null
+}
+
+function parseRecoveryRecord(value: unknown): ActivationRecoveryRecord | null {
+  if (!isRecord(value)) return null
+  if (value.outcome !== "verified" && value.outcome !== "recovery-required") return null
+  if (value.expectedState !== "preimage" && value.expectedState !== "applied-postimage") return null
+  if (!isNonEmptyString(value.message)) return null
+  if (!Array.isArray(value.targets)) return null
+  const targets: ActivationRecoveryTargetResult[] = []
+  for (const raw of value.targets) {
+    if (!isRecord(raw)) return null
+    if (!isNonEmptyString(raw.target)) return null
+    if (typeof raw.verified !== "boolean") return null
+    const expected = parseRecoveryExpected(raw.expected)
+    const observed = parseRecoveryObserved(raw.observed)
+    if (!expected || !observed) return null
+    if (!(raw.error === null || typeof raw.error === "string")) return null
+    const error = raw.error ?? (observed.kind === "unreadable" ? observed.error : null)
+    const verified = recoveryObservationMatches(expected, observed) && error === null
+    if (raw.verified !== verified) return null
+    targets.push({ target: raw.target, verified, expected, observed, error })
+  }
+  const affectedTargets = targets.filter((item) => !item.verified).map((item) => item.target)
+  if (
+    !Array.isArray(value.affectedTargets) ||
+    value.affectedTargets.length !== affectedTargets.length ||
+    value.affectedTargets.some(
+      (item, index) => typeof item !== "string" || item !== affectedTargets[index],
+    )
+  ) {
+    return null
+  }
+  const outcome =
+    targets.length > 0 && affectedTargets.length === 0 ? "verified" : "recovery-required"
+  if (value.outcome !== outcome) return null
+  if (typeof value.verified !== "boolean" || value.verified !== (outcome === "verified")) {
+    return null
+  }
+  if (!Array.isArray(value.errors) || value.errors.some((item) => typeof item !== "string")) {
+    return null
+  }
+  if (
+    !Array.isArray(value.nextSteps) ||
+    value.nextSteps.some((item) => typeof item !== "string" || item.length === 0)
+  ) {
+    return null
+  }
+  return {
+    outcome,
+    verified: outcome === "verified",
+    expectedState: value.expectedState,
+    targets,
+    affectedTargets,
+    errors: value.errors as string[],
+    nextSteps: value.nextSteps as string[],
+    message: value.message,
+  }
+}
+
 export function parseActivationReceipt(input: unknown): ActivationParseResult<ActivationReceipt> {
   const diagnostics: Diagnostic[] = []
   const fail = (field: string, message: string): void => {
@@ -685,6 +915,13 @@ export function parseActivationReceipt(input: unknown): ActivationParseResult<Ac
     fail("error", "receipt error must be null unless status is failed")
   }
 
+  let recovery: ActivationRecoveryRecord | undefined
+  if (input.recovery !== undefined) {
+    const parsedRecovery = parseRecoveryRecord(input.recovery)
+    if (!parsedRecovery) fail("recovery", "receipt recovery is malformed")
+    else recovery = parsedRecovery
+  }
+
   if (diagnostics.length > 0) return { value: null, diagnostics: sortDiagnostics(diagnostics) }
   const base: Omit<ActivationReceipt, "digest"> = {
     kind: ACTIVATION_RECEIPT_KIND,
@@ -701,6 +938,7 @@ export function parseActivationReceipt(input: unknown): ActivationParseResult<Ac
     postimageDigest: input.postimageDigest as string,
     rollback,
     error,
+    ...(recovery ? { recovery } : {}),
   }
   if (typeof input.digest !== "string" || input.digest !== activationDigest(base)) {
     return {
@@ -826,6 +1064,7 @@ export function buildFailedActivationReceipt(input: {
   createdAt: string
   backupDigest: string
   error: string
+  recovery?: ActivationRecoveryRecord
 }): ActivationReceipt {
   const postimage: ActivationPostimage = { targets: {} }
   return sealReceipt({
@@ -843,6 +1082,7 @@ export function buildFailedActivationReceipt(input: {
     postimageDigest: activationDigest(postimage),
     rollback: null,
     error: input.error,
+    ...(input.recovery ? { recovery: input.recovery } : {}),
   })
 }
 

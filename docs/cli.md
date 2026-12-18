@@ -2,7 +2,8 @@
 
 Status: **CLI4 read-only slice** (`V2.16.0` horizon, issues #89/#101) plus
 the `V2.21.0` explicit authorized **project-local activation apply/rollback**
-slice (`SPEC-0176`), after
+slice (`SPEC-0176`, failure reporting observed/recovery-required qualified by
+`SPEC-0179`), after
 CLI3 (`V2.11.0`, issue #88), CLI2 (`V2.11.0`, issue #87), CLI1 (`V2.10.0`, issue
 #86) and CLI0 (`V2.7.0`, issue #85), plus the `V2.19.0` **first-run** top-level
 commands `peritia init` and `peritia doctor` (`SPEC-0172`), plus the `V2.20.0`
@@ -155,7 +156,10 @@ child.
 `capabilities` field or globals). `peritia doctor` is strictly read-only.
 Explicit authorized project-local activation apply/rollback is available through
 `peritia activation apply`/`rollback` (`SPEC-0176`, exact plan digest + `--yes`,
-preimage backup, apply receipt, drift-refusing rollback; see
+preimage backup, apply receipt, drift-refusing rollback; `SPEC-0179` observes
+post-compensation state and reports verified restoration or `recovery-required`
+with affected targets/next steps; no durable crash journal, fsync durability,
+locking or recovery CLI; see
 [`activation.md`](analysis/profiles/activation.md)). Sync, installer, registry
 distribution, npm/tarball packaging and contextual automatic activation remain
 planned/unavailable; read-only capability discovery/doctor and plan-only
@@ -239,8 +243,8 @@ of the commands grants merge authority, changes policy or invents trust.
 | `peritia capability show <id> [options]` | `scripts/capability-discovery.mjs show <id> [...]` | **read-only detail** for one skill (positional id or `--skill <id>`); same flags/output shape; a missing skill is a finding (exit 1); wrapper-owned missing id exits 2 without a child |
 | `peritia capability doctor [options]` | `scripts/capability-discovery.mjs doctor [...]` | **read-only doctor** findings for hosts, roots, overlaps, conflicts, prerequisites, readiness and actionable recovery; same flags/exit codes; unknown telemetry stays unknown, never a pass |
 | `peritia activation plan [options]` | `scripts/capability-profile.mjs [...]` | **plan-only** resolution of `.peritia/profile.json` v1 over indexed skill metadata and observed project-local native roots; shares the activation observation/managed-ownership model (reads prior receipt/backup read-only) so its digest matches authorized fresh/replace/repeat apply flows; flags `--profile <path>`, `--project <dir>`, `--skills <dir>`, `--skills-index <path>`, `--host <list>`, `--json`; deterministic plan with no writes/apply/install/remove/global mutation; exits 0 no blocking findings, 1 findings/conflicts, 2 usage/read/JSON parse error |
-| `peritia activation apply [options]` | `scripts/activation-apply.mjs [...]` | **explicit authorized project-local activation apply**; requires exact `--plan-digest <sha256:...>` plus `--yes`, refuses stale/mismatched/blocking/conflict/unsafe/drifted plans with zero writes; flags `--project <dir>`, `--plan-digest <digest>`, `--yes`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; writes only `.peritia/activation/backup.json` (preimage before mutation), exact native project-root symlinks (`.opencode/skills`, `.github/skills`, `.claude/skills`) via temp+rename, and `.peritia/activation/receipt.json` schema `1.0.0`; repeats/skip-only plans are no-ops; auto-restores partial failure; exits 0 applied/no-op, 1 refused/failed, 2 usage/read/parse/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
-| `peritia activation rollback [options]` | `scripts/activation-rollback.mjs [...]` | **drift-refusing project-local rollback** of the latest applied transaction; flags `--project <dir>`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; verifies every applied target matches the receipt postimage before changing anything, removes only created applied links/restores only replaced managed preimages, marks receipt `rolled_back`, repeats as no-op and refuses missing/non-applied/malformed/drift with zero removals; exits 0 rolled_back/noop, 1 missing/non-applied/drift/failure, 2 usage/read/parse/malformed/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
+| `peritia activation apply [options]` | `scripts/activation-apply.mjs [...]` | **explicit authorized project-local activation apply**; requires exact `--plan-digest <sha256:...>` plus `--yes`, refuses stale/mismatched/blocking/conflict/unsafe/drifted plans with zero writes; flags `--project <dir>`, `--plan-digest <digest>`, `--yes`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; writes only `.peritia/activation/backup.json` (preimage before mutation), exact native project-root symlinks (`.opencode/skills`, `.github/skills`, `.claude/skills`) via temp+rename, and `.peritia/activation/receipt.json` schema `1.0.0`; repeats/skip-only plans are no-ops; on failure attempts compensation only on matching produced state, observes per-target state via lstat/readlink and reports verified restoration only when every touched target matches its expected preimage, otherwise `recovery-required` with expected/observed state, affected targets, original/compensation errors and next steps; failure-receipt write errors are diagnostics without masking the outcome; exits 0 applied/no-op, 1 refused/failed (including `recovery-required` or verified restoration), 2 usage/read/parse/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
+| `peritia activation rollback [options]` | `scripts/activation-rollback.mjs [...]` | **drift-refusing project-local rollback** of the latest applied transaction; flags `--project <dir>`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; verifies every applied target matches the receipt postimage before changing anything, removes only created applied links/restores only replaced managed preimages, marks receipt `rolled_back`, repeats as no-op and refuses missing/non-applied/malformed/drift with zero removals; on failure attempts compensation only on matching attempted-rollback state, observes per-target applied-postimage state and reports verified prior-state recovery or `recovery-required` with next steps, never claiming unverified reversion and keeping the applied receipt; exits 0 rolled_back/noop, 1 missing/non-applied/drift/failure, 2 usage/read/parse/malformed/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
 
 **CLI4 authority boundary.** Capability discovery/list/show/doctor and activation
 plan are strictly read-only/plan-only: they never write files, apply or sync
@@ -248,8 +252,12 @@ plans, install or remove skills, mutate project or global host roots, run a
 shell, or call a model/network. `activation apply`/`rollback` are the explicit
 bounded project-local write slice: only exact native project-root symlinks and
 `.peritia/activation/{backup,receipt}.json` are written after exact plan-digest
-+ `--yes` approval with preimage backup and auto-restore; unmanaged/conflict/
-preserved targets and global/personal roots are never mutated. Installer,
++ `--yes` approval with preimage backup; failures observe actual state and
+report verified recovery or `recovery-required` (schema `1.0.0` plus optional
+additive recovery fields), without a durable journal, fsync/power-loss
+guarantee, locks/concurrency protection or recovery CLI; unmanaged/conflict/
+preserved/unexpected targets and global/personal roots are never mutated.
+Installer,
 registry, distribution, npm/tarball packaging and contextual automatic
 activation remain **not available** through CLI4. Capability
 list/show/doctor reports unsupported hosts (`codex`, `pi`), unknown hosts,
@@ -461,7 +469,7 @@ plan-only capability helpers described above.
 | CLI3 | #88 | read-only slice shipped in `V2.11.0` (this slice; authority/apply deferred, #88 open) | `peritia spec check/contract/frontier/project`, `peritia implementation contract/receipt`, `peritia bootstrap state --json` and `bootstrap rust` read-only/plan-only | `spec-check`, `spec-contract`, `decision-frontier`, `domain-projection`, `implementation-contract`, `implementation-receipt`, `harness-state`, `bootstrap-rust` |
 | CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
 | First-run | SPEC-0172 | delivered in `V2.19.0` (explicit project profile writer + read-only project doctor) | `peritia init` and `peritia doctor` | `profile-init.mjs`, `project-doctor.mjs` |
-| Activation apply/rollback | #89/#69 (SPEC-0176) | delivered in `V2.21.0` (explicit authorized project-local apply/rollback with preimage backup, schema 1.0.0 receipt, auto-restore and drift refusal; installer/registry/tarball/npm/#70 remain planned) | `peritia activation apply` and `peritia activation rollback` | `activation-apply.mjs`, `activation-rollback.mjs` (+ `scripts/lib/activation-io.mjs`, pure `src/capabilities/profiles/activation.ts`) |
+| Activation apply/rollback | #89/#69 (SPEC-0176, SPEC-0179 recovery integrity) | delivered in `V2.21.0` with `V2.23.0` observed recovery reporting (explicit authorized project-local apply/rollback with preimage backup, schema 1.0.0 receipt, verified restoration vs `recovery-required` with next steps and drift refusal; no durable journal/locks/recovery CLI; installer/registry/tarball/npm/#70 remain planned) | `peritia activation apply` and `peritia activation rollback` | `activation-apply.mjs`, `activation-rollback.mjs` (+ `scripts/lib/activation-io.mjs`, pure `src/capabilities/profiles/activation.ts`) |
 
 Legacy scripts remain the implementation and callers during and after
 CLI0–CLI4 and the first-run/activation slices; later slices must add

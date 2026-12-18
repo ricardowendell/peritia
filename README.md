@@ -54,7 +54,8 @@ reports that profile's readiness, and `peritia activation plan` prints a
 plan-only activation plan; explicit authorized `peritia activation apply`
 (exact plan digest + `--yes`) and `peritia activation rollback` perform guarded
 project-local native-root symlink activation with preimage backup, apply
-receipt, auto-restore and drift refusal. Read-only capability discovery/doctor
+receipt, observed failure recovery (verified restoration vs `recovery-required`)
+and drift refusal. Read-only capability discovery/doctor
 and the plan-only profile resolver are also available. Installer, release
 tarball/npm/registry distribution (#71), native host adapters (#70), sync and
 contextual automatic activation (#68/#89) remain `planned`/not available today.
@@ -91,12 +92,23 @@ mutation, creates or replaces only managed links via temp+rename inside exact
 project-local native roots (`.opencode/skills`, `.github/skills`,
 `.claude/skills`), writes the schema `1.0.0` apply receipt
 `<project>/.peritia/activation/receipt.json`, treats repeat apply and
-skip/preserve-only plans as idempotent no-ops and auto-restores mid-apply
-failures. `peritia activation rollback` verifies every touched target still
+skip/preserve-only plans as idempotent no-ops. On failure it attempts
+compensation only on targets matching the produced state, observes actual
+per-target state via lstat/readlink and reports either verified restoration
+(every touched target matches its expected preimage) or `recovery-required`
+with expected vs observed state, affected targets, original/compensation errors
+and manual next steps; a failure-receipt write error is reported as a
+diagnostic without masking the observed outcome. `peritia activation rollback`
+verifies every touched target still
 matches the applied postimage, removes/restores only applied managed targets,
 keeps the backup for audit, is a repeat no-op and refuses drift with no
-removals; unmanaged/conflict/preserved targets and global/personal roots are
-never touched. The full protocol is in
+removals; on rollback failure it observes per-target applied-postimage state
+and reports verified prior-state recovery or `recovery-required`, never
+claiming unverified reversion. Unmanaged/conflict/preserved targets and
+global/personal roots are never touched. This bounded slice provides no durable
+transaction journal, fsync/power-loss guarantee, locking/concurrent-writer
+protection or recovery CLI/doctor command; failure receipts/backups remain
+schema `1.0.0` (optional recovery fields are additive), and the full protocol is in
 [`docs/analysis/profiles/activation.md`](docs/analysis/profiles/activation.md)
 and the wiring details are in
 [`docs/integrations/opencode.md`](docs/integrations/opencode.md).
@@ -372,9 +384,11 @@ Delivered surfaces (CLI0–CLI4 read-only/plan-only plus first-run `init`/`docto
 - `peritia activation apply|rollback` — explicit authorized project-local writes:
   apply requires the exact plan digest plus `--yes`, writes `.peritia/activation`
   preimage backup/receipt and only managed links in exact project-local native
-  roots; rollback verifies postimage and restores/removes only applied managed
-  targets, refusing drift with zero removals. No global mutation, shell, model
-  or network.
+  roots; failure paths observe actual per-target state and report verified
+  recovery or `recovery-required` with next steps (no durable journal, locks or
+  recovery CLI); rollback verifies postimage and restores/removes only applied
+  managed targets, refusing drift with zero removals and reporting observed
+  recovery on failure. No global mutation, shell, model or network.
 
 The wrapper adds no trust, approval, merge authority, cost aggregate or model
 call. `bootstrap state` requires `--json` (legacy text smoke mode is

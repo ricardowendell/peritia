@@ -1,6 +1,8 @@
 # Authorized project-local activation apply and rollback (SPEC-0176)
 
-Status: implemented for the `V2.21.0` horizon (`SPEC-0176`). This protocol adds
+Status: implemented for the `V2.21.0` horizon (`SPEC-0176`), with observed
+failure-recovery reporting and verified restoration integrity added in
+`V2.23.0` (`SPEC-0179`). This protocol adds
 an explicit, authorized, project-local **Activation** apply and rollback over
 the existing Capability profile v1 resolver plan (`SPEC-0164`). It is separate
 from planning: `peritia activation plan` remains read-only/plan-only. Apply and
@@ -163,15 +165,37 @@ adapter clock; with fixed `--created-at` output is byte-deterministic.
   backup, receipt, state directory or link.
 - Approval is still required for no-op invocations.
 
-### Mid-apply failure and auto-restore
+### Mid-apply failure and observed recovery
 
 On any failure after mutation starts (including a failure writing the receipt),
-the adapter restores the recorded preimages in reverse order: it removes only
-links it created that still point to the planned source and restores only
-replaced managed symlinks to their exact preimage link target. It never removes
-an unmanaged entry. It writes a failure receipt (`status: "failed"`,
-`backupDigest`, `error`), keeps the preimage backup for audit, and the CLI
-exits 1 with status `failed`.
+the adapter attempts compensation in reverse order only for targets it mutated,
+and only when the observed entry still matches the state that operation
+produced: it removes only created links that still point to the planned source
+and restores only replaced managed symlinks that still point to that source to
+their exact preimage link target. It never overwrites, deletes or repairs an
+unrelated, unmanaged, unknown or unexpected entry, and it never retries
+automatically. Compensation errors are preserved per target rather than
+swallowed.
+
+After compensation it observes the actual post-compensation state of every
+touched target with `lstat`/`readlink` without following symlinks (`absent`,
+`symlink` with target, `file`, `directory`, `other` or `unreadable` with error)
+and classifies it against the backup preimage through the pure helpers in
+`src/capabilities/profiles/activation.ts`:
+
+- `verified` only when every touched target matches its expected preimage (and
+  no compensation error was recorded); the result and message report verified
+  restoration.
+- `recovery-required` otherwise, with the optional additive `recovery` record
+  listing per-target expected vs observed state, affected targets, original and
+  compensation errors, and manual inspect-first next steps. No result, message
+  or receipt claims restored/auto-restored from attempted writes alone.
+
+A failed apply writes a schema `1.0.0` failure receipt (`status: "failed"`,
+`backupDigest`, original `error`, optional additive `recovery` record), keeps
+the preimage backup for audit, and the CLI exits 1. A failure-receipt write
+error is reported as a diagnostic without masking the observed recovery
+outcome.
 
 ## Rollback protocol
 
@@ -197,8 +221,21 @@ exits 1 with status `failed`.
    state and returns `noop` with exit 0; drift in the restored state refuses
    (`rollback-drift`) with no removals.
 
+On rollback failure after any target was changed, the adapter attempts
+compensation only for those changed targets whose observed entry still matches
+the state the rollback produced (recreating only an absent created link and
+rewriting only a replaced target that still points to its rollback preimage),
+preserving the original error and each compensation error, then observes each
+touched target against the applied postimage. The receipt is never updated to
+`rolled_back` and the existing applied receipt/backup stay intact. If every
+touched target matches the applied postimage, the result reports rollback
+failure with verified prior-state recovery (exit 1); otherwise it reports
+`recovery-required`/partial (exit 1) with expected vs observed state, affected
+targets, errors and next steps, never saying "reverted".
+
 Rollback never follows symlinked state/host roots outside the project, never
-touches global/personal roots, never runs a shell or calls a model/network.
+touches global/personal roots, never removes or overwrites unexpected/unmanaged
+entries, never runs a shell or calls a model/network.
 
 ## CLI surface and exit codes
 
@@ -213,8 +250,10 @@ peritia activation rollback --project <dir> \
 ```
 
 `peritia activation apply` exits 0 applied/no-op, 1 refused/failed
-(auto-restored), 2 usage/read/parse/invalid timestamp. `peritia activation
-rollback` exits 0 rolled_back/no-op, 1 missing/non-applied/drift/failure, 2
+(including verified restoration or `recovery-required`; inspect `recovery` on
+failed JSON/text), 2 usage/read/parse/invalid timestamp. `peritia activation
+rollback` exits 0 rolled_back/no-op, 1 missing/non-applied/drift/failure
+(including verified prior-state recovery or `recovery-required`), 2
 usage/read/parse/malformed/invalid timestamp. `bin/peritia.mjs` statically
 dispatches both verbs with wrapper-owned help/usage exit 2 and unchanged argv
 forwarding; legacy scripts remain authoritative.
@@ -233,6 +272,16 @@ forwarding; legacy scripts remain authoritative.
 - Reads/refusals are model-free and deterministic; `--created-at` supplies a
   fixed timestamp for reproducible backups/receipts. No paid evaluation, PKI
   signing, sandbox or live host session is part of this slice.
+- Supported effect scope is POSIX symlinks in exact project-local native roots
+  with `lstat`/`readlink` observation (no symlink following); no global/personal
+  root mutation. Same-user hostile races are out of scope in this slice.
+- No durable transaction journal or progress/intent file, no fsync/power-loss
+  crash-durability guarantee, no locks/lease or concurrent-writer serialization,
+  no automatic retries and no `peritia activation recovery`/doctor command exist
+  in this slice; failure recovery is manual inspect-first per the `recovery`
+  next steps. v1 schema `1.0.0` receipts/backups without recovery fields remain
+  readable (recovery fields are additive and optional).
 
 Evidence, exact commands and results:
-[`../../evals/activation-apply.md`](../../evals/activation-apply.md).
+[`../../evals/activation-apply.md`](../../evals/activation-apply.md) and
+[`../../evals/activation-recovery.md`](../../evals/activation-recovery.md).

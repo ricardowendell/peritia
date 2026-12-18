@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { existsSync, chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -1343,6 +1343,87 @@ test("activation apply/rollback wrapper dispatch matches legacy scripts with det
       assert.match(usage.stderr, /^peritia: /, args.join(" "))
     }
     assert.deepEqual(cli4SnapshotTree(home), beforeHome, "global HOME root is untouched")
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("activation apply/rollback help reports observed recovery truthfully and failed apply maps to exit 1 with wrapper parity", (t) => {
+  if (typeof process.getuid === "function" && process.getuid() === 0) {
+    t.skip("root bypasses directory permissions")
+    return
+  }
+  const base = tempRoot("peritia cli activation recovery ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") }
+    const project = join(base, "project")
+    mkdirSync(join(project, ".peritia"), { recursive: true })
+    writeFileSync(
+      join(project, ".peritia", "profile.json"),
+      `${JSON.stringify({ version: 1, extends: "core" }, null, 2)}\n`,
+    )
+    const plan = run(capabilityProfileScript, ["--project", project, "--json"], { cwd: base, env })
+    assert.equal(plan.status, 0, plan.stderr)
+    const digest = JSON.parse(plan.stdout).digest
+
+    for (const args of [
+      ["activation", "apply", "--help"],
+      ["activation", "rollback", "--help"],
+    ]) {
+      const wrapperHelp = runCli(args, { cwd: base, env })
+      assert.equal(wrapperHelp.status, 0, wrapperHelp.stderr)
+      assert.equal(wrapperHelp.stderr, "")
+      assert.match(wrapperHelp.stdout, /recovery-required/)
+      assert.doesNotMatch(wrapperHelp.stdout, /auto-restores|auto-restored/)
+      const directHelp = run(
+        args[1] === "apply" ? activationApplyScript : activationRollbackScript,
+        ["--help"],
+        { cwd: base, env },
+      )
+      assert.equal(directHelp.status, 0, directHelp.stderr)
+      assert.match(directHelp.stdout, /recovery-required/)
+      assert.doesNotMatch(directHelp.stdout, /auto-restores|auto-restored/)
+    }
+
+    const stateDir = join(project, ".peritia", "activation")
+    mkdirSync(stateDir, { recursive: true })
+    chmodSync(stateDir, 0o555)
+    try {
+      const args = [
+        "--project",
+        project,
+        "--plan-digest",
+        digest,
+        "--yes",
+        "--created-at",
+        "2026-12-18T00:00:00.000Z",
+        "--json",
+      ]
+      const direct = run(activationApplyScript, args, { cwd: base, env })
+      const wrapper = runCli(["activation", "apply", ...args], { cwd: base, env })
+      assert.equal(wrapper.status, direct.status, "activation apply failed parity: status")
+      assert.equal(wrapper.stderr, direct.stderr, "activation apply failed parity: stderr")
+      assert.equal(
+        wrapper.stdout.replace(/\.tmp-\d+-\d+/g, ".tmp-PID"),
+        direct.stdout.replace(/\.tmp-\d+-\d+/g, ".tmp-PID"),
+        "activation apply failed parity: normalized stdout",
+      )
+      assert.equal(wrapper.status, 1, wrapper.stderr)
+      assert.equal(wrapper.stderr, "")
+      const output = JSON.parse(wrapper.stdout)
+      assert.equal(output.status, "failed")
+      assert.equal(output.ok, false)
+      assert.ok(output.diagnostics.some((item) => item.code === "apply-failed"))
+      assert.ok(output.diagnostics.some((item) => item.code === "failure-receipt-failed"))
+      assert.doesNotMatch(output.message, /auto-restored|reverted/i)
+      assert.equal(existsSync(join(project, ".opencode")), false)
+      assert.equal(existsSync(join(stateDir, "backup.json")), false)
+      assert.equal(existsSync(join(stateDir, "receipt.json")), false)
+    } finally {
+      chmodSync(stateDir, 0o755)
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

@@ -6,10 +6,13 @@
 // activation.ts` model, then performs only bounded project-local effects:
 // atomic preimage backup before mutation, atomic symlink create/replace via
 // temp+rename inside the exact host root, atomic apply/rollback receipt, and
-// auto-restore on mid-apply failure. Path containment uses lstat/realpath;
-// symlinked state or host-root escapes, unmanaged targets, global/personal
-// roots and paths outside the project are refused. No shell, model, network or
-// runtime dependency.
+// observed failure compensation: compensation touches only matching produced
+// state, actual per-target state is observed via lstat/readlink, and verified
+// restoration is claimed only when every touched target is verified (otherwise
+// recovery-required). Path containment uses lstat/realpath; symlinked state or
+// host-root escapes, unmanaged targets, global/personal roots and paths outside
+// the project are refused. No shell, model, network, durable journal, fsync
+// durability, locking or automatic retry.
 
 import { createHash } from "node:crypto"
 import {
@@ -40,6 +43,7 @@ import {
   ACTIVATION_BACKUP_PATH,
   ACTIVATION_RECEIPT_PATH,
   buildFailedActivationReceipt,
+  classifyActivationRecovery,
   evaluateActivationApply,
   isSafeActivationSource,
   isSafeNativeTarget,
@@ -49,6 +53,7 @@ import {
   planActivationRollback,
   parseActivationBackup,
   parseActivationReceipt,
+  recoveryExpectedFromPreimage,
   rollbackTargetsFromState,
 } from "../../src/capabilities/profiles/activation.ts"
 
@@ -530,6 +535,42 @@ function observeTarget(projectRoot, projectCanonical, relTarget, expectedSkillId
   }
 }
 
+function observeRecoveryTarget(projectRoot, projectCanonical, relTarget) {
+  const definition = HOST_DEFINITIONS.find((item) => relTarget.startsWith(`${item.root}/`))
+  if (!definition) {
+    return { kind: "unreadable", error: "target is not in a project-local native host root" }
+  }
+  const chain = inspectDirectoryChain(projectRoot, projectCanonical, definition.root.split("/"), {
+    create: false,
+  })
+  if (!chain.ok) return { kind: "unreadable", error: chain.reason }
+  if (!chain.exists) return { kind: "absent" }
+  const abs = join(projectRoot, relTarget)
+  let stat
+  try {
+    stat = lstatSync(abs)
+  } catch (error) {
+    if (error?.code === "ENOENT") return { kind: "absent" }
+    return { kind: "unreadable", error: `${error?.code ?? error?.message ?? error}` }
+  }
+  if (stat.isSymbolicLink()) {
+    try {
+      return { kind: "symlink", target: readlinkSync(abs) }
+    } catch (error) {
+      return { kind: "unreadable", error: `${error?.code ?? error?.message ?? error}` }
+    }
+  }
+  if (stat.isFile()) return { kind: "file" }
+  if (stat.isDirectory()) return { kind: "directory" }
+  return { kind: "other" }
+}
+
+function sortedErrors(errors) {
+  return [...errors.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([target, message]) => `${target}: ${message}`)
+}
+
 function loadProjectFacts(options, projectInfo, priorState) {
   const { projectRoot, projectCanonical } = projectInfo
   const profilePath = resolve(options.profile ?? join(projectRoot, PROFILE_PATH))
@@ -657,6 +698,7 @@ function buildApplyResult({
   receipt = null,
   backupDigest = null,
   diagnostics = [],
+  recovery = null,
   message,
   operations,
   summary,
@@ -695,6 +737,7 @@ function buildApplyResult({
     operations: ops,
     summary: sum,
     diagnostics: sortDiagnostics(diagnostics),
+    ...(recovery ? { recovery } : {}),
     message,
   }
 }
@@ -707,6 +750,7 @@ function buildRollbackResult({
   backup = null,
   operations = [],
   diagnostics = [],
+  recovery = null,
   message,
 }) {
   const ok = status === "rolled_back" || status === "noop"
@@ -729,6 +773,7 @@ function buildRollbackResult({
     operations: ops,
     summary: receipt?.summary ?? null,
     diagnostics: sortDiagnostics(diagnostics),
+    ...(recovery ? { recovery } : {}),
     message,
   }
 }
@@ -774,32 +819,51 @@ function removeSymlinkIfTarget(targetAbs, expectedLink) {
   return true
 }
 
-function autoRestoreApplied(applied) {
-  const errors = []
-  for (let index = applied.length - 1; index >= 0; index -= 1) {
-    const entry = applied[index]
-    try {
-      const stat = lstatOrNull(entry.targetAbs)
-      if (entry.action === "create-link") {
-        if (stat && stat.isSymbolicLink()) {
-          const link = readlinkSync(entry.targetAbs)
-          if (link === entry.source) unlinkSync(entry.targetAbs)
-        }
-        continue
-      }
-      const preimage = entry.preimage
-      if (!preimage || preimage.kind !== "symlink" || preimage.target === null) continue
-      if (stat && !stat.isSymbolicLink()) continue
-      if (stat && stat.isSymbolicLink()) {
-        const link = readlinkSync(entry.targetAbs)
-        if (link !== entry.source && link !== preimage.target) continue
-      }
-      atomicSymlinkWrite(entry.targetAbs, preimage.target)
-    } catch (error) {
-      errors.push(`${entry.target}: ${error?.message ?? error}`)
-    }
+function compensateAppliedEntry(entry, hooks) {
+  hooks?.beforeCompensation?.({ action: entry.action, target: entry.target })
+  const stat = lstatOrNull(entry.targetAbs)
+  if (entry.action === "create-link") {
+    if (!stat || !stat.isSymbolicLink()) return
+    const link = readlinkSync(entry.targetAbs)
+    if (link !== entry.source) return
+    unlinkSync(entry.targetAbs)
+    return
   }
-  return errors
+  if (
+    !entry.preimage ||
+    entry.preimage.kind !== "symlink" ||
+    typeof entry.preimage.target !== "string"
+  ) {
+    throw new Error(`target ${entry.target} has no restorable symlink preimage`)
+  }
+  if (!stat || !stat.isSymbolicLink()) return
+  const link = readlinkSync(entry.targetAbs)
+  if (link === entry.preimage.target) return
+  if (link !== entry.source) return
+  atomicSymlinkWrite(entry.targetAbs, entry.preimage.target)
+}
+
+function compensateRollbackEntry(entry, projectRoot, hooks) {
+  hooks?.beforeCompensation?.({ action: entry.action, target: entry.target })
+  const targetAbs = join(projectRoot, entry.target)
+  const stat = lstatOrNull(targetAbs)
+  if (entry.action === "create-link") {
+    if (stat !== null) return
+    atomicSymlinkWrite(targetAbs, entry.source)
+    return
+  }
+  if (
+    !entry.preimage ||
+    entry.preimage.kind !== "symlink" ||
+    typeof entry.preimage.target !== "string"
+  ) {
+    throw new Error(`target ${entry.target} has no restorable rollback preimage`)
+  }
+  if (!stat || !stat.isSymbolicLink()) return
+  const link = readlinkSync(targetAbs)
+  if (link === entry.source) return
+  if (link !== entry.preimage.target) return
+  atomicSymlinkWrite(targetAbs, entry.source)
 }
 
 export async function runActivationApply(options, { hooks } = {}) {
@@ -958,8 +1022,10 @@ export async function runActivationApply(options, { hooks } = {}) {
 
   const applied = []
   let backupWritten = false
+  let phase = "setup"
   try {
     ensureStateDirectory(projectRoot, projectCanonical, hooks)
+    phase = "backup"
     writeStateFileAtomic(
       projectRoot,
       projectCanonical,
@@ -971,6 +1037,7 @@ export async function runActivationApply(options, { hooks } = {}) {
     backupWritten = true
     if (hooks?.afterBackup) hooks.afterBackup({ backup: transaction.backup })
 
+    phase = "operations"
     for (let index = 0; index < touched.length; index += 1) {
       const entry = touched[index]
       if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: entry })
@@ -1014,6 +1081,7 @@ export async function runActivationApply(options, { hooks } = {}) {
       if (hooks?.afterOperation) hooks.afterOperation({ index, operation: entry })
     }
 
+    phase = "receipt"
     writeStateFileAtomic(
       projectRoot,
       projectCanonical,
@@ -1036,34 +1104,83 @@ export async function runActivationApply(options, { hooks } = {}) {
       message: `applied ${transaction.touched.length} project-local managed link(s)`,
     })
   } catch (error) {
-    const restoreErrors = autoRestoreApplied(applied)
+    const originalError = String(error?.message ?? error)
+    const compensationErrors = new Map()
+    if (applied.length > 0) {
+      for (let index = applied.length - 1; index >= 0; index -= 1) {
+        const entry = applied[index]
+        try {
+          compensateAppliedEntry(entry, hooks)
+        } catch (compensationError) {
+          compensationErrors.set(entry.target, String(compensationError?.message ?? compensationError))
+        }
+      }
+    }
+    const recovery =
+      applied.length > 0
+        ? classifyActivationRecovery({
+            expectedState: "preimage",
+            targets: applied.map((entry) => ({
+              target: entry.target,
+              expected: recoveryExpectedFromPreimage(entry.preimage),
+              observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
+              error: compensationErrors.get(entry.target) ?? null,
+            })),
+            errors: [originalError, ...sortedErrors(compensationErrors)],
+          })
+        : null
+    const message = recovery
+      ? `apply failed; ${recovery.message}: ${originalError}`
+      : `apply failed before any target mutation: ${originalError}`
+    const diagnostics = [diagnostic("apply-failed", message, null)]
+    if (phase === "receipt") {
+      diagnostics.push(
+        diagnostic(
+          "receipt-write-failed",
+          `could not write activation receipt ${ACTIVATION_RECEIPT_PATH}: ${originalError}`,
+          ACTIVATION_RECEIPT_PATH,
+        ),
+      )
+    }
+    for (const [target, compensationMessage] of compensationErrors) {
+      diagnostics.push(
+        diagnostic("compensation-failed", `${target}: ${compensationMessage}`, target),
+      )
+    }
     let failureReceipt = null
     try {
-      failureReceipt = buildFailedActivationReceipt({
+      const builtFailureReceipt = buildFailedActivationReceipt({
         planDigest: transaction.receipt.planDigest,
         approval: transaction.receipt.approval,
         createdAt,
         backupDigest: transaction.backup.digest,
-        error: String(error?.message ?? error),
+        error: originalError,
+        ...(recovery ? { recovery } : {}),
       })
       if (backupWritten || existsSync(join(projectRoot, ".peritia", "activation"))) {
         writeStateFileAtomic(
           projectRoot,
           projectCanonical,
           ACTIVATION_RECEIPT_PATH,
-          failureReceipt,
+          builtFailureReceipt,
           hooks,
           "receipt",
         )
+        failureReceipt = builtFailureReceipt
       }
     } catch (receiptError) {
       failureReceipt = null
-      restoreErrors.push(`failure receipt: ${receiptError?.message ?? receiptError}`)
+      diagnostics.push(
+        diagnostic(
+          "failure-receipt-failed",
+          `could not write failure receipt ${ACTIVATION_RECEIPT_PATH}: ${
+            receiptError?.message ?? receiptError
+          }`,
+          ACTIVATION_RECEIPT_PATH,
+        ),
+      )
     }
-    const message = `apply failed and was auto-restored: ${error?.message ?? error}${
-      restoreErrors.length > 0 ? `; restore issues: ${restoreErrors.join("; ")}` : ""
-    }`
-    const failed = buildApplyResult({
+    return buildApplyResult({
       status: "failed",
       projectRoot,
       profilePath: loaded.profilePath,
@@ -1072,10 +1189,10 @@ export async function runActivationApply(options, { hooks } = {}) {
       decision,
       receipt: failureReceipt,
       backupDigest: transaction.backup.digest,
-      diagnostics: [diagnostic("apply-failed", message, null)],
+      diagnostics,
+      recovery,
       message,
     })
-    return failed
   }
 }
 
@@ -1266,6 +1383,7 @@ export async function runActivationRollback(options, { hooks } = {}) {
   }
 
   const completed = []
+  let phase = "operations"
   try {
     for (let index = 0; index < backupTargets.length; index += 1) {
       const entry = backupTargets[index]
@@ -1291,6 +1409,7 @@ export async function runActivationRollback(options, { hooks } = {}) {
       if (hooks?.afterOperation) hooks.afterOperation({ index, operation: entry })
     }
 
+    phase = "receipt"
     writeStateFileAtomic(
       projectRoot,
       projectCanonical,
@@ -1311,11 +1430,51 @@ export async function runActivationRollback(options, { hooks } = {}) {
       message: `rolled back ${decision.operations.length} applied managed target(s)`,
     })
   } catch (error) {
-    for (let index = completed.length - 1; index >= 0; index -= 1) {
-      const entry = completed[index]
-      try {
-        atomicSymlinkWrite(join(projectRoot, entry.target), entry.source)
-      } catch {}
+    const originalError = String(error?.message ?? error)
+    const compensationErrors = new Map()
+    if (completed.length > 0) {
+      for (let index = completed.length - 1; index >= 0; index -= 1) {
+        const entry = completed[index]
+        try {
+          compensateRollbackEntry(entry, projectRoot, hooks)
+        } catch (compensationError) {
+          compensationErrors.set(
+            entry.target,
+            String(compensationError?.message ?? compensationError),
+          )
+        }
+      }
+    }
+    const recovery =
+      completed.length > 0
+        ? classifyActivationRecovery({
+            expectedState: "applied-postimage",
+            targets: completed.map((entry) => ({
+              target: entry.target,
+              expected: { kind: "symlink", target: entry.source },
+              observed: observeRecoveryTarget(projectRoot, projectCanonical, entry.target),
+              error: compensationErrors.get(entry.target) ?? null,
+            })),
+            errors: [originalError, ...sortedErrors(compensationErrors)],
+          })
+        : null
+    const message = recovery
+      ? `rollback failed; ${recovery.message}: ${originalError}`
+      : `rollback failed before any target mutation: ${originalError}`
+    const diagnostics = [diagnostic("rollback-failed", message, null)]
+    if (phase === "receipt") {
+      diagnostics.push(
+        diagnostic(
+          "receipt-write-failed",
+          `could not write activation receipt ${ACTIVATION_RECEIPT_PATH}: ${originalError}`,
+          ACTIVATION_RECEIPT_PATH,
+        ),
+      )
+    }
+    for (const [target, compensationMessage] of compensationErrors) {
+      diagnostics.push(
+        diagnostic("compensation-failed", `${target}: ${compensationMessage}`, target),
+      )
     }
     return buildRollbackResult({
       status: "failed",
@@ -1323,10 +1482,37 @@ export async function runActivationRollback(options, { hooks } = {}) {
       profile: profilePath,
       receipt: decision.existingReceipt,
       backup,
-      diagnostics: [diagnostic("rollback-failed", `rollback failed and was reverted: ${error?.message ?? error}`, null)],
-      message: `rollback failed and was reverted: ${error?.message ?? error}`,
+      diagnostics,
+      recovery,
+      message,
     })
   }
+}
+
+function recoveryTextLines(recovery) {
+  const lines = []
+  lines.push(
+    `recovery: ${recovery.outcome} (${recovery.expectedState}) ${recovery.message}`,
+  )
+  lines.push(`recovery-targets (${recovery.targets.length}):`)
+  if (recovery.targets.length === 0) lines.push("  (none)")
+  for (const target of recovery.targets) {
+    lines.push(
+      `  target ${target.target} verified=${target.verified ? "yes" : "no"} expected=${JSON.stringify(
+        target.expected,
+      )} observed=${JSON.stringify(target.observed)} error=${target.error ?? "none"}`,
+    )
+  }
+  lines.push(
+    `affected-targets: ${recovery.affectedTargets.length === 0 ? "(none)" : recovery.affectedTargets.join(", ")}`,
+  )
+  lines.push(`recovery-errors (${recovery.errors.length}):`)
+  if (recovery.errors.length === 0) lines.push("  (none)")
+  for (const error of recovery.errors) lines.push(`  ${error}`)
+  lines.push(`next-steps (${recovery.nextSteps.length}):`)
+  if (recovery.nextSteps.length === 0) lines.push("  (none)")
+  for (const step of recovery.nextSteps) lines.push(`  ${step}`)
+  return lines
 }
 
 export function formatApplyText(result) {
@@ -1361,6 +1547,7 @@ export function formatApplyText(result) {
   for (const item of result.diagnostics) {
     lines.push(`  ${item.severity} ${item.code} ${item.subject ?? "-"}: ${item.message}`)
   }
+  if (result.recovery) lines.push(...recoveryTextLines(result.recovery))
   lines.push(`message: ${result.message}`)
   return `${lines.join("\n")}\n`
 }
@@ -1395,6 +1582,7 @@ export function formatRollbackText(result) {
   for (const item of result.diagnostics) {
     lines.push(`  ${item.severity} ${item.code} ${item.subject ?? "-"}: ${item.message}`)
   }
+  if (result.recovery) lines.push(...recoveryTextLines(result.recovery))
   lines.push(`message: ${result.message}`)
   return `${lines.join("\n")}\n`
 }

@@ -5,8 +5,11 @@ activation apply/rollback slice: pure approval/plan-digest validation,
 deterministic apply transaction/backup/postimage/schema `1.0.0` receipt,
 temp-project integration with preimage backup before mutation, atomic
 create-link/replace-managed symlink writes, idempotent repeat and skip-only
-no-ops, mid-apply failure auto-restore, drift-refusing rollback, path-escape
-refusal and global non-mutation. No behavioural/paid eval draw, model call,
+no-ops, deterministic apply receipt, and failure-path compensation/reporting
+(fault-injection verification of observed per-target state, verified restoration
+vs `recovery-required`, receipt-write failure handling and legacy v1
+compatibility), drift-refusing rollback, path-escape refusal and global
+non-mutation. No behavioural/paid eval draw, model call,
 network call, shell invocation from the tooling or global root mutation was
 performed. Fixtures lived under temporary directories outside the repository
 and were removed after recording; project and isolated `HOME` snapshots were
@@ -15,6 +18,15 @@ compared before/after.
 Environment: macOS arm64, Node `v24.22.3`, TypeScript `7.0.2` (pinned dev
 tooling, zero runtime dependency), package `agent-skills@1.0.0` from the
 worktree. Node 24+ is required for the CLI and TypeScript checks.
+
+Qualification note (`SPEC-0179`): this page records the `V2.21.0` apply/rollback
+evidence. Where it describes "auto-restore"/"auto-restores" on failure, the
+failure path is qualified by
+[`activation-recovery.md`](activation-recovery.md): compensation is attempted
+only on targets matching the produced state, actual per-target state is observed
+and reported as verified restoration or `recovery-required`/partial with
+affected targets/errors/next steps, and restoration is never claimed from
+attempted writes alone.
 
 ## Commands and results
 

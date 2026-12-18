@@ -21,10 +21,16 @@ Roll back the latest applied project-local activation transaction recorded in
 .peritia/activation/receipt.json and backup.json. Verifies every touched
 target still matches the applied postimage before changing anything, removes
 only applied created symlinks, restores only replaced managed preimages, and
-refuses drift/missing/unsafe state with zero removals. Never follows symlinked
-state or host roots outside the project, never removes unmanaged/unknown
-entries, never touches global/personal roots, a shell, a model or the network.
-A repeat rollback is an idempotent no-op.
+refuses drift/missing/unsafe state with zero removals. On failure, attempts
+compensation only for targets matching the attempted rollback state and
+observes actual per-target applied-postimage state: verified prior-state
+recovery is reported only when every touched target matches the applied
+postimage, otherwise recovery-required/partial is reported with expected vs
+observed state, affected targets and next steps (never claims reversion from
+attempted writes). Never follows symlinked state or host roots outside the
+project, never removes unmanaged/unknown/unexpected entries, never touches
+global/personal roots, a shell, a model or the network. A repeat rollback is an
+idempotent no-op. No durable crash journal, fsync durability or locking.
 
 Options:
   --project <dir>        project root (default cwd)
@@ -38,7 +44,8 @@ Options:
 Exit codes:
   0  rolled back or idempotent no-op
   1  refused (missing receipt/backup, non-applied receipt, drift, unsafe path,
-     failed preimage) or rollback failure
+     failed preimage) or rollback failure (verified recovery or
+     recovery-required; inspect recovery facts on exit 1)
   2  usage, read or parse error, malformed receipt/backup, or invalid --created-at
 `
 

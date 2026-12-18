@@ -22,15 +22,17 @@ import {
   ACTIVATION_SCHEMA_VERSION,
   activationDigest,
   buildFailedActivationReceipt,
+  classifyActivationRecovery,
   evaluateActivationApply,
   isSafeNativeTarget,
   isSafeRelativeActivationTarget,
   parseActivationBackup,
   parseActivationReceipt,
   planActivationRollback,
+  recoveryExpectedFromPreimage,
 } from "../../src/capabilities/profiles/activation.ts"
 import { resolveCapabilityProfile } from "../../src/capabilities/profiles/resolver.ts"
-import { runActivationApply } from "./activation-io.mjs"
+import { runActivationApply, runActivationRollback } from "./activation-io.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "..", "..")
@@ -742,6 +744,214 @@ test("pure rollback handles replaced managed preimages, missing/malformed/failed
   assert.ok(unsafe.diagnostics.some((item) => item.code === "target-unsafe"))
 })
 
+test("pure recovery classification verifies only matching expected preimage/applied postimage and lists mismatches and read errors", () => {
+  const source = readFileSync(activationSource, "utf8")
+  assert.doesNotMatch(source, /\bfetch\s*\(/)
+  assert.doesNotMatch(source, /\bDate\.now\b|\bnew Date\b|\bMath\.random\b|\bprocess\./)
+
+  const verifiedPreimage = classifyActivationRecovery({
+    expectedState: "preimage",
+    errors: ["original apply error"],
+    targets: [
+      {
+        target: ".opencode/skills/alpha",
+        expected: recoveryExpectedFromPreimage({ kind: "missing" }),
+        observed: { kind: "absent" },
+      },
+      {
+        target: ".claude/skills/beta",
+        expected: recoveryExpectedFromPreimage({
+          kind: "symlink",
+          target: "/repo/skills/old-beta",
+          skillId: "beta",
+          managed: true,
+          dangling: false,
+        }),
+        observed: { kind: "symlink", target: "/repo/skills/old-beta" },
+      },
+    ],
+  })
+  assert.equal(verifiedPreimage.outcome, "verified")
+  assert.equal(verifiedPreimage.verified, true)
+  assert.equal(verifiedPreimage.expectedState, "preimage")
+  assert.deepEqual(verifiedPreimage.affectedTargets, [])
+  assert.deepEqual(verifiedPreimage.errors, ["original apply error"])
+  assert.equal(verifiedPreimage.targets.length, 2)
+  assert.equal(verifiedPreimage.targets.every((item) => item.verified), true)
+  assert.ok(verifiedPreimage.nextSteps.length > 0)
+  assert.deepEqual(
+    verifiedPreimage,
+    classifyActivationRecovery({
+      expectedState: "preimage",
+      errors: ["original apply error"],
+      targets: [
+        {
+          target: ".claude/skills/beta",
+          expected: { kind: "symlink", target: "/repo/skills/old-beta" },
+          observed: { kind: "symlink", target: "/repo/skills/old-beta" },
+        },
+        {
+          target: ".opencode/skills/alpha",
+          expected: { kind: "absent" },
+          observed: { kind: "absent" },
+        },
+      ],
+    }),
+    "classification is deterministic and order-independent",
+  )
+
+  const verifiedApplied = classifyActivationRecovery({
+    expectedState: "applied-postimage",
+    targets: [
+      {
+        target: ".opencode/skills/alpha",
+        expected: { kind: "symlink", target: "/repo/skills/alpha" },
+        observed: { kind: "symlink", target: "/repo/skills/alpha" },
+      },
+    ],
+  })
+  assert.equal(verifiedApplied.outcome, "verified")
+  assert.equal(verifiedApplied.verified, true)
+
+  const mismatches = [
+    [
+      "absent preimage but symlink remains",
+      { kind: "absent" },
+      { kind: "symlink", target: "/repo/skills/alpha" },
+    ],
+    ["symlink target mismatch", { kind: "symlink", target: "/repo/skills/old" }, { kind: "symlink", target: "/repo/skills/other" }],
+    ["file instead of symlink", { kind: "symlink", target: "/repo/skills/old" }, { kind: "file" }],
+    ["directory instead of absent", { kind: "absent" }, { kind: "directory" }],
+    ["other entry instead of symlink", { kind: "symlink", target: "/repo/skills/old" }, { kind: "other" }],
+    [
+      "unreadable observation",
+      { kind: "symlink", target: "/repo/skills/old" },
+      { kind: "unreadable", error: "EACCES: permission denied" },
+    ],
+    ["missing target for applied postimage", { kind: "symlink", target: "/repo/skills/alpha" }, { kind: "absent" }],
+  ]
+  for (const [label, expected, observed] of mismatches) {
+    const result = classifyActivationRecovery({
+      expectedState: "preimage",
+      targets: [
+        {
+          target: ".opencode/skills/alpha",
+          expected,
+          observed,
+          error: label === "unreadable observation" ? null : "compensation error",
+        },
+      ],
+    })
+    assert.equal(result.outcome, "recovery-required", label)
+    assert.equal(result.verified, false, label)
+    assert.deepEqual(result.affectedTargets, [".opencode/skills/alpha"], label)
+    assert.equal(result.targets.length, 1, label)
+    assert.equal(result.targets[0].verified, false, label)
+    assert.deepEqual(result.targets[0].expected, expected, label)
+    assert.deepEqual(result.targets[0].observed, observed, label)
+    if (label === "unreadable observation") {
+      assert.equal(result.targets[0].error, "EACCES: permission denied", label)
+    } else {
+      assert.equal(result.targets[0].error, "compensation error", label)
+    }
+    assert.ok(result.nextSteps.length > 0, label)
+    assert.match(result.message, /recovery-required/, label)
+  }
+
+  const mixed = classifyActivationRecovery({
+    expectedState: "applied-postimage",
+    targets: [
+      {
+        target: ".opencode/skills/missing",
+        expected: { kind: "symlink", target: "/repo/skills/missing" },
+        observed: { kind: "absent" },
+        error: "compensation failed",
+      },
+      {
+        target: ".opencode/skills/kept",
+        expected: { kind: "symlink", target: "/repo/skills/kept" },
+        observed: { kind: "symlink", target: "/repo/skills/kept" },
+      },
+    ],
+  })
+  assert.equal(mixed.outcome, "recovery-required")
+  assert.equal(mixed.expectedState, "applied-postimage")
+  assert.deepEqual(mixed.affectedTargets, [".opencode/skills/missing"])
+  assert.deepEqual(
+    mixed.targets.map((item) => [item.target, item.verified]),
+    [
+      [".opencode/skills/kept", true],
+      [".opencode/skills/missing", false],
+    ],
+  )
+})
+
+test("parseActivationReceipt keeps v1 receipts without recovery readable and round-trips additive recovery records", () => {
+  const facts = baseFacts()
+  const digest = resolveCapabilityProfile(facts).digest
+  const applied = evaluateActivationApply({
+    facts,
+    approval: { planDigest: digest, yes: true },
+    createdAt: FIXED_CREATED_AT,
+    prior: { receipt: null, backup: null },
+  })
+  assert.equal("recovery" in applied.transaction.receipt, false)
+  assert.equal(parseActivationReceipt(applied.transaction.receipt).value?.status, "applied")
+  assert.equal(parseActivationBackup(applied.transaction.backup).value?.version, ACTIVATION_SCHEMA_VERSION)
+
+  const legacyFailed = buildFailedActivationReceipt({
+    planDigest: digest,
+    approval: { planDigest: digest, yes: true },
+    createdAt: FIXED_CREATED_AT,
+    backupDigest: applied.transaction.backup.digest,
+    error: "legacy failed receipt",
+  })
+  assert.equal("recovery" in legacyFailed, false)
+  const parsedLegacy = parseActivationReceipt(legacyFailed)
+  assert.equal(parsedLegacy.value?.status, "failed")
+  assert.equal(parsedLegacy.value?.recovery, undefined)
+
+  const recovery = classifyActivationRecovery({
+    expectedState: "preimage",
+    errors: ["original failure", "compensation failure"],
+    targets: [
+      {
+        target: ".opencode/skills/alpha",
+        expected: recoveryExpectedFromPreimage({ kind: "missing" }),
+        observed: { kind: "symlink", target: "/repo/skills/alpha" },
+        error: "compensation failure",
+      },
+    ],
+  })
+  const failedWithRecovery = buildFailedActivationReceipt({
+    planDigest: digest,
+    approval: { planDigest: digest, yes: true },
+    createdAt: FIXED_CREATED_AT,
+    backupDigest: applied.transaction.backup.digest,
+    error: "original failure",
+    recovery,
+  })
+  assert.deepEqual(failedWithRecovery.recovery, recovery)
+  const parsed = parseActivationReceipt(failedWithRecovery)
+  assert.deepEqual(parsed.diagnostics, [])
+  assert.deepEqual(parsed.value?.recovery, recovery)
+  assert.equal(
+    parseActivationReceipt({ ...failedWithRecovery, recovery: { ...recovery, message: "tampered" } }).value,
+    null,
+  )
+  const malformedBase = {
+    ...failedWithRecovery,
+    recovery: { outcome: "unknown" },
+  }
+  delete malformedBase.digest
+  const malformed = parseActivationReceipt({
+    ...malformedBase,
+    digest: activationDigest(malformedBase),
+  })
+  assert.equal(malformed.value, null)
+  assert.ok(malformed.diagnostics.some((item) => item.code === "receipt-malformed"))
+})
+
 // --- temp-project integration ----------------------------------------------
 
 test("activation-apply creates only project-local native symlinks with preimage backup and deterministic receipt, then repeats as noop", () => {
@@ -1356,7 +1566,7 @@ test("activation apply preserves pre-existing unmanaged temp-collision entries",
   }
 })
 
-test("activation-io writes preimage backup before mutation and auto-restores mid-apply failures with a failure receipt", async () => {
+test("activation-io writes preimage backup before mutation and reports verified restoration after mid-apply failure with a failure receipt", async () => {
   const base = tempRoot("peritia activation failure ")
   try {
     const hookProject = makeProject(base, "hook")
@@ -1735,6 +1945,257 @@ test("activation-rollback refuses drift and missing/malformed state with no remo
     assert.equal(help.status, 0)
     assert.equal(help.stderr, "")
     assert.match(help.stdout, /^Usage: node scripts\/activation-rollback\.mjs/)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("activation apply compensation failure reports observed recovery-required state, receipt and never claims auto-restore", async () => {
+  const base = tempRoot("peritia activation recovery apply ")
+  try {
+    const project = makeProject(base, "project")
+    const digest = planDigest(project)
+    const skillsDir = join(project, ".opencode", "skills")
+    mkdirSync(skillsDir, { recursive: true })
+    const unmanaged = join(skillsDir, "unmanaged-note.txt")
+    writeFileSync(unmanaged, "keep me\n")
+    const failed = await runActivationApply(
+      {
+        project,
+        planDigest: digest,
+        yes: true,
+        createdAt: FIXED_CREATED_AT,
+      },
+      {
+        hooks: {
+          beforeOperation({ index }) {
+            if (index === 1) throw new Error("injected mid-apply failure")
+          },
+          beforeCompensation({ target }) {
+            if (target === ".opencode/skills/find-blind-spots") {
+              throw new Error("injected compensation failure")
+            }
+          },
+        },
+      },
+    )
+    assert.equal(failed.status, "failed")
+    assert.equal(failed.ok, false)
+    assert.equal(failed.recovery.outcome, "recovery-required")
+    assert.equal(failed.recovery.expectedState, "preimage")
+    assert.deepEqual(failed.recovery.affectedTargets, [".opencode/skills/find-blind-spots"])
+    assert.equal(failed.recovery.targets.length, 1)
+    const targetState = failed.recovery.targets[0]
+    assert.equal(targetState.target, ".opencode/skills/find-blind-spots")
+    assert.equal(targetState.verified, false)
+    assert.deepEqual(targetState.expected, { kind: "absent" })
+    assert.deepEqual(targetState.observed, {
+      kind: "symlink",
+      target: join(repo, "skills", "find-blind-spots"),
+    })
+    assert.match(targetState.error, /injected compensation failure/)
+    assert.ok(failed.recovery.errors.some((item) => /injected mid-apply failure/.test(item)))
+    assert.ok(failed.recovery.errors.some((item) => /injected compensation failure/.test(item)))
+    assert.ok(failed.recovery.nextSteps.length > 0)
+    assert.match(failed.message, /recovery-required/)
+    assert.doesNotMatch(failed.message, /auto-restored|reverted|verified restoration/i)
+
+    const findPath = join(skillsDir, "find-blind-spots")
+    assert.equal(isSymlink(findPath), true)
+    assert.equal(readlinkSync(findPath), join(repo, "skills", "find-blind-spots"))
+    assert.equal(existsSync(join(skillsDir, "implement-from-prompt")), false)
+    assert.equal(existsSync(join(skillsDir, "review-code")), false)
+    assert.equal(readFileSync(unmanaged, "utf8"), "keep me\n")
+
+    const backup = JSON.parse(
+      readFileSync(join(project, ".peritia", "activation", "backup.json"), "utf8"),
+    )
+    assert.equal(backup.targets.length, 3)
+    const receipt = JSON.parse(
+      readFileSync(join(project, ".peritia", "activation", "receipt.json"), "utf8"),
+    )
+    assert.equal(receipt.status, "failed")
+    assert.match(receipt.error, /injected mid-apply failure/)
+    assert.deepEqual(receipt.recovery, failed.recovery)
+    assert.equal(failed.receiptDigest, receipt.digest)
+    assert.equal(failed.backupDigest, receipt.backupDigest)
+    const parsedReceipt = parseActivationReceipt(receipt)
+    assert.equal(parsedReceipt.value?.status, "failed")
+    assert.deepEqual(parsedReceipt.value?.recovery, failed.recovery)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("activation apply receipt-write failure is reported without masking verified observed recovery", async () => {
+  const base = tempRoot("peritia activation receipt write failure ")
+  try {
+    const project = makeProject(base, "project")
+    const digest = planDigest(project)
+    const failed = await runActivationApply(
+      {
+        project,
+        planDigest: digest,
+        yes: true,
+        createdAt: FIXED_CREATED_AT,
+      },
+      {
+        hooks: {
+          beforeWrite({ kind }) {
+            if (kind === "receipt") throw new Error("injected receipt write failure")
+          },
+        },
+      },
+    )
+    assert.equal(failed.status, "failed")
+    assert.equal(failed.ok, false)
+    assert.equal(failed.recovery.outcome, "verified")
+    assert.equal(failed.recovery.verified, true)
+    assert.equal(failed.recovery.expectedState, "preimage")
+    assert.deepEqual(failed.recovery.affectedTargets, [])
+    assert.equal(failed.recovery.targets.length, 3)
+    for (const targetState of failed.recovery.targets) {
+      assert.equal(targetState.verified, true)
+      assert.deepEqual(targetState.expected, { kind: "absent" })
+      assert.deepEqual(targetState.observed, { kind: "absent" })
+      assert.equal(targetState.error, null)
+    }
+    assert.ok(failed.diagnostics.some((item) => item.code === "apply-failed"))
+    assert.ok(failed.diagnostics.some((item) => item.code === "failure-receipt-failed"))
+    assert.match(failed.message, /verified restoration/)
+    assert.doesNotMatch(failed.message, /auto-restored|reverted/i)
+    for (const id of coreSkills) {
+      assert.equal(existsSync(join(project, ".opencode", "skills", id)), false)
+    }
+    assert.equal(existsSync(join(project, ".peritia", "activation", "backup.json")), true)
+    assert.equal(existsSync(join(project, ".peritia", "activation", "receipt.json")), false)
+    assert.equal(failed.receiptDigest, null)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("activation rollback failure observes applied postimage, preserves receipt/unmanaged state and never claims reversion", async () => {
+  const base = tempRoot("peritia activation recovery rollback ")
+  try {
+    const project = makeProject(base, "project")
+    const digest = planDigest(project)
+    const applied = run(applyScript, [
+      "--project",
+      project,
+      "--plan-digest",
+      digest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(applied.status, 0, applied.stderr)
+    const skillsDir = join(project, ".opencode", "skills")
+    const unmanaged = join(skillsDir, "unmanaged-note.txt")
+    writeFileSync(unmanaged, "keep me\n")
+    const backupPath = join(project, ".peritia", "activation", "backup.json")
+    const receiptPath = join(project, ".peritia", "activation", "receipt.json")
+    const backupBytes = readFileSync(backupPath, "utf8")
+    const receiptBytes = readFileSync(receiptPath, "utf8")
+    const backup = JSON.parse(backupBytes)
+    const firstEntry = backup.targets[0]
+    const secondEntry = backup.targets[1]
+    const firstTargetAbs = join(project, firstEntry.target)
+    const secondTargetAbs = join(project, secondEntry.target)
+
+    const failed = await runActivationRollback(
+      {
+        project,
+        createdAt: ROLLBACK_CREATED_AT,
+      },
+      {
+        hooks: {
+          beforeOperation({ index }) {
+            if (index === 1) throw new Error("injected rollback failure")
+          },
+          beforeCompensation({ target }) {
+            if (target === firstEntry.target) {
+              throw new Error("injected rollback compensation failure")
+            }
+          },
+        },
+      },
+    )
+    assert.equal(failed.status, "failed")
+    assert.equal(failed.ok, false)
+    assert.equal(failed.recovery.outcome, "recovery-required")
+    assert.equal(failed.recovery.expectedState, "applied-postimage")
+    assert.deepEqual(failed.recovery.affectedTargets, [firstEntry.target])
+    assert.equal(failed.recovery.targets.length, 1)
+    const targetState = failed.recovery.targets[0]
+    assert.equal(targetState.target, firstEntry.target)
+    assert.equal(targetState.verified, false)
+    assert.deepEqual(targetState.expected, { kind: "symlink", target: firstEntry.source })
+    assert.deepEqual(targetState.observed, { kind: "absent" })
+    assert.match(targetState.error, /injected rollback compensation failure/)
+    assert.ok(failed.recovery.errors.some((item) => /injected rollback failure/.test(item)))
+    assert.ok(
+      failed.recovery.errors.some((item) => /injected rollback compensation failure/.test(item)),
+    )
+    assert.ok(failed.recovery.nextSteps.length > 0)
+    assert.match(failed.message, /recovery-required/)
+    assert.doesNotMatch(failed.message, /reverted/i)
+
+    assert.equal(existsSync(firstTargetAbs), false)
+    assert.equal(isSymlink(secondTargetAbs), true)
+    assert.equal(readlinkSync(secondTargetAbs), secondEntry.source)
+    const untouched = backup.targets[2]
+    assert.equal(isSymlink(join(project, untouched.target)), true)
+    assert.equal(readFileSync(unmanaged, "utf8"), "keep me\n")
+    assert.equal(readFileSync(receiptPath, "utf8"), receiptBytes)
+    assert.equal(readFileSync(backupPath, "utf8"), backupBytes)
+    const receipt = JSON.parse(readFileSync(receiptPath, "utf8"))
+    assert.equal(receipt.status, "applied")
+    assert.equal(failed.receiptDigest, receipt.digest)
+
+    // A rollback receipt-write failure with successful compensation verifies
+    // the applied postimage and still keeps the applied receipt intact.
+    const secondProject = makeProject(base, "second")
+    const secondDigest = planDigest(secondProject)
+    const secondApply = run(applyScript, [
+      "--project",
+      secondProject,
+      "--plan-digest",
+      secondDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(secondApply.status, 0, secondApply.stderr)
+    const secondReceiptPath = join(secondProject, ".peritia", "activation", "receipt.json")
+    const secondReceiptBytes = readFileSync(secondReceiptPath, "utf8")
+    const verifiedRollback = await runActivationRollback(
+      { project: secondProject, createdAt: ROLLBACK_CREATED_AT },
+      {
+        hooks: {
+          beforeWrite({ kind }) {
+            if (kind === "receipt") throw new Error("injected rollback receipt write failure")
+          },
+        },
+      },
+    )
+    assert.equal(verifiedRollback.status, "failed")
+    assert.equal(verifiedRollback.ok, false)
+    assert.equal(verifiedRollback.recovery.outcome, "verified")
+    assert.equal(verifiedRollback.recovery.expectedState, "applied-postimage")
+    assert.deepEqual(verifiedRollback.recovery.affectedTargets, [])
+    assert.equal(verifiedRollback.recovery.targets.length, 3)
+    assert.equal(verifiedRollback.recovery.targets.every((item) => item.verified), true)
+    assert.match(verifiedRollback.message, /verified/)
+    assert.doesNotMatch(verifiedRollback.message, /reverted/i)
+    assert.equal(readFileSync(secondReceiptPath, "utf8"), secondReceiptBytes)
+    for (const id of coreSkills) {
+      const target = join(secondProject, ".opencode", "skills", id)
+      assert.equal(isSymlink(target), true)
+      assert.equal(readlinkSync(target), join(repo, "skills", id))
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

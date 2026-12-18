@@ -1,7 +1,7 @@
 ---
 id: SPEC-0179
 title: Activation recovery integrity with verified restoration reporting
-status: ready
+status: implemented
 priority: high
 milestone: V2.23.0
 capabilities:
@@ -303,5 +303,47 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.23.0
-implementation and review.
+Implemented for V2.23.0 (`SPEC-0179`) across the 16 declared files:
+
+- **Pure model (`src/capabilities/profiles/activation.ts`):** strict,
+  effect-free `classifyActivationRecovery`, `recoveryExpectedFromPreimage` and
+  additive `ActivationRecoveryRecord`/expected/observed types classify verified
+  restoration only when every touched target matches its expected preimage or
+  applied postimage with no read/compensation error; otherwise
+  `recovery-required` with per-target expected/observed state, affected targets,
+  errors and deterministic inspect-first next steps. Optional `recovery` fields
+  on failed receipts are validated and hashed additively; existing schema
+  `1.0.0` receipts/backups without recovery fields remain readable unchanged.
+- **Adapter/CLIs (`scripts/lib/activation-io.mjs`, `scripts/activation-apply.mjs`,
+  `scripts/activation-rollback.mjs`, `bin/peritia.mjs`):** apply/rollback
+  failure paths attempt compensation only on targets matching the produced
+  state, observe actual post-compensation state via `lstat`/`readlink` without
+  following symlinks, preserve original and compensation errors, never claim
+  restored/reverted/auto-restored unless every touched target is verified,
+  report `recovery-required` with affected targets/next steps and exit 1, keep
+  the applied receipt on rollback failure, report failure-receipt write errors
+  as diagnostics without masking the outcome, never overwrite/delete/repair
+  unexpected/unmanaged entries and never auto-retry. Normal-path apply/rollback
+  0/1/2, no-op/refused/drift, `--created-at` determinism, `activation plan`
+  parity and direct-vs-wrapper dispatch are preserved and help text updated.
+- **Tests (`scripts/lib/activation.test.mjs`, `scripts/lib/cli.test.mjs`):**
+  deterministic fault-injection tests reproduce pre-fix compensation-reporting
+  defects and assert actual filesystem links/preimages/receipts/exit codes;
+  pure classification covers verified, absent, symlink mismatch, file,
+  directory, other and unreadable states; legacy receipt/backup compatibility,
+  receipt-write failure, rollback compensation failure/verified recovery and
+  CLI direct/wrapper failed-apply parity are covered.
+- **Docs/evidence:** `README.md`, `docs/cli.md`,
+  `docs/analysis/profiles/activation.md`, `docs/guides/getting-started.md`,
+  `docs/capabilities.md`, `docs/product/service-blueprint.md` and
+  `docs/evals/activation-apply.md` state observed recovery reporting and
+  limits truthfully; `docs/evals/activation-recovery.md` records exact
+  model-free commands/results and explicit limits (no durable journal/fsync
+  crash durability, no locks/concurrency protection, no recovery CLI, no
+  automatic retries; same-user hostile races out of scope in this slice).
+- **Gates:** `node --test scripts/lib/activation.test.mjs`,
+  `node --test scripts/lib/cli.test.mjs`, `npx tsc --noEmit`,
+  `npm run --silent boundaries`, `node --test scripts/lib/*.test.mjs`,
+  `node scripts/check-evidence.mjs` and
+  `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0179-activation-recovery-integrity.md --base HEAD~1`
+  pass; `git diff --name-only HEAD~1` lists only the 16 declared files.

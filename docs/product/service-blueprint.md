@@ -53,9 +53,11 @@ service categories: **activation** exposes only relevant capabilities (manual
 on-demand remains the baseline; first-run `peritia init` writes an explicit
 project profile and read-only `peritia doctor` reports its readiness; read-only
 capability discovery/doctor, activation plan, plan-only profile resolver and
-explicit project-local activation apply/rollback are available; sync, installer,
-registry, distribution, npm/tarball packaging, native adapters and contextual
-automatic activation are `planned`/not available in #68, #69, #70, #71) and optional
+explicit project-local activation apply/rollback are available (with observed
+verified-recovery vs `recovery-required` failure reporting and no durable
+journal/lock/recovery CLI); sync, installer, registry, distribution,
+npm/tarball packaging, native adapters and contextual automatic activation are
+`planned`/not available in #68, #69, #70, #71) and optional
 **domain extensions** can verify domain-specific
 semantics (a data-engineering extension is planned in #72–#74). Host support is
 claimed separately from capability availability: host priority is OpenCode ->
@@ -106,8 +108,12 @@ Manual activation, a local CLI, first-run `peritia init`/`peritia doctor`
 [`evals/first-run.md`](../evals/first-run.md)), read-only capability
 discovery/doctor, activation plan, the plan-only profile resolver and explicit
 project-local activation apply/rollback (preimage backup, schema `1.0.0`
-receipt, auto-restore, drift refusal; evidence in
-[`evals/activation-apply.md`](../evals/activation-apply.md)) exist; sync,
+receipt, observed failure recovery that reports verified restoration or
+`recovery-required` from actual per-target state, drift refusal; limits include
+no durable crash journal/fsync durability, no locks/concurrency protection and
+no recovery CLI; evidence in
+[`evals/activation-apply.md`](../evals/activation-apply.md) and
+[`evals/activation-recovery.md`](../evals/activation-recovery.md)) exist; sync,
 installer, registry, distribution, npm/tarball packaging, native adapters and
 contextual automatic activation remain planned (#68, #69, #70, #71). Discovery,
 spec/decision/implementation contracts
