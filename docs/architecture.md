@@ -21,7 +21,96 @@ meet. The bounded language spike (`SPEC-0125`) retained `.mjs` for the
 evaluator boundary and did not adopt a runtime; [`ADR-0007`](decisions/ADR-0007-modular-node-typescript-core.md)
 keeps Node 24 ESM and adopts strict incremental TypeScript only for new shared
 domain logic, behind evidence; [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md)
-bounds the narrow pure kernel used for shared contract primitives.
+bounds the narrow pure kernel used for shared contract primitives. The
+[diagram registry](diagrams/README.md) records ownership, status and
+regeneration rules for the baseline diagrams in this document (D2, D3) and their
+accessible text.
+
+## System context (D2)
+
+C4-style system context for the current baseline. Solid arrows show the current
+data and authority direction; dashed arrows are optional or planned surfaces and
+are not shipped integrations. The local boundary is the default: no network or
+model calls happen unless the caller explicitly invokes a local paid/model
+operation. Peritia returns assessments and findings; it never receives or grants
+approval authority, and no native host adapter is claimed for the documented
+file/symlink hosts.
+
+```mermaid
+%% diagram-id: D2
+flowchart LR
+    subgraph Local["Local boundary default: no network or model calls"]
+        Dev["Developer or maintainer"]
+        Hosts["Documented supported hosts<br/>OpenCode / GitHub Copilot CLI / Claude Code<br/>skills loaded from files; no native adapter claimed"]
+        Core["Peritia local core<br/>skills, contracts, deterministic checks, local CLI"]
+        Repo["Consumer repository<br/>checkout, docs and source, optional .peritia project state"]
+        Tools["Git, compiler and test tools<br/>explicit local effects"]
+    end
+    subgraph External["Hosted and optional surfaces"]
+        CI["GitHub Actions CI<br/>model-free checks, read-only token"]
+        MaintainerOrch["Maintainer orchestration<br/>optional local pdlc harness, outside product runtime"]
+        ConsumerOrch["Consumer orchestration<br/>planned, not shipped, no integration claimed"]
+        ModelProvider["Explicit paid or model provider<br/>only explicit opt-in eval run; never default or CI"]
+    end
+    Dev -->|"intent and caller authority"| Hosts
+    Hosts -->|"skill instructions and context"| Core
+    Core -->|"assessments and findings, never approval authority"| Hosts
+    Hosts -->|"edits and decisions in repository"| Repo
+    Repo -->|"files and git state"| Core
+    Core -->|"explicit local commands"| Tools
+    Tools -->|"observed outputs"| Core
+    CI -->|"model-free gates read checkout"| Repo
+    MaintainerOrch -.->|"optional coordination, not required"| Dev
+    ConsumerOrch -.->|"planned, no adapter claimed"| Hosts
+    Core -.->|"explicit eval only"| ModelProvider
+```
+
+## Component architecture (D3)
+
+Actual current component architecture and import direction, with the known
+legacy exceptions from [`docs/evals/architecture-core.md`](evals/architecture-core.md)
+and [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md). Solid arrows are
+current imports or dispatch used by the shipped baseline; dashed arrows labelled
+legacy exception are known debt to remove in bounded migrations, not a pattern
+to copy. The separate proposed-direction subgraph records only the
+`ADR-0007`/`ADR-0008` target layout direction; it is not shipped, requires
+bounded migrations and does not present any unapproved target as delivered. The
+eval lab is isolated from runtime modules and may depend on the kernel, never
+the reverse.
+
+```mermaid
+%% diagram-id: D3
+flowchart LR
+    subgraph Current["Current baseline (shipped)"]
+        Entry["CLI and wrappers<br/>bin/peritia.mjs thin dispatch<br/>scripts/*.mjs CLIs and legacy wrappers"]
+        TypedCaps["Typed capability modules (current)<br/>src/capabilities/evidence/tdd-signature.ts<br/>src/capabilities/exploration/experiment-contract.ts<br/>src/capabilities/profiles/*"]
+        Domain["Capability and domain modules<br/>scripts/lib/*.mjs<br/>evidence-contract, review-gate, spec-contract, implementation-contract, implementation-receipt, decision-frontier, domain-projection, capability-transparency, check-catalog"]
+        Adapters["Explicit effect adapters<br/>scripts/lib/review-collector.mjs, backlog-tasks.mjs<br/>local model clients and FS/process entry points"]
+        Kernel["Narrow pure kernel<br/>src/kernel/contracts/markdown.ts<br/>deterministic, no ambient effects"]
+        Lab["Isolated evaluation lab<br/>scripts/lib/evals/*.mjs<br/>evals/ case corpus, runs/ records"]
+        Skills["Portable skill directories<br/>skills/*/ SKILL.md, references/, scripts/<br/>self-contained; no repository imports"]
+    end
+    subgraph Proposed["Proposed direction only (ADR-0007 / ADR-0008; not shipped)"]
+        ProposedCaps["src/capabilities/{capability}/ shared domain moves"]
+        ProposedAdapters["src/adapters/ shared effects only with reuse"]
+        ProposedCli["src/cli/ only if static dispatch outgrows wrapper"]
+    end
+    Entry -->|"imports or static dispatch"| TypedCaps
+    Entry -->|"imports"| Domain
+    Entry -->|"assembles effects"| Adapters
+    Domain -->|"imports"| TypedCaps
+    Domain -->|"imports neutral primitives"| Kernel
+    Domain -.->|"known legacy exception debt: eval-economics to evals/cache and runcheck; review-enforcement-e3 to evals/verdict"| Lab
+    Domain -.->|"known legacy exception debt: implementation-receipt to bootstrap-operational skill helper"| Skills
+    Lab -->|"may import kernel only"| Kernel
+    Entry -.->|"current wrapper dispatch to documented skill commands"| Skills
+```
+
+Legend: solid arrows are the shipped baseline direction (entry points ->
+capability/domain modules -> narrow pure kernel; the evaluation lab -> kernel
+only); dashed arrows are known legacy exception debt or explicit wrapper
+dispatch. The proposed-direction subgraph is a direction for bounded migrations
+from `ADR-0007`/`ADR-0008`, not a shipped layout or a big-bang plan.
 
 ## Capability model
 

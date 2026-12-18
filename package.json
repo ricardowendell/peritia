@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit",
     "boundaries": "depcruise --config .dependency-cruiser.mjs src scripts bin skills/*/scripts",
     "check:catalog": "node scripts/check-catalog.mjs",
+    "docs:check": "node scripts/check-docs-assurance.mjs",
     "release:check": "node scripts/check-consumer-smoke.mjs"
   },
   "devDependencies": {

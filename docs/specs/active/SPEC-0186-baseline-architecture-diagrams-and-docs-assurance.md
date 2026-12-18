@@ -1,7 +1,7 @@
 ---
 id: SPEC-0186
 title: Baseline canonical architecture diagrams, diagram registry and executable docs assurance
-status: ready
+status: implemented
 priority: high
 milestone: V2.26.0
 capabilities:
@@ -388,5 +388,65 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.26.0
-implementation and review.
+Implemented the bounded V2.26.0 docs and diagram baseline slice (16 declared
+files changed; no dependency/lockfile, architecture/ADR/contract/schema/CLI/code
+behavior, `docs/README.md`, D4/D6–D11, service-blueprint SVG replacement, policy,
+paid draw, tag or push):
+
+- **F0 diagrams/registry/docs:** added editable safe accessible D1
+  `docs/diagrams/product-model.svg` (viewBox, title/desc, role/aria, neutral
+  palette, five major stage nodes plus legend, semantic/authority/effects
+  legend, no scripts/event/javascript/data/remote href/foreignObject/external
+  assets) linked from `README.md`; added D2 system-context and D3 current
+  component-architecture Mermaid blocks (with separate not-shipped proposed
+  ADR-0007/0008 direction) in `docs/architecture.md`; added D5 evidence-lifecycle
+  Mermaid and authority/assessment/enforced-gate/current-subject/immutable-parent
+  limits in `contracts/evidence/README.md`; updated `docs/diagrams/README.md`
+  registry for D1/D2/D3/D5 plus retained proposed service blueprint with
+  ID/title/owner/source/status/model-ADR-test/regeneration/review-trigger/
+  accessible-text metadata, canonical inline-Mermaid-vs-SVG/no-duplicate rule
+  and D1 accessible text; fixed V2.18/V2.21 Explore/experiment/CLI4/availability
+  drift in `docs/product/service-blueprint.md` while retaining the existing
+  service-blueprint SVG.
+- **F1 docs assurance:** added pure dependency-free deterministic
+  `scripts/lib/docs-assurance.mjs` (internal relative link/anchor/image checks
+  with GitHub-compatible anchors, fenced/inline-code ignore and external
+  advisory; registry parse/validation and required baseline IDs; SVG
+  well-formedness/accessibility/security; Mermaid fence/kind/declaration/body/
+  canonical-ID/registry checks; availability and obsolete-command fixture hooks
+  reusing the shared transparency availability vocabulary) and thin read-only
+  `scripts/check-docs-assurance.mjs` (deterministic text/JSON, exit 0/1/2,
+  scoped canonical docs, historical specs/runs/evals exempt, no writes/network/
+  renderer/model/snippet execution). Added 13 positive/negative/CLI/read-only
+  tests in `scripts/lib/docs-assurance.test.mjs` (red first, then green).
+- **F2 CI/catalog/evidence:** added only `docs:check` in `package.json`; added
+  required `node scripts/check-docs-assurance.mjs` validate step without
+  `continue-on-error` in `.github/workflows/skills.yml` preserving existing
+  steps/pins/permissions; updated `scripts/lib/check-catalog.mjs`/tests and
+  `docs/evals/check-catalog.md` for the new required `docs-check` check
+  (15 checks/4 profiles/7 differences) with drift/missing-step/
+  continue-on-error/missing-script negative fixtures; added
+  `docs/evals/diagrams-assurance.md` with exact model-free commands/results,
+  registry matrix, fixture coverage, observed-vs-unobserved render notes and
+  residual limits (static syntax checks do not prove diagram semantic
+  correctness; independent reviewer and source/ADR references remain; external
+  links advisory; no renderer/docs site).
+
+Observed gates: `node --test scripts/lib/docs-assurance.test.mjs` exit 0
+(`tests 13, pass 13, fail 0`); `node scripts/check-docs-assurance.mjs` exit 0
+(`ok docs assurance — 6 documents, 2 SVG diagrams, 4 Mermaid blocks, 2 external
+links advisory (not fetched); 0 errors, 0 warnings`); `node --test
+scripts/lib/check-catalog.test.mjs` exit 0 (`tests 11, pass 11, fail 0`);
+`node scripts/check-catalog.mjs` exit 0 (`ok check catalog — 15 checks, 4
+profiles, 7 intentional differences; 0 errors, 0 warnings`); `node --test
+scripts/lib/*.test.mjs` exit 0 (`tests 546, pass 546, fail 0`); `node
+scripts/check-capability-transparency.mjs` exit 0 (`ok capability transparency —
+6 documents checked`); `npx tsc --noEmit` exit 0 (`TypeScript: No errors
+found`); `npm run --silent boundaries` exit 0 (`no dependency violations found
+(129 modules, 385 dependencies cruised)`); `node scripts/check-evidence.mjs`
+exit 0 (`6 documents, 0 errors, 0 warnings`); `node scripts/spec-check.mjs
+--spec docs/specs/active/SPEC-0186-baseline-architecture-diagrams-and-docs-assurance.md
+--base HEAD~1` verified after the local commit. `git diff --name-only HEAD~1`
+lists exactly the 16 declared files. Render review is static/source-only;
+GitHub desktop/mobile/light/dark rendering and live CI remain unobserved, and
+external links are advisory/unfetched.

@@ -269,6 +269,40 @@ export const CHECKS = [
     ],
   },
   {
+    id: "docs-check",
+    title: "Canonical docs links, diagram registry and SVG/Mermaid assurance",
+    description:
+      "Checks canonical docs for internal relative links/anchors/images (code fences ignored, external advisory), diagram registry metadata/reference drift, SVG well-formedness/accessibility/security and Mermaid structural conventions; never renders, executes snippets, fetches the network or writes.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-docs-assurance.mjs"],
+    profiles: ["fast", "full", "ci"],
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "git checkout root",
+      "readable canonical docs, diagram registry and registered SVG/Mermaid sources",
+    ],
+    effect: "read-only",
+    timeoutSeconds: 60,
+    exitCodes: {
+      0: "no document/diagram/security/link/anchor/drift findings",
+      1: "at least one finding",
+      2: "usage error or unreadable/unparseable input",
+    },
+    output:
+      "ok docs assurance — N documents, M SVG diagrams, K Mermaid blocks, E external links advisory (not fetched); findings on errors",
+    skipRules: [],
+    owner: "documentation",
+    files: [
+      "scripts/check-docs-assurance.mjs",
+      "scripts/lib/docs-assurance.mjs",
+      "scripts/lib/docs-assurance.test.mjs",
+    ],
+    intentionalDifferences: [
+      "exposed as package docs:check and mandatory in the CI validate job; not in the pre-commit hook or pipeline selftest yet",
+    ],
+  },
+  {
     id: "spec-check",
     title: "Spec contract check",
     description:
@@ -440,12 +474,12 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "hook-subset",
     summary:
-      "The pre-commit hook runs a documented subset (without typecheck, catalog parity, changed-spec enforcement or the inline CI third-party guard) and requires set -e.",
+      "The pre-commit hook runs a documented subset (without typecheck, catalog parity, docs assurance, changed-spec enforcement or the inline CI third-party guard) and requires set -e.",
   },
   {
     id: "legacy-aliases-preserved",
     summary:
-      "package.json keeps lint, selftest, typecheck and boundaries behavior unchanged and adds only check:catalog and release:check.",
+      "package.json keeps lint, selftest, typecheck and boundaries behavior unchanged and adds only check:catalog, release:check and docs:check.",
   },
   {
     id: "ci-coverage-flag",
@@ -476,6 +510,7 @@ export const PACKAGE_SCRIPTS = {
   typecheck: [{ entry: "typecheck" }],
   boundaries: [{ entry: "boundaries" }],
   "check:catalog": [{ entry: "check-catalog" }],
+  "docs:check": [{ entry: "docs-check" }],
   "release:check": [{ entry: "release-check" }],
 }
 
@@ -513,6 +548,7 @@ export const WORKFLOW = {
     { entry: "eval-check" },
     { entry: "typecheck", run: "npm run typecheck" },
     { entry: "check-catalog" },
+    { entry: "docs-check" },
     {
       entry: "check-changed-specs",
       run: 'node scripts/check-changed-specs.mjs --base "$BASE_SHA"',
@@ -1214,7 +1250,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
     add("intentional-difference-mismatch", "spec-check-pr-only", "CI changed-spec step must stay PR-only via check-changed-specs")
   }
   const hookEntrySet = new Set((catalog.hook?.steps ?? []).map((step) => step.entry))
-  for (const id of ["typecheck", "check-catalog", "check-changed-specs", "spec-check", "release-check", "no-third-party-skills"]) {
+  for (const id of ["typecheck", "check-catalog", "docs-check", "check-changed-specs", "spec-check", "release-check", "no-third-party-skills"]) {
     if (hookEntrySet.has(id)) {
       add("intentional-difference-mismatch", "hook-subset", `${id} must not enter the pre-commit hook subset yet`)
     }

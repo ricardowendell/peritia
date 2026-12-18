@@ -45,6 +45,13 @@ spec/ADR trail. The complete picture of what each capability does, what it
 verifies and where its evidence stops is in
 [`docs/capabilities.md`](docs/capabilities.md).
 
+At a glance, the concise canonical product model is
+[D1: Peritia product model](docs/diagrams/product-model.svg) with accessible
+text in the [diagram registry](docs/diagrams/README.md): human intent and
+authority -> agent knowledge and symbolic contracts -> applicable checks and
+observations -> evidence -> a caller decision and feedback, with ceremony
+proportional to risk and never skipping applicable checks or authority.
+
 ## Try it in 5 minutes
 
 Peritia is used from a local checkout today (Node 24+): the repository is the
@@ -321,6 +328,7 @@ node scripts/check-sensor-parity.mjs              # JS/Python docs sensor parity
 node scripts/check-capability-transparency.mjs    # capability claims, host order and local links
 node scripts/check-evidence.mjs                   # cited evidence docs exist and match the store
 node scripts/check-catalog.mjs                    # catalog integrity and parity (npm run check:catalog)
+node scripts/check-docs-assurance.mjs             # canonical docs links, diagram registry and SVG/Mermaid (npm run docs:check)
 node scripts/release-archive.mjs validate-tag --tag v1.0.0 # preview tag/package/CHANGELOG check
 node scripts/check-consumer-smoke.mjs             # release archive + clean-consumer smoke (npm run release:check)
 node scripts/check-changed-specs.mjs --base <ref> # NUL-safe spec-check per changed spec
@@ -337,12 +345,13 @@ and `docs/pipeline.md`. Intentional differences are documented in the catalog:
 `check-evidence` is local-only (full/hook, never CI, which has no eval store);
 `spec-check` and `check-changed-specs` are PR-only in CI and run locally with an
 explicit `--base`; the pre-commit hook is a subset without typecheck, catalog
-validation or changed-spec enforcement; legacy `lint`/`selftest`/`typecheck`/
-`boundaries` scripts remain unchanged and only `check:catalog` and
-`release:check` are added. CI mandates `npm run typecheck`, catalog validation
-and the model-free `node scripts/check-consumer-smoke.mjs` release/consumer
-smoke without `continue-on-error`, and the PR-only changed-spec step delegates
-to `node scripts/check-changed-specs.mjs --base "$BASE_SHA"`. The tag-triggered
+validation, docs assurance or changed-spec enforcement; legacy `lint`/`selftest`/`typecheck`/
+`boundaries` scripts remain unchanged and only `check:catalog`, `release:check`
+and `docs:check` are added. CI mandates `npm run typecheck`, catalog validation,
+the model-free `node scripts/check-docs-assurance.mjs` docs-assurance check
+(`npm run docs:check`), and the model-free `node scripts/check-consumer-smoke.mjs`
+release/consumer smoke without `continue-on-error`, and the PR-only changed-spec
+step delegates to `node scripts/check-changed-specs.mjs --base "$BASE_SHA"`. The tag-triggered
 `.github/workflows/release.yml` builds/verifies the deterministic archive and
 uploads only a **draft** GitHub Release for human publication (no auto-publish/
 auto-tag/version bump, no repository secrets or PR/fork triggers); see
@@ -748,7 +757,8 @@ spine. Current state:
   verification (SPEC-0184; #71/#110 consumer smoke/#111 release-artifact
   security first slices), clean-consumer smoke from extracted archive and fresh
   no-dev-deps checkout, mandatory validate-job `release:check` with catalog
-  parity (14 checks/4 profiles/7 differences), and tag-triggered `v*` draft
+  parity (14 checks/4 profiles/7 differences at that horizon; 15 with SPEC-0186),
+  and tag-triggered `v*` draft
   GitHub Release workflow uploading archive/checksum/CHANGELOG notes for human
   publication (no auto-publish/tag/version bump, npm/registry/installer/
   binaries/typed-core replacement, secrets, signing/PKI or new dependency);
@@ -764,8 +774,9 @@ spine. Current state:
   `SPEC-0186` adds canonical baseline diagrams D1/D2/D3/D5 with registry,
   minimal README/owner links and truthful service-blueprint drift fixes plus
   pure dependency-free docs-assurance checks (`docs:check` mandatory
-  validate-job step/catalog parity) for links/anchors/registry/SVG/Mermaid/
-  claim fixtures (#114 slice A); `SPEC-0187` (depends 0186) reorganizes
+  validate-job step/catalog parity, 15 checks/4 profiles/7 differences) for
+  links/anchors/registry/SVG/Mermaid/claim fixtures (#114 slice A); `SPEC-0187`
+  (depends 0186) reorganizes
   CONTRIBUTING around actual commands/clean-checkout/TDD-contract-PR practice
   and contributor paths, keeps AGENTS a short external-vs-internal router, and
   adds SUPPORT/CODE_OF_CONDUCT/GitHub issue+PR templates with honest
@@ -800,7 +811,7 @@ This is a working repository, not a promise that every open issue ships.
 
 - [Documentation map](docs/README.md)
 - [Getting started](docs/guides/getting-started.md) and [use cases](docs/guides/use-cases/README.md)
-- [Product vision](docs/product/vision.md), [principles](docs/product/principles.md) and [service blueprint](docs/product/service-blueprint.md)
+- [Product vision](docs/product/vision.md), [principles](docs/product/principles.md), [service blueprint](docs/product/service-blueprint.md) and the [diagram registry](docs/diagrams/README.md) with the canonical [D1 product model](docs/diagrams/product-model.svg)
 - [Capability value sheets](docs/capabilities.md), [architecture](docs/architecture.md), [glossary](docs/glossary.md) and [CLI contract](docs/cli.md)
 - [Decisions](docs/decisions/README.md), [roadmap](docs/roadmap.md) and [V2 reconciliation](docs/strategy/v2/reconciliation.md)
 - [Security policy](SECURITY.md), [threat model](docs/security/threat-model.md) and [security baseline evidence](docs/evals/security-baseline.md)

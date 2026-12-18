@@ -5,6 +5,60 @@ observations, predicate outcomes and producer receipts; canonical terms are in
 [`docs/glossary.md`](../../docs/glossary.md). The schema documents the boundary
 and `scripts/lib/evidence-contract.mjs` implements its pure core rules without
 a runtime dependency. Nothing here rewrites the eval harness or historical runs.
+Ownership, regeneration and review metadata for the evidence lifecycle diagram
+(D5) live in the [diagram registry](../../docs/diagrams/README.md).
+
+## Evidence lifecycle (D5)
+
+The lifecycle below separates caller-supplied authority from producer claims,
+fresh observation from declared evidence, pure assessment from the explicit
+enforced review boundary, and current-subject plus immutable-parent lineage from
+best-effort re-reading. Solid arrows are the current evidence lifecycle; the
+dashed edge marks fail-closed handling when freshness, relevance or lineage
+cannot be established. The supplied-authority/gate distinction follows
+[`ADR-0009`](../../docs/decisions/ADR-0009-explicit-review-enforcement-and-provenance.md)
+and #107.
+
+```mermaid
+%% diagram-id: D5
+flowchart TD
+    subgraph Supplied["Caller-supplied authority (not self-declared by a producer)"]
+        Obligation["Obligation or policy<br/>required predicates and checks, AC and OB eligibility map"]
+        Authority["Trusted producers, authorized exceptions, required checks, valid time and explicit semantic judgments"]
+    end
+    Obligation --> Eligible["Eligible predicate or evidence reference<br/>expected obligation with applicable inputs"]
+    Eligible --> Observed["Observed execution<br/>fresh current-subject facts or protected caller-controlled handover"]
+    Observed --> Receipt["Observation or EvidenceReceipt<br/>execution_identity, grading_identity and predicate results"]
+    Receipt --> Fresh["Freshness, relevance and lineage<br/>current subject, policy and inputs match; derived_grading names one immutable parent via derived_from"]
+    Authority --> Fresh
+    Fresh --> Assessment["Pure assessment gate<br/>evaluateReviewGate over supplied packet and findings; exits 0 or 2"]
+    Fresh --> Enforced["Enforced review boundary<br/>fresh observation required; exits 0 allow, 1 deny or incomplete or requires_approval, 2 invalid"]
+    Authority --> Assessment
+    Authority --> Enforced
+    Assessment --> Decision["Review or gate decision<br/>advisory assessment, never inferred approval"]
+    Enforced --> Decision
+    Fresh -.->|"missing, stale, mismatched or unknown leads to withhold or fail closed"| Withheld["Incomplete, deny or unknown<br/>never a silent pass"]
+    Decision --> Feedback["Feedback to intent, knowledge and checks"]
+    subgraph Limits["Explicit limits (not claimed)"]
+        NoAuthority["No PKI or signature authority, no sandbox, no merge or approval authority<br/>residual same-user handover trust limits documented; schema 1.0.0 pending #106"]
+    end
+```
+
+Accessible text equivalent and legend: obligation/policy supplies the required
+predicates and check basis; an eligible predicate or evidence reference binds the
+expected obligation; observed execution supplies fresh current-subject facts
+(or a protected caller-controlled handover); observations and
+`EvidenceReceipt` records carry execution/grading identity and predicate
+results; freshness, relevance and lineage require current subject/policy/input
+match and, for `derived_grading`, one immutable parent via `derived_from`; the
+review or gate separates the unchanged pure assessment (`evaluateReviewGate`,
+exits `0`/`2`) from the explicit enforced boundary (fresh observation required,
+exits `0` allow, `1` deny/incomplete/requires_approval, `2` invalid). Caller
+authority (trusted producers, authorized exceptions, required checks, valid
+time and semantic judgments) is supplied separately from the packet or fixture
+and is never inferred from a structurally valid receipt. Missing, stale,
+mismatched or unknown evidence is withheld or fails closed, never a silent pass.
+No PKI, signature authority, sandbox or merge/approval authority is claimed.
 
 ## Shape and identity
 

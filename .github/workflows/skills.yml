@@ -29,10 +29,12 @@ jobs:
       # Boundary gate (ADR-0008): pinned dependency-cruiser dev dependency.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run boundaries
-      # Mandatory production checks: typecheck and catalog parity. Neither may
-      # continue on error; drift fails the validate job.
+      # Mandatory production checks: typecheck, catalog parity and docs
+      # assurance. None may continue on error; drift fails the validate job.
       - run: npm run typecheck
       - run: node scripts/check-catalog.mjs
+      # Canonical docs links, diagram registry and SVG/Mermaid structure.
+      - run: node scripts/check-docs-assurance.mjs
       # --root points discovery at the checkout (the scripts otherwise scan
       # HOME-based skill roots). Frontmatter, id/description budget, drift.
       - run: node scripts/validate-skills.mjs --root skills
