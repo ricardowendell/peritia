@@ -54,15 +54,22 @@ on-demand remains the baseline; first-run `peritia init` writes an explicit
 project profile and read-only `peritia doctor` reports its readiness plus
 additive read-only activation recovery/target status; read-only capability
 discovery/doctor, activation plan, plan-only profile resolver and explicit
-project-local activation apply/rollback are available with a bounded durable
-intent journal + preimage backup before mutation, observed verified-recovery vs
-`recovery-required` failure reporting over every transaction target, prior
-rollback ownership preservation and idempotent observed reconciliation of
-interrupted transactions via existing rollback (process-termination vs
-power-loss/platform fsync limits documented; no lock/concurrency or new
-recovery command yet); sync, installer, registry, distribution,
-npm/tarball packaging, native adapters and contextual automatic activation are
-`planned`/not available in #68, #69, #70, #71) and optional
+project-local activation apply/rollback are available with a cooperative
+exclusive project lock `.peritia/activation/lock/owner.json` (live/unknown/
+malformed/incompatible/unreadable refusal exit 1 zero writes; verified stale
+reclaim via atomic claim/recheck/restore; plan/read-only doctor lock-free),
+immediate ancestor-path/target revalidation before mutations/state writes/
+compensation (no-clobber create-link; fail-closed race refusals), a bounded
+durable intent journal + preimage backup before mutation, observed
+verified-recovery vs `recovery-required` failure reporting over every
+transaction target, prior rollback ownership preservation and idempotent
+observed reconciliation of interrupted transactions via existing rollback
+(process-termination vs power-loss/platform fsync limits documented; POSIX
+macOS/Linux cooperative lock/revalidation scope with documented same-user
+TOCTOU residual limits and no new recovery command yet); sync, installer,
+registry, distribution, npm/tarball packaging, native adapters and contextual
+automatic activation are `planned`/not available in #68, #69, #70, #71) and
+optional
 **domain extensions** can verify domain-specific
 semantics (a data-engineering extension is planned in #72–#74). Host support is
 claimed separately from capability availability: host priority is OpenCode ->
@@ -112,19 +119,26 @@ Manual activation, a local CLI, first-run `peritia init`/`peritia doctor`
 (explicit project profile write and read-only profile-scoped doctor; evidence in
 [`evals/first-run.md`](../evals/first-run.md)), read-only capability
 discovery/doctor, activation plan, the plan-only profile resolver and explicit
-project-local activation apply/rollback (bounded durable intent journal +
-preimage backup before mutation with file+parent fsync/atomic rename where
-supported and fail-closed behavior, schema `1.0.0` receipt, observed failure
-recovery over every transaction target that reports verified restoration or
-`recovery-required` from actual state with deduplicated errors, prior rollback
-ownership preservation, drift refusal, idempotent observed reconciliation of
-interrupted transactions via existing rollback, and additive read-only
-activation status in existing `peritia doctor`; limits include no locking/
-concurrency protection, no claimed power-loss durability on unsupported
-filesystems/platforms and no new recovery command; evidence in
-[`evals/activation-apply.md`](../evals/activation-apply.md),
-[`evals/activation-recovery.md`](../evals/activation-recovery.md) and
-[`evals/activation-recovery-protocol.md`](../evals/activation-recovery-protocol.md),
+project-local activation apply/rollback (cooperative exclusive project lock
+`.peritia/activation/lock/owner.json` with live/unknown/malformed/incompatible/
+unreadable refusal, safe stale reclaim and own-token finally release;
+immediate ancestor-path/target revalidation with no-clobber create-link and
+fail-closed parent-swap/escape/appearance/drift/compensation race refusals;
+bounded durable intent journal + preimage backup before mutation with
+file+parent fsync/atomic rename where supported and fail-closed behavior,
+schema `1.0.0` receipt, observed failure recovery over every transaction target
+that reports verified restoration or `recovery-required` from actual state with
+deduplicated errors, prior rollback ownership preservation, drift refusal,
+idempotent observed reconciliation of interrupted transactions via existing
+rollback, and additive read-only activation status in existing `peritia doctor`
+without taking the lock; limits include POSIX macOS/Linux cooperative lock/
+revalidation scope, no NFS/cross-user/distributed/global lock or sandbox/PKI
+claim, documented same-user TOCTOU residual limits, no claimed power-loss
+durability on unsupported filesystems/platforms and no new recovery command;
+evidence in [`evals/activation-apply.md`](../evals/activation-apply.md),
+[`evals/activation-recovery.md`](../evals/activation-recovery.md),
+[`evals/activation-recovery-protocol.md`](../evals/activation-recovery-protocol.md)
+and [`evals/activation-concurrency.md`](../evals/activation-concurrency.md),
 runbook in
 [`analysis/profiles/activation-recovery.md`](../analysis/profiles/activation-recovery.md)) exist; sync,
 installer, registry, distribution, npm/tarball packaging, native adapters and

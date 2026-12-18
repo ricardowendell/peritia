@@ -1,7 +1,7 @@
 ---
 id: SPEC-0183
 title: Activation exclusive project lock, stale-lock safety and race hardening
-status: ready
+status: implemented
 priority: high
 milestone: V2.24.0
 capabilities:
@@ -337,5 +337,72 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.24.0
-implementation and review.
+Implemented the bounded V2.24.0 `SPEC-0183` slice with exactly the 16 declared
+files changed and no dependency/lockfile/policy/CI/new-command/schema-migration
+change:
+
+- **Pure helpers (`src/capabilities/profiles/activation.ts`)**: strict
+  effect-free/deterministic lock owner metadata build/parse (`kind:
+  "activation-lock"`, schema `1.0.0`, pid/token/nonce/timestamps/host/canonical
+  digest), lock observation classification (free/live/stale-candidate/
+  malformed/incompatible/unsafe/unreadable; unknown liveness/host/`EPERM`
+  fail closed as held/refuse; `mayBreakLiveLock: false`), stale claim
+  verification (matching dead token reclaimed; differing/live/unknown/malformed
+  restored/refused), path-chain classification (match/parent-missing/
+  parent-swapped/symlink-ancestor-escape/outside-project/parent-not-directory/
+  unreadable), target revalidation (match/target-appeared/target-changed/drift/
+  unmanaged/conflicting-kind/unsupported/unreadable with expected/observed/
+  affected targets/next steps) and create semantics (exclusive symlink
+  no-clobber vs atomic-rename residual TOCTOU vs unsupported refusal).
+- **Adapter/CLIs (`scripts/lib/activation-io.mjs`, `scripts/activation-apply.mjs`,
+  `scripts/activation-rollback.mjs`, `bin/peritia.mjs`)**: cooperative
+  exclusive project lock `.peritia/activation/lock/owner.json` with atomic
+  exclusive `mkdir` create, owner metadata/token, live/unknown/malformed/
+  unknown-version/permission/unsafe refusal exit 1 zero writes, atomic rename
+  claim/recheck/restore stale reclaim (never breaking a live owner or
+  clobbering a concurrent reclaimer, own token released in `finally`), full
+  ancestor-chain/target revalidation immediately before every mutation/unlink/
+  rename/state write/compensation, exclusive no-clobber create-link,
+  revalidated replace/restore rename, fail-closed race refusals without
+  outside/unmanaged overwrite or recursive deletion; `activation plan` and
+  read-only doctor never take the lock; thin script/wrapper help truthfully
+  documents lock/stale/revalidation/POSIX same-user limits with direct-vs-wrapper
+  parity preserved.
+- **Tests (`scripts/lib/activation.test.mjs`, `scripts/lib/cli.test.mjs`)**:
+  deterministic pure lock/revalidation/no-clobber cases, real-subprocess
+  contention (second apply/rollback exit 1 `lock-busy` zero writes, holder
+  completes), killed-holder stale reclaim with normal refusal/recovery,
+  concurrent stale reclaimers (exactly one live owner, no clobber), live/
+  malformed/unknown-version/unsafe/permission lock refusal, parent-swap/symlink
+  escape/target appearance/no-clobber/drift/compensation race injections with
+  actual filesystem/journal/lock/receipt assertions and temp projects/isolated
+  HOME, and CLI/wrapper parity + lock-free read-only plan/doctor.
+- **Docs/evidence**: updated `README.md`, `docs/cli.md`,
+  `docs/analysis/profiles/activation.md`,
+  `docs/analysis/profiles/activation-recovery.md` (runbook + Mermaid state/
+  sequence diagrams with lock acquire/refusal/stale reclaim/race failure),
+  `docs/guides/getting-started.md`, `docs/capabilities.md`,
+  `docs/product/service-blueprint.md`; created
+  `docs/evals/activation-concurrency.md` with exact model-free commands/results,
+  subprocess/race cases, actual state assertions, platform coverage and
+  measured lock overhead (acquire+release mean 5.043 ms / refusal mean
+  0.118 ms / full CLI apply mean 155.2 ms, rollback mean 137.3 ms on the
+  single host sample), with honest single-host/POSIX/same-user TOCTOU residual
+  limits and no sandbox/PKI/NFS/cross-user/distributed/global lock claim.
+- **Observed gates (worktree, Node v24.22.3, macOS arm64)**: `node --test
+  scripts/lib/activation.test.mjs` 41/41 pass; `node --test
+  scripts/lib/cli.test.mjs` 27/27 pass; `npx tsc --noEmit` no errors;
+  `npm run --silent boundaries` no violations (123 modules, 366 deps);
+  `node --test scripts/lib/*.test.mjs` 502/502 pass; `node scripts/check-catalog.mjs`
+  ok (13 checks, 4 profiles, 7 intentional differences, 0 errors/warnings);
+  `node scripts/check-evidence.mjs` 6 documents, 0 errors/warnings;
+  `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0183-activation-exclusive-lock-and-race-hardening.md --base HEAD~1`
+  contract holds with only the 16 declared files changed. No paid/model/network
+  draw, no push/tag, no dependency/schema migration, no new CLI command.
+
+Residual limits recorded honestly: cooperative POSIX macOS/Linux local project-
+filesystem lock/revalidation only (no NFS/network/distributed/cross-user/global
+lock or sandbox/PKI claim); a hostile same-user process ignoring the protocol or
+racing the final unconditional rename/unlink instant after revalidation remains
+a documented TOCTOU limit; power-loss durability remains unclaimed on
+unsupported filesystems/platforms.

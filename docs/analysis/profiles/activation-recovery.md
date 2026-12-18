@@ -1,13 +1,15 @@
 # Activation recovery runbook (inspect first)
 
-Status: `V2.24.0` (`SPEC-0182`) runbook for the bounded durable activation
-transaction journal, recovery via the existing `peritia activation apply` /
-`rollback` commands, and read-only `peritia doctor` activation status. It
-builds on the protocol in [`activation.md`](activation.md) and the security
-baseline in [`../../security/threat-model.md`](../../security/threat-model.md).
+Status: `V2.24.0` (`SPEC-0182`/`SPEC-0183`) runbook for the bounded durable
+activation transaction journal, cooperative exclusive project lock, recovery via
+the existing `peritia activation apply` / `rollback` commands, and read-only
+`peritia doctor` activation status. It builds on the protocol in
+[`activation.md`](activation.md) and the security baseline in
+[`../../security/threat-model.md`](../../security/threat-model.md).
 It does **not** claim a sandbox, PKI/signature authority, power-loss durability
-on unsupported filesystems/platforms, locks, concurrent-writer serialization or
-protection from a malicious same-user process.
+on unsupported filesystems/platforms, NFS/network/cross-user/distributed/global
+lock or protection from a malicious same-user process that ignores the
+cooperative lock or races outside it; same-user TOCTOU limits remain documented.
 
 ## What state exists
 
@@ -18,6 +20,7 @@ All activation state is project-local under `<project>/.peritia/activation/`:
 | `journal.json` | Bounded latest-transaction intent/progress record (`kind: "activation-journal"`, schema `1.0.0`): phase, plan digest, ordered operations with expected preimage/postimage, backup digest, postimage digest, `previous` prior-state snapshot for failure ownership, and canonical digest. |
 | `backup.json` | Preimage record for the latest transaction (`kind: "activation-backup"`, schema `1.0.0`). |
 | `receipt.json` | Latest apply/rollback/failure receipt (`kind: "activation-receipt"`, schema `1.0.0`); optional additive `recovery` record is allowed only when `status: "failed"`. |
+| `lock/owner.json` | Ephemeral cooperative exclusive lock (`kind: "activation-lock"`, schema `1.0.0`): positive `pid`, unique `ownerToken`/`nonce`, `createdAt`/`seenAt`, optional `host`, canonical digest. Created exclusively by `apply`/`rollback`, removed on release only for the invocation's own token; `plan` and read-only `doctor` never take it. A present lock may be live, a stale candidate (owner pid observed non-live on the same host, reclaimed with atomic claim/recheck/restore), or refused if malformed/incompatible/unsafe/unreadable or liveness unknown. |
 
 Journal phases are `prepared`, `mutating`, `applied`, `failed`, `rolling-back`
 and `rolled-back`. Older v1 receipts/backups without a journal remain readable.
@@ -28,7 +31,14 @@ failed-apply rollback ownership).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> prepared: durable journal written
+    [*] --> unlocked
+    unlocked --> lock-acquiring: apply/rollback opens exclusive lock
+    lock-acquiring --> lock-busy: live/unknown/unreadable/malformed/incompatible lock held
+    lock-acquiring --> lock-reclaiming: stale candidate (dead pid, same host, token)
+    lock-reclaiming --> lock-acquiring: claimed stale token removed; fresh exclusive create
+    lock-reclaiming --> lock-busy: token differs/live/unknown/restore-failed (fail closed, restore)
+    lock-busy --> [*]: exit 1, zero writes, no automatic retry
+    lock-acquiring --> prepared: lock held; durable journal written
     prepared --> mutating: durable backup + progress
     mutating --> applied: receipt written (journal finalize best-effort)
     prepared --> failed: fail closed before mutation
@@ -39,6 +49,11 @@ stateDiagram-v2
     prepared --> rolled-back: recovery finds preimage already restored
     mutating --> rolled-back: recovery restores matching postimage targets
     applied --> rolled-back: recovery reconciles interrupted rollback
+    mutating --> failed: revalidation/race refusal (expected/observed facts)
+    rolling-back --> failed: revalidation/race refusal (expected/observed facts)
+    failed --> unlocked: release own token lock
+    applied --> unlocked: release own token lock
+    rolled-back --> unlocked: release own token lock
     failed --> [*]
     rolled-back --> [*]
 ```
@@ -71,6 +86,15 @@ personal roots or `.agents` unmanaged state as part of activation recovery.
    If a file is malformed or reports a version/kind-incompatible diagnostic,
    stop: `apply`/`rollback` exit 2 without writes. Preserve the files for
    inspection; do not delete or rewrite them blindly.
+
+   Also inspect `.peritia/activation/lock` read-only when present: a live
+   owner means another apply/rollback is running (exit 1 `lock-busy`, zero
+   writes); malformed/unknown-version/permission/unsafe lock state refuses
+   (`lock-malformed`/`lock-incompatible`/`lock-unreadable`/`lock-unsafe`) and
+   must not be deleted blindly. Only a lock whose owner pid is provably not
+   live on the same host (verified stale candidate) is reclaimed automatically
+   with atomic claim/recheck/restore, after which normal journal recovery
+   applies. `plan` and read-only doctor never take the lock.
 
 3. **Read the read-only doctor status.** `peritia doctor` reports activation
    status, journal phase/incomplete/recovery-required flags, receipt/backup
@@ -138,29 +162,46 @@ There is no separate recovery command; recovery remains `activation apply`
 ```mermaid
 sequenceDiagram
     participant U as Caller
+    participant L as .peritia/activation/lock
     participant A as activation apply
     participant J as journal/backup/receipt
     participant T as project-local targets
     participant R as activation rollback
     U->>A: apply (exact digest + --yes)
+    A->>L: exclusive mkdir lock + owner metadata/token
+    alt live or unknown/malformed/incompatible/unreadable lock
+        A-->>U: exit 1 refused (lock-busy/lock-*, zero writes, no retry)
+    else stale candidate (dead pid, same host, token)
+        A->>L: atomic rename claim + recheck token/liveness
+        alt claimed token differs or live
+            A->>L: restore claimed lock if path free; refuse exit 1
+        else verified stale
+            A->>L: remove claimed stale owner dir; exclusive fresh lock
+        end
+    end
     A->>J: durable journal prepared (fsync+rename+parent fsync)
     A->>J: durable backup preimage
     A->>J: durable journal mutating
-    A->>T: atomic symlink create/replace (temp+rename)
+    A->>T: revalidate chain/target; no-clobber create or revalidated temp+rename
+    Note over A,L: process killed while holding lock leaves stale owner.json
     Note over A,T: process terminated between mutations / before receipt
+    A->>L: release own token lock in finally
     U->>A: apply again
+    A->>L: reclaim verified stale lock from killed holder
     A->>J: read incomplete journal
     A-->>U: exit 1 refused (no mutation, no automatic retry)
     U->>R: rollback
+    R->>L: acquire lock (refuse if live; reclaim verified stale)
     R->>J: read journal + backup
     R->>T: observe every target (lstat/readlink, no follow)
     alt targets match preimage or applied postimage only
-        R->>T: restore matching postimage targets to preimage
+        R->>T: revalidate chain/target; restore matching targets (no-clobber/unlink/temp+rename)
         R->>J: finalize journal rolled-back (+ restore prior state if any)
         R-->>U: exit 0 verified recovery (or noop)
-    else unexpected/file/directory/unreadable target
-        R-->>U: exit 1 recovery-required, zero mutations
+    else unexpected/file/directory/unreadable target or race
+        R-->>U: exit 1 recovery-required/race refusal, zero mutations
     end
+    R->>L: release own token lock in finally
     U->>R: repeat rollback
     R-->>U: exit 0 noop (idempotent)
 ```
@@ -191,9 +232,13 @@ sequenceDiagram
 | Applied receipt with target drift | `activation rollback` | exit 1, refused `rollback-drift`, zero removals |
 | Malformed or version/kind-incompatible journal/receipt/backup | `apply`/`rollback` | exit 2, error on stderr, existing files untouched |
 | Failed receipt (`status: "failed"`) | `activation rollback` | exit 1, refused `receipt-not-applied` (manual recovery next steps) |
+| Live/unknown/unreadable/malformed/unknown-version/unsafe lock held | `apply`/`rollback` | exit 1, refused `lock-busy`/`lock-unreadable`/`lock-malformed`/`lock-incompatible`/`lock-unsafe`, zero writes, no automatic retry |
+| Killed holder leaves verified stale lock (dead pid, same host, token) | next `apply`/`rollback` | stale lock reclaimed via atomic claim/recheck/restore; normal journal refusal/recovery then applies; own lock released in finally |
+| Live/concurrent lock token differs during stale reclaim | reclaiming `apply`/`rollback` | moved lock restored where possible and exit 1 `lock-reclaim-refused`; live lock never deleted |
+| Parent swapped/symlink escape/target appears/changes/drifts mid-operation or compensation | `apply`/`rollback` | exit 1 failure with `revalidation-failed`, expected/observed/affected facts, recovery-required next steps, no outside/unmanaged overwrite or recursive delete |
 | Broken/malformed activation state | `peritia doctor` | read-only explicit `broken` activation finding, exit/readiness semantics for the profile unchanged |
 
-## Durability and platform limits
+## Durability, platform and race limits
 
 State writes use a same-directory exclusive temp file, file `fsync`, atomic
 `rename` and parent-directory `fsync` where supported, ordered before mutation.
@@ -202,6 +247,24 @@ any target mutation. Parent-directory fsync unsupported results are documented
 and not claimed as power-loss durable. This guards process termination and
 ordered visibility on filesystems honoring these semantics; it does not claim
 power-loss durability on unsupported filesystems, virtual/network mounts or
-platforms, and there is **no lock, lease or concurrent-writer serialization
-yet** (`SPEC-0183`). Same-user hostile processes can edit project state and are
-out of scope per [`../../security/threat-model.md`](../../security/threat-model.md).
+platforms.
+
+`apply`/`rollback` cooperative exclusion uses the project-local lock
+`.peritia/activation/lock/owner.json` with exclusive directory creation,
+versioned owner metadata/token, live/unknown/malformed/unknown-version/
+permission lock refusal (exit 1, zero writes), atomic rename claim/recheck/
+restore stale reclaim, and finally release only for the invocation's own token.
+`activation plan` and read-only `peritia doctor` never take the lock. Before
+every mutation/unlink/rename/state write/compensation step the full ancestor
+path chain (`lstat`/`realpath` containment inside exact project root, no
+symlink ancestor escape) and exact target/state are revalidated; `create-link`
+uses exclusive no-clobber creation and replace/rollback restore revalidate
+managed state immediately before atomic rename. Supported scope is POSIX
+macOS/Linux local project filesystems: no NFS/network/distributed, cross-user,
+global/personal-root lock, filesystem mandatory locking or sandbox/PKI claim.
+A hostile same-user process that ignores the cooperative protocol or swaps a
+target/parent between final revalidation and rename/unlink remains a documented
+residual TOCTOU limit; nothing is deleted recursively and unmanaged/unexpected
+entries are never overwritten. See
+[`../../security/threat-model.md`](../../security/threat-model.md) and
+[`../../evals/activation-concurrency.md`](../../evals/activation-concurrency.md).

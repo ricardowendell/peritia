@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { spawnSync } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import {
   chmodSync,
   existsSync,
@@ -10,6 +10,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -17,33 +18,48 @@ import {
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { setTimeout as delay } from "node:timers/promises"
 import {
   ACTIVATION_BACKUP_PATH,
   ACTIVATION_JOURNAL_KIND,
   ACTIVATION_JOURNAL_PATH,
   ACTIVATION_JOURNAL_VERSION,
+  ACTIVATION_LOCK_KIND,
+  ACTIVATION_LOCK_PATH,
   ACTIVATION_RECEIPT_PATH,
   ACTIVATION_SCHEMA_VERSION,
   activationDigest,
   assessActivationJournal,
   buildActivationJournal,
+  buildActivationLockOwner,
   buildFailedActivationReceipt,
+  classifyActivationLockObservation,
+  classifyActivationPathChain,
   classifyActivationRecovery,
   classifyActivationTargetObservation,
+  classifyActivationTargetRevalidation,
+  decideActivationCreateSemantics,
   evaluateActivationApply,
   isSafeNativeTarget,
   isSafeRelativeActivationTarget,
   parseActivationBackup,
   parseActivationJournal,
+  parseActivationLockOwner,
   parseActivationReceipt,
   planActivationRollback,
   reconcileActivationJournal,
   recoveryExpectedFromPreimage,
   summarizeActivationState,
+  verifyActivationLockClaim,
   withActivationJournalPhase,
 } from "../../src/capabilities/profiles/activation.ts"
 import { resolveCapabilityProfile } from "../../src/capabilities/profiles/resolver.ts"
-import { runActivationApply, runActivationRollback } from "./activation-io.mjs"
+import {
+  acquireActivationLock,
+  releaseActivationLock,
+  runActivationApply,
+  runActivationRollback,
+} from "./activation-io.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "..", "..")
@@ -2735,7 +2751,15 @@ test("real process termination after backup/between mutations/before receipt lea
       )
       assert.equal(actualMutated.length, mutatedCount, `${mode}: mutated target count`)
 
+      assert.equal(
+        existsSync(join(project, ACTIVATION_LOCK_PATH, "owner.json")),
+        true,
+        `${mode}: killed holder leaves a stale lock`,
+      )
       const beforeRefusal = snapshotTree(project)
+      const beforeRefusalWithoutLock = beforeRefusal.filter(
+        ([name]) => name !== ACTIVATION_LOCK_PATH && !name.startsWith(`${ACTIVATION_LOCK_PATH}/`),
+      )
       const refused = run(applyScript, [
         "--project",
         project,
@@ -2754,7 +2778,16 @@ test("real process termination after backup/between mutations/before receipt lea
       assert.match(refusedOutput.message, /recovery-required/, mode)
       assert.ok(refusedOutput.recovery, `${mode}: recovery record present`)
       assert.equal(refusedOutput.recovery.targets.length, 3, mode)
-      assert.deepEqual(snapshotTree(project), beforeRefusal, `${mode}: apply refusal mutates nothing`)
+      assert.equal(
+        existsSync(join(project, ACTIVATION_LOCK_PATH)),
+        false,
+        `${mode}: stale lock is reclaimed and the next invocation's own lock is released`,
+      )
+      assert.deepEqual(
+        snapshotTree(project),
+        beforeRefusalWithoutLock,
+        `${mode}: stale-lock reclaim changes nothing except the reclaimed lock`,
+      )
 
       const recovered = run(rollbackScript, [
         "--project",
@@ -3536,6 +3569,1048 @@ test("doctor after prior-applied-then-failed-apply stays applied without failed-
     const afterApplyDoctor = run(doctorScript, ["--project", project, "--json"], { env })
     assert.equal(afterApplyDoctor.status, 0, afterApplyDoctor.stderr)
     assert.equal(JSON.parse(afterApplyDoctor.stdout).activation.status, "applied")
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+// --- SPEC-0183 exclusive project lock and race hardening --------------------
+
+test("pure lock owner metadata/version/token/liveness classification is deterministic and fails closed", () => {
+  const owner = buildActivationLockOwner({
+    pid: 4242,
+    ownerToken: "owner-token-1",
+    nonce: "nonce-1",
+    createdAt: FIXED_CREATED_AT,
+    seenAt: FIXED_CREATED_AT,
+    host: "host-a",
+  })
+  assert.equal(owner.kind, ACTIVATION_LOCK_KIND)
+  assert.equal(owner.version, ACTIVATION_SCHEMA_VERSION)
+  assert.match(owner.digest, /^sha256:[0-9a-f]{64}$/)
+  const parsed = parseActivationLockOwner(owner)
+  assert.equal(parsed.diagnostics.length, 0)
+  assert.deepEqual(parsed.value, owner)
+  assert.equal(parseActivationLockOwner({ ...owner, digest: "sha256:bad" }).value, null)
+  assert.ok(
+    parseActivationLockOwner({ ...owner, digest: "sha256:bad" }).diagnostics.some(
+      (item) => item.code === "lock-malformed",
+    ),
+  )
+  const future = parseActivationLockOwner({ ...owner, kind: ACTIVATION_LOCK_KIND, version: "9.9.9" })
+  assert.equal(future.value, null)
+  assert.ok(future.diagnostics.some((item) => item.code === "lock-version-incompatible"))
+  const wrongToken = parseActivationLockOwner({ ...owner, ownerToken: "" })
+  assert.equal(wrongToken.value, null)
+  assert.ok(wrongToken.diagnostics.some((item) => item.code === "lock-malformed"))
+
+  const free = classifyActivationLockObservation({ entry: "absent" })
+  assert.equal(free.state, "free")
+  assert.equal(free.action, "acquire")
+  assert.equal(free.ok, true)
+  assert.equal(free.refusal, false)
+  assert.equal(free.mayBreakLiveLock, false)
+
+  const live = classifyActivationLockObservation({
+    entry: "directory",
+    owner: { state: "present", value: owner },
+    liveness: "alive",
+    currentHost: "host-a",
+  })
+  assert.equal(live.state, "live")
+  assert.equal(live.action, "refuse")
+  assert.equal(live.refusal, true)
+  assert.equal(live.mayBreakLiveLock, false)
+  assert.ok(live.diagnostics.some((item) => item.code === "lock-busy"))
+  assert.ok(live.nextSteps.length > 0)
+
+  const unknownLiveness = classifyActivationLockObservation({
+    entry: "directory",
+    owner: { state: "present", value: owner },
+    liveness: "unknown",
+    currentHost: "host-a",
+  })
+  assert.equal(unknownLiveness.state, "live")
+  assert.equal(unknownLiveness.action, "refuse")
+  assert.match(unknownLiveness.reason, /unknown/i)
+
+  const permissionError = classifyActivationLockObservation({
+    entry: "directory",
+    owner: { state: "present", value: owner },
+    liveness: "unknown",
+    livenessError: "EPERM: pid existence could not be verified",
+    currentHost: "host-a",
+  })
+  assert.equal(permissionError.state, "live")
+  assert.equal(permissionError.action, "refuse")
+
+  const otherHost = classifyActivationLockObservation({
+    entry: "directory",
+    owner: { state: "present", value: owner },
+    liveness: "dead",
+    currentHost: "host-b",
+  })
+  assert.equal(otherHost.state, "live")
+  assert.equal(otherHost.action, "refuse")
+  assert.match(otherHost.reason, /host/)
+
+  const stale = classifyActivationLockObservation({
+    entry: "directory",
+    owner: { state: "present", value: owner },
+    liveness: "dead",
+    currentHost: "host-a",
+  })
+  assert.equal(stale.state, "stale-candidate")
+  assert.equal(stale.action, "reclaim")
+  assert.equal(stale.ok, false)
+  assert.equal(stale.refusal, false)
+  assert.equal(stale.ownerToken, owner.ownerToken)
+
+  for (const [observation, expected] of [
+    [{ entry: "symlink" }, "unsafe"],
+    [{ entry: "file" }, "unsafe"],
+    [{ entry: "other" }, "unsafe"],
+    [{ entry: "unreadable", error: "EACCES" }, "unreadable"],
+    [{ entry: "directory", owner: { state: "absent" } }, "malformed"],
+    [{ entry: "directory", owner: { state: "parse-error", error: "bad json" } }, "malformed"],
+    [{ entry: "directory", owner: { state: "unreadable", error: "EACCES" } }, "unreadable"],
+    [{ entry: "directory", owner: { state: "unsafe", error: "symlink" } }, "unsafe"],
+    [
+      { entry: "directory", owner: { state: "present", value: { kind: ACTIVATION_LOCK_KIND, version: "2.0.0" } } },
+      "incompatible",
+    ],
+    [{ entry: "directory", owner: { state: "present", value: { kind: ACTIVATION_LOCK_KIND } } }, "malformed"],
+  ]) {
+    const classified = classifyActivationLockObservation(observation)
+    assert.equal(classified.state, expected, JSON.stringify(observation))
+    assert.equal(classified.action, "refuse")
+    assert.equal(classified.refusal, true)
+    assert.equal(classified.mayBreakLiveLock, false)
+  }
+
+  const claimObs = {
+    expectedOwnerToken: owner.ownerToken,
+    claimedOwner: { state: "present", value: owner },
+    currentHost: "host-a",
+    livenessAfterClaim: "dead",
+  }
+  const reclaimed = verifyActivationLockClaim(claimObs)
+  assert.equal(reclaimed.decision, "reclaimed")
+  assert.equal(reclaimed.ok, true)
+
+  const otherOwner = buildActivationLockOwner({
+    pid: 4243,
+    ownerToken: "owner-token-2",
+    nonce: "nonce-2",
+    createdAt: FIXED_CREATED_AT,
+    seenAt: FIXED_CREATED_AT,
+    host: "host-a",
+  })
+  const tokenDiffers = verifyActivationLockClaim({
+    ...claimObs,
+    claimedOwner: { state: "present", value: otherOwner },
+  })
+  assert.equal(tokenDiffers.decision, "restore")
+  assert.equal(tokenDiffers.ok, false)
+  assert.match(tokenDiffers.reason, /token/)
+  const malformedClaim = verifyActivationLockClaim({
+    ...claimObs,
+    claimedOwner: { state: "parse-error", error: "bad" },
+  })
+  assert.equal(malformedClaim.decision, "restore")
+  assert.equal(malformedClaim.ok, false)
+  const liveAfterClaim = verifyActivationLockClaim({ ...claimObs, livenessAfterClaim: "alive" })
+  assert.equal(liveAfterClaim.decision, "restore")
+  assert.equal(liveAfterClaim.ok, false)
+  const unknownAfterClaim = verifyActivationLockClaim({ ...claimObs, livenessAfterClaim: "unknown" })
+  assert.equal(unknownAfterClaim.decision, "restore")
+  assert.equal(unknownAfterClaim.ok, false)
+})
+
+test("pure path-chain/target revalidation and no-clobber create decisions classify match and every race refusal", () => {
+  const projectCanonical = "/tmp/peritia-project"
+  const ancestors = [
+    {
+      path: join(projectCanonical, ".opencode"),
+      kind: "directory",
+      realpath: join(projectCanonical, ".opencode"),
+    },
+    {
+      path: join(projectCanonical, ".opencode", "skills"),
+      kind: "directory",
+      realpath: join(projectCanonical, ".opencode", "skills"),
+    },
+  ]
+  const target = ".opencode/skills/find-blind-spots"
+  const matchChain = classifyActivationPathChain({
+    target,
+    projectCanonical,
+    ancestors,
+    expectedAncestors: ancestors,
+  })
+  assert.equal(matchChain.ok, true)
+  assert.equal(matchChain.kind, "match")
+  assert.equal(matchChain.refusal, false)
+
+  const symlinkEscape = classifyActivationPathChain({
+    target,
+    projectCanonical,
+    expectedAncestors: ancestors,
+    ancestors: [
+      ancestors[0],
+      { path: ancestors[1].path, kind: "symlink", realpath: null },
+    ],
+  })
+  assert.equal(symlinkEscape.kind, "symlink-ancestor-escape")
+  assert.equal(symlinkEscape.ok, false)
+  assert.equal(symlinkEscape.recoveryRequired, true)
+  assert.deepEqual(symlinkEscape.affectedTargets, [target])
+  assert.ok(symlinkEscape.nextSteps.length > 0)
+
+  const outside = classifyActivationPathChain({
+    target,
+    projectCanonical,
+    ancestors: [
+      ancestors[0],
+      { path: ancestors[1].path, kind: "directory", realpath: "/tmp/outside/skills" },
+    ],
+  })
+  assert.equal(outside.kind, "outside-project")
+  assert.equal(outside.ok, false)
+
+  const missing = classifyActivationPathChain({
+    target,
+    projectCanonical,
+    ancestors: [ancestors[0], { path: ancestors[1].path, kind: "missing", realpath: null }],
+  })
+  assert.equal(missing.kind, "parent-missing")
+
+  const notDirectory = classifyActivationPathChain({
+    target,
+    projectCanonical,
+    ancestors: [ancestors[0], { path: ancestors[1].path, kind: "file", realpath: null }],
+  })
+  assert.equal(notDirectory.kind, "parent-not-directory")
+
+  const unreadable = classifyActivationPathChain({
+    target,
+    projectCanonical,
+    ancestors: [
+      ancestors[0],
+      { path: ancestors[1].path, kind: "unreadable", realpath: null, error: "EACCES" },
+    ],
+  })
+  assert.equal(unreadable.kind, "unreadable")
+
+  const swappedRealpath = classifyActivationPathChain({
+    target,
+    projectCanonical,
+    expectedAncestors: ancestors,
+    ancestors: [
+      ancestors[0],
+      {
+        path: ancestors[1].path,
+        kind: "directory",
+        realpath: join(projectCanonical, "other-skills"),
+      },
+    ],
+  })
+  assert.equal(swappedRealpath.kind, "parent-swapped")
+
+  const chainClassify = (kind, observed, expected = null) => {
+    const chain = classifyActivationPathChain({
+      target,
+      projectCanonical,
+      ancestors,
+      expectedAncestors: ancestors,
+    })
+    return classifyActivationTargetRevalidation({
+      target,
+      operation: "create-link",
+      expectedTarget: { kind: "absent" },
+      observedTarget: observed,
+      chain,
+      exclusiveCreateSupported: true,
+    })
+  }
+  const absentMatch = chainClassify("create", { kind: "absent" })
+  assert.equal(absentMatch.ok, true)
+  assert.equal(absentMatch.kind, "match")
+  const appeared = chainClassify("create", { kind: "symlink", target: "/repo/skills/other" })
+  assert.equal(appeared.ok, false)
+  assert.equal(appeared.kind, "target-appeared")
+  assert.equal(appeared.recoveryRequired, true)
+  assert.ok(appeared.errors.length > 0)
+  assert.ok(appeared.nextSteps.length > 0)
+  const unmanagedFile = chainClassify("create", { kind: "file" })
+  assert.equal(unmanagedFile.kind, "unmanaged")
+  const unmanagedDir = chainClassify("create", { kind: "directory" })
+  assert.equal(unmanagedDir.kind, "unmanaged")
+  const unreadableTarget = chainClassify("create", { kind: "unreadable", error: "EACCES" })
+  assert.equal(unreadableTarget.kind, "unreadable")
+
+  const goodChain = matchChain
+  const replaceExpected = { kind: "symlink", target: "/repo/skills/find-blind-spots" }
+  const replaceMatch = classifyActivationTargetRevalidation({
+    target,
+    operation: "replace-managed",
+    expectedTarget: replaceExpected,
+    observedTarget: { kind: "symlink", target: "/repo/skills/find-blind-spots" },
+    chain: goodChain,
+  })
+  assert.equal(replaceMatch.ok, true)
+  const drift = classifyActivationTargetRevalidation({
+    target,
+    operation: "replace-managed",
+    expectedTarget: replaceExpected,
+    observedTarget: { kind: "symlink", target: "/repo/skills/python-luminary" },
+    chain: goodChain,
+  })
+  assert.equal(drift.kind, "drift")
+  assert.equal(drift.ok, false)
+  const changed = classifyActivationTargetRevalidation({
+    target,
+    operation: "remove-link",
+    expectedTarget: replaceExpected,
+    observedTarget: { kind: "absent" },
+    chain: goodChain,
+  })
+  assert.equal(changed.kind, "target-changed")
+  const conflicting = classifyActivationTargetRevalidation({
+    target,
+    operation: "restore-link",
+    expectedTarget: replaceExpected,
+    observedTarget: { kind: "file" },
+    chain: goodChain,
+  })
+  assert.equal(conflicting.kind, "conflicting-kind")
+  const stateMatch = classifyActivationTargetRevalidation({
+    target: ".peritia/activation/journal.json",
+    operation: "state-write",
+    expectedTarget: { kind: "missing" },
+    observedTarget: { kind: "absent" },
+    chain: goodChain,
+  })
+  assert.equal(stateMatch.ok, true)
+  const stateSwap = classifyActivationTargetRevalidation({
+    target: ".peritia/activation/journal.json",
+    operation: "state-write",
+    expectedTarget: { kind: "missing" },
+    observedTarget: { kind: "symlink", target: "/outside" },
+    chain: goodChain,
+  })
+  assert.equal(stateSwap.ok, false)
+  assert.equal(stateSwap.kind, "target-appeared")
+  const chainFailure = classifyActivationTargetRevalidation({
+    target,
+    operation: "create-link",
+    expectedTarget: { kind: "absent" },
+    observedTarget: { kind: "absent" },
+    chain: symlinkEscape,
+  })
+  assert.equal(chainFailure.ok, false)
+  assert.equal(chainFailure.kind, "symlink-ancestor-escape")
+  assert.deepEqual(chainFailure.affectedTargets, [target])
+
+  const createSemantics = decideActivationCreateSemantics({
+    target,
+    operation: "create-link",
+    observedTarget: { kind: "absent" },
+    exclusiveCreateSupported: true,
+  })
+  assert.equal(createSemantics.method, "symlink-exclusive")
+  assert.equal(createSemantics.noClobber, true)
+  assert.equal(createSemantics.refusal, false)
+  assert.match(createSemantics.residualRisk, /TOCTOU|race/i)
+  const unsupportedCreate = decideActivationCreateSemantics({
+    target,
+    operation: "create-link",
+    observedTarget: { kind: "absent" },
+    exclusiveCreateSupported: false,
+  })
+  assert.equal(unsupportedCreate.refusal, true)
+  assert.equal(unsupportedCreate.kind, "unsupported-no-clobber")
+  assert.equal(unsupportedCreate.supported, false)
+  const replaceSemantics = decideActivationCreateSemantics({
+    target,
+    operation: "replace-managed",
+    observedTarget: { kind: "symlink", target: "/repo/skills/old" },
+    exclusiveCreateSupported: true,
+  })
+  assert.equal(replaceSemantics.method, "atomic-rename")
+  assert.equal(replaceSemantics.noClobber, false)
+  assert.match(replaceSemantics.residualRisk, /rename/i)
+})
+
+function waitForFile(path, timeoutMs = 8000) {
+  return (async () => {
+    const start = Date.now()
+    while (Date.now() - start < timeoutMs) {
+      if (existsSync(path)) return true
+      await delay(10)
+    }
+    return false
+  })()
+}
+
+function spawnNodeChild(script, args, env = process.env) {
+  return spawn(process.execPath, [script, ...args], {
+    cwd: repo,
+    env,
+    stdio: ["ignore", "ignore", "pipe"],
+    shell: false,
+  })
+}
+
+function waitChild(child) {
+  return new Promise((resolveResult) => {
+    let stderr = ""
+    if (child.stderr) child.stderr.on("data", (chunk) => {
+      stderr += String(chunk)
+    })
+    let settled = false
+    const finish = (result) => {
+      if (settled) return
+      settled = true
+      resolveResult(result)
+    }
+    child.on("exit", (code, signal) => finish({ code, signal, stderr }))
+    child.on("error", (error) => finish({ code: null, signal: null, stderr: `${stderr}${error.message}` }))
+  })
+}
+
+function writeLockHolderScript(base) {
+  const script = join(base, "lock-holder.mjs")
+  const ioUrl = pathToFileURL(join(repo, "scripts", "lib", "activation-io.mjs")).href
+  writeFileSync(
+    script,
+    `import { existsSync, writeFileSync } from "node:fs"
+import { runActivationApply } from ${JSON.stringify(ioUrl)}
+const [project, digest, ready, release, mode, createdAt] = process.argv.slice(2)
+const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+const result = await runActivationApply(
+  { project, planDigest: digest, yes: true, createdAt },
+  {
+    hooks: {
+      beforeOperation({ index }) {
+        if (index !== 0) return
+        writeFileSync(ready, "ready")
+        if (mode === "kill") {
+          while (true) wait(25)
+        }
+        const start = Date.now()
+        while (!existsSync(release)) {
+          wait(15)
+          if (Date.now() - start > 15000) throw new Error("holder wait timeout")
+        }
+      },
+    },
+  },
+)
+writeFileSync(release + ".result.json", JSON.stringify(result))
+process.exit(result.status === "applied" || result.status === "noop" ? 0 : 1)
+`,
+  )
+  return script
+}
+
+function writeLockReclaimerScript(base) {
+  const script = join(base, "lock-reclaimer.mjs")
+  const ioUrl = pathToFileURL(join(repo, "scripts", "lib", "activation-io.mjs")).href
+  writeFileSync(
+    script,
+    `import { existsSync, writeFileSync } from "node:fs"
+import { acquireActivationLock, releaseActivationLock } from ${JSON.stringify(ioUrl)}
+const [project, ready, release, out] = process.argv.slice(2)
+const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+const result = acquireActivationLock({ project })
+if (!result.ok) {
+  writeFileSync(out, JSON.stringify({ ok: false, classification: result.classification, diagnostics: result.diagnostics, message: result.message }))
+  process.exit(1)
+}
+writeFileSync(out, JSON.stringify({ ok: true, token: result.lock.token, pid: process.pid }))
+writeFileSync(ready, "ready")
+const start = Date.now()
+while (!existsSync(release)) {
+  wait(10)
+  if (Date.now() - start > 15000) throw new Error("reclaimer wait timeout")
+}
+const released = releaseActivationLock(result.lock)
+writeFileSync(out + ".released", JSON.stringify(released))
+process.exit(0)
+`,
+  )
+  return script
+}
+
+function lockOwnerPath(project) {
+  return join(project, ACTIVATION_LOCK_PATH, "owner.json")
+}
+
+function writeLockFixture(project, owner, { raw = false } = {}) {
+  const lockDir = join(project, ACTIVATION_LOCK_PATH)
+  mkdirSync(lockDir, { recursive: true })
+  writeFileSync(
+    lockOwnerPath(project),
+    raw ? owner : `${JSON.stringify(owner, null, 2)}\n`,
+  )
+}
+
+test("real subprocess contention refuses apply/rollback exit 1 with lock-busy and zero changes, then holder completes", async () => {
+  const base = tempRoot("peritia activation lock contention ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") }
+    const project = makeProject(base, "project")
+    const digest = planDigest(project)
+    const holderScript = writeLockHolderScript(base)
+    const ready = join(base, "ready")
+    const release = join(base, "release")
+    const child = spawnNodeChild(
+      holderScript,
+      [project, digest, ready, release, "hold", FIXED_CREATED_AT],
+      env,
+    )
+    try {
+      assert.equal(await waitForFile(ready), true, "holder reached mutation-hold point")
+      const owner = JSON.parse(readFileSync(lockOwnerPath(project), "utf8"))
+      assert.equal(parseActivationLockOwner(owner).value?.pid, child.pid)
+      assert.equal(existsSync(lockOwnerPath(project)), true)
+      const beforeSecond = snapshotTree(project)
+
+      const refusedApply = run(
+        applyScript,
+        [
+          "--project",
+          project,
+          "--plan-digest",
+          digest,
+          "--yes",
+          "--created-at",
+          FIXED_CREATED_AT,
+          "--json",
+        ],
+        { env },
+      )
+      assert.equal(refusedApply.status, 1, refusedApply.stderr)
+      assert.equal(refusedApply.stderr, "")
+      const applyOutput = JSON.parse(refusedApply.stdout)
+      assert.equal(applyOutput.status, "refused")
+      assert.ok(applyOutput.diagnostics.some((item) => item.code === "lock-busy"))
+      assert.match(applyOutput.message, /lock/i)
+      assert.deepEqual(snapshotTree(project), beforeSecond, "second apply must write nothing")
+
+      const refusedRollback = run(
+        rollbackScript,
+        ["--project", project, "--created-at", ROLLBACK_CREATED_AT, "--json"],
+        { env },
+      )
+      assert.equal(refusedRollback.status, 1, refusedRollback.stderr)
+      assert.equal(refusedRollback.stderr, "")
+      const rollbackOutput = JSON.parse(refusedRollback.stdout)
+      assert.equal(rollbackOutput.status, "refused")
+      assert.ok(rollbackOutput.diagnostics.some((item) => item.code === "lock-busy"))
+      assert.deepEqual(snapshotTree(project), beforeSecond, "second rollback must write nothing")
+
+      writeFileSync(release, "go")
+      const holder = await waitChild(child)
+      assert.equal(holder.code, 0, holder.stderr)
+      const holderOutput = JSON.parse(readFileSync(`${release}.result.json`, "utf8"))
+      assert.equal(holderOutput.status, "applied")
+      assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false)
+      for (const id of coreSkills) {
+        assert.equal(readlinkSync(join(project, ".opencode", "skills", id)), join(repo, "skills", id))
+      }
+      const afterApply = snapshotTree(project)
+      const rollback = run(
+        rollbackScript,
+        ["--project", project, "--created-at", ROLLBACK_CREATED_AT, "--json"],
+        { env },
+      )
+      assert.equal(rollback.status, 0, rollback.stderr)
+      assert.equal(JSON.parse(rollback.stdout).status, "rolled_back")
+      assert.notDeepEqual(snapshotTree(project), afterApply)
+      assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false)
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("killed holder leaves a stale lock reclaimed by the next invocation with normal recovery or refusal", async () => {
+  const base = tempRoot("peritia activation stale lock reclaim ")
+  try {
+    const holderScript = writeLockHolderScript(base)
+    for (const next of ["rollback", "apply"]) {
+      const project = makeProject(base, `project-${next}`)
+      const digest = planDigest(project)
+      const ready = join(base, `ready-${next}`)
+      const release = join(base, `release-${next}`)
+      const child = spawnNodeChild(
+        holderScript,
+        [project, digest, ready, release, "kill", FIXED_CREATED_AT],
+      )
+      assert.equal(await waitForFile(ready), true)
+      const owner = JSON.parse(readFileSync(lockOwnerPath(project), "utf8"))
+      assert.equal(parseActivationLockOwner(owner).value?.pid, child.pid)
+      child.kill("SIGKILL")
+      const killed = await waitChild(child)
+      assert.equal(killed.signal, "SIGKILL", killed.stderr)
+      assert.equal(existsSync(lockOwnerPath(project)), true, "dead holder left lock metadata")
+      const before = snapshotTree(project)
+
+      if (next === "apply") {
+        const refused = run(applyScript, [
+          "--project",
+          project,
+          "--plan-digest",
+          digest,
+          "--yes",
+          "--created-at",
+          FIXED_CREATED_AT,
+          "--json",
+        ])
+        assert.equal(refused.status, 1, refused.stderr)
+        const output = JSON.parse(refused.stdout)
+        assert.equal(output.status, "refused")
+        assert.ok(output.diagnostics.some((item) => item.code === "journal-incomplete"))
+        assert.match(output.message, /recovery-required/)
+        assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false, "stale lock reclaimed and released")
+        assert.deepEqual(
+          snapshotTree(project),
+          before.filter(([name]) => name !== ACTIVATION_LOCK_PATH && !name.startsWith(`${ACTIVATION_LOCK_PATH}/`)),
+          "apply refusal reclaims only the stale lock and changes no target/state",
+        )
+      } else {
+        const recovered = run(rollbackScript, [
+          "--project",
+          project,
+          "--created-at",
+          ROLLBACK_CREATED_AT,
+          "--json",
+        ])
+        assert.equal(recovered.status, 0, recovered.stderr)
+        const output = JSON.parse(recovered.stdout)
+        assert.ok(output.status === "noop" || output.status === "rolled_back", output.status)
+        assert.equal(output.recovery.outcome, "verified")
+        assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false)
+        const journal = JSON.parse(
+          readFileSync(join(project, ".peritia", "activation", "journal.json"), "utf8"),
+        )
+        assert.equal(parseActivationJournal(journal).value?.phase, "rolled-back")
+        for (const id of coreSkills) {
+          assert.equal(existsSync(join(project, ".opencode", "skills", id)), false)
+        }
+      }
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("concurrent stale-lock reclaimers cannot both hold or clobber a new live lock", async () => {
+  const base = tempRoot("peritia activation concurrent reclaim ")
+  try {
+    const project = makeProject(base, "project")
+    const activationDir = join(project, ".peritia", "activation")
+    mkdirSync(activationDir, { recursive: true })
+    const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], {
+      encoding: "utf8",
+    })
+    assert.equal(dead.status, 0, dead.stderr)
+    const deadPid = Number.parseInt(dead.stdout, 10)
+    assert.ok(Number.isInteger(deadPid) && deadPid > 0)
+    const staleOwner = buildActivationLockOwner({
+      pid: deadPid,
+      ownerToken: "stale-token-1",
+      nonce: "stale-nonce",
+      createdAt: FIXED_CREATED_AT,
+      seenAt: FIXED_CREATED_AT,
+      host: null,
+    })
+    mkdirSync(join(project, ACTIVATION_LOCK_PATH), { recursive: true })
+    writeFileSync(lockOwnerPath(project), `${JSON.stringify(staleOwner, null, 2)}\n`)
+
+    const reclaimerScript = writeLockReclaimerScript(base)
+    const release = join(base, "release")
+    const runs = ["a", "b"].map((name) => ({
+      name,
+      ready: join(base, `ready-${name}`),
+      out: join(base, `out-${name}.json`),
+    }))
+    const children = runs.map((runInfo) =>
+      spawnNodeChild(reclaimerScript, [project, runInfo.ready, release, runInfo.out]),
+    )
+    try {
+      for (let attempt = 0; attempt < 800; attempt += 1) {
+        if (runs.every((runInfo) => existsSync(runInfo.out))) break
+        await delay(10)
+      }
+      assert.equal(runs.every((runInfo) => existsSync(runInfo.out)), true, "both reclaimer results recorded")
+      const results = runs.map((runInfo) => ({
+        ...runInfo,
+        output: JSON.parse(readFileSync(runInfo.out, "utf8")),
+      }))
+      const acquired = results.filter((item) => item.output.ok === true)
+      const refused = results.filter((item) => item.output.ok === false)
+      assert.equal(acquired.length, 1, JSON.stringify(results.map((item) => item.output)))
+      assert.equal(refused.length, 1, JSON.stringify(results.map((item) => item.output)))
+      assert.ok(
+        refused[0].output.diagnostics.some((item) =>
+          ["lock-busy", "lock-reclaim-refused", "lock-live"].includes(item.code),
+        ),
+        JSON.stringify(refused[0].output.diagnostics),
+      )
+      const liveOwner = JSON.parse(readFileSync(lockOwnerPath(project), "utf8"))
+      const parsedLive = parseActivationLockOwner(liveOwner).value
+      assert.equal(parsedLive?.ownerToken, acquired[0].output.token)
+      assert.equal(parsedLive?.pid, acquired[0].output.pid)
+      const child = children[runs.findIndex((runInfo) => runInfo.name === acquired[0].name)]
+      assert.equal(child.exitCode, null, "live reclaimer still holds its lock")
+      writeFileSync(release, "go")
+      const outcomes = await Promise.all(children.map((c) => waitChild(c)))
+      for (const outcome of outcomes) {
+        assert.equal(outcome.signal, null)
+      }
+      assert.equal(existsSync(join(project, ACTIVATION_LOCK_PATH)), false, "live lock released by its owner")
+      assert.equal(
+        readdirSync(activationDir).some((name) => name.startsWith("lock")),
+        false,
+        "no lock/claim entries remain",
+      )
+    } finally {
+      writeFileSync(release, "go")
+      for (const child of children) {
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
+      }
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("live, malformed, unknown-version, unsafe and permission-denied locks refuse apply exit 1 with zero writes", (t) => {
+  const base = tempRoot("peritia activation lock refusal ")
+  try {
+    const liveOwner = buildActivationLockOwner({
+      pid: process.pid,
+      ownerToken: "live-token-1",
+      nonce: "live-nonce",
+      createdAt: FIXED_CREATED_AT,
+      seenAt: FIXED_CREATED_AT,
+      host: null,
+    })
+    const cases = [
+      ["live", () => liveOwner, "lock-busy"],
+      ["malformed-json", () => "{not json", "lock-malformed"],
+      ["malformed-missing-owner", () => null, "lock-malformed"],
+      [
+        "unknown-version",
+        () => ({ kind: ACTIVATION_LOCK_KIND, version: "9.9.9" }),
+        "lock-incompatible",
+      ],
+      [
+        "malformed-digest",
+        () => ({ ...liveOwner, digest: "sha256:bad" }),
+        "lock-malformed",
+      ],
+    ]
+    for (const [name, ownerFactory, expectedCode] of cases) {
+      const project = makeProject(base, `project-${name}`)
+      const digest = planDigest(project)
+      if (ownerFactory() === null) {
+        mkdirSync(join(project, ACTIVATION_LOCK_PATH), { recursive: true })
+      } else {
+        const value = ownerFactory()
+        writeLockFixture(project, value, { raw: typeof value === "string" })
+      }
+      const before = snapshotTree(project)
+      const result = run(applyScript, [
+        "--project",
+        project,
+        "--plan-digest",
+        digest,
+        "--yes",
+        "--created-at",
+        FIXED_CREATED_AT,
+        "--json",
+      ])
+      assert.equal(result.status, 1, `${name}: ${result.stderr}`)
+      assert.equal(result.stderr, "", name)
+      const output = JSON.parse(result.stdout)
+      assert.equal(output.status, "refused", name)
+      assert.ok(
+        output.diagnostics.some((item) => item.code === expectedCode),
+        `${name}: ${JSON.stringify(output.diagnostics)}`,
+      )
+      assert.deepEqual(snapshotTree(project), before, `${name}: lock refusal must write nothing`)
+    }
+
+    const symlinkProject = makeProject(base, "project-symlink-lock")
+    const symlinkDigest = planDigest(symlinkProject)
+    const outside = join(base, "outside-lock-target")
+    mkdirSync(outside, { recursive: true })
+    writeFileSync(join(outside, "sentinel.txt"), "outside untouched\n")
+    const beforeOutside = snapshotTree(outside)
+    mkdirSync(join(symlinkProject, ".peritia", "activation"), { recursive: true })
+    symlinkSync(outside, join(symlinkProject, ACTIVATION_LOCK_PATH))
+    const beforeSymlink = snapshotTree(symlinkProject)
+    const symlinkResult = run(applyScript, [
+      "--project",
+      symlinkProject,
+      "--plan-digest",
+      symlinkDigest,
+      "--yes",
+      "--created-at",
+      FIXED_CREATED_AT,
+      "--json",
+    ])
+    assert.equal(symlinkResult.status, 1, symlinkResult.stderr)
+    const symlinkOutput = JSON.parse(symlinkResult.stdout)
+    assert.equal(symlinkOutput.status, "refused")
+    assert.ok(symlinkOutput.diagnostics.some((item) => item.code === "lock-unsafe"))
+    assert.deepEqual(snapshotTree(symlinkProject), beforeSymlink)
+    assert.deepEqual(snapshotTree(outside), beforeOutside)
+
+    if (typeof process.getuid === "function" && process.getuid() === 0) {
+      t.diagnostic("skipped permission-denied lock fixture as root")
+    } else {
+      const permProject = makeProject(base, "project-permission-lock")
+      const permDigest = planDigest(permProject)
+      writeLockFixture(permProject, liveOwner)
+      const lockDir = join(permProject, ACTIVATION_LOCK_PATH)
+      chmodSync(lockDir, 0o000)
+      try {
+        const beforeTargets = existsSync(join(permProject, ".opencode"))
+        const result = run(applyScript, [
+          "--project",
+          permProject,
+          "--plan-digest",
+          permDigest,
+          "--yes",
+          "--created-at",
+          FIXED_CREATED_AT,
+          "--json",
+        ])
+        assert.equal(result.status, 1, result.stderr)
+        const output = JSON.parse(result.stdout)
+        assert.equal(output.status, "refused")
+        assert.ok(output.diagnostics.some((item) => item.code === "lock-unreadable"))
+        assert.equal(existsSync(join(permProject, ".opencode")), beforeTargets)
+      } finally {
+        chmodSync(lockDir, 0o755)
+      }
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("race injections fail closed: parent swap/escape, target appearance, drift, no-clobber and compensation race", async () => {
+  const base = tempRoot("peritia activation race injections ")
+  try {
+    // (1) Parent swapped to symlink/outside before the first mutation.
+    {
+      const project = makeProject(base, "parent-swap")
+      const digest = planDigest(project)
+      const outside = join(base, "outside-skills")
+      mkdirSync(outside, { recursive: true })
+      writeFileSync(join(outside, "sentinel.txt"), "outside untouched\n")
+      const beforeOutside = snapshotTree(outside)
+      const result = await runActivationApply(
+        { project, planDigest: digest, yes: true, createdAt: FIXED_CREATED_AT },
+        {
+          hooks: {
+            beforeOperation({ index }) {
+              if (index !== 0) return
+              const skills = join(project, ".opencode", "skills")
+              renameSync(skills, join(project, ".opencode", "skills-real"))
+              symlinkSync(outside, skills)
+            },
+          },
+        },
+      )
+      assert.equal(result.status, "failed")
+      assert.ok(result.diagnostics.some((item) => item.code === "revalidation-failed"))
+      assert.equal(result.recovery.outcome, "recovery-required")
+      assert.ok(result.recovery.affectedTargets.length > 0)
+      assert.ok(result.recovery.nextSteps.length > 0)
+      assert.deepEqual(snapshotTree(outside), beforeOutside, "no outside writes through swapped parent")
+      assert.equal(existsSync(lockOwnerPath(project)), false, "lock released after failure")
+    }
+
+    // (2) Target appears before create -> unmanaged content preserved, no overwrite.
+    {
+      const project = makeProject(base, "target-appears")
+      const digest = planDigest(project)
+      const target = join(project, ".opencode", "skills", "find-blind-spots")
+      const result = await runActivationApply(
+        { project, planDigest: digest, yes: true, createdAt: FIXED_CREATED_AT },
+        {
+          hooks: {
+            beforeOperation({ index }) {
+              if (index !== 0) return
+              writeFileSync(target, "unmanaged appeared\n")
+            },
+          },
+        },
+      )
+      assert.equal(result.status, "failed")
+      assert.ok(result.diagnostics.some((item) => item.code === "revalidation-failed"))
+      assert.equal(result.recovery.outcome, "recovery-required")
+      assert.equal(readFileSync(target, "utf8"), "unmanaged appeared\n")
+      assert.equal(isSymlink(target), false)
+    }
+
+    // (3) Target appears between exclusive-attempt revalidation and create ->
+    // symlinkSync EEXIST no-clobber preserves it.
+    {
+      const project = makeProject(base, "create-no-clobber")
+      const digest = planDigest(project)
+      const target = join(project, ".opencode", "skills", "find-blind-spots")
+      const result = await runActivationApply(
+        { project, planDigest: digest, yes: true, createdAt: FIXED_CREATED_AT },
+        {
+          hooks: {
+            beforeExclusiveCreate({ target: relativeTarget }) {
+              if (relativeTarget !== ".opencode/skills/find-blind-spots") return
+              writeFileSync(target, "appeared at exclusive create\n")
+            },
+          },
+        },
+      )
+      assert.equal(result.status, "failed")
+      assert.ok(result.diagnostics.some((item) => item.code === "revalidation-failed"))
+      assert.equal(result.recovery.outcome, "recovery-required")
+      assert.equal(readFileSync(target, "utf8"), "appeared at exclusive create\n")
+      assert.equal(isSymlink(target), false)
+    }
+
+    // (4) Target drift mid-rollback operation -> refusal to unlink drifted target.
+    {
+      const project = makeProject(base, "rollback-drift")
+      const digest = planDigest(project)
+      const applied = run(applyScript, [
+        "--project",
+        project,
+        "--plan-digest",
+        digest,
+        "--yes",
+        "--created-at",
+        FIXED_CREATED_AT,
+        "--json",
+      ])
+      assert.equal(applied.status, 0, applied.stderr)
+      const target = join(project, ".opencode", "skills", "find-blind-spots")
+      const replacement = join(repo, "skills", "python-luminary")
+      const result = await runActivationRollback(
+        { project, createdAt: ROLLBACK_CREATED_AT },
+        {
+          hooks: {
+            beforeOperation({ operation }) {
+              if (operation.target !== ".opencode/skills/find-blind-spots") return
+              rmSync(target)
+              symlinkSync(replacement, target)
+            },
+          },
+        },
+      )
+      assert.equal(result.status, "failed")
+      assert.ok(result.diagnostics.some((item) => item.code === "revalidation-failed"))
+      assert.equal(result.recovery.outcome, "recovery-required")
+      assert.equal(isSymlink(target), true)
+      assert.equal(readlinkSync(target), replacement, "drifted symlink is not removed/overwritten")
+      assert.equal(existsSync(lockOwnerPath(project)), false)
+    }
+
+    // (5) Immediate-before-rename drift for replace-managed fails closed and
+    // cleans only the temp symlink; injected target is not overwritten.
+    {
+      const project = makeProject(base, "rename-drift")
+      const firstDigest = planDigest(project)
+      const first = run(applyScript, [
+        "--project",
+        project,
+        "--plan-digest",
+        firstDigest,
+        "--yes",
+        "--created-at",
+        FIXED_CREATED_AT,
+        "--json",
+      ])
+      assert.equal(first.status, 0, first.stderr)
+      const findTarget = join(project, ".opencode", "skills", "find-blind-spots")
+      rmSync(findTarget)
+      const reviewTarget = join(project, ".opencode", "skills", "review-code")
+      rmSync(reviewTarget)
+      symlinkSync(join(repo, "skills", "python-luminary"), reviewTarget)
+      const secondPlan = run(profileScript, ["--project", project, "--json"])
+      assert.equal(secondPlan.status, 0, secondPlan.stderr)
+      const secondDigest = JSON.parse(secondPlan.stdout).digest
+      const injected = join(repo, "skills", "implement-from-prompt")
+      const result = await runActivationApply(
+        { project, planDigest: secondDigest, yes: true, createdAt: FIXED_CREATED_AT },
+        {
+          hooks: {
+            beforeRename({ target }) {
+              if (!target || !target.endsWith("/review-code")) return
+              if (isSymlink(reviewTarget)) rmSync(reviewTarget)
+              symlinkSync(injected, reviewTarget)
+            },
+          },
+        },
+      )
+      assert.equal(result.status, "failed")
+      assert.ok(result.diagnostics.some((item) => item.code === "revalidation-failed"))
+      assert.equal(result.recovery.outcome, "recovery-required")
+      assert.equal(isSymlink(reviewTarget), true)
+      assert.equal(readlinkSync(reviewTarget), injected, "injected drifted target was not overwritten")
+      assert.equal(
+        readdirSync(join(project, ".opencode", "skills")).some((name) => name.includes(".tmp-")),
+        false,
+        "failed rename validation cleans only its own temp symlink",
+      )
+    }
+
+    // (6) Compensation race: parent swapped during compensation fails closed
+    // with no outside writes and recovery-required facts.
+    {
+      const project = makeProject(base, "compensation-race")
+      const digest = planDigest(project)
+      const outside = join(base, "outside-compensation")
+      mkdirSync(outside, { recursive: true })
+      writeFileSync(join(outside, "sentinel.txt"), "outside untouched\n")
+      const beforeOutside = snapshotTree(outside)
+      let swappedForCompensation = false
+      const result = await runActivationApply(
+        { project, planDigest: digest, yes: true, createdAt: FIXED_CREATED_AT },
+        {
+          hooks: {
+            beforeOperation({ index }) {
+              if (index === 1) throw new Error("injected failure before second operation")
+            },
+            beforeCompensation() {
+              if (swappedForCompensation) return
+              swappedForCompensation = true
+              const skills = join(project, ".opencode", "skills")
+              renameSync(skills, join(project, ".opencode", "skills-compensation-real"))
+              symlinkSync(outside, skills)
+            },
+          },
+        },
+      )
+      assert.equal(result.status, "failed")
+      assert.equal(result.recovery.outcome, "recovery-required")
+      assert.ok(
+        result.diagnostics.some((item) => item.code === "apply-failed") &&
+          result.diagnostics.some((item) => item.code === "compensation-failed"),
+      )
+      assert.deepEqual(snapshotTree(outside), beforeOutside, "compensation never writes through swapped parent")
+      assert.equal(existsSync(lockOwnerPath(project)), false)
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

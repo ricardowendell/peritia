@@ -2,9 +2,11 @@
 
 Status: implemented for the `V2.21.0` horizon (`SPEC-0176`), with observed
 failure-recovery reporting and verified restoration integrity added in
-`V2.23.0` (`SPEC-0179`), and a bounded durable transaction journal, observed
+`V2.23.0` (`SPEC-0179`), a bounded durable transaction journal, observed
 reconciliation and read-only doctor recovery status added in `V2.24.0`
-(`SPEC-0182`). This protocol adds
+(`SPEC-0182`), and a cooperative exclusive project lock, stale-lock safety and
+race-hardened path/target revalidation added in `V2.24.0` (`SPEC-0183`). This
+protocol adds
 an explicit, authorized, project-local **Activation** apply and rollback over
 the existing Capability profile v1 resolver plan (`SPEC-0164`). It is separate
 from planning: `peritia activation plan` remains read-only/plan-only. Apply and
@@ -83,6 +85,75 @@ of the backup object without `digest`; it binds plan digest, approval,
 timestamp, targets and preimages. The backup file is the preimage record and
 is retained for audit on apply/rollback.
 
+## Cooperative exclusive project lock (SPEC-0183)
+
+`activation apply` and `activation rollback` take one minimal cooperative
+exclusive per-project lock under
+`<project>/.peritia/activation/lock/owner.json` (inside the same
+containment-checked `.peritia/activation` directory) for the whole invocation:
+observation, journal/reconciliation, mutations and compensation. `activation
+plan` and read-only `peritia doctor` never take the lock or mutate state.
+
+- **Creation:** exclusive `mkdir` of the lock directory (`EEXIST` on
+  contention, no shell, no new dependency, no blocking spin/long sleep/global
+  lock). Owner metadata is versioned/sealed (`kind: "activation-lock"`, schema
+  `1.0.0`, positive `pid`, unique `ownerToken`/`nonce`, `createdAt`/`seenAt`,
+  optional `host`, canonical SHA-256 `digest`). Release removes only this
+  invocation's own token lock (`owner.json` and the empty lock directory) in a
+  `finally` path; it never removes another token's lock and never performs
+  recursive deletion.
+- **Refusal:** a live owner, unknown liveness, permission/read error, missing/
+  malformed owner metadata, unknown/incompatible kind/version or unsafe path
+  (symlink/non-directory/outside chain) refuses `apply`/`rollback` with exit 1,
+  `lock-busy`/`lock-unreadable`/`lock-malformed`/`lock-incompatible`/
+  `lock-unsafe` diagnostics, next steps and **zero writes**. There is no
+  automatic retry on ambiguous lock state.
+- **Stale-lock safety:** owner liveness is observed without signaling/killing
+  (signal 0 existence check, same-host requirement; unknown/`EPERM` fails
+  closed as held). Only a lock observed stale-candidate (non-live owner, same
+  host, matching token) is reclaimed: atomic `rename` of the lock directory to
+  a unique claim path, re-read/re-verify the claimed token and liveness, only
+  remove the claimed directory when it still matches the stale token and
+  contains only `owner.json` (no recursive deletion), then create a fresh
+  exclusive lock. If the moved token differs or is live/unknown/malformed, the
+  claimed lock is restored when the lock path is free and the invocation
+  refuses; a concurrent reclaimer/new live lock is never silently removed or
+  clobbered. An interrupted holder's stale lock is reclaimed deterministically
+  and the normal journal/recovery/reconciliation path then applies.
+- **Scope limits:** cooperative POSIX macOS/Linux local project-filesystem
+  serialization only. No NFS/network/distributed lock, no cross-user lock, no
+  global/personal-root lock, no filesystem mandatory locking and no
+  sandbox/PKI/signature claim. A malicious same-user process that ignores the
+  cooperative protocol (or mutates project state while holding no lock) is out
+  of scope; residual TOCTOU limits below remain.
+
+## Path-chain/target revalidation and no-clobber races (SPEC-0183)
+
+Immediately before every target mutation, unlink, rename, backup/journal/
+receipt state write and each compensation step, the adapter revalidates the
+full ancestor path chain (`lstat` each ancestor, `realpath` containment inside
+the exact project root, no symlink ancestor escape) and exact target/state
+against the expected preimage/postimage/produced state. Pure classification
+helpers in `src/capabilities/profiles/activation.ts` return deterministic
+match vs parent-missing/parent-swapped/symlink-ancestor-escape/outside-project/
+parent-not-directory/unreadable/target-appeared/target-changed/drift/unmanaged/
+conflicting-kind/unsupported facts with expected/observed/affected targets and
+recovery-required next steps.
+
+- `create-link` uses **no-clobber exclusive creation** (`symlinkSync` fails
+  `EEXIST` rather than replacing a target that appeared); an appeared entry
+  is preserved and the command fails closed.
+- `replace-managed` and rollback restore revalidate the exact verified managed
+  symlink immediately before temp+rename. The rename/unlink primitive itself is
+  unconditional on POSIX, so a hostile same-user process that swaps the target
+  in the final instant between revalidation and rename/unlink remains a
+  documented residual TOCTOU limit, not a sandbox guarantee.
+- Any parent swap, symlink escape, target appearance/change/drift, unmanaged/
+  conflicting entry, unreadable state or unsupported no-clobber semantics fails
+  closed without outside/unmanaged overwrite or arbitrary recursive removal;
+  only exact known temp files/symlinks owned by this transaction are cleaned
+  and recovery-required expected/observed/affected/next-step facts are reported.
+
 ## Durable transaction intent journal and durability decision
 
 `SPEC-0182` adds a bounded durable intent journal at
@@ -135,30 +206,34 @@ of the record without `digest`. Validation is strict and effect-free in
 versions/kinds fail closed with a version-incompatible diagnostic without
 mutating or deleting existing state.
 
-Ordering before mutation:
+Ordering before mutation (inside the exclusive project lock):
 
 1. durable journal `phase: "prepared"` (includes prior state snapshot);
 2. durable preimage `backup.json`;
 3. durable journal `phase: "mutating"`;
-4. atomic target symlink create/replace via exclusive temp + rename inside the
-   exact project-local native host root;
+4. revalidate ancestor path chain/target immediately before each mutation;
+   `create-link` exclusive no-clobber symlink create, or replace via exclusive
+   temp + revalidated rename inside the exact project-local native host root;
 5. durable schema `1.0.0` receipt;
 6. best-effort durable journal `phase: "applied"` (a receipt written at step 5
    already confirms completion if step 6 is interrupted).
 
-Each state write uses a same-directory exclusive temp file, `writeSync`,
-`fsyncSync` on the file, `closeSync`, `renameSync` over the final path, and
-`fsyncSync` on the parent directory where supported. If a file fsync/rename or
-a required directory write/fsync fails, apply fails closed **before any target
-mutation** (the journal/preimage could not be established). Parent-directory
-fsync unsupported results (`EINVAL`, `ENOTSUP`, `ENOSYS`, `EPERM` or platform
-equivalent) are reported through test hooks without claiming power-loss
-durability. **Honest limit:** this ordering gives deterministic protection
-against process termination and ordered visibility on filesystems that honor
-file+directory fsync and atomic rename; it does **not** claim power-loss
-durability on filesystems, virtual filesystems, network mounts or platforms that
-do not implement directory fsync semantics, and there is no lock, lease or
-concurrent-writer serialization yet (`SPEC-0183`).
+Each state write revalidates the state path chain/exact target after the
+`beforeWrite` hook and again immediately before rename, then uses a
+same-directory exclusive temp file, `writeSync`, `fsyncSync` on the file,
+`closeSync`, `renameSync` over the final path, and `fsyncSync` on the parent
+directory where supported. If a file fsync/rename or a required directory
+write/fsync fails, apply fails closed **before any target mutation** (the
+journal/preimage could not be established). Parent-directory fsync unsupported
+results (`EINVAL`, `ENOTSUP`, `ENOSYS`, `EPERM` or platform equivalent) are
+reported through test hooks without claiming power-loss durability. **Honest
+limit:** this ordering gives deterministic protection against process
+termination and ordered visibility on filesystems that honor file+directory
+fsync and atomic rename; it does **not** claim power-loss durability on
+filesystems, virtual filesystems, network mounts or platforms that do not
+implement directory fsync semantics. Cooperative same-user locking/revalidation
+(`SPEC-0183`) is bounded by the scope/residual TOCTOU limits above and does not
+claim sandbox or hostile same-user protection.
 
 ## Managed ownership and no unmanaged overwrite
 
@@ -388,11 +463,14 @@ peritia activation rollback --project <dir> \
   [--created-at <iso>] [--json]
 ```
 
-`peritia activation apply` exits 0 applied/no-op, 1 refused/failed
-(including verified restoration or `recovery-required`; inspect `recovery` on
-failed JSON/text), 2 usage/read/parse/invalid timestamp. `peritia activation
-rollback` exits 0 rolled_back/no-op, 1 missing/non-applied/drift/failure
-(including verified prior-state recovery or `recovery-required`), 2
+`peritia activation apply` exits 0 applied/no-op, 1 refused (including
+lock-busy/malformed/incompatible/unsafe/unreadable lock, revalidation race,
+stale/conflict/incomplete-journal) or failed (verified restoration or
+`recovery-required`; inspect `recovery` on failed JSON/text), 2 usage/read/
+parse/invalid timestamp. `peritia activation rollback` exits 0 rolled_back/
+no-op, 1 refused (including lock-busy/malformed/incompatible/unsafe/unreadable
+lock, revalidation race, missing/non-applied/drift/incomplete-journal) or
+failed (including verified prior-state recovery or `recovery-required`), 2
 usage/read/parse/malformed/invalid timestamp. `bin/peritia.mjs` statically
 dispatches both verbs with wrapper-owned help/usage exit 2 and unchanged argv
 forwarding; legacy scripts remain authoritative.
@@ -425,17 +503,20 @@ forwarding; legacy scripts remain authoritative.
 - Durability covers ordered temp+file-fsync+rename+parent-fsync writes **where
   supported** and process-termination detection via observed journal/backup/
   target state; no power-loss durability is claimed on unsupported filesystems
-  or platforms, and there is no lock/lease, concurrent-writer serialization or
-  same-user hostile-process protection yet (tracked separately as `SPEC-0183`;
-  see the [threat model](../../security/threat-model.md)).
+  or platforms. Cooperative lock/revalidation scope is POSIX macOS/Linux local
+  project filesystems: no NFS/network/cross-user/distributed/global lock and no
+  sandbox/PKI protection from a hostile same-user process (same-user race/TOCTOU
+  limits are documented; see the [threat model](../../security/threat-model.md)).
 - No automatic retries on ambiguous state, no cleanup/deletion of unrelated/
-  unexpected/unmanaged entries, no state migration of older receipts/backups.
-  v1 schema `1.0.0` receipts/backups without journal/recovery fields remain
-  readable (journal/recovery fields are additive and optional where allowed).
+  unexpected/unmanaged entries, no arbitrary recursive removal, no state
+  migration of older receipts/backups. v1 schema `1.0.0` receipts/backups
+  without journal/recovery fields remain readable (journal/recovery fields are
+  additive and optional where allowed).
 
 Evidence, exact commands and results:
 [`../../evals/activation-apply.md`](../../evals/activation-apply.md),
-[`../../evals/activation-recovery.md`](../../evals/activation-recovery.md) and
-[`../../evals/activation-recovery-protocol.md`](../../evals/activation-recovery-protocol.md).
+[`../../evals/activation-recovery.md`](../../evals/activation-recovery.md),
+[`../../evals/activation-recovery-protocol.md`](../../evals/activation-recovery-protocol.md)
+and [`../../evals/activation-concurrency.md`](../../evals/activation-concurrency.md).
 Safe inspect-first manual runbook and diagrams:
 [`activation-recovery.md`](activation-recovery.md).

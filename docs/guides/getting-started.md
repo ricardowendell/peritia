@@ -44,12 +44,16 @@ integration details. First-run `peritia init` (explicit project profile writer)
 and read-only, profile-scoped `peritia doctor` are available locally; so are
 read-only capability discovery/doctor, plan-only `peritia activation plan`,
 explicit authorized project-local `peritia activation apply`/`rollback` (exact
-plan digest + `--yes`, durable journal + preimage backup, apply receipt,
-observed recovery/reconciliation, drift refusal) and the plan-only profile
-resolver. There is still no installer, sync, registry distribution,
-npm/tarball packaging, native host adapters, lock/concurrency serialization or
-contextual automatic activation (planned/not available), and activation never
-mutates global/personal roots or unmanaged/unexpected entries.
+plan digest + `--yes`, cooperative exclusive project lock
+`.peritia/activation/lock/owner.json`, durable journal + preimage backup,
+apply receipt, observed recovery/reconciliation, drift refusal, immediate
+path-chain/target revalidation/no-clobber race hardening) and the plan-only
+profile resolver. There is still no installer, sync, registry distribution,
+npm/tarball packaging, native host adapters or contextual automatic activation
+(planned/not available); activation never mutates global/personal roots or
+unmanaged/unexpected entries. Lock/revalidation is POSIX macOS/Linux local
+project-filesystem cooperative hardening, not a sandbox/PKI/NFS/cross-user/
+distributed lock, and same-user hostile race/TOCTOU limits are documented.
 
 ## Pre-activation checklist (existing commands only)
 
@@ -117,33 +121,47 @@ Apply writes only the bounded durable intent journal
 `.peritia/activation/journal.json` and preimage backup
 `.peritia/activation/backup.json` before any mutation (same-directory temp +
 file fsync + atomic rename + parent-directory fsync where supported; fails
-closed before mutation if durability cannot be established), managed symlinks
-inside exact project-local native roots (`.opencode/skills`, `.github/skills`,
-`.claude/skills`) and the apply receipt `.peritia/activation/receipt.json`
-(schema `1.0.0`); it never writes or edits `.peritia/profile.json`. It refuses
-stale/mismatched/blocking/conflict/drifted plans and incomplete/interrupted
-journals (exit 1, no new mutation or automatic retry) with zero writes,
-preserves unmanaged/conflict/preserved/unexpected targets and treats repeat
-apply and skip/preserve-only plans as no-op. On apply failure it attempts
-compensation only on targets still matching the produced state, observes every
-transaction target's actual state and reports verified restoration (only when
-every touched target matches its expected preimage) or `recovery-required` with
-expected vs observed state, affected targets, deduplicated errors and manual
-next steps; prior rollback ownership is restored or preserved in the journal; a
-failure-receipt write error does not mask the observed outcome.
-Rollback verifies the applied postimage, removes only links created by that
-apply, restores only replaced managed preimages and refuses drift with no
-removals; it also observes journal/backup/target state to safely reconcile an
-interrupted transaction (or reports `recovery-required` with zero mutations for
-unexpected/unreadable state) and a repeat rollback/recovery is an idempotent
-no-op. On rollback failure it observes every transaction target against the
-applied postimage and reports verified prior-state recovery or
-`recovery-required`, never claiming unverified reversion. Process termination/
-atomic ordering relies on implemented fsync/rename semantics; power-loss
-durability is not claimed on unsupported platforms/filesystems, and no
-lock/concurrency serialization or new recovery command exists in this slice.
-The inspect-first manual runbook and diagrams are in
-[`../analysis/profiles/activation-recovery.md`](../analysis/profiles/activation-recovery.md).
+closed before mutation if durability cannot be established), holds a
+cooperative exclusive lock `.peritia/activation/lock/owner.json` for the
+invocation (live/unreadable/malformed/unknown-version lock refuses exit 1 with
+zero writes; verified stale lock reclaimed with atomic claim/recheck/restore;
+released only for its own token in finally; `plan`/read-only `doctor` do not
+take it), revalidates ancestor path chain/exact target immediately before every
+mutation/state write/compensation (exclusive no-clobber create-link; fail-closed
+parent swap/symlink escape/target appearance/drift/conflict races), writes
+managed symlinks inside exact project-local native roots (`.opencode/skills`,
+`.github/skills`, `.claude/skills`) and the apply receipt
+`.peritia/activation/receipt.json` (schema `1.0.0`); it never writes or edits
+`.peritia/profile.json`. It refuses stale/mismatched/blocking/conflict/drifted
+plans, lock-busy/held/malformed/unknown/permission locks and incomplete/
+interrupted journals (exit 1, no new mutation or automatic retry) with zero
+writes, preserves unmanaged/conflict/preserved/unexpected targets and treats
+repeat apply and skip/preserve-only plans as no-op. On apply failure it
+attempts compensation only on targets still matching the produced state,
+observes every transaction target's actual state and reports verified
+restoration (only when every touched target matches its expected preimage) or
+`recovery-required` with expected vs observed state, affected targets,
+deduplicated errors and manual next steps; prior rollback ownership is restored
+or preserved in the journal; a failure-receipt write error does not mask the
+observed outcome.
+Rollback acquires the same cooperative lock, verifies the applied postimage,
+revalidates chain/target before each unlink/restore/state write, removes only
+links created by that apply, restores only replaced managed preimages and
+refuses drift with no removals; it also observes journal/backup/target state to
+safely reconcile an interrupted transaction (or reports `recovery-required`
+with zero mutations for unexpected/unreadable state) and a repeat
+rollback/recovery is an idempotent no-op. On rollback failure it observes every
+transaction target against the applied postimage and reports verified
+prior-state recovery or `recovery-required`, never claiming unverified
+reversion. Process termination/atomic ordering relies on implemented
+fsync/rename semantics; power-loss durability is not claimed on unsupported
+platforms/filesystems. Cooperative lock/revalidation is POSIX macOS/Linux local
+project-filesystem scope with no NFS/cross-user/distributed/global lock or
+sandbox/PKI claim and documented same-user race/TOCTOU limits; no new recovery
+command exists in this slice. The inspect-first manual runbook and diagrams are
+in [`../analysis/profiles/activation-recovery.md`](../analysis/profiles/activation-recovery.md)
+and model-free concurrency evidence is in
+[`../evals/activation-concurrency.md`](../evals/activation-concurrency.md).
 
 Manual fallback is still explicit per-skill only: choose one skill and choose
 the destination for your host. Pick one line (the comments are not commands):
@@ -291,10 +309,19 @@ state after `--plan-digest` + `--yes` (bounded durable journal + preimage backup
 before mutation with file+parent fsync/atomic rename where supported; fail
 closed before mutation if durability cannot be established); it never mutates
 unmanaged/unexpected entries or global/personal roots; failures report observed
-verified recovery or `recovery-required`. Process-termination ordering relies on
+verified recovery or `recovery-required`. Apply/rollback hold a cooperative
+exclusive project lock `.peritia/activation/lock/owner.json` (live/unreadable/
+malformed/unknown-version lock refuses exit 1 with zero writes; verified stale
+locks reclaimed via atomic claim/recheck/restore; own token released in
+finally; `plan`/read-only `doctor` never take it) and revalidate ancestor
+path-chain/target immediately before every mutation/state write/compensation
+(no-clobber create-link; fail-closed parent-swap/symlink-escape/target-appears/
+drift/compensation-race refusals). Process-termination ordering relies on
 implemented fsync/rename semantics, power-loss durability is not claimed on
-unsupported platforms/filesystems, and no lock/concurrency serialization or
-new recovery command exists (recovery uses existing rollback/doctor).
+unsupported platforms/filesystems; lock/revalidation scope is POSIX macOS/Linux
+local project filesystems with no NFS/cross-user/distributed/global lock or
+sandbox/PKI claim and documented same-user TOCTOU residual limits; no new
+recovery command exists (recovery uses existing rollback/doctor).
 The profile is project-local and separate from any manual symlink; `peritia
 doctor` covers the profile's skills, host roots and relevant global
 duplicate/shadow checks (unrelated global skills are suppressed) while

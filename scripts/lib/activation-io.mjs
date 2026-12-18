@@ -1,26 +1,38 @@
 // activation-io.mjs — explicit effect adapter for authorized project-local
-// activation apply and rollback (SPEC-0176).
+// activation apply and rollback (SPEC-0176/0182/0183).
 //
 // Reads the project profile, skills index, observed project-local native host
 // roots and prior receipt/backup/journal, calls the pure `src/capabilities/
 // profiles/activation.ts` model, then performs only bounded project-local
-// effects: bounded durable intent journal (.peritia/activation/journal.json)
-// and preimage backup before mutation using same-directory exclusive temp +
-// file fsync + atomic rename + parent-directory fsync where supported (fail
-// closed before mutation if durability cannot be established), atomic symlink
-// create/replace via temp+rename inside the exact host root, atomic
-// apply/rollback receipt, journal progress/finalization, and observed failure
-// compensation: compensation touches only matching produced state, actual
-// per-target state is observed via lstat/readlink, and verified restoration is
-// claimed only when every touched target is verified (otherwise
+// effects: a minimal cooperative exclusive project lock at
+// `.peritia/activation/lock/owner.json` held across observation/journal/
+// reconciliation/mutations/compensation (atomic exclusive directory creation,
+// versioned owner metadata/token, release only own token in finally, safe
+// stale-lock reclaim via atomic rename claim/recheck/restore, fail closed on
+// live/unknown/malformed/unknown-version/permission locks), a bounded durable
+// intent journal (.peritia/activation/journal.json) and preimage backup before
+// mutation using same-directory exclusive temp + file fsync + atomic rename +
+// parent-directory fsync where supported (fail closed before mutation if
+// durability cannot be established), no-clobber exclusive symlink creation for
+// create-link and atomic temp+rename for replace/restore, full ancestor
+// path-chain/target revalidation immediately before every mutation/state write/
+// rename/unlink/compensation (fail closed on parent swaps, symlink ancestor
+// escape, appeared/changed/drifted/unmanaged/conflicting/unreadable targets),
+// atomic apply/rollback receipt, journal progress/finalization, and observed
+// failure compensation: compensation touches only matching produced state,
+// actual per-target state is observed via lstat/readlink, and verified
+// restoration is claimed only when every touched target is verified (otherwise
 // recovery-required). Path containment uses lstat/realpath; symlinked state or
 // host-root escapes, unmanaged targets, global/personal roots and paths outside
-// the project are refused. No shell, model, network, locking/concurrent-writer
-// serialization or automatic retry. Process-termination ordering relies on
-// implemented fsync/atomic-rename semantics; power-loss durability is not
-// claimed on unsupported filesystems/platforms.
+// the project are refused. No shell, model, network or automatic retry.
+// Process-termination ordering relies on implemented fsync/atomic-rename
+// semantics; power-loss durability is not claimed on unsupported filesystems/
+// platforms. The lock/revalidation is cooperative POSIX macOS/Linux local
+// project-filesystem hardening, not a sandbox/PKI/NFS/cross-user/distributed
+// lock; a hostile same-user process ignoring the protocol or racing the final
+// rename/unlink instant remains a documented residual TOCTOU limit.
 
-import { createHash } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
 import {
   closeSync,
   constants as fsConstants,
@@ -34,11 +46,13 @@ import {
   readlinkSync,
   realpathSync,
   renameSync,
+  rmdirSync,
   statSync,
   symlinkSync,
   unlinkSync,
   writeSync,
 } from "node:fs"
+import { hostname } from "node:os"
 import { basename, dirname, join, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
@@ -49,11 +63,16 @@ import {
 import {
   ACTIVATION_BACKUP_PATH,
   ACTIVATION_JOURNAL_PATH,
+  ACTIVATION_LOCK_OWNER_FILE,
   ACTIVATION_RECEIPT_PATH,
   assessActivationJournal,
   buildActivationJournal,
+  buildActivationLockOwner,
   buildFailedActivationReceipt,
+  classifyActivationLockObservation,
+  classifyActivationPathChain,
   classifyActivationRecovery,
+  classifyActivationTargetRevalidation,
   evaluateActivationApply,
   isSafeActivationSource,
   isSafeNativeTarget,
@@ -62,11 +81,13 @@ import {
   observationMatchesPreimage,
   parseActivationBackup,
   parseActivationJournal,
+  parseActivationLockOwner,
   parseActivationReceipt,
   planActivationRollback,
   reconcileActivationJournal,
   recoveryExpectedFromPreimage,
   rollbackTargetsFromState,
+  verifyActivationLockClaim,
   withActivationJournalPhase,
 } from "../../src/capabilities/profiles/activation.ts"
 
@@ -179,6 +200,666 @@ function inspectDirectoryChain(projectRoot, projectCanonical, segments, { create
     }
   }
   return { ok: true, exists, path: current, reason: null, created }
+}
+
+// --- cooperative per-project activation lock (SPEC-0183) --------------------
+//
+// Minimal exclusive project-local cooperative lock at
+// `.peritia/activation/lock/owner.json` inside the containment-checked state
+// directory. Creation is an exclusive mkdir (EEXIST on contention); owner
+// metadata is versioned and digest-sealed; release removes only this
+// invocation's own token lock in a finally path. Stale-lock recovery only
+// reclaims a lock whose owner liveness was observed non-live, using an atomic
+// rename claim + recheck + restore-if-different-token so a concurrent live
+// writer or reclaimer is never silently removed. Unknown liveness, malformed/
+// unknown-version metadata, permission/read errors and unsafe paths fail closed
+// without deletion. This is cooperative same-user serialization, not a sandbox
+// or cross-user/host/NFS/distributed lock; a hostile same-user process ignoring
+// the protocol or racing between revalidation and rename/unlink remains a
+// documented residual limit.
+
+function cleanupCreatedDirs(createdDirs) {
+  if (!Array.isArray(createdDirs)) return
+  for (let index = createdDirs.length - 1; index >= 0; index -= 1) {
+    const dir = createdDirs[index]
+    if (typeof dir !== "string" || dir.length === 0) continue
+    try {
+      rmdirSync(dir)
+    } catch {}
+  }
+}
+
+function observeLockOwnerInDir(lockDir) {
+  const ownerPath = join(lockDir, ACTIVATION_LOCK_OWNER_FILE)
+  let stat
+  try {
+    stat = lstatSync(ownerPath)
+  } catch (error) {
+    if (error?.code === "ENOENT") return { state: "absent" }
+    return { state: "unreadable", error: String(error?.code ?? error?.message ?? error) }
+  }
+  if (stat.isSymbolicLink()) {
+    return { state: "unsafe", error: `${ownerPath} is a symlink; refusing to follow it` }
+  }
+  if (!stat.isFile()) {
+    return { state: "unsafe", error: `${ownerPath} is not a regular file` }
+  }
+  let text
+  try {
+    text = readFileSync(ownerPath, "utf8")
+  } catch (error) {
+    return { state: "unreadable", error: String(error?.code ?? error?.message ?? error) }
+  }
+  try {
+    return { state: "present", value: JSON.parse(text) }
+  } catch (error) {
+    return { state: "parse-error", error: String(error?.message ?? error) }
+  }
+}
+
+function observePidLiveness(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return { liveness: "unknown", error: "invalid pid" }
+  }
+  if (pid === process.pid) return { liveness: "alive", error: null }
+  try {
+    // Signal 0 performs only an existence/permission check; it never signals
+    // or terminates the process.
+    process.kill(pid, 0)
+    return { liveness: "alive", error: null }
+  } catch (error) {
+    if (error?.code === "ESRCH") return { liveness: "dead", error: null }
+    if (error?.code === "EPERM") {
+      return { liveness: "unknown", error: "EPERM: owner pid existence could not be verified" }
+    }
+    return { liveness: "unknown", error: String(error?.code ?? error?.message ?? error) }
+  }
+}
+
+function observeLockState(lockPath) {
+  let stat
+  try {
+    stat = lstatSync(lockPath)
+  } catch (error) {
+    if (error?.code === "ENOENT") return { entry: "absent" }
+    return { entry: "unreadable", error: String(error?.code ?? error?.message ?? error) }
+  }
+  if (stat.isSymbolicLink()) return { entry: "symlink" }
+  if (!stat.isDirectory()) return { entry: stat.isFile() ? "file" : "other" }
+  const owner = observeLockOwnerInDir(lockPath)
+  let liveness = "unknown"
+  let livenessError = null
+  if (owner.state === "present") {
+    const parsed = parseActivationLockOwner(owner.value).value
+    if (parsed) {
+      const observed = observePidLiveness(parsed.pid)
+      liveness = observed.liveness
+      livenessError = observed.error
+    } else {
+      livenessError = "owner metadata malformed"
+    }
+  } else {
+    livenessError = "owner metadata unavailable"
+  }
+  return {
+    entry: "directory",
+    owner,
+    liveness,
+    livenessError,
+    currentHost: hostname(),
+  }
+}
+
+function classificationDiagnosticRefusal(lockPath, classification, prefix = "activation lock") {
+  return {
+    ok: false,
+    classification,
+    diagnostics: classification.diagnostics,
+    nextSteps: classification.nextSteps,
+    message: `refused: ${prefix}: ${classification.reason}; no files were changed`,
+  }
+}
+
+function createLockOwnerMetadata() {
+  const token = randomBytes(16).toString("hex")
+  const nonce = randomBytes(8).toString("hex")
+  const now = new Date().toISOString()
+  const owner = buildActivationLockOwner({
+    pid: process.pid,
+    ownerToken: token,
+    nonce,
+    createdAt: now,
+    seenAt: now,
+    host: hostname(),
+  })
+  return { token, owner }
+}
+
+function createFreshLockEntry(lockPath, hooks) {
+  try {
+    mkdirSync(lockPath, { mode: 0o700 })
+  } catch (error) {
+    if (error?.code === "EEXIST") return { ok: false, retry: true, reason: "lock path appeared concurrently" }
+    const code = String(error?.code ?? error?.message ?? error)
+    const nextSteps = [
+      "Inspect .peritia and .peritia/activation permissions with ls -ld before any further activation command.",
+      "Fix the project-local state directory permissions manually; nothing is repaired automatically and no lock was taken.",
+    ]
+    return {
+      ok: false,
+      retry: false,
+      diagnostics: [
+        diagnostic(
+          "lock-unreadable",
+          `cannot create activation lock ${lockPath}: ${code}; permission/read errors fail closed; next steps: ${nextSteps.join(" ")}`,
+          lockPath,
+        ),
+      ],
+      nextSteps,
+      message: `refused: cannot create activation lock ${lockPath}: ${code}; no files were changed`,
+    }
+  }
+  const { token, owner } = createLockOwnerMetadata()
+  const ownerPath = join(lockPath, ACTIVATION_LOCK_OWNER_FILE)
+  let fd = null
+  try {
+    fd = openSync(
+      ownerPath,
+      fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_NOFOLLOW,
+      0o600,
+    )
+    writeSync(fd, `${JSON.stringify(owner, null, 2)}\n`)
+    fsyncSync(fd)
+    closeSync(fd)
+    fd = null
+  } catch (error) {
+    if (fd !== null) {
+      try {
+        closeSync(fd)
+      } catch {}
+    }
+    try {
+      const stat = lstatOrNull(ownerPath)
+      if (stat && stat.isFile() && !stat.isSymbolicLink()) unlinkSync(ownerPath)
+    } catch {}
+    try {
+      rmdirSync(lockPath)
+    } catch {}
+    const code = String(error?.code ?? error?.message ?? error)
+    const nextSteps = [
+      "Inspect .peritia/activation with ls -la and check filesystem permissions/free space.",
+      "Retry only after the lock owner metadata can be created; no target or state file was mutated.",
+    ]
+    return {
+      ok: false,
+      retry: false,
+      diagnostics: [
+        diagnostic(
+          "lock-unreadable",
+          `cannot write activation lock owner metadata ${ownerPath}: ${code}; failing closed; next steps: ${nextSteps.join(" ")}`,
+          lockPath,
+        ),
+      ],
+      nextSteps,
+      message: "refused: cannot write activation lock owner metadata; no files were changed",
+    }
+  }
+  hooks?.afterLockAcquire?.({ lockPath, ownerPath, owner })
+  return { ok: true, lock: { lockPath, ownerPath, token, owner } }
+}
+
+function removeClaimedStaleLock(claimPath) {
+  let entries
+  try {
+    entries = readdirSync(claimPath)
+  } catch (error) {
+    return { ok: false, reason: `cannot read claimed lock directory: ${error?.code ?? error?.message ?? error}` }
+  }
+  if (entries.length === 0) {
+    try {
+      rmdirSync(claimPath)
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, reason: `cannot remove claimed stale lock directory: ${error?.code ?? error?.message ?? error}` }
+    }
+  }
+  if (entries.length === 1 && entries[0] === ACTIVATION_LOCK_OWNER_FILE) {
+    const ownerPath = join(claimPath, ACTIVATION_LOCK_OWNER_FILE)
+    const stat = lstatOrNull(ownerPath)
+    if (stat && stat.isFile() && !stat.isSymbolicLink()) {
+      try {
+        unlinkSync(ownerPath)
+        rmdirSync(claimPath)
+        return { ok: true }
+      } catch (error) {
+        return {
+          ok: false,
+          reason: `cannot remove claimed stale lock owner metadata: ${error?.code ?? error?.message ?? error}`,
+        }
+      }
+    }
+  }
+  return {
+    ok: false,
+    reason: `claimed stale lock contains unexpected entries (${entries.join(", ")}); refusing recursive removal`,
+  }
+}
+
+function restoreClaimedLock(claimPath, lockPath) {
+  const existing = lstatOrNull(lockPath)
+  if (existing !== null) {
+    return {
+      restored: false,
+      reason: `${lockPath} is occupied by another entry; leaving the claimed lock preserved at ${claimPath} instead of overwriting a live/concurrent lock`,
+    }
+  }
+  try {
+    renameSync(claimPath, lockPath)
+    return { restored: true, reason: null }
+  } catch (error) {
+    return {
+      restored: false,
+      reason: `could not restore claimed lock to ${lockPath}: ${error?.code ?? error?.message ?? error}; claimed entry preserved at ${claimPath}`,
+    }
+  }
+}
+
+function attemptStaleLockReclaim(lockPath, classification, hooks) {
+  const claimPath = `${lockPath}.claim-${process.pid}-${randomBytes(8).toString("hex")}`
+  if (lstatOrNull(claimPath) !== null) {
+    return {
+      ok: false,
+      retry: false,
+      diagnostics: [
+        diagnostic(
+          "lock-reclaim-refused",
+          `cannot allocate a non-colliding stale-lock claim path next to ${lockPath}; failing closed`,
+          lockPath,
+        ),
+      ],
+      nextSteps: [
+        "Inspect .peritia/activation with ls -la; remove only verified stale/unrelated claim entries manually if safe.",
+        "Retry activation after the lock path is clean.",
+      ],
+      message: "refused: cannot claim stale activation lock safely; no files were changed",
+    }
+  }
+  hooks?.beforeLockClaim?.({
+    lockPath,
+    claimPath,
+    observedOwnerToken: classification.ownerToken,
+    classification,
+  })
+  try {
+    renameSync(lockPath, claimPath)
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return { ok: false, retry: true, reason: "stale lock disappeared before claim; re-observing once" }
+    }
+    const code = String(error?.code ?? error?.message ?? error)
+    return {
+      ok: false,
+      retry: false,
+      classification,
+      diagnostics: [
+        diagnostic(
+          "lock-reclaim-refused",
+          `could not atomically claim stale activation lock ${lockPath}: ${code}; failing closed without deletion`,
+          lockPath,
+        ),
+      ],
+      nextSteps: classification.nextSteps,
+      message: `refused: could not atomically claim stale activation lock: ${code}; no files were changed`,
+    }
+  }
+  const claimedOwner = observeLockOwnerInDir(claimPath)
+  let livenessAfterClaim = "unknown"
+  let livenessError = null
+  if (claimedOwner.state === "present") {
+    const parsed = parseActivationLockOwner(claimedOwner.value).value
+    if (parsed) {
+      const observed = observePidLiveness(parsed.pid)
+      livenessAfterClaim = observed.liveness
+      livenessError = observed.error
+    } else {
+      livenessError = "claimed owner metadata malformed"
+    }
+  } else {
+    livenessError = "claimed owner metadata unavailable"
+  }
+  const decision = verifyActivationLockClaim({
+    expectedOwnerToken: classification.ownerToken,
+    claimedOwner,
+    currentHost: hostname(),
+    livenessAfterClaim,
+    livenessError,
+  })
+  if (decision.ok) {
+    const removed = removeClaimedStaleLock(claimPath)
+    if (removed.ok) {
+      hooks?.afterLockReclaim?.({ lockPath, ownerToken: decision.observedOwnerToken })
+      return { ok: true, retry: false, decision }
+    }
+    const restore = restoreClaimedLock(claimPath, lockPath)
+    const reason = restore.restored
+      ? `stale lock claim could not be removed (${removed.reason}) and was restored`
+      : `stale lock claim could not be removed (${removed.reason}); ${restore.reason}`
+    return {
+      ok: false,
+      retry: false,
+      classification,
+      diagnostics: [diagnostic("lock-reclaim-refused", `${reason}; failing closed`, lockPath)],
+      nextSteps: decision.nextSteps,
+      message: `refused: ${reason}; no targets were changed`,
+    }
+  }
+  const restore = restoreClaimedLock(claimPath, lockPath)
+  const restoreNote = restore.restored
+    ? "claimed lock entry was restored to the lock path"
+    : restore.reason
+  return {
+    ok: false,
+    retry: false,
+    classification,
+    diagnostics: [
+      ...decision.diagnostics,
+      diagnostic("lock-reclaim-refused", `${decision.reason}; ${restoreNote}`, lockPath),
+    ],
+    nextSteps: decision.nextSteps,
+    message: `refused: ${decision.reason}; ${restoreNote}; no files were changed`,
+  }
+}
+
+export function acquireActivationLock(options = {}, { hooks } = {}) {
+  const projectInfo =
+    typeof options.projectRoot === "string" && typeof options.projectCanonical === "string"
+      ? { projectRoot: options.projectRoot, projectCanonical: options.projectCanonical }
+      : resolveProject(options.project)
+  const { projectRoot, projectCanonical } = projectInfo
+  const stateChain = inspectDirectoryChain(projectRoot, projectCanonical, [".peritia", "activation"], {
+    create: true,
+  })
+  if (!stateChain.ok) {
+    return {
+      ok: false,
+      classification: null,
+      diagnostics: [diagnostic("state-path-unsafe", stateChain.reason, null)],
+      nextSteps: [],
+      message: "refused unsafe activation state path",
+    }
+  }
+  const createdDirs = [...(stateChain.created ?? [])]
+  const lockPath = join(projectRoot, ".peritia", "activation", "lock")
+  const finishFailure = (failure) => {
+    cleanupCreatedDirs(createdDirs)
+    return { ...failure, createdDirs: [] }
+  }
+  try {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const observation = observeLockState(lockPath)
+      const classification = classifyActivationLockObservation({
+        ...observation,
+        currentHost: hostname(),
+      })
+      hooks?.beforeLockDecision?.({ observation, classification })
+      if (classification.state === "free") {
+        const created = createFreshLockEntry(lockPath, hooks)
+        if (created.ok) {
+          return {
+            ok: true,
+            classification,
+            lock: { ...created.lock, createdDirs },
+            createdDirs,
+          }
+        }
+        if (created.retry) continue
+        return finishFailure(created)
+      }
+      if (classification.state === "stale-candidate") {
+        const reclaim = attemptStaleLockReclaim(lockPath, classification, hooks)
+        if (reclaim.ok) {
+          const created = createFreshLockEntry(lockPath, hooks)
+          if (created.ok) {
+            return {
+              ok: true,
+              classification: {
+                ...classification,
+                state: "free",
+                action: "acquire",
+                ok: true,
+                refusal: false,
+                reason: "reclaimed verified stale lock and acquired a fresh exclusive lock",
+                diagnostics: [],
+              },
+              lock: { ...created.lock, createdDirs },
+              createdDirs,
+            }
+          }
+          if (created.retry) continue
+          return finishFailure(created)
+        }
+        if (reclaim.retry) continue
+        return finishFailure(reclaim)
+      }
+      return finishFailure(classificationDiagnosticRefusal(lockPath, classification))
+    }
+    return finishFailure({
+      ok: false,
+      classification: null,
+      diagnostics: [
+        diagnostic(
+          "lock-busy",
+          `activation lock ${lockPath} changed during bounded acquisition re-observation; failing closed as held without automatic retry; next steps: inspect .peritia/activation/lock read-only and retry after the owner exits`,
+          lockPath,
+        ),
+      ],
+      nextSteps: [
+        "Inspect .peritia/activation/lock read-only and retry after the owning apply/rollback exits.",
+      ],
+      message: "refused: activation lock state changed during acquisition; no files were changed",
+    })
+  } catch (error) {
+    cleanupCreatedDirs(createdDirs)
+    throw error
+  }
+}
+
+export function releaseActivationLock(lock, { hooks } = {}) {
+  if (!lock || typeof lock !== "object") return { released: false, reason: "no lock to release" }
+  if (lock.released) return { released: false, reason: "lock already released" }
+  lock.released = true
+  let released = false
+  let reason = null
+  try {
+    const stat = lstatOrNull(lock.lockPath)
+    if (stat === null) {
+      released = true
+      reason = "lock path already absent"
+    } else if (!stat.isDirectory() || stat.isSymbolicLink()) {
+      reason = "lock path is no longer a real directory; refusing to remove it"
+    } else {
+      const ownerObs = observeLockOwnerInDir(lock.lockPath)
+      const parsed = ownerObs.state === "present" ? parseActivationLockOwner(ownerObs.value).value : null
+      if (!parsed || parsed.ownerToken !== lock.token) {
+        reason = parsed
+          ? `lock owner token differs (${parsed.ownerToken}); refusing to release another invocation's lock`
+          : "lock owner metadata is unavailable/malformed; refusing to release lock"
+      } else {
+        const ownerPath = join(lock.lockPath, ACTIVATION_LOCK_OWNER_FILE)
+        const ownerStat = lstatOrNull(ownerPath)
+        if (ownerStat && ownerStat.isFile() && !ownerStat.isSymbolicLink()) {
+          unlinkSync(ownerPath)
+        }
+        const entries = readdirSync(lock.lockPath)
+        if (entries.length === 0) {
+          rmdirSync(lock.lockPath)
+          released = true
+        } else {
+          reason = `lock directory contains unexpected entries (${entries.join(", ")}); left in place without recursive removal`
+        }
+      }
+    }
+  } catch (error) {
+    reason = `could not release activation lock: ${error?.code ?? error?.message ?? error}`
+  }
+  if (released) cleanupCreatedDirs(lock.createdDirs ?? [])
+  hooks?.afterLockRelease?.({ lock, released, reason })
+  return { released, reason }
+}
+
+// --- path-chain/target revalidation adapter (SPEC-0183) ---------------------
+
+export class ActivationRevalidationError extends Error {
+  constructor(record) {
+    super(record.message)
+    this.name = "ActivationRevalidationError"
+    this.record = record
+  }
+}
+
+function observeAncestorChain(projectRoot, projectCanonical, relativePath) {
+  const dirSegments = dirname(relativePath)
+    .split("/")
+    .filter((segment) => segment.length > 0 && segment !== ".")
+  const ancestors = []
+  let current = projectRoot
+  for (const segment of dirSegments) {
+    current = join(current, segment)
+    let stat
+    try {
+      stat = lstatSync(current)
+    } catch (error) {
+      if (error?.code === "ENOENT") {
+        ancestors.push({ path: current, kind: "missing", realpath: null })
+        continue
+      }
+      ancestors.push({
+        path: current,
+        kind: "unreadable",
+        realpath: null,
+        error: String(error?.code ?? error?.message ?? error),
+      })
+      continue
+    }
+    if (stat.isSymbolicLink()) {
+      ancestors.push({ path: current, kind: "symlink", realpath: null })
+      continue
+    }
+    if (stat.isDirectory()) {
+      let real = null
+      let error = null
+      try {
+        real = realpathSync(current)
+      } catch (caught) {
+        error = String(caught?.code ?? caught?.message ?? caught)
+      }
+      if (real === null) {
+        ancestors.push({ path: current, kind: "unreadable", realpath: null, error })
+      } else {
+        ancestors.push({ path: current, kind: "directory", realpath: real })
+      }
+      continue
+    }
+    if (stat.isFile()) {
+      ancestors.push({ path: current, kind: "file", realpath: null })
+      continue
+    }
+    ancestors.push({ path: current, kind: "other", realpath: null })
+  }
+  return { projectCanonical, ancestors }
+}
+
+function captureExpectedChain(projectInfo, relativePath) {
+  return observeAncestorChain(projectInfo.projectRoot, projectInfo.projectCanonical, relativePath)
+}
+
+function observePathTarget(absPath) {
+  let stat
+  try {
+    stat = lstatSync(absPath)
+  } catch (error) {
+    if (error?.code === "ENOENT") return { kind: "absent" }
+    return { kind: "unreadable", error: String(error?.code ?? error?.message ?? error) }
+  }
+  if (stat.isSymbolicLink()) {
+    try {
+      return { kind: "symlink", target: readlinkSync(absPath) }
+    } catch (error) {
+      return { kind: "unreadable", error: String(error?.code ?? error?.message ?? error) }
+    }
+  }
+  if (stat.isFile()) return { kind: "file" }
+  if (stat.isDirectory()) return { kind: "directory" }
+  return { kind: "other" }
+}
+
+function chainClassificationFor(projectInfo, target, observedChain, expectedChain) {
+  return classifyActivationPathChain({
+    target,
+    projectCanonical: projectInfo.projectCanonical,
+    expectedProjectCanonical: expectedChain?.projectCanonical ?? projectInfo.projectCanonical,
+    ancestors: observedChain.ancestors,
+    expectedAncestors: expectedChain?.ancestors ?? [],
+  })
+}
+
+function revalidateChainOnly({ projectInfo, target, expectedChain = null }) {
+  const observedChain = observeAncestorChain(
+    projectInfo.projectRoot,
+    projectInfo.projectCanonical,
+    target,
+  )
+  const chain = chainClassificationFor(projectInfo, target, observedChain, expectedChain)
+  if (!chain.ok) {
+    const record = classifyActivationTargetRevalidation({
+      target,
+      operation: "compensation",
+      expectedTarget: null,
+      observedTarget: observePathTarget(join(projectInfo.projectRoot, target)),
+      chain,
+      exclusiveCreateSupported: process.platform !== "win32",
+    })
+    throw new ActivationRevalidationError(record)
+  }
+  return chain
+}
+
+function revalidateOperation(context) {
+  const {
+    projectInfo,
+    target,
+    operation,
+    expectedTarget,
+    expectedChain,
+    exclusiveCreateSupported = process.platform !== "win32",
+  } = context
+  const observedChain = observeAncestorChain(
+    projectInfo.projectRoot,
+    projectInfo.projectCanonical,
+    target,
+  )
+  const chain = chainClassificationFor(projectInfo, target, observedChain, expectedChain)
+  const observedTarget = observePathTarget(join(projectInfo.projectRoot, target))
+  const record = classifyActivationTargetRevalidation({
+    target,
+    operation,
+    expectedTarget,
+    observedTarget,
+    chain,
+    exclusiveCreateSupported,
+  })
+  if (!record.ok) throw new ActivationRevalidationError(record)
+  return record
+}
+
+function revalidateStatePathBeforeWrite(projectInfo, relativePath, expectedTarget, expectedChain) {
+  return revalidateOperation({
+    projectInfo,
+    target: relativePath,
+    operation: "state-write",
+    expectedTarget,
+    expectedChain,
+  })
 }
 
 function readJsonFile(path, label) {
@@ -459,7 +1140,9 @@ function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value
   const dirSegments = dirname(relativePath).split("/")
   const dirResult = inspectDirectoryChain(projectRoot, projectCanonical, dirSegments, { create: true })
   if (!dirResult.ok) throw new Error(dirResult.reason)
+  const projectInfo = { projectRoot, projectCanonical }
   const finalPath = join(projectRoot, relativePath)
+  const expectedChain = captureExpectedChain(projectInfo, relativePath)
   const existing = lstatOrNull(finalPath)
   if (existing) {
     if (existing.isSymbolicLink()) {
@@ -467,7 +1150,9 @@ function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value
     }
     if (!existing.isFile()) throw new Error(`${finalPath} is not a regular file`)
   }
+  const expectedTarget = existing ? { kind: "file", unmanaged: true } : { kind: "missing" }
   hooks?.beforeWrite?.({ kind, path: relativePath, value })
+  revalidateStatePathBeforeWrite(projectInfo, relativePath, expectedTarget, expectedChain)
   const content = `${JSON.stringify(value, null, 2)}\n`
   let tempPath = null
   let fd = null
@@ -507,6 +1192,18 @@ function writeStateFileAtomic(projectRoot, projectCanonical, relativePath, value
     throw error
   } finally {
     if (fd !== null) closeSync(fd)
+  }
+  try {
+    // Revalidate the exact state path chain/target again immediately before
+    // rename: a swapped parent, symlink escape or appeared/changed target
+    // fails closed and only this call's temp file is removed.
+    revalidateStatePathBeforeWrite(projectInfo, relativePath, expectedTarget, expectedChain)
+  } catch (error) {
+    try {
+      const tempStat = lstatOrNull(tempPath)
+      if (tempStat && (tempStat.isSymbolicLink() || tempStat.isFile())) unlinkSync(tempPath)
+    } catch {}
+    throw error
   }
   try {
     renameSync(tempPath, finalPath)
@@ -870,7 +1567,8 @@ function buildRollbackResult({
   }
 }
 
-function atomicSymlinkWrite(targetAbs, linkTarget) {
+function atomicSymlinkWrite(targetAbs, linkTarget, options = {}) {
+  const { validateBeforeRename = null, hooks = null, targetRel = null } = options
   let tempPath = null
   for (let attempt = 0; attempt < 1000; attempt += 1) {
     const candidate = nextTempPath(targetAbs)
@@ -889,6 +1587,12 @@ function atomicSymlinkWrite(targetAbs, linkTarget) {
     throw new Error(`cannot allocate a non-colliding temp symlink for ${targetAbs}`)
   }
   try {
+    hooks?.beforeRename?.({ target: targetRel, targetAbs, tempPath })
+    // Revalidate immediately before rename: a swapped parent, symlink escape
+    // or drifted target fails closed and only this call's temp symlink is
+    // removed. Rename itself remains unconditional (documented residual TOCTOU
+    // limit for a hostile same-user process racing this final instant).
+    if (typeof validateBeforeRename === "function") validateBeforeRename()
     renameSync(tempPath, targetAbs)
   } catch (error) {
     try {
@@ -901,24 +1605,25 @@ function atomicSymlinkWrite(targetAbs, linkTarget) {
   }
 }
 
-function removeSymlinkIfTarget(targetAbs, expectedLink) {
-  const stat = lstatOrNull(targetAbs)
-  if (!stat) return false
-  if (!stat.isSymbolicLink()) return false
-  const link = readlinkSync(targetAbs)
-  if (link !== expectedLink) return false
-  unlinkSync(targetAbs)
-  return true
-}
-
-function compensateAppliedEntry(entry, hooks) {
+function compensateAppliedEntry(entry, projectInfo, hooks) {
+  const targetAbs = join(projectInfo.projectRoot, entry.target)
+  const expectedChain = captureExpectedChain(projectInfo, entry.target)
   hooks?.beforeCompensation?.({ action: entry.action, target: entry.target })
-  const stat = lstatOrNull(entry.targetAbs)
+  revalidateChainOnly({ projectInfo, target: entry.target, expectedChain })
+  const observed = observePathTarget(targetAbs)
   if (entry.action === "create-link") {
+    if (observed.kind !== "symlink" || observed.target !== entry.source) return
+    revalidateOperation({
+      projectInfo,
+      target: entry.target,
+      operation: "compensation",
+      expectedTarget: { kind: "symlink", target: entry.source },
+      expectedChain,
+    })
+    const stat = lstatOrNull(targetAbs)
     if (!stat || !stat.isSymbolicLink()) return
-    const link = readlinkSync(entry.targetAbs)
-    if (link !== entry.source) return
-    unlinkSync(entry.targetAbs)
+    if (readlinkSync(targetAbs) !== entry.source) return
+    unlinkSync(targetAbs)
     return
   }
   if (
@@ -928,20 +1633,57 @@ function compensateAppliedEntry(entry, hooks) {
   ) {
     throw new Error(`target ${entry.target} has no restorable symlink preimage`)
   }
-  if (!stat || !stat.isSymbolicLink()) return
-  const link = readlinkSync(entry.targetAbs)
-  if (link === entry.preimage.target) return
-  if (link !== entry.source) return
-  atomicSymlinkWrite(entry.targetAbs, entry.preimage.target)
+  if (observed.kind !== "symlink") return
+  if (observed.target === entry.preimage.target) return
+  if (observed.target !== entry.source) return
+  revalidateOperation({
+    projectInfo,
+    target: entry.target,
+    operation: "compensation",
+    expectedTarget: { kind: "symlink", target: entry.source },
+    expectedChain,
+  })
+  atomicSymlinkWrite(targetAbs, entry.preimage.target, {
+    hooks,
+    targetRel: entry.target,
+    validateBeforeRename: () =>
+      revalidateOperation({
+        projectInfo,
+        target: entry.target,
+        operation: "compensation",
+        expectedTarget: { kind: "symlink", target: entry.source },
+        expectedChain,
+      }),
+  })
 }
 
-function compensateRollbackEntry(entry, projectRoot, hooks) {
+function compensateRollbackEntry(entry, projectInfo, hooks) {
+  const expectedChain = captureExpectedChain(projectInfo, entry.target)
   hooks?.beforeCompensation?.({ action: entry.action, target: entry.target })
-  const targetAbs = join(projectRoot, entry.target)
-  const stat = lstatOrNull(targetAbs)
+  const targetAbs = join(projectInfo.projectRoot, entry.target)
+  revalidateChainOnly({ projectInfo, target: entry.target, expectedChain })
+  const observed = observePathTarget(targetAbs)
   if (entry.action === "create-link") {
-    if (stat !== null) return
-    atomicSymlinkWrite(targetAbs, entry.source)
+    if (observed.kind !== "absent") return
+    revalidateOperation({
+      projectInfo,
+      target: entry.target,
+      operation: "compensation",
+      expectedTarget: { kind: "absent" },
+      expectedChain,
+    })
+    atomicSymlinkWrite(targetAbs, entry.source, {
+      hooks,
+      targetRel: entry.target,
+      validateBeforeRename: () =>
+        revalidateOperation({
+          projectInfo,
+          target: entry.target,
+          operation: "compensation",
+          expectedTarget: { kind: "absent" },
+          expectedChain,
+        }),
+    })
     return
   }
   if (
@@ -951,17 +1693,75 @@ function compensateRollbackEntry(entry, projectRoot, hooks) {
   ) {
     throw new Error(`target ${entry.target} has no restorable rollback preimage`)
   }
-  if (!stat || !stat.isSymbolicLink()) return
-  const link = readlinkSync(targetAbs)
-  if (link === entry.source) return
-  if (link !== entry.preimage.target) return
-  atomicSymlinkWrite(targetAbs, entry.source)
+  if (observed.kind !== "symlink") return
+  if (observed.target === entry.source) return
+  if (observed.target !== entry.preimage.target) return
+  revalidateOperation({
+    projectInfo,
+    target: entry.target,
+    operation: "compensation",
+    expectedTarget: { kind: "symlink", target: entry.preimage.target },
+    expectedChain,
+  })
+  atomicSymlinkWrite(targetAbs, entry.source, {
+    hooks,
+    targetRel: entry.target,
+    validateBeforeRename: () =>
+      revalidateOperation({
+        projectInfo,
+        target: entry.target,
+        operation: "compensation",
+        expectedTarget: { kind: "symlink", target: entry.preimage.target },
+        expectedChain,
+      }),
+  })
+}
+
+function addRevalidationDiagnostic(diagnostics, error) {
+  if (!(error instanceof ActivationRevalidationError)) return
+  const record = error.record
+  diagnostics.push(
+    diagnostic(
+      "revalidation-failed",
+      `revalidation failed (${record.kind}) for ${record.target}: expected=${JSON.stringify(
+        record.expected,
+      )} observed=${JSON.stringify(record.observed)} affected-targets=${
+        record.affectedTargets.join(", ") || "(none)"
+      }; recovery-required: ${record.nextSteps.join(" ")}`,
+      record.target,
+    ),
+  )
 }
 
 export async function runActivationApply(options, { hooks } = {}) {
+  resolveCreatedAt(options.createdAt)
+  const projectInfo = resolveProject(options.project)
+  const profilePath = resolve(options.profile ?? join(projectInfo.projectRoot, PROFILE_PATH))
+  const lockResult = acquireActivationLock(projectInfo, { hooks })
+  if (!lockResult.ok) {
+    return buildApplyResult({
+      status: "refused",
+      projectRoot: projectInfo.projectRoot,
+      profilePath,
+      requestedPlanDigest: options.planDigest ?? null,
+      yes: options.yes,
+      decision: null,
+      diagnostics: lockResult.diagnostics,
+      message: lockResult.message,
+    })
+  }
+  try {
+    return await runActivationApplyLocked(options, { hooks })
+  } finally {
+    releaseActivationLock(lockResult.lock, { hooks })
+  }
+}
+
+async function runActivationApplyLocked(options, { hooks } = {}) {
   const createdAt = resolveCreatedAt(options.createdAt)
   const observation = readActivationObservation(options)
   const { projectRoot, projectCanonical, profilePath, priorState } = observation
+  const projectInfo = { projectRoot, projectCanonical }
 
   if (priorState.unsafe) {
     return buildApplyResult({
@@ -1210,7 +2010,6 @@ export async function runActivationApply(options, { hooks } = {}) {
     phase = "operations"
     for (let index = 0; index < touched.length; index += 1) {
       const entry = touched[index]
-      if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: entry })
       const definition = HOST_DEFINITIONS.find((item) => item.host === entry.host)
       if (!definition) throw new Error(`missing host definition for ${entry.host}`)
       const rootChain = inspectDirectoryChain(
@@ -1220,26 +2019,60 @@ export async function runActivationApply(options, { hooks } = {}) {
         { create: true },
       )
       if (!rootChain.ok) throw new Error(rootChain.reason)
+      const expectedChain = captureExpectedChain(projectInfo, entry.target)
+      if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: entry })
       const targetAbs = join(projectRoot, entry.target)
-      const currentStat = lstatOrNull(targetAbs)
       if (entry.action === "create-link") {
-        if (currentStat !== null) {
-          throw new Error(`target ${entry.target} appeared before create; refusing to overwrite`)
+        revalidateOperation({
+          projectInfo,
+          target: entry.target,
+          operation: "create-link",
+          expectedTarget: { kind: "absent" },
+          expectedChain,
+        })
+        hooks?.beforeExclusiveCreate?.({ target: entry.target })
+        try {
+          // No-clobber create: exclusive symlink creation fails EEXIST rather
+          // than replacing a target that appeared after revalidation.
+          symlinkSync(entry.source, targetAbs)
+        } catch (error) {
+          if (error?.code === "EEXIST") {
+            revalidateOperation({
+              projectInfo,
+              target: entry.target,
+              operation: "create-link",
+              expectedTarget: { kind: "absent" },
+              expectedChain,
+            })
+            throw new Error(
+              `target ${entry.target} appeared before exclusive create; refusing to overwrite`,
+            )
+          }
+          throw error
         }
-        atomicSymlinkWrite(targetAbs, entry.source)
       } else {
-        if (!currentStat || !currentStat.isSymbolicLink()) {
-          throw new Error(`target ${entry.target} is no longer a managed symlink`)
+        if (entry.preimage.kind !== "symlink" || entry.preimage.target === null) {
+          throw new Error(`target ${entry.target} has no restorable symlink preimage; refusing to replace`)
         }
-        const currentLink = readlinkSync(targetAbs)
-        if (
-          entry.preimage.kind !== "symlink" ||
-          entry.preimage.target === null ||
-          currentLink !== entry.preimage.target
-        ) {
-          throw new Error(`target ${entry.target} changed before replace; refusing stale preimage`)
-        }
-        atomicSymlinkWrite(targetAbs, entry.source)
+        revalidateOperation({
+          projectInfo,
+          target: entry.target,
+          operation: "replace-managed",
+          expectedTarget: { kind: "symlink", target: entry.preimage.target },
+          expectedChain,
+        })
+        atomicSymlinkWrite(targetAbs, entry.source, {
+          hooks,
+          targetRel: entry.target,
+          validateBeforeRename: () =>
+            revalidateOperation({
+              projectInfo,
+              target: entry.target,
+              operation: "replace-managed",
+              expectedTarget: { kind: "symlink", target: entry.preimage.target },
+              expectedChain,
+            }),
+        })
       }
       applied.push({
         action: entry.action,
@@ -1307,7 +2140,7 @@ export async function runActivationApply(options, { hooks } = {}) {
       for (let index = applied.length - 1; index >= 0; index -= 1) {
         const entry = applied[index]
         try {
-          compensateAppliedEntry(entry, hooks)
+          compensateAppliedEntry(entry, projectInfo, hooks)
         } catch (compensationError) {
           compensationErrors.set(entry.target, String(compensationError?.message ?? compensationError))
         }
@@ -1328,6 +2161,7 @@ export async function runActivationApply(options, { hooks } = {}) {
         ? `apply failed; ${recovery.message}: ${originalError}`
         : `apply failed before any target mutation; ${recovery.message}: ${originalError}`
     const diagnostics = [diagnostic("apply-failed", message, null)]
+    addRevalidationDiagnostic(diagnostics, error)
     if (phase === "receipt") {
       diagnostics.push(
         diagnostic(
@@ -1547,6 +2381,7 @@ async function recoverInterruptedJournal(options, context) {
     receipt,
     backup,
   } = context
+  const projectInfo = { projectRoot, projectCanonical }
   const observations = observeJournalTargets(projectRoot, projectCanonical, journal)
   const reconciliation = reconcileActivationJournal({
     journal,
@@ -1629,24 +2464,50 @@ async function recoverInterruptedJournal(options, context) {
     try {
       for (let index = 0; index < backup.targets.length; index += 1) {
         const entry = backup.targets[index]
+        const expectedChain = captureExpectedChain(projectInfo, entry.target)
         if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: entry })
         if (stateByTarget.get(entry.target) === "postimage") {
           const targetAbs = join(projectRoot, entry.target)
-          const currentStat = lstatOrNull(targetAbs)
-          if (!currentStat || !currentStat.isSymbolicLink()) {
-            throw new Error(`target ${entry.target} is no longer the applied managed symlink`)
-          }
-          const currentLink = readlinkSync(targetAbs)
-          if (currentLink !== entry.source) {
-            throw new Error(`target ${entry.target} drifted during interrupted rollback recovery`)
-          }
           if (entry.action === "create-link") {
+            revalidateOperation({
+              projectInfo,
+              target: entry.target,
+              operation: "remove-link",
+              expectedTarget: { kind: "symlink", target: entry.source },
+              expectedChain,
+            })
+            hooks?.beforeUnlink?.({ target: entry.target })
+            revalidateOperation({
+              projectInfo,
+              target: entry.target,
+              operation: "remove-link",
+              expectedTarget: { kind: "symlink", target: entry.source },
+              expectedChain,
+            })
             unlinkSync(targetAbs)
           } else {
             if (entry.preimage.kind !== "symlink" || entry.preimage.target === null) {
               throw new Error(`target ${entry.target} has no restorable symlink preimage`)
             }
-            atomicSymlinkWrite(targetAbs, entry.preimage.target)
+            revalidateOperation({
+              projectInfo,
+              target: entry.target,
+              operation: "restore-link",
+              expectedTarget: { kind: "symlink", target: entry.source },
+              expectedChain,
+            })
+            atomicSymlinkWrite(targetAbs, entry.preimage.target, {
+              hooks,
+              targetRel: entry.target,
+              validateBeforeRename: () =>
+                revalidateOperation({
+                  projectInfo,
+                  target: entry.target,
+                  operation: "restore-link",
+                  expectedTarget: { kind: "symlink", target: entry.source },
+                  expectedChain,
+                }),
+            })
           }
           completed.push({
             action: entry.action,
@@ -1711,7 +2572,7 @@ async function recoverInterruptedJournal(options, context) {
       for (let index = completed.length - 1; index >= 0; index -= 1) {
         const entry = completed[index]
         try {
-          compensateRollbackEntry(entry, projectRoot, hooks)
+          compensateRollbackEntry(entry, projectInfo, hooks)
         } catch (compensationError) {
           compensationErrors.set(
             entry.target,
@@ -1731,6 +2592,7 @@ async function recoverInterruptedJournal(options, context) {
       })
       const message = `rollback recovery failed; ${recovery.message}: ${originalError}`
       const diagnostics = [diagnostic("rollback-failed", message, null)]
+      addRevalidationDiagnostic(diagnostics, error)
       if (phase === "receipt") {
         diagnostics.push(
           diagnostic(
@@ -1810,24 +2672,50 @@ async function recoverInterruptedJournal(options, context) {
         source: operation.source,
         preimage: operation.preimage,
       }
+      const expectedChain = captureExpectedChain(projectInfo, operation.target)
       if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: hookOperation })
       if (stateByTarget.get(operation.target) === "postimage") {
         const targetAbs = join(projectRoot, operation.target)
-        const currentStat = lstatOrNull(targetAbs)
-        if (!currentStat || !currentStat.isSymbolicLink()) {
-          throw new Error(`target ${operation.target} is no longer the applied managed symlink`)
-        }
-        const currentLink = readlinkSync(targetAbs)
-        if (currentLink !== operation.source) {
-          throw new Error(`target ${operation.target} drifted during recovery`)
-        }
         if (operation.action === "create-link") {
+          revalidateOperation({
+            projectInfo,
+            target: operation.target,
+            operation: "remove-link",
+            expectedTarget: { kind: "symlink", target: operation.source },
+            expectedChain,
+          })
+          hooks?.beforeUnlink?.({ target: operation.target })
+          revalidateOperation({
+            projectInfo,
+            target: operation.target,
+            operation: "remove-link",
+            expectedTarget: { kind: "symlink", target: operation.source },
+            expectedChain,
+          })
           unlinkSync(targetAbs)
         } else {
           if (operation.preimage.kind !== "symlink" || operation.preimage.target === null) {
             throw new Error(`target ${operation.target} has no restorable symlink preimage`)
           }
-          atomicSymlinkWrite(targetAbs, operation.preimage.target)
+          revalidateOperation({
+            projectInfo,
+            target: operation.target,
+            operation: "restore-link",
+            expectedTarget: { kind: "symlink", target: operation.source },
+            expectedChain,
+          })
+          atomicSymlinkWrite(targetAbs, operation.preimage.target, {
+            hooks,
+            targetRel: operation.target,
+            validateBeforeRename: () =>
+              revalidateOperation({
+                projectInfo,
+                target: operation.target,
+                operation: "restore-link",
+                expectedTarget: { kind: "symlink", target: operation.source },
+                expectedChain,
+              }),
+          })
         }
         completed.push({
           action: operation.action,
@@ -1889,8 +2777,8 @@ async function recoverInterruptedJournal(options, context) {
     if (previous.receipt && previous.receipt.status === "applied" && previous.backup) {
       // The latest applied receipt was restored; rollback owns it, so continue
       // until the applied transaction is also rolled back (repeated invocation
-      // is then an idempotent no-op).
-      return await runActivationRollback(options, { hooks })
+      // is then an idempotent no-op). Continue inside the already-held lock.
+      return await runActivationRollbackLocked(options, { hooks })
     }
     const verifiedRecovery = journalRecoveryVerified(projectRoot, projectCanonical, journal, [])
     return buildRollbackResult({
@@ -1914,7 +2802,7 @@ async function recoverInterruptedJournal(options, context) {
     for (let index = completed.length - 1; index >= 0; index -= 1) {
       const entry = completed[index]
       try {
-        compensateRollbackEntry(entry, projectRoot, hooks)
+        compensateRollbackEntry(entry, projectInfo, hooks)
       } catch (compensationError) {
         compensationErrors.set(
           entry.target,
@@ -1934,6 +2822,7 @@ async function recoverInterruptedJournal(options, context) {
     })
     const message = `rollback recovery failed; ${recovery.message}: ${originalError}`
     const diagnostics = [diagnostic("rollback-failed", message, null)]
+    addRevalidationDiagnostic(diagnostics, error)
     if (phase === "receipt") {
       diagnostics.push(
         diagnostic(
@@ -1963,6 +2852,27 @@ async function recoverInterruptedJournal(options, context) {
 }
 
 export async function runActivationRollback(options, { hooks } = {}) {
+  resolveCreatedAt(options.createdAt)
+  const projectInfo = resolveProject(options.project)
+  const profilePath = resolve(options.profile ?? join(projectInfo.projectRoot, PROFILE_PATH))
+  const lockResult = acquireActivationLock(projectInfo, { hooks })
+  if (!lockResult.ok) {
+    return buildRollbackResult({
+      status: "refused",
+      projectRoot: projectInfo.projectRoot,
+      profile: profilePath,
+      diagnostics: lockResult.diagnostics,
+      message: lockResult.message,
+    })
+  }
+  try {
+    return await runActivationRollbackLocked(options, { hooks })
+  } finally {
+    releaseActivationLock(lockResult.lock, { hooks })
+  }
+}
+
+async function runActivationRollbackLocked(options, { hooks } = {}) {
   const createdAt = resolveCreatedAt(options.createdAt)
   const projectInfo = resolveProject(options.project)
   const { projectRoot, projectCanonical } = projectInfo
@@ -2214,23 +3124,49 @@ export async function runActivationRollback(options, { hooks } = {}) {
     phase = "operations"
     for (let index = 0; index < backupTargets.length; index += 1) {
       const entry = backupTargets[index]
+      const expectedChain = captureExpectedChain(projectInfo, entry.target)
       if (hooks?.beforeOperation) hooks.beforeOperation({ index, operation: entry })
       const targetAbs = join(projectRoot, entry.target)
-      const currentStat = lstatOrNull(targetAbs)
-      if (!currentStat || !currentStat.isSymbolicLink()) {
-        throw new Error(`target ${entry.target} is no longer the applied managed symlink`)
-      }
-      const currentLink = readlinkSync(targetAbs)
-      if (currentLink !== entry.source) {
-        throw new Error(`target ${entry.target} drifted before rollback`)
-      }
       if (entry.action === "create-link") {
+        revalidateOperation({
+          projectInfo,
+          target: entry.target,
+          operation: "remove-link",
+          expectedTarget: { kind: "symlink", target: entry.source },
+          expectedChain,
+        })
+        hooks?.beforeUnlink?.({ target: entry.target })
+        revalidateOperation({
+          projectInfo,
+          target: entry.target,
+          operation: "remove-link",
+          expectedTarget: { kind: "symlink", target: entry.source },
+          expectedChain,
+        })
         unlinkSync(targetAbs)
       } else {
         if (entry.preimage.kind !== "symlink" || entry.preimage.target === null) {
           throw new Error(`target ${entry.target} has no restorable symlink preimage`)
         }
-        atomicSymlinkWrite(targetAbs, entry.preimage.target)
+        revalidateOperation({
+          projectInfo,
+          target: entry.target,
+          operation: "restore-link",
+          expectedTarget: { kind: "symlink", target: entry.source },
+          expectedChain,
+        })
+        atomicSymlinkWrite(targetAbs, entry.preimage.target, {
+          hooks,
+          targetRel: entry.target,
+          validateBeforeRename: () =>
+            revalidateOperation({
+              projectInfo,
+              target: entry.target,
+              operation: "restore-link",
+              expectedTarget: { kind: "symlink", target: entry.source },
+              expectedChain,
+            }),
+        })
       }
       completed.push(entry)
       if (hooks?.afterOperation) hooks.afterOperation({ index, operation: entry })
@@ -2291,7 +3227,7 @@ export async function runActivationRollback(options, { hooks } = {}) {
       for (let index = completed.length - 1; index >= 0; index -= 1) {
         const entry = completed[index]
         try {
-          compensateRollbackEntry(entry, projectRoot, hooks)
+          compensateRollbackEntry(entry, projectInfo, hooks)
         } catch (compensationError) {
           compensationErrors.set(
             entry.target,
@@ -2315,6 +3251,7 @@ export async function runActivationRollback(options, { hooks } = {}) {
         ? `rollback failed; ${recovery.message}: ${originalError}`
         : `rollback failed before any target mutation; ${recovery.message}: ${originalError}`
     const diagnostics = [diagnostic("rollback-failed", message, null)]
+    addRevalidationDiagnostic(diagnostics, error)
     if (phase === "receipt") {
       diagnostics.push(
         diagnostic(

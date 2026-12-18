@@ -57,7 +57,9 @@ plan; explicit authorized `peritia activation apply` (exact plan digest +
 native-root symlink activation with a bounded durable intent journal
 (`.peritia/activation/journal.json`) and preimage backup before mutation,
 apply receipt, observed reconciliation/recovery (verified restoration vs
-`recovery-required`) and drift refusal. Read-only capability discovery/doctor
+`recovery-required`) and drift refusal, plus a cooperative exclusive project
+lock (`.peritia/activation/lock/owner.json`) and immediate path-chain/target
+revalidation before mutations/compensation. Read-only capability discovery/doctor
 and the plan-only profile resolver are also available. Installer, release
 tarball/npm/registry distribution (#71), native host adapters (#70), sync and
 contextual automatic activation (#68/#89) remain `planned`/not available today.
@@ -99,9 +101,18 @@ operations with expected preimage/postimage/digest) and preimage backup
 `<project>/.peritia/activation/backup.json` before any mutation using
 same-directory temp + file fsync + atomic rename + parent-directory fsync where
 supported (failing closed before mutation if durability cannot be
-established), creates or replaces only managed links via temp+rename inside
-exact project-local native roots (`.opencode/skills`, `.github/skills`,
-`.claude/skills`), writes the schema `1.0.0` apply receipt
+established), holds a cooperative exclusive project lock
+`<project>/.peritia/activation/lock/owner.json` (versioned owner
+metadata/token; live/unreadable/malformed/unknown-version lock refuses exit 1
+with zero writes; a verified stale lock is reclaimed with atomic claim/recheck/
+restore and only the invocation's own token is released in a finally path;
+`plan`/read-only `doctor` do not take the lock), revalidates the full ancestor
+path chain/exact target immediately before every mutation/state write and
+compensation step (no-clobber exclusive create-link; fail-closed parent swap/
+symlink escape/target appearance/drift/conflict races), creates or replaces
+only managed links inside exact project-local native roots
+(`.opencode/skills`, `.github/skills`, `.claude/skills`), writes the schema
+`1.0.0` apply receipt
 `<project>/.peritia/activation/receipt.json`, treats repeat apply and
 skip/preserve-only plans as idempotent no-ops. On failure it attempts
 compensation only on targets matching the produced state, observes every
@@ -123,15 +134,20 @@ and making repeated recovery idempotent; on failure it observes per-target
 state and never claims unverified reversion. Unmanaged/conflict/preserved/
 unexpected targets and global/personal roots are never touched. Process
 termination/atomic ordering relies on implemented fsync/rename semantics;
-power-loss durability is not claimed on unsupported platforms/filesystems, and
-no lock/concurrent-writer serialization exists yet. Failure receipts/backups
+power-loss durability is not claimed on unsupported platforms/filesystems. The
+cooperative lock/revalidation is a POSIX macOS/Linux local project-filesystem
+serialization/race-hardening measure, not a sandbox, PKI, cross-user, NFS/
+network or distributed lock: a hostile same-user process that ignores the
+cooperative protocol or races the final rename/unlink instant remains a
+documented residual TOCTOU limit. Failure receipts/backups
 remain schema `1.0.0` (optional recovery fields are additive and only accepted
 on failed receipts); the full protocol is in
 [`docs/analysis/profiles/activation.md`](docs/analysis/profiles/activation.md),
 the inspect-first runbook and diagrams are in
 [`docs/analysis/profiles/activation-recovery.md`](docs/analysis/profiles/activation-recovery.md),
 the model-free evidence is in
-[`docs/evals/activation-recovery-protocol.md`](docs/evals/activation-recovery-protocol.md),
+[`docs/evals/activation-recovery-protocol.md`](docs/evals/activation-recovery-protocol.md)
+and [`docs/evals/activation-concurrency.md`](docs/evals/activation-concurrency.md),
 and the wiring details are in
 [`docs/integrations/opencode.md`](docs/integrations/opencode.md).
 
@@ -435,11 +451,19 @@ Delivered surfaces (CLI0–CLI4 read-only/plan-only plus first-run `init`/`docto
   rollback ownership; rollback verifies postimage, restores/removes only applied
   managed targets, reconciles interrupted journals safely (refusing drift/
   unexpected/unreadable state with zero removals) and reports observed recovery
-  on failure; repeat recovery is idempotent. No locks/concurrency serialization
-  or new recovery CLI; process-termination ordering relies on implemented
-  fsync/rename semantics and power-loss durability is not claimed on
-  unsupported filesystems/platforms. No global mutation, shell, model or
-  network.
+  on failure; repeat recovery is idempotent. Apply/rollback hold a cooperative
+  exclusive project lock `.peritia/activation/lock/owner.json` (live/unreadable/
+  malformed/unknown-version lock refuses exit 1 with zero writes; verified stale
+  locks are reclaimed via atomic claim/recheck/restore; own token released in
+  finally; plan/read-only doctor never take it) and revalidate ancestor path
+  chain/target immediately before every mutation/state write/compensation
+  (no-clobber create-link; fail-closed race refusals). No new recovery CLI;
+  process-termination ordering relies on implemented fsync/rename semantics and
+  power-loss durability is not claimed on unsupported filesystems/platforms.
+  Supported lock/revalidation scope is POSIX macOS/Linux local project
+  filesystems with no NFS/cross-user/distributed/global lock or sandbox/PKI
+  claim and documented same-user TOCTOU residual limits. No global mutation,
+  shell, model or network.
 
 The wrapper adds no trust, approval, merge authority, cost aggregate or model
 call. `bootstrap state` requires `--json` (legacy text smoke mode is

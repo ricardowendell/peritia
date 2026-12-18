@@ -2583,3 +2583,979 @@ export function planActivationRollback(input: ActivationRollbackInput): Activati
     idempotent: true,
   }
 }
+
+// --- cooperative project lock model (SPEC-0183) -----------------------------
+//
+// Strictly effect-free: callers observe the lock entry/owner metadata and
+// process liveness (without signaling) and supply the facts. These helpers only
+// classify. A live or unknown owner is never authorized to be broken; unknown
+// liveness/permission/read errors fail closed as held/refuse.
+
+export const ACTIVATION_LOCK_PATH = ".peritia/activation/lock"
+export const ACTIVATION_LOCK_OWNER_FILE = "owner.json"
+export const ACTIVATION_LOCK_KIND = "activation-lock"
+export const ACTIVATION_LOCK_VERSION = ACTIVATION_SCHEMA_VERSION
+
+export type ActivationLockOwner = {
+  kind: typeof ACTIVATION_LOCK_KIND
+  version: typeof ACTIVATION_LOCK_VERSION
+  pid: number
+  ownerToken: string
+  nonce: string
+  createdAt: string
+  seenAt: string
+  host: string | null
+  digest: string
+}
+
+export type ActivationLockOwnerObservation =
+  | { state: "present"; value: unknown }
+  | { state: "absent" }
+  | { state: "parse-error"; error: string }
+  | { state: "unreadable"; error: string }
+  | { state: "unsafe"; error: string }
+  | { state: "not-applicable" }
+
+export type ActivationLockEntryKind =
+  | "absent"
+  | "directory"
+  | "file"
+  | "symlink"
+  | "other"
+  | "unreadable"
+
+export type ActivationLockObservation = {
+  entry: ActivationLockEntryKind
+  error?: string | null
+  owner?: ActivationLockOwnerObservation
+  liveness?: "alive" | "dead" | "unknown"
+  livenessError?: string | null
+  currentHost?: string | null
+}
+
+export type ActivationLockState =
+  | "free"
+  | "live"
+  | "stale-candidate"
+  | "malformed"
+  | "incompatible"
+  | "unsafe"
+  | "unreadable"
+
+export type ActivationLockClassification = {
+  state: ActivationLockState
+  action: "acquire" | "reclaim" | "refuse"
+  ok: boolean
+  refusal: boolean
+  owner: ActivationLockOwner | null
+  ownerToken: string | null
+  mayBreakLiveLock: false
+  reason: string
+  diagnostics: Diagnostic[]
+  nextSteps: string[]
+  observed: {
+    entry: ActivationLockEntryKind
+    liveness: "alive" | "dead" | "unknown" | null
+  }
+}
+
+const LOCK_TOKEN_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/
+
+function lockRefusalSteps(action: "refresh" | "inspect"): string[] {
+  if (action === "refresh") {
+    return [
+      "Run peritia doctor --project <project> and inspect .peritia/activation/lock read-only with ls -la before retrying.",
+      "Do not delete a live owner's lock or edit malformed/unknown-version lock state; wait for the owning apply/rollback to exit or investigate manually.",
+      "Retry peritia activation apply or rollback only after the reported lock condition is resolved; no automatic retry is attempted.",
+    ]
+  }
+  return [
+    "Inspect .peritia/activation and .peritia/activation/lock with ls -la and readlink (without following symlinks) before any further activation command.",
+    "Restore the expected real project-local lock path or remove a verified stale lock manually only after confirming its owner is not live; nothing is repaired automatically.",
+    "Run peritia doctor --project <project> and then retry peritia activation apply or rollback when the lock path is safe.",
+  ]
+}
+
+function lockClassification(
+  state: ActivationLockState,
+  input: ActivationLockObservation,
+  owner: ActivationLockOwner | null,
+  reason: string,
+): ActivationLockClassification {
+  const action: ActivationLockClassification["action"] =
+    state === "free" ? "acquire" : state === "stale-candidate" ? "reclaim" : "refuse"
+  const refusal = action === "refuse"
+  const code =
+    state === "live"
+      ? "lock-busy"
+      : state === "malformed"
+        ? "lock-malformed"
+        : state === "incompatible"
+          ? "lock-incompatible"
+          : state === "unsafe"
+            ? "lock-unsafe"
+            : state === "unreadable"
+              ? "lock-unreadable"
+              : null
+  const diagnostics: Diagnostic[] = []
+  let nextSteps: string[] = []
+  if (refusal && code !== null) {
+    nextSteps = lockRefusalSteps(state === "malformed" || state === "incompatible" ? "inspect" : "refresh")
+    diagnostics.push(diagnostic(code, `${reason}; next steps: ${nextSteps.join(" ")}`, ACTIVATION_LOCK_PATH))
+  } else if (state === "stale-candidate") {
+    diagnostics.push(
+      diagnostic(
+        "lock-stale-candidate",
+        `${reason}; reclaim is permitted only with an atomic claim/recheck and fail-closed restore`,
+        ACTIVATION_LOCK_PATH,
+      ),
+    )
+  }
+  return {
+    state,
+    action,
+    ok: action === "acquire",
+    refusal,
+    owner,
+    ownerToken: owner?.ownerToken ?? null,
+    mayBreakLiveLock: false,
+    reason,
+    diagnostics: sortDiagnostics(diagnostics),
+    nextSteps,
+    observed: { entry: input.entry, liveness: input.liveness ?? null },
+  }
+}
+
+export function buildActivationLockOwner(input: {
+  pid: number
+  ownerToken: string
+  nonce: string
+  createdAt: string
+  seenAt?: string
+  host?: string | null
+}): ActivationLockOwner {
+  const base: Omit<ActivationLockOwner, "digest"> = {
+    kind: ACTIVATION_LOCK_KIND,
+    version: ACTIVATION_LOCK_VERSION,
+    pid: input.pid,
+    ownerToken: input.ownerToken,
+    nonce: input.nonce,
+    createdAt: input.createdAt,
+    seenAt: input.seenAt ?? input.createdAt,
+    host: input.host ?? null,
+  }
+  return { ...base, digest: activationDigest(base) }
+}
+
+export function parseActivationLockOwner(input: unknown): ActivationParseResult<ActivationLockOwner> {
+  const diagnostics: Diagnostic[] = []
+  const fail = (field: string, message: string): void => {
+    diagnostics.push(diagnostic("lock-malformed", message, field))
+  }
+  if (!isRecord(input)) {
+    fail("owner", "lock owner metadata must be a JSON object")
+    return { value: null, diagnostics: sortDiagnostics(diagnostics) }
+  }
+  if (!isNonEmptyString(input.kind)) {
+    fail("kind", `lock kind must be ${ACTIVATION_LOCK_KIND}`)
+  } else if (input.kind !== ACTIVATION_LOCK_KIND) {
+    diagnostics.push(
+      diagnostic(
+        "lock-version-incompatible",
+        `lock kind must be ${ACTIVATION_LOCK_KIND}; incompatible kind/version`,
+        "kind",
+      ),
+    )
+  }
+  if (!isNonEmptyString(input.version)) {
+    fail("version", `lock version must be ${ACTIVATION_LOCK_VERSION}`)
+  } else if (input.version !== ACTIVATION_LOCK_VERSION) {
+    diagnostics.push(
+      diagnostic(
+        "lock-version-incompatible",
+        `lock version must be ${ACTIVATION_LOCK_VERSION}; unsupported future/incompatible version`,
+        "version",
+      ),
+    )
+  }
+  if (!(typeof input.pid === "number" && Number.isInteger(input.pid) && input.pid > 0)) {
+    fail("pid", "lock pid must be a positive integer")
+  }
+  if (!isNonEmptyString(input.ownerToken) || !LOCK_TOKEN_PATTERN.test(input.ownerToken)) {
+    fail("ownerToken", "lock ownerToken must be a safe non-empty token string")
+  }
+  if (!isNonEmptyString(input.nonce) || !LOCK_TOKEN_PATTERN.test(input.nonce)) {
+    fail("nonce", "lock nonce must be a safe non-empty token string")
+  }
+  if (!isNonEmptyString(input.createdAt)) fail("createdAt", "lock createdAt must be a non-empty string")
+  if (!isNonEmptyString(input.seenAt)) fail("seenAt", "lock seenAt must be a non-empty string")
+  if (
+    !(
+      input.host === null ||
+      input.host === undefined ||
+      (typeof input.host === "string" && input.host.length > 0)
+    )
+  ) {
+    fail("host", "lock host must be a non-empty string or null")
+  }
+  if (diagnostics.length > 0) return { value: null, diagnostics: sortDiagnostics(diagnostics) }
+  const base: Omit<ActivationLockOwner, "digest"> = {
+    kind: ACTIVATION_LOCK_KIND,
+    version: ACTIVATION_LOCK_VERSION,
+    pid: input.pid as number,
+    ownerToken: input.ownerToken as string,
+    nonce: input.nonce as string,
+    createdAt: input.createdAt as string,
+    seenAt: input.seenAt as string,
+    host: typeof input.host === "string" ? input.host : null,
+  }
+  if (typeof input.digest !== "string" || input.digest !== activationDigest(base)) {
+    return {
+      value: null,
+      diagnostics: [diagnostic("lock-malformed", "lock owner digest does not match its content", "digest")],
+    }
+  }
+  return { value: { ...base, digest: input.digest }, diagnostics: [] }
+}
+
+export function classifyActivationLockObservation(
+  input: ActivationLockObservation,
+): ActivationLockClassification {
+  if (input.entry === "absent") {
+    return lockClassification("free", input, null, "no activation lock entry exists")
+  }
+  if (input.entry === "unreadable") {
+    return lockClassification(
+      "unreadable",
+      input,
+      null,
+      `activation lock path is unreadable: ${input.error ?? "unknown read error"}; failing closed`,
+    )
+  }
+  if (input.entry === "symlink") {
+    return lockClassification(
+      "unsafe",
+      input,
+      null,
+      "activation lock path is a symlink; refusing to follow an unsafe lock path",
+    )
+  }
+  if (input.entry === "file" || input.entry === "other") {
+    return lockClassification(
+      "unsafe",
+      input,
+      null,
+      `activation lock path is a ${input.entry}, not the cooperative lock directory; refusing unsafe lock state`,
+    )
+  }
+  const ownerObs = input.owner ?? { state: "not-applicable" as const }
+  if (ownerObs.state === "not-applicable") {
+    return lockClassification("malformed", input, null, "lock directory has no owner observation; malformed lock")
+  }
+  if (ownerObs.state === "absent") {
+    return lockClassification(
+      "malformed",
+      input,
+      null,
+      "lock directory exists without owner.json; malformed/incomplete lock refuses recovery",
+    )
+  }
+  if (ownerObs.state === "parse-error") {
+    return lockClassification(
+      "malformed",
+      input,
+      null,
+      `lock owner.json could not be parsed (${ownerObs.error}); malformed lock refuses recovery`,
+    )
+  }
+  if (ownerObs.state === "unreadable") {
+    return lockClassification(
+      "unreadable",
+      input,
+      null,
+      `lock owner metadata is unreadable (${ownerObs.error}); permission/read errors fail closed`,
+    )
+  }
+  if (ownerObs.state === "unsafe") {
+    return lockClassification(
+      "unsafe",
+      input,
+      null,
+      `lock owner metadata is unsafe (${ownerObs.error}); refusing to follow inconsistent lock state`,
+    )
+  }
+  const parsed = parseActivationLockOwner(ownerObs.value)
+  if (!parsed.value) {
+    const incompatible = parsed.diagnostics.some((item) => item.code === "lock-version-incompatible")
+    return lockClassification(
+      incompatible ? "incompatible" : "malformed",
+      input,
+      null,
+      `${incompatible ? "lock owner version/kind is incompatible" : "lock owner metadata is malformed"}: ${
+        parsed.diagnostics.map((item) => `${item.code}: ${item.message}`).join("; ")
+      }`,
+    )
+  }
+  const owner = parsed.value
+  const currentHost = input.currentHost ?? null
+  if (owner.host !== null && (currentHost === null || currentHost.length === 0 || owner.host !== currentHost)) {
+    return lockClassification(
+      "live",
+      input,
+      owner,
+      `lock owner host ${owner.host} does not match current host ${currentHost ?? "unknown"}; liveness unknown, failing closed as held`,
+    )
+  }
+  if (input.livenessError !== null && input.livenessError !== undefined && input.livenessError.length > 0) {
+    return lockClassification(
+      "live",
+      input,
+      owner,
+      `lock owner liveness could not be determined (${input.livenessError}); failing closed as held`,
+    )
+  }
+  if (input.liveness !== "dead") {
+    if (input.liveness === "alive") {
+      return lockClassification(
+        "live",
+        input,
+        owner,
+        `lock is held by live owner pid ${owner.pid}; refusing to break a live lock`,
+      )
+    }
+    return lockClassification(
+      "live",
+      input,
+      owner,
+      "lock owner liveness is unknown; unknown liveness fails closed as held/refuse and is never treated as stale",
+    )
+  }
+  return lockClassification(
+    "stale-candidate",
+    input,
+    owner,
+    `lock owner pid ${owner.pid} was observed not live; lock is a stale candidate subject to atomic claim/recheck`,
+  )
+}
+
+export type ActivationLockClaimDecision = {
+  decision: "reclaimed" | "restore" | "refuse"
+  ok: boolean
+  expectedOwnerToken: string | null
+  observedOwnerToken: string | null
+  reason: string
+  diagnostics: Diagnostic[]
+  nextSteps: string[]
+}
+
+export function verifyActivationLockClaim(input: {
+  expectedOwnerToken: string | null
+  claimedOwner: ActivationLockOwnerObservation
+  currentHost?: string | null
+  livenessAfterClaim?: "alive" | "dead" | "unknown"
+  livenessError?: string | null
+}): ActivationLockClaimDecision {
+  const restoreSteps = [
+    "Do not delete the moved or newly created lock entry; inspect .peritia/activation/lock with ls -la read-only.",
+    "If a live owner's lock was restored, let it exit and retry later; never break a live lock.",
+    "Re-run peritia activation apply or rollback only after the lock path is free or verified stale.",
+  ]
+  const refuse = (
+    decision: "restore" | "refuse",
+    observedOwnerToken: string | null,
+    reason: string,
+    code = "lock-reclaim-refused",
+  ): ActivationLockClaimDecision => ({
+    decision,
+    ok: false,
+    expectedOwnerToken: input.expectedOwnerToken,
+    observedOwnerToken,
+    reason,
+    diagnostics: [
+      diagnostic(code, `${reason}; next steps: ${restoreSteps.join(" ")}`, ACTIVATION_LOCK_PATH),
+    ],
+    nextSteps: restoreSteps,
+  })
+  if (input.claimedOwner.state !== "present") {
+    return refuse(
+      "restore",
+      null,
+      `claimed lock owner metadata is unavailable (${input.claimedOwner.state}); cannot prove stale ownership; failing closed`,
+    )
+  }
+  const parsed = parseActivationLockOwner(input.claimedOwner.value)
+  if (!parsed.value) {
+    return refuse(
+      "restore",
+      null,
+      `claimed lock owner metadata is malformed or incompatible: ${parsed.diagnostics
+        .map((item) => `${item.code}: ${item.message}`)
+        .join("; ")}; restoring/refusing without deletion`,
+    )
+  }
+  const owner = parsed.value
+  if (owner.ownerToken !== input.expectedOwnerToken) {
+    return refuse(
+      "restore",
+      owner.ownerToken,
+      `moved lock token ${owner.ownerToken} differs from observed stale token ${
+        input.expectedOwnerToken ?? "unknown"
+      }; a newer live lock must not be deleted; restoring and refusing`,
+    )
+  }
+  const currentHost = input.currentHost ?? null
+  if (owner.host !== null && (currentHost === null || currentHost.length === 0 || owner.host !== currentHost)) {
+    return refuse(
+      "restore",
+      owner.ownerToken,
+      `claimed lock owner host ${owner.host} does not match current host ${currentHost ?? "unknown"}; restoring/refusing`,
+    )
+  }
+  if (
+    input.livenessError !== null &&
+    input.livenessError !== undefined &&
+    input.livenessError.length > 0
+  ) {
+    return refuse(
+      "restore",
+      owner.ownerToken,
+      `claimed lock owner liveness is unknown (${input.livenessError}); restoring/refusing`,
+    )
+  }
+  if (input.livenessAfterClaim !== "dead") {
+    return refuse(
+      "restore",
+      owner.ownerToken,
+      "claimed lock owner is live or liveness is unknown after claim; restoring/refusing without deletion",
+    )
+  }
+  return {
+    decision: "reclaimed",
+    ok: true,
+    expectedOwnerToken: input.expectedOwnerToken,
+    observedOwnerToken: owner.ownerToken,
+    reason: `verified stale lock token ${owner.ownerToken} with non-live owner pid ${owner.pid}`,
+    diagnostics: [],
+    nextSteps: [],
+  }
+}
+
+// --- path-chain and target revalidation model (SPEC-0183) ------------------
+
+export type ActivationAncestorKind = "directory" | "missing" | "symlink" | "file" | "other" | "unreadable"
+
+export type ActivationAncestorObservation = {
+  path: string
+  kind: ActivationAncestorKind
+  realpath: string | null
+  error?: string | null
+}
+
+export type ActivationPathChainKind =
+  | "match"
+  | "parent-missing"
+  | "parent-swapped"
+  | "symlink-ancestor-escape"
+  | "outside-project"
+  | "parent-not-directory"
+  | "unreadable"
+
+export type ActivationPathChainClassification = {
+  kind: ActivationPathChainKind
+  ok: boolean
+  reason: string | null
+  offendingPath: string | null
+  expectedProjectCanonical: string | null
+  observedProjectCanonical: string | null
+  expectedAncestors: ActivationAncestorObservation[]
+  observedAncestors: ActivationAncestorObservation[]
+  refusal: boolean
+  recoveryRequired: boolean
+  affectedTargets: string[]
+  nextSteps: string[]
+}
+
+function purePathWithin(parent: string, child: string): boolean {
+  if (parent.length === 0 || child.length === 0) return false
+  if (child === parent) return true
+  const prefix = parent.endsWith("/") ? parent : `${parent}/`
+  return child.startsWith(prefix)
+}
+
+function pathChainFailure(
+  kind: ActivationPathChainKind,
+  input: {
+    target: string
+    expectedProjectCanonical: string | null
+    observedProjectCanonical: string | null
+    expectedAncestors: ActivationAncestorObservation[]
+    observedAncestors: ActivationAncestorObservation[]
+  },
+  reason: string,
+  offendingPath: string | null,
+): ActivationPathChainClassification {
+  const nextSteps = [
+    "Inspect the project root and every parent directory with ls -ld/readlink without following symlinks before any further activation command.",
+    "Restore the expected real project-local parent chain manually or remove only your own unexpected entry; nothing is overwritten or deleted recursively and nothing is repaired automatically.",
+    "Run peritia doctor --project <project> and peritia activation plan, then retry only after parent directories are real directories contained inside the exact project root.",
+  ]
+  return {
+    kind,
+    ok: false,
+    reason,
+    offendingPath,
+    expectedProjectCanonical: input.expectedProjectCanonical,
+    observedProjectCanonical: input.observedProjectCanonical,
+    expectedAncestors: input.expectedAncestors,
+    observedAncestors: input.observedAncestors,
+    refusal: true,
+    recoveryRequired: true,
+    affectedTargets: [input.target],
+    nextSteps,
+  }
+}
+
+export function classifyActivationPathChain(input: {
+  target: string
+  projectCanonical: string | null
+  expectedProjectCanonical?: string | null
+  ancestors: readonly ActivationAncestorObservation[]
+  expectedAncestors?: readonly ActivationAncestorObservation[]
+}): ActivationPathChainClassification {
+  const expectedProjectCanonical = input.expectedProjectCanonical ?? input.projectCanonical
+  const expectedAncestors = [...(input.expectedAncestors ?? [])]
+  const observedAncestors = [...input.ancestors]
+  const base = {
+    target: input.target,
+    expectedProjectCanonical,
+    observedProjectCanonical: input.projectCanonical,
+    expectedAncestors,
+    observedAncestors,
+  }
+  if (input.projectCanonical === null || input.projectCanonical.length === 0) {
+    return pathChainFailure("unreadable", base, "project canonical root is unknown/unreadable", null)
+  }
+  if (expectedProjectCanonical !== input.projectCanonical) {
+    return pathChainFailure(
+      "parent-swapped",
+      base,
+      `project root canonical path changed from ${expectedProjectCanonical ?? "unknown"} to ${input.projectCanonical}; refusing a swapped project root`,
+      input.target,
+    )
+  }
+  if (expectedAncestors.length > 0) {
+    if (expectedAncestors.length !== observedAncestors.length) {
+      return pathChainFailure(
+        "parent-swapped",
+        base,
+        `observed ancestor chain length ${observedAncestors.length} differs from expected ${expectedAncestors.length}`,
+        input.target,
+      )
+    }
+    for (let index = 0; index < observedAncestors.length; index += 1) {
+      const expected = expectedAncestors[index]
+      const observed = observedAncestors[index]
+      if (!expected || !observed || expected.path !== observed.path) {
+        return pathChainFailure(
+          "parent-swapped",
+          base,
+          `ancestor path at index ${index} changed from ${expected?.path ?? "unknown"} to ${
+            observed?.path ?? "unknown"
+          }`,
+          observed?.path ?? input.target,
+        )
+      }
+      if (expected.kind !== observed.kind) {
+        if (observed.kind === "symlink") {
+          return pathChainFailure(
+            "symlink-ancestor-escape",
+            base,
+            `parent ${observed.path} was swapped from ${expected.kind} to a symlink; refusing to follow it`,
+            observed.path,
+          )
+        }
+        if (observed.kind === "missing") {
+          return pathChainFailure(
+            "parent-missing",
+            base,
+            `parent ${observed.path} disappeared from expected ${expected.kind}`,
+            observed.path,
+          )
+        }
+        if (observed.kind === "unreadable") {
+          return pathChainFailure(
+            "unreadable",
+            base,
+            `parent ${observed.path} became unreadable: ${observed.error ?? "unknown error"}`,
+            observed.path,
+          )
+        }
+        return pathChainFailure(
+          "parent-not-directory",
+          base,
+          `parent ${observed.path} changed from ${expected.kind} to ${observed.kind}`,
+          observed.path,
+        )
+      }
+      if (
+        expected.kind === "directory" &&
+        expected.realpath !== null &&
+        observed.realpath !== expected.realpath
+      ) {
+        return pathChainFailure(
+          "parent-swapped",
+          base,
+          `parent ${observed.path} realpath changed from ${expected.realpath} to ${
+            observed.realpath ?? "unknown"
+          }`,
+          observed.path,
+        )
+      }
+    }
+  }
+  for (const ancestor of observedAncestors) {
+    if (ancestor.error !== null && ancestor.error !== undefined && ancestor.error.length > 0) {
+      return pathChainFailure(
+        "unreadable",
+        base,
+        `parent ${ancestor.path} observation failed: ${ancestor.error}`,
+        ancestor.path,
+      )
+    }
+    if (ancestor.kind === "unreadable") {
+      return pathChainFailure(
+        "unreadable",
+        base,
+        `parent ${ancestor.path} is unreadable: ${ancestor.error ?? "unknown error"}`,
+        ancestor.path,
+      )
+    }
+    if (ancestor.kind === "missing") {
+      return pathChainFailure("parent-missing", base, `parent directory ${ancestor.path} is missing`, ancestor.path)
+    }
+    if (ancestor.kind === "symlink") {
+      return pathChainFailure(
+        "symlink-ancestor-escape",
+        base,
+        `parent ${ancestor.path} is a symlink; refusing a symlink ancestor escape`,
+        ancestor.path,
+      )
+    }
+    if (ancestor.kind !== "directory") {
+      return pathChainFailure(
+        "parent-not-directory",
+        base,
+        `parent ${ancestor.path} is a ${ancestor.kind}, not a real directory`,
+        ancestor.path,
+      )
+    }
+    if (ancestor.realpath === null || ancestor.realpath.length === 0) {
+      return pathChainFailure(
+        "unreadable",
+        base,
+        `parent ${ancestor.path} canonical path is unavailable`,
+        ancestor.path,
+      )
+    }
+    if (!purePathWithin(input.projectCanonical, ancestor.realpath)) {
+      return pathChainFailure(
+        "outside-project",
+        base,
+        `parent ${ancestor.path} resolves to ${ancestor.realpath}, outside the exact project root ${input.projectCanonical}`,
+        ancestor.path,
+      )
+    }
+  }
+  return {
+    kind: "match",
+    ok: true,
+    reason: null,
+    offendingPath: null,
+    expectedProjectCanonical,
+    observedProjectCanonical: input.projectCanonical,
+    expectedAncestors,
+    observedAncestors,
+    refusal: false,
+    recoveryRequired: false,
+    affectedTargets: [],
+    nextSteps: [],
+  }
+}
+
+export type ActivationTargetOperation =
+  | "create-link"
+  | "replace-managed"
+  | "remove-link"
+  | "restore-link"
+  | "state-write"
+  | "compensation"
+
+export type ActivationRevalidationKind =
+  | "match"
+  | "parent-missing"
+  | "parent-swapped"
+  | "symlink-ancestor-escape"
+  | "outside-project"
+  | "parent-not-directory"
+  | "unreadable"
+  | "target-appeared"
+  | "target-changed"
+  | "drift"
+  | "unmanaged"
+  | "conflicting-kind"
+  | "unsupported"
+
+export type ActivationCreateSemanticsDecision = {
+  operation: ActivationTargetOperation
+  method: "symlink-exclusive" | "atomic-rename" | "unlink" | "none"
+  noClobber: boolean
+  supported: boolean
+  refusal: boolean
+  kind: "ok" | "unsupported-no-clobber" | null
+  reason: string | null
+  residualRisk: string
+  affectedTargets: string[]
+  nextSteps: string[]
+}
+
+export function decideActivationCreateSemantics(input: {
+  target: string
+  operation: ActivationTargetOperation
+  observedTarget: ActivationRecoveryObserved
+  exclusiveCreateSupported: boolean
+}): ActivationCreateSemanticsDecision {
+  if (input.operation === "create-link") {
+    if (!input.exclusiveCreateSupported) {
+      return {
+        operation: input.operation,
+        method: "none",
+        noClobber: false,
+        supported: false,
+        refusal: true,
+        kind: "unsupported-no-clobber",
+        reason: "exclusive no-clobber symlink creation is not supported on this platform; refusing rather than risking clobber",
+        residualRisk: "replace-by-rename would overwrite a target that appeared after validation; no-clobber is required",
+        affectedTargets: [input.target],
+        nextSteps: [
+          "Use a POSIX host that supports exclusive symlink creation (macOS/Linux) or inspect and create the link manually.",
+          "No files were changed; run peritia doctor --project <project> before retrying.",
+        ],
+      }
+    }
+    return {
+      operation: input.operation,
+      method: "symlink-exclusive",
+      noClobber: true,
+      supported: true,
+      refusal: false,
+      kind: "ok",
+      reason: "exclusive symlink creation fails EEXIST instead of overwriting an existing target",
+      residualRisk:
+        "an entry created after the exclusive attempt cannot be overwritten by this operation; only same-user processes racing outside the cooperative lock remain a residual TOCTOU limit",
+      affectedTargets: [],
+      nextSteps: [],
+    }
+  }
+  if (input.operation === "replace-managed" || input.operation === "restore-link" || input.operation === "state-write" || input.operation === "compensation") {
+    return {
+      operation: input.operation,
+      method: "atomic-rename",
+      noClobber: false,
+      supported: true,
+      refusal: false,
+      kind: "ok",
+      reason: "target state is revalidated immediately before temp+rename replace; rename itself is not conditional on target identity",
+      residualRisk:
+        "atomic rename replaces the path unconditionally; a hostile same-user/external process that swaps the target in the instant between final revalidation and rename can still be affected (documented TOCTOU limit)",
+      affectedTargets: [],
+      nextSteps: [],
+    }
+  }
+  return {
+    operation: input.operation,
+    method: "unlink",
+    noClobber: false,
+    supported: true,
+    refusal: false,
+    kind: "ok",
+    reason: "exact managed symlink target is revalidated immediately before unlink; unlink itself is not conditional on inode identity",
+    residualRisk:
+      "unlink removes the path unconditionally after revalidation; a hostile same-user/external process that swaps it in the instant before unlink can still be affected (documented TOCTOU limit)",
+    affectedTargets: [],
+    nextSteps: [],
+  }
+}
+
+export type ActivationExpectedTarget =
+  | ActivationRecoveryExpected
+  | ActivationPreimage
+  | { kind: "file" }
+
+function expectedTargetFacts(
+  expected: ActivationExpectedTarget,
+): { kind: "absent" | "symlink" | "file" | "directory" | "other" | "unsupported"; target: string | null; reason?: string } {
+  if (expected.kind === "absent" || expected.kind === "missing") return { kind: "absent", target: null }
+  if (expected.kind === "symlink") return { kind: "symlink", target: expected.target }
+  if (expected.kind === "file") return { kind: "file", target: null }
+  if (expected.kind === "directory") return { kind: "directory", target: null }
+  if (expected.kind === "unsupported") return { kind: "unsupported", target: null, reason: expected.reason }
+  return { kind: "other", target: null, reason: expected.reason }
+}
+
+export type ActivationRevalidationRecord = {
+  outcome: "match" | "refusal"
+  ok: boolean
+  kind: ActivationRevalidationKind
+  target: string
+  operation: ActivationTargetOperation
+  expected: ActivationExpectedTarget | null
+  observed: ActivationRecoveryObserved
+  chain: ActivationPathChainClassification
+  createSemantics: ActivationCreateSemanticsDecision
+  affectedTargets: string[]
+  errors: string[]
+  nextSteps: string[]
+  recoveryRequired: boolean
+  refusal: boolean
+  message: string
+}
+
+export function classifyActivationTargetRevalidation(input: {
+  target: string
+  operation: ActivationTargetOperation
+  expectedTarget: ActivationExpectedTarget | null
+  observedTarget: ActivationRecoveryObserved
+  chain: ActivationPathChainClassification
+  exclusiveCreateSupported?: boolean
+}): ActivationRevalidationRecord {
+  const createSemantics = decideActivationCreateSemantics({
+    target: input.target,
+    operation: input.operation,
+    observedTarget: input.observedTarget,
+    exclusiveCreateSupported: input.exclusiveCreateSupported ?? true,
+  })
+  const fail = (
+    kind: ActivationRevalidationKind,
+    reason: string,
+    extraErrors: string[] = [],
+  ): ActivationRevalidationRecord => {
+    const nextSteps = [
+      ...input.chain.nextSteps,
+      ...createSemantics.nextSteps,
+      "Inspect the target and its parent chain read-only with ls -ld, ls -la and readlink before any further activation command; expected vs observed state is reported above.",
+      "Nothing is overwritten, removed recursively or repaired automatically; restore expected state or remove only your own entry manually, then run peritia doctor --project <project>.",
+    ]
+    const errors = [...extraErrors, reason].filter((item, index, all) => item.length > 0 && all.indexOf(item) === index)
+    return {
+      outcome: "refusal",
+      ok: false,
+      kind,
+      target: input.target,
+      operation: input.operation,
+      expected: input.expectedTarget,
+      observed: input.observedTarget,
+      chain: input.chain,
+      createSemantics,
+      affectedTargets: [input.target],
+      errors,
+      nextSteps,
+      recoveryRequired: true,
+      refusal: true,
+      message: `path/target revalidation failed (${kind}) for ${input.target} during ${input.operation}: ${reason}; expected ${JSON.stringify(
+        input.expectedTarget,
+      )}; observed ${JSON.stringify(input.observedTarget)}; affected targets: ${input.target}; recovery-required: inspect and restore manually before retrying`,
+    }
+  }
+  if (!input.chain.ok) {
+    return fail(input.chain.kind, input.chain.reason ?? "parent path chain check failed")
+  }
+  if (createSemantics.refusal) {
+    return fail("unsupported", createSemantics.reason ?? "unsupported create semantics")
+  }
+  const observed = input.observedTarget
+  if (observed.kind === "unreadable") {
+    return fail("unreadable", `target is unreadable: ${observed.error}`)
+  }
+  if (input.expectedTarget === null) {
+    if (input.operation === "state-write" && (observed.kind === "absent" || observed.kind === "file")) {
+      return {
+        outcome: "match",
+        ok: true,
+        kind: "match",
+        target: input.target,
+        operation: input.operation,
+        expected: null,
+        observed,
+        chain: input.chain,
+        createSemantics,
+        affectedTargets: [],
+        errors: [],
+        nextSteps: [],
+        recoveryRequired: false,
+        refusal: false,
+        message: `revalidation matched for ${input.target} (${input.operation})`,
+      }
+    }
+    return fail("conflicting-kind", `unexpected observation ${observed.kind} for ${input.operation}`)
+  }
+  const expected = expectedTargetFacts(input.expectedTarget)
+  if (expected.kind === "unsupported") {
+    return fail("unsupported", `expected target state is unsupported: ${expected.reason ?? "unsupported expected state"}`)
+  }
+  let match = false
+  if (expected.kind === "absent") {
+    if (observed.kind === "absent") {
+      match = true
+    } else if (observed.kind === "symlink") {
+      return fail("target-appeared", `expected absent target but observed symlink -> ${observed.target ?? "unknown"}`)
+    } else if (input.operation === "create-link") {
+      return fail("unmanaged", `expected absent target for create-link but observed unmanaged ${observed.kind}`)
+    } else {
+      return fail("target-appeared", `expected absent target but observed ${observed.kind}`)
+    }
+  } else if (expected.kind === "symlink") {
+    if (observed.kind === "symlink") {
+      if (typeof expected.target === "string" && observed.target === expected.target) {
+        match = true
+      } else {
+        return fail(
+          "drift",
+          `managed symlink target changed: expected -> ${expected.target ?? "null"} but observed -> ${
+            observed.target ?? "null"
+          }`,
+        )
+      }
+    } else if (observed.kind === "absent") {
+      return fail("target-changed", `expected managed symlink -> ${expected.target ?? "null"} but observed target is absent`)
+    } else {
+      return fail(
+        "conflicting-kind",
+        `expected managed symlink -> ${expected.target ?? "null"} but observed ${observed.kind} (unexpected/unmanaged kind)`,
+      )
+    }
+  } else if (expected.kind === "file") {
+    if (observed.kind === "file") match = true
+    else if (observed.kind === "absent") return fail("target-changed", "expected regular state file but observed target is absent")
+    else return fail("conflicting-kind", `expected regular state file but observed ${observed.kind}`)
+  } else {
+    return fail("conflicting-kind", `expected ${expected.kind} target but observed ${observed.kind}`)
+  }
+  if (!match) return fail("target-changed", `target ${input.target} did not match expected state`)
+  return {
+    outcome: "match",
+    ok: true,
+    kind: "match",
+    target: input.target,
+    operation: input.operation,
+    expected: input.expectedTarget,
+    observed,
+    chain: input.chain,
+    createSemantics,
+    affectedTargets: [],
+    errors: [],
+    nextSteps: [],
+    recoveryRequired: false,
+    refusal: false,
+    message: `revalidation matched for ${input.target} (${input.operation})`,
+  }
+}

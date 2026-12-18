@@ -22,26 +22,49 @@ import {
 const USAGE = `Usage: node scripts/activation-rollback.mjs [options]
 
 Roll back the latest applied project-local activation transaction recorded in
-.peritia/activation/receipt.json, backup.json and journal.json. Verifies every
-touched target still matches the applied postimage before changing anything,
-removes only applied created symlinks, restores only replaced managed
-preimages, updates the receipt to rolled_back and finalizes the journal.
-Interrupted transactions (incomplete journal after process termination during
-apply or rollback) are observed from journal+backup+actual target state:
-matching targets are reconciled/restored safely, already-restored state is a
-verified no-op, and ambiguous/unexpected/unreadable targets are reported as
-explicit recovery-required with expected vs observed state, affected targets,
-errors and next steps without touching them. Prior applied rollback ownership
-restored by a failed new apply is rolled back/continued. Drift/missing/
-incomplete-required/unsafe state is refused with zero removals. On failure,
-compensation targets observed state and reports verified prior-state recovery
-or recovery-required (never claims reversion from attempted writes). Never
-follows symlinked state or host roots outside the project, never removes
-unmanaged/unknown/unexpected entries, never touches global/personal roots, a
-shell, a model or the network. A repeat rollback/recovery is an idempotent
-no-op. Durability uses the journal's file+directory fsync/atomic rename where
-supported (process termination vs power-loss limits documented); no locking or
-concurrency serialization exists yet.
+.peritia/activation/receipt.json, backup.json and journal.json. Holds the
+minimal cooperative exclusive project-local lock at
+.peritia/activation/lock/owner.json (versioned owner metadata token/pid/
+timestamps, atomic exclusive mkdir create, released only for this invocation's
+own token in a finally path) across observation, journal/reconciliation,
+mutations and compensation. A live, unreadable, malformed, unknown-version or
+unsafe held lock refuses with exit 1 and zero removal/writes; a verified stale
+lock (dead pid, same host, matching token) is reclaimed with atomic rename
+claim/recheck/restore so a concurrent new live lock or reclaimer is never
+silently removed; unknown liveness/permission errors fail closed as held and no
+automatic retry is attempted. Read-only peritia doctor and plan-only activation
+plan do not take the lock or mutate state. Verifies every touched target still
+matches the applied postimage before changing anything, removes only applied
+created symlinks, restores only replaced managed preimages, updates the receipt
+to rolled_back and finalizes the journal. Immediately before every unlink/
+mutate/rename/state write and each compensation step it revalidates the full
+ancestor path chain (lstat/realpath containment inside the exact project root,
+no symlink ancestor escape) and exact target/state; create-link uses exclusive
+no-clobber creation on apply and rollback restore revalidates managed state
+immediately before atomic temp+rename (rename/unlink remain unconditional so a
+hostile same-user process racing the final instant is a documented residual
+TOCTOU limit). Parent swaps, symlink escapes, target drift/appearance/config
+conflicts, unreadable state or unsupported semantics fail closed without
+outside/unmanaged overwrite or recursive deletion, reporting expected/observed
+facts and recovery-required next steps. Interrupted transactions (incomplete
+journal after process termination during apply or rollback) are observed from
+journal+backup+actual target state: matching targets are reconciled/restored
+safely, already-restored state is a verified no-op, and ambiguous/unexpected/
+unreadable targets are reported as explicit recovery-required with expected vs
+observed state, affected targets, errors and next steps without touching them.
+Prior applied rollback ownership restored by a failed new apply is rolled
+back/continued. Drift/missing/incomplete-required/unsafe state is refused with
+zero removals. On failure, compensation targets observed state and reports
+verified prior-state recovery or recovery-required (never claims reversion from
+attempted writes). Never follows symlinked state or host roots outside the
+project, never removes unmanaged/unknown/unexpected entries, never touches
+global/personal roots, a shell, a model or the network. A repeat rollback/
+recovery is an idempotent no-op. Durability uses the journal's file+directory
+fsync/atomic rename where supported (process termination vs power-loss limits
+documented). Supported lock/revalidation scope is POSIX macOS/Linux local
+project filesystems: no NFS/network/distributed, cross-user, global/personal-
+root lock or sandbox/PKI claim, and a malicious same-user process that ignores
+the cooperative lock or races outside it is not defended against.
 
 Options:
   --project <dir>        project root (default cwd)
@@ -54,10 +77,11 @@ Options:
 
 Exit codes:
   0  rolled back or idempotent no-op
-  1  refused (missing receipt/backup, non-applied receipt, drift, unsafe path,
-     failed preimage, incomplete journal/recovery-required) or rollback
-     failure (verified recovery or recovery-required; inspect recovery facts
-     on exit 1)
+  1  refused (lock-busy/lock-malformed/lock-incompatible/lock-unsafe/
+     lock-unreadable, missing receipt/backup, non-applied receipt, drift,
+     unsafe path, revalidation/race refusal, failed preimage, incomplete
+     journal/recovery-required) or rollback failure (verified recovery or
+     recovery-required; inspect recovery facts on exit 1)
   2  usage, read or parse error, malformed receipt/backup, or invalid --created-at
 `
 

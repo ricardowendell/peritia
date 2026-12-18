@@ -5,6 +5,7 @@ import { existsSync, chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { buildActivationLockOwner } from "../../src/capabilities/profiles/activation.ts"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "..", "..")
@@ -1388,8 +1389,10 @@ test("activation apply/rollback help reports observed recovery truthfully and fa
     }
 
     const stateDir = join(project, ".peritia", "activation")
+    const opencodeDir = join(project, ".opencode")
     mkdirSync(stateDir, { recursive: true })
-    chmodSync(stateDir, 0o555)
+    mkdirSync(opencodeDir, { recursive: true })
+    chmodSync(opencodeDir, 0o555)
     try {
       const args = [
         "--project",
@@ -1402,6 +1405,9 @@ test("activation apply/rollback help reports observed recovery truthfully and fa
         "--json",
       ]
       const direct = run(activationApplyScript, args, { cwd: base, env })
+      for (const name of ["backup.json", "receipt.json", "journal.json"]) {
+        rmSync(join(stateDir, name), { force: true })
+      }
       const wrapper = runCli(["activation", "apply", ...args], { cwd: base, env })
       assert.equal(wrapper.status, direct.status, "activation apply failed parity: status")
       assert.equal(wrapper.stderr, direct.stderr, "activation apply failed parity: stderr")
@@ -1416,13 +1422,15 @@ test("activation apply/rollback help reports observed recovery truthfully and fa
       assert.equal(output.status, "failed")
       assert.equal(output.ok, false)
       assert.ok(output.diagnostics.some((item) => item.code === "apply-failed"))
-      assert.ok(output.diagnostics.some((item) => item.code === "failure-receipt-failed"))
+      assert.equal(output.recovery.outcome, "verified")
       assert.doesNotMatch(output.message, /auto-restored|reverted/i)
-      assert.equal(existsSync(join(project, ".opencode")), false)
-      assert.equal(existsSync(join(stateDir, "backup.json")), false)
-      assert.equal(existsSync(join(stateDir, "receipt.json")), false)
+      assert.equal(existsSync(join(project, ".opencode", "skills")), false)
+      assert.equal(existsSync(join(stateDir, "backup.json")), true)
+      const failureReceipt = JSON.parse(readFileSync(join(stateDir, "receipt.json"), "utf8"))
+      assert.equal(failureReceipt.status, "failed")
+      assert.equal(existsSync(join(stateDir, "lock")), false, "lock released after failed apply")
     } finally {
-      chmodSync(stateDir, 0o755)
+      chmodSync(opencodeDir, 0o755)
     }
   } finally {
     rmSync(base, { recursive: true, force: true })
@@ -1717,6 +1725,182 @@ test("CLI3 bootstrap state --json and bootstrap rust match legacy read-only obse
       const wrapper = runCli(["bootstrap", "rust", ...args], { cwd: base })
       assertParity(wrapper, direct, "bootstrap rust error")
       assert.equal(wrapper.status, expected)
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("activation exclusive lock refusals have wrapper parity and plan/doctor stay lock-free and read-only", () => {
+  const base = tempRoot("peritia cli activation lock ")
+  try {
+    const home = join(base, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") }
+    const makeProject = (name) => {
+      const project = join(base, name)
+      mkdirSync(join(project, ".peritia"), { recursive: true })
+      writeFileSync(
+        join(project, ".peritia", "profile.json"),
+        `${JSON.stringify({ version: 1, extends: "core" }, null, 2)}\n`,
+      )
+      return project
+    }
+    const planFor = (project) => {
+      const plan = run(capabilityProfileScript, ["--project", project, "--json"], { cwd: base, env })
+      assert.equal(plan.status, 0, plan.stderr)
+      return JSON.parse(plan.stdout).digest
+    }
+    const writeOwner = (project, value, { raw = false } = {}) => {
+      const lockDir = join(project, ".peritia", "activation", "lock")
+      mkdirSync(lockDir, { recursive: true })
+      writeFileSync(
+        join(lockDir, "owner.json"),
+        raw ? value : `${JSON.stringify(value, null, 2)}\n`,
+      )
+    }
+
+    for (const [verb, script] of [
+      ["apply", activationApplyScript],
+      ["rollback", activationRollbackScript],
+    ]) {
+      const directHelp = run(script, ["--help"], { cwd: base, env })
+      const wrapperHelp = runCli(["activation", verb, "--help"], { cwd: base, env })
+      assert.equal(directHelp.status, 0, directHelp.stderr)
+      assert.equal(wrapperHelp.status, 0, wrapperHelp.stderr)
+      for (const [label, helpOutput] of [["direct", directHelp.stdout], ["wrapper", wrapperHelp.stdout]]) {
+        for (const pattern of [/lock-busy|lock/i, /stale/i, /revalidat|race/i, /POSIX|macOS|Linux/, /same-user/i, /recovery-required/]) {
+          assert.match(helpOutput, pattern, `${verb} ${label} help truthfully documents ${pattern}`)
+        }
+        assert.doesNotMatch(helpOutput, /auto-restores|auto-restored|no lock|no locking/)
+      }
+    }
+
+    const liveProject = makeProject("live-lock")
+    const liveDigest = planFor(liveProject)
+    writeOwner(
+      liveProject,
+      buildActivationLockOwner({
+        pid: process.pid,
+        ownerToken: "cli-live-token-1",
+        nonce: "cli-live-nonce",
+        createdAt: "2026-12-18T00:00:00.000Z",
+        seenAt: "2026-12-18T00:00:00.000Z",
+        host: null,
+      }),
+    )
+    const beforeLive = cli4SnapshotTree(liveProject)
+    for (const [verb, script, args] of [
+      [
+        "apply",
+        activationApplyScript,
+        [
+          "--project",
+          liveProject,
+          "--plan-digest",
+          liveDigest,
+          "--yes",
+          "--created-at",
+          "2026-12-18T00:00:00.000Z",
+          "--json",
+        ],
+      ],
+      [
+        "rollback",
+        activationRollbackScript,
+        [
+          "--project",
+          liveProject,
+          "--created-at",
+          "2026-12-18T00:00:01.000Z",
+          "--json",
+        ],
+      ],
+    ]) {
+      const direct = run(script, args, { cwd: base, env })
+      const wrapper = runCli(["activation", verb, ...args], { cwd: base, env })
+      assertParity(wrapper, direct, `activation ${verb} lock-busy`)
+      assert.equal(wrapper.status, 1, wrapper.stderr)
+      assert.equal(wrapper.stderr, "")
+      const output = JSON.parse(wrapper.stdout)
+      assert.equal(output.status, "refused")
+      assert.ok(output.diagnostics.some((item) => item.code === "lock-busy"))
+      assert.match(output.message, /lock/i)
+      assert.deepEqual(cli4SnapshotTree(liveProject), beforeLive, `${verb} lock-busy writes nothing`)
+    }
+
+    const planDirect = run(capabilityProfileScript, ["--project", liveProject, "--json"], { cwd: base, env })
+    const planWrapper = runCli(["activation", "plan", "--project", liveProject, "--json"], { cwd: base, env })
+    assertParity(planWrapper, planDirect, "activation plan with live lock")
+    assert.equal(planWrapper.status, 0, planWrapper.stderr)
+    const doctorDirect = run(projectDoctorScript, ["--project", liveProject, "--json"], { cwd: base, env })
+    const doctorWrapper = runCli(["doctor", "--project", liveProject, "--json"], { cwd: base, env })
+    assertParity(doctorWrapper, doctorDirect, "doctor with live lock")
+    assert.equal(doctorWrapper.status, doctorDirect.status, doctorWrapper.stderr)
+    assert.deepEqual(
+      cli4SnapshotTree(liveProject),
+      beforeLive,
+      "plan and read-only doctor do not take the lock or mutate state",
+    )
+
+    for (const [name, ownerValue, expectedCode, raw] of [
+      ["malformed-lock", "{not json\n", "lock-malformed", true],
+      ["unknown-version", { kind: "activation-lock", version: "9.9.9" }, "lock-incompatible", false],
+    ]) {
+      const project = makeProject(name)
+      const digest = planFor(project)
+      writeOwner(project, ownerValue, { raw })
+      const before = cli4SnapshotTree(project)
+      const args = [
+        "--project",
+        project,
+        "--plan-digest",
+        digest,
+        "--yes",
+        "--created-at",
+        "2026-12-18T00:00:00.000Z",
+        "--json",
+      ]
+      const direct = run(activationApplyScript, args, { cwd: base, env })
+      const wrapper = runCli(["activation", "apply", ...args], { cwd: base, env })
+      assertParity(wrapper, direct, `activation apply ${name}`)
+      assert.equal(wrapper.status, 1, wrapper.stderr)
+      const output = JSON.parse(wrapper.stdout)
+      assert.equal(output.status, "refused")
+      assert.ok(output.diagnostics.some((item) => item.code === expectedCode))
+      assert.deepEqual(cli4SnapshotTree(project), before, `${name} writes nothing`)
+    }
+
+    if (typeof process.getuid === "function" && process.getuid() !== 0) {
+      const permProject = makeProject("permission-lock")
+      const permDigest = planFor(permProject)
+      const stateDir = join(permProject, ".peritia", "activation")
+      mkdirSync(stateDir, { recursive: true })
+      chmodSync(stateDir, 0o555)
+      try {
+        const before = cli4SnapshotTree(permProject)
+        const args = [
+          "--project",
+          permProject,
+          "--plan-digest",
+          permDigest,
+          "--yes",
+          "--created-at",
+          "2026-12-18T00:00:00.000Z",
+          "--json",
+        ]
+        const direct = run(activationApplyScript, args, { cwd: base, env })
+        const wrapper = runCli(["activation", "apply", ...args], { cwd: base, env })
+        assertParity(wrapper, direct, "activation apply permission-denied lock")
+        assert.equal(wrapper.status, 1, wrapper.stderr)
+        assert.equal(wrapper.stderr, "")
+        const output = JSON.parse(wrapper.stdout)
+        assert.equal(output.status, "refused")
+        assert.ok(output.diagnostics.some((item) => item.code === "lock-unreadable"))
+        assert.deepEqual(cli4SnapshotTree(permProject), before, "permission lock refusal writes nothing")
+      } finally {
+        chmodSync(stateDir, 0o755)
+      }
     }
   } finally {
     rmSync(base, { recursive: true, force: true })
