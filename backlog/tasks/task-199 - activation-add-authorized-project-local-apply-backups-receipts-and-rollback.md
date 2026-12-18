@@ -1,9 +1,10 @@
 ---
 id: TASK-199
 title: 'activation: add authorized project-local apply, backups, receipts and rollback'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T09:24:00Z'
+updated_date: '2026-12-18T10:23:00Z'
 labels:
   - v2
   - activation
@@ -31,5 +32,5 @@ Origin: V2.19.0/installation grilling queued installation continuation and #89/#
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0176 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
+- [x] #1 SPEC-0176 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
 <!-- AC:END -->
