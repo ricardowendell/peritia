@@ -2,21 +2,40 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
+import { performance } from "node:perf_hooks"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import {
+  EFFECT_CLASSES,
+  MAX_OUTPUT_BYTES,
+  MAX_TIMEOUT_MS,
   collectReviewPacket,
   diffFiles,
+  frameEntriesDigest,
   normalizeCheckDescriptors,
   parseSpec,
   reviewPolicyDigest,
   reviewedSubjectDigest,
   resolveCommit,
+  scanIgnored,
+  scanWorkingTree,
   workingTreeDigest,
 } from "./review-collector.mjs"
-import { packetDigest, validatePacket } from "./review-gate.mjs"
+import { digestOf, packetDigest, validatePacket } from "./review-gate.mjs"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, "../..")
@@ -403,6 +422,684 @@ test("CLI emits the wrapper with exit codes and validates as a SPEC-0126 packet"
     assert.equal(incomplete.status, 1, `${incomplete.stdout}\n${incomplete.stderr}`)
     assert.equal(JSON.parse(incomplete.stdout).collection.status, "incomplete")
     assert.ok(existsSync(checksFile))
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+const codeUnitCompare = (a, b) => (a === b ? 0 : a < b ? -1 : 1)
+
+test("exact Git/NUL paths preserve whitespace/newline/Unicode and order by code units", () => {
+  const fixture = makeRepo()
+  try {
+    const oddNames = [
+      " leading.txt",
+      "trailing .txt",
+      "tab\tname.txt",
+      "line\nbreak.txt",
+      "unicodé-文件.txt",
+      "Z.txt",
+      "a.txt",
+    ]
+    for (const [index, name] of oddNames.entries()) {
+      writeFileSync(join(fixture.repo, name), `content-${index}\n`)
+    }
+    git(fixture.repo, ["add", "-A"])
+    git(fixture.repo, ["commit", "-q", "-m", "odd paths"])
+    const head2 = git(fixture.repo, ["rev-parse", "HEAD"])
+    const files = diffFiles(fixture.repo, fixture.base, head2)
+    const expectedOdd = [...oddNames].sort(codeUnitCompare)
+    assert.deepEqual(files.filter((file) => oddNames.includes(file)), expectedOdd)
+    assert.ok(files.indexOf("Z.txt") < files.indexOf("a.txt"), "code-unit order, not locale order")
+    assert.ok(files.includes("line\nbreak.txt"))
+    assert.ok(files.includes(" leading.txt"))
+    assert.ok(files.includes("unicodé-文件.txt"))
+
+    const script = `import { diffFiles, workingTreeDigest } from ${JSON.stringify(
+      pathToFileURL(join(HERE, "review-collector.mjs")).href,
+    )}; const [repo, base, head] = process.argv.slice(1); process.stdout.write(JSON.stringify({ files: diffFiles(repo, base, head), digest: workingTreeDigest(repo) }))`
+    const locales = ["C", "en_US.UTF-8", "tr_TR.UTF-8"]
+    const results = locales.map((locale) =>
+      spawnSync(process.execPath, ["--input-type=module", "-e", script, fixture.repo, fixture.base, head2], {
+        encoding: "utf8",
+        env: { ...process.env, LC_ALL: locale, LANG: locale },
+      }),
+    )
+    for (const result of results) {
+      assert.equal(result.status, 0, result.stderr)
+      const parsed = JSON.parse(result.stdout)
+      assert.deepEqual(parsed.files.filter((file) => oddNames.includes(file)), expectedOdd)
+    }
+    assert.equal(new Set(results.map((result) => result.stdout)).size, 1, "locale-independent output")
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("digest framing is length-prefixed and exact odd names cannot collide with separators or trimming", () => {
+  assert.notEqual(frameEntriesDigest("working-tree", [["a", "bc"]]), frameEntriesDigest("working-tree", [["ab", "c"]]))
+  assert.notEqual(
+    frameEntriesDigest("working-tree", [["a\nb", "file", "x"]]),
+    frameEntriesDigest("working-tree", [["a", "b", "file", "x"]]),
+  )
+  assert.equal(frameEntriesDigest("working-tree", [["a", "bc"]]), frameEntriesDigest("working-tree", [["a", "bc"]]))
+  const first = makeRepo()
+  const second = makeRepo()
+  try {
+    writeFileSync(join(first.repo, "same-content.txt"), "identical\n")
+    writeFileSync(join(second.repo, " same-content.txt "), "identical\n")
+    assert.notEqual(workingTreeDigest(first.repo), workingTreeDigest(second.repo))
+  } finally {
+    rmSync(first.temp, { recursive: true, force: true })
+    rmSync(second.temp, { recursive: true, force: true })
+  }
+})
+
+test("read/Git failures distinguish ENOENT, unreadable inputs and git failures; required unreadable inputs fail closed", (t) => {
+  if (process.getuid && process.getuid() === 0) {
+    t.skip("chmod-based unreadable fixtures are bypassed as root")
+    return
+  }
+  const fixture = makeRepo()
+  const unreadableSpec = join(fixture.repo, "docs/specs/unreadable.md")
+  const unreadableFile = join(fixture.repo, "src/secret.txt")
+  try {
+    assert.throws(() => parseSpec(fixture.repo, "docs/specs/missing.md"), /spec file not found/)
+    writeFileSync(
+      unreadableSpec,
+      "---\nid: SPEC-9003\nfiles:\n  - src/\n---\n\n## Acceptance Criteria\n\n1. Unreadable spec criterion\n",
+    )
+    chmodSync(unreadableSpec, 0o000)
+    assert.throws(() => parseSpec(fixture.repo, "docs/specs/unreadable.md"), /spec file unreadable.*EACCES/)
+    chmodSync(unreadableSpec, 0o644)
+
+    writeFileSync(unreadableFile, "secret\n")
+    git(fixture.repo, ["add", "-A"])
+    git(fixture.repo, ["commit", "-q", "-m", "secret"])
+    const head = git(fixture.repo, ["rev-parse", "HEAD"])
+    chmodSync(unreadableFile, 0o000)
+    const scan = scanWorkingTree(fixture.repo)
+    assert.ok(scan.problems.unreadable.some((item) => item.path === "src/secret.txt"))
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head,
+      specPath: fixture.specPath,
+      checks: [nodeCheck("lint", "process.exit(0)", { effect_class: "read_only" })],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-unreadable",
+    })
+    assert.equal(result.collection.status, "incomplete")
+    assert.ok(
+      result.collection.reasons.some(
+        (reason) => reason.code === "working_tree_input_unreadable" && reason.files.includes("src/secret.txt"),
+      ),
+    )
+    assert.equal(result.packet.evidence.length, 0)
+    assert.ok(result.collection.reasons.some((reason) => reason.code === "checks_skipped_subject_unverifiable"))
+    assert.equal(validatePacket(result.packet).ok, true)
+    chmodSync(unreadableFile, 0o644)
+
+    unlinkSync(join(fixture.repo, "src/b.js"))
+    const missingScan = scanWorkingTree(fixture.repo)
+    assert.ok(missingScan.problems.missing.some((item) => item.path === "src/b.js"))
+    const missingResult = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head,
+      specPath: fixture.specPath,
+      checks: [nodeCheck("lint", "process.exit(0)", { effect_class: "read_only" })],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-missing",
+    })
+    assert.equal(missingResult.collection.status, "complete")
+    assert.ok(
+      missingResult.collection.reasons.some(
+        (reason) => reason.code === "working_tree_input_missing" && reason.files.includes("src/b.js"),
+      ),
+    )
+
+    assert.throws(() => resolveCommit(join(fixture.temp, "no-repo"), "HEAD"), /repository not found/)
+    mkdirSync(join(fixture.temp, "not-a-repo"))
+    assert.throws(() => resolveCommit(join(fixture.temp, "not-a-repo"), "HEAD"), /git rev-parse.*failed/)
+    assert.throws(
+      () => scanIgnored(join(fixture.temp, "not-a-repo")),
+      /git ls-files --others --ignored --exclude-standard -z failed/,
+    )
+  } finally {
+    try {
+      chmodSync(unreadableSpec, 0o644)
+    } catch {}
+    try {
+      chmodSync(unreadableFile, 0o644)
+    } catch {}
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("symlink subject identity records link path and target string, not followed target content", () => {
+  const fixture = makeRepo()
+  const outsideA = join(fixture.temp, "outside-a.txt")
+  const outsideB = join(fixture.temp, "outside-b.txt")
+  try {
+    writeFileSync(outsideA, "outside-one\n")
+    writeFileSync(outsideB, "outside-two\n")
+    const link = join(fixture.repo, "src/outside-link")
+    symlinkSync(outsideA, link)
+    git(fixture.repo, ["add", "src/outside-link"])
+    git(fixture.repo, ["commit", "-q", "-m", "symlink"])
+    const before = workingTreeDigest(fixture.repo)
+    writeFileSync(outsideA, "outside-one-mutated\n")
+    assert.equal(workingTreeDigest(fixture.repo), before, "link target content outside repo is not followed")
+    unlinkSync(link)
+    symlinkSync(outsideB, link)
+    assert.notEqual(workingTreeDigest(fixture.repo), before, "changing link target string changes subject")
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("submodules/gitlinks record nested HEAD and fail closed when nested checkout is dirty or uninitialized", () => {
+  const fixture = makeRepo()
+  try {
+    const nested = join(fixture.temp, "nested")
+    mkdirSync(nested)
+    writeFileSync(join(nested, "lib.txt"), "v1\n")
+    git(nested, ["init", "-q", "-b", "main"])
+    git(nested, ["config", "user.email", "test@example.invalid"])
+    git(nested, ["config", "user.name", "Test"])
+    git(nested, ["add", "."])
+    git(nested, ["commit", "-q", "-m", "nested base"])
+    const nestedSha = git(nested, ["rev-parse", "HEAD"])
+    git(fixture.repo, ["-c", "protocol.file.allow=always", "submodule", "add", "-q", nested, "src/sub"])
+    git(fixture.repo, ["add", "-A"])
+    git(fixture.repo, ["commit", "-q", "-m", "add submodule"])
+    const head2 = git(fixture.repo, ["rev-parse", "HEAD"])
+
+    const clean = scanWorkingTree(fixture.repo)
+    assert.equal(clean.gitlinks.get("src/sub"), nestedSha)
+    assert.equal(
+      clean.problems.unverified.filter((item) => item.kind?.startsWith("submodule_")).length,
+      0,
+    )
+    const cleanDigest = clean.digest
+
+    writeFileSync(join(fixture.repo, "src/sub/lib.txt"), "dirty\n")
+    const dirty = scanWorkingTree(fixture.repo)
+    assert.notEqual(dirty.digest, cleanDigest)
+    assert.ok(
+      dirty.problems.unverified.some(
+        (item) => item.path === "src/sub" && item.kind === "submodule_dirty_unverified",
+      ),
+    )
+    const dirtyResult = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: head2,
+      specPath: fixture.specPath,
+      checks: [nodeCheck("lint", "process.exit(0)", { effect_class: "read_only" })],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-submodule-dirty",
+    })
+    assert.equal(dirtyResult.collection.status, "incomplete")
+    assert.ok(
+      dirtyResult.collection.reasons.some(
+        (reason) => reason.code === "submodule_dirty_unverified" && reason.files.includes("src/sub"),
+      ),
+    )
+    assert.equal(dirtyResult.packet.evidence.length, 0)
+
+    const uninitFixture = makeRepo()
+    try {
+      git(uninitFixture.repo, [
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        `160000,${nestedSha},src/uninitialized-sub`,
+      ])
+      git(uninitFixture.repo, ["commit", "-q", "-m", "uninitialized gitlink"])
+      const uninitScan = scanWorkingTree(uninitFixture.repo)
+      assert.ok(
+        uninitScan.problems.unverified.some(
+          (item) => item.path === "src/uninitialized-sub" && item.kind === "submodule_uninitialized",
+        ),
+      )
+      const uninitResult = collectReviewPacket({
+        repoRoot: uninitFixture.repo,
+        base: uninitFixture.base,
+        head: uninitFixture.head,
+        specPath: uninitFixture.specPath,
+        checks: [],
+        trustedProducers: [PRODUCER],
+        createdAt: CREATED,
+        id: "review-submodule-uninitialized",
+      })
+      assert.equal(uninitResult.collection.status, "incomplete")
+      assert.ok(
+        uninitResult.collection.reasons.some(
+          (reason) =>
+            reason.code === "submodule_uninitialized" && reason.files.includes("src/uninitialized-sub"),
+        ),
+      )
+    } finally {
+      rmSync(uninitFixture.temp, { recursive: true, force: true })
+    }
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("ignored/generated config closure detects writes and read_only violations fail closed", () => {
+  const fixture = makeRepo()
+  try {
+    const config = join(fixture.repo, "ignored/app.config.json")
+    mkdirSync(dirname(config), { recursive: true })
+    writeFileSync(config, "{\"mode\":\"initial\"}\n")
+    const before = workingTreeDigest(fixture.repo)
+    writeFileSync(config, "{\"mode\":\"changed-outside-check\"}\n")
+    assert.equal(workingTreeDigest(fixture.repo), before, "ignored generated config is outside subject digest")
+    writeFileSync(config, "{\"mode\":\"initial\"}\n")
+
+    const readOnly = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck(
+          "read-only-writes",
+          "require('node:fs').writeFileSync('ignored/app.config.json', '{\"mode\":\"mutated\"}\\n')",
+          { effect_class: "read_only" },
+        ),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-ignored-readonly",
+    })
+    assert.equal(readOnly.collection.status, "incomplete")
+    assert.ok(
+      readOnly.collection.reasons.some(
+        (reason) =>
+          reason.code === "ignored_artifact_written" &&
+          reason.predicate === "read-only-writes" &&
+          reason.files.includes("ignored/app.config.json"),
+      ),
+    )
+    assert.ok(
+      readOnly.collection.reasons.some(
+        (reason) => reason.code === "read_only_effect_violation" && reason.predicate === "read-only-writes",
+      ),
+    )
+    const readonlyReceipt = readOnly.packet.evidence.find((entry) => entry.id === "receipt-check-read-only-writes")
+    assert.equal(readonlyReceipt.results[0].result, "error")
+    assert.equal(readonlyReceipt.results[0].message, "read_only_effect_violation")
+    assert.ok(readOnly.collection.reasons.some((reason) => reason.code === "ignored_input_closure_unknown"))
+    assert.ok(readOnly.collection.reasons.some((reason) => reason.code === "environment_identity_unknown"))
+    assert.ok(readOnly.collection.reasons.some((reason) => reason.code === "dependency_identity_unknown"))
+
+    const writesIgnored = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("writes-ignored", "require('node:fs').writeFileSync('ignored/generated.json', '{}\\n')", {
+          effect_class: "writes_ignored",
+        }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-ignored-writes",
+    })
+    assert.equal(writesIgnored.collection.status, "complete")
+    assert.ok(
+      writesIgnored.collection.reasons.some(
+        (reason) =>
+          reason.code === "ignored_artifact_written" &&
+          reason.predicate === "writes-ignored" &&
+          reason.files.includes("ignored/generated.json"),
+      ),
+    )
+    assert.ok(
+      writesIgnored.collection.reasons.some(
+        (reason) => reason.code === "effect_class_declared" && reason.effect_class === "writes_ignored",
+      ),
+    )
+    assert.equal(
+      writesIgnored.packet.evidence.find((entry) => entry.id === "receipt-check-writes-ignored").results[0].result,
+      "pass",
+    )
+
+    const defaultUnknown = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("default-unknown", "require('node:fs').writeFileSync('ignored/default.json', '{}\\n')"),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-ignored-unknown",
+    })
+    assert.equal(defaultUnknown.collection.status, "complete")
+    assert.ok(
+      defaultUnknown.collection.reasons.some(
+        (reason) =>
+          reason.code === "effect_class_defaulted" &&
+          reason.predicate === "default-unknown" &&
+          reason.effect_class === "unknown" &&
+          reason.defaulted === true,
+      ),
+    )
+    assert.ok(
+      defaultUnknown.collection.reasons.some(
+        (reason) => reason.code === "ignored_artifact_written" && reason.files.includes("ignored/default.json"),
+      ),
+    )
+    assert.equal(
+      defaultUnknown.packet.evidence.find((entry) => entry.id === "receipt-check-default-unknown").results[0].result,
+      "pass",
+    )
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("realpath cwd and spec containment reject symlink escapes while allowing in-repo symlinks", () => {
+  const fixture = makeRepo()
+  try {
+    const outside = join(fixture.temp, "outside")
+    mkdirSync(outside)
+    symlinkSync(outside, join(fixture.repo, "src/escape"))
+    const escapeChecks = [nodeCheck("escape", "process.exit(0)", { cwd: "src/escape", effect_class: "read_only" })]
+    const normalized = normalizeCheckDescriptors(escapeChecks)
+    assert.equal(normalized[0].cwd, "src/escape")
+    assert.throws(
+      () =>
+        collectReviewPacket({
+          repoRoot: fixture.repo,
+          base: fixture.base,
+          head: fixture.head,
+          specPath: fixture.specPath,
+          checks: escapeChecks,
+          trustedProducers: [PRODUCER],
+          createdAt: CREATED,
+          id: "review-escape",
+        }),
+      /escapes repository/,
+    )
+
+    const inner = join(fixture.repo, "src/inner")
+    mkdirSync(inner, { recursive: true })
+    symlinkSync(inner, join(fixture.repo, "src/inside-link"))
+    const inside = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [nodeCheck("inside", "process.exit(0)", { cwd: "src/inside-link", effect_class: "read_only" })],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-inside",
+    })
+    assert.equal(inside.collection.status, "complete")
+    assert.equal(inside.packet.evidence[0].results[0].result, "pass")
+
+    const outsideSpec = join(fixture.temp, "outside-spec.md")
+    writeFileSync(
+      outsideSpec,
+      "---\nid: SPEC-9004\nfiles:\n  - src/\n---\n\n## Acceptance Criteria\n\n1. Outside spec criterion\n",
+    )
+    symlinkSync(outsideSpec, join(fixture.repo, "docs/specs/escape.md"))
+    assert.throws(() => parseSpec(fixture.repo, "docs/specs/escape.md"), /spec path escapes repository/)
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("descriptor validation enforces effect_class, timeout and output bounds; missing effect class is explicit unknown", () => {
+  const base = { id: "x", command: "node", args: ["-e", "0"], required: true }
+  const defaulted = normalizeCheckDescriptors([base])[0]
+  assert.equal(defaulted.effect_class, "unknown")
+  assert.equal(defaulted.timeoutMs, 120000)
+  assert.equal(defaulted.maxOutputBytes, MAX_OUTPUT_BYTES)
+  for (const effectClass of EFFECT_CLASSES) {
+    assert.equal(normalizeCheckDescriptors([{ ...base, effect_class: effectClass }])[0].effect_class, effectClass)
+  }
+  for (const invalid of ["read-write", "sandbox", "", null, 1, true]) {
+    assert.throws(() => normalizeCheckDescriptors([{ ...base, effect_class: invalid }]), /effect_class must be one of/)
+  }
+  for (const invalid of [0, -1, 1.5, MAX_TIMEOUT_MS + 1, "1000"]) {
+    assert.throws(() => normalizeCheckDescriptors([{ ...base, timeoutMs: invalid }]), /timeoutMs/)
+  }
+  for (const invalid of [0, -1, 1.5, MAX_OUTPUT_BYTES + 1, "1024"]) {
+    assert.throws(() => normalizeCheckDescriptors([{ ...base, maxOutputBytes: invalid }]), /maxOutputBytes/)
+  }
+  assert.equal(normalizeCheckDescriptors([{ ...base, maxOutputBytes: 1024 }])[0].maxOutputBytes, 1024)
+
+  const fixture = makeRepo()
+  try {
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("implicit", "process.exit(0)"),
+        nodeCheck("explicit", "process.exit(0)", { effect_class: "read_only" }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-effect-classes",
+    })
+    assert.equal(result.collection.status, "complete")
+    assert.ok(
+      result.collection.reasons.some(
+        (reason) =>
+          reason.code === "effect_class_defaulted" &&
+          reason.predicate === "implicit" &&
+          reason.effect_class === "unknown",
+      ),
+    )
+    assert.ok(
+      result.collection.reasons.some(
+        (reason) =>
+          reason.code === "effect_class_declared" &&
+          reason.predicate === "explicit" &&
+          reason.effect_class === "read_only",
+      ),
+    )
+    assert.deepEqual(result.packet.checks, [
+      { id: "implicit", required: true },
+      { id: "explicit", required: true },
+    ])
+    for (const descriptor of result.packet.checks) {
+      assert.equal("effect_class" in descriptor, false, "v1 ReviewPacket checks schema unchanged")
+    }
+    const receipt = result.packet.evidence.find((entry) => entry.id === "receipt-check-implicit")
+    const effectInput = receipt.inputs.find((input) => input.ref === "effect_class:implicit")
+    assert.equal(effectInput.digest, digestOf({ effect_class: "unknown" }))
+    assert.ok(receipt.inputs.some((input) => input.ref === "command:implicit"))
+    assert.equal(validatePacket(result.packet).ok, true)
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("spawn error, timeout, signal, max-buffer overflow and nonzero exits yield explicit error/fail receipts", () => {
+  const fixture = makeRepo()
+  try {
+    const checks = [
+      {
+        id: "spawn-error",
+        command: "peritia-no-such-command-xyz",
+        args: [],
+        required: false,
+        effect_class: "read_only",
+      },
+      nodeCheck("timeout", "setTimeout(() => {}, 500)", {
+        timeoutMs: 30,
+        required: false,
+        effect_class: "read_only",
+      }),
+      nodeCheck("signal", "process.kill(process.pid, 'SIGTERM')", {
+        required: false,
+        effect_class: "read_only",
+      }),
+      nodeCheck("overflow", "require('node:fs').writeSync(1, Buffer.alloc(8192, 120))", {
+        maxOutputBytes: 1024,
+        required: false,
+        effect_class: "read_only",
+      }),
+      nodeCheck("nonzero", "process.exit(7)", { required: false, effect_class: "read_only" }),
+    ]
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-subprocess-failures",
+    })
+    assert.equal(result.collection.status, "complete")
+    const byMessage = Object.fromEntries(
+      result.packet.evidence.flatMap((receipt) =>
+        receipt.results.map((outcome) => [outcome.id, { result: outcome.result, message: outcome.message }]),
+      ),
+    )
+    assert.equal(byMessage["spawn-error"].result, "error")
+    assert.match(byMessage["spawn-error"].message, /spawn error ENOENT/)
+    assert.equal(byMessage.timeout.result, "error")
+    assert.match(byMessage.timeout.message, /timeout after 30ms/)
+    assert.equal(byMessage.signal.result, "error")
+    assert.match(byMessage.signal.message, /signal SIGTERM/)
+    assert.equal(byMessage.overflow.result, "error")
+    assert.match(byMessage.overflow.message, /max-buffer overflow|output exceeded|ENOBUFS/)
+    assert.equal(byMessage.nonzero.result, "fail")
+    assert.match(byMessage.nonzero.message, /exit 7/)
+    assert.equal(validatePacket(result.packet).ok, true)
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("persistent untracked mutation yields subject_changed_during_check/incomplete and skips later checks", () => {
+  const fixture = makeRepo()
+  try {
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("mutate-untracked", "require('node:fs').writeFileSync('src/new-during.js', 'drifted\\n')", {
+          effect_class: "read_only",
+        }),
+        nodeCheck("later", "process.exit(0)", { effect_class: "read_only" }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-untracked-drift",
+    })
+    assert.equal(result.collection.status, "incomplete")
+    assert.ok(
+      result.collection.reasons.some(
+        (reason) => reason.code === "subject_changed_during_check" && reason.predicate === "mutate-untracked",
+      ),
+    )
+    const receipt = result.packet.evidence.find((entry) => entry.id === "receipt-check-mutate-untracked")
+    assert.equal(receipt.results[0].result, "error")
+    assert.equal(receipt.results[0].message, "subject_changed_during_check")
+    assert.equal(result.packet.evidence.some((entry) => entry.id === "receipt-check-later"), false)
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("change-and-restore mutations are undetected and the collector makes no sandbox claim", () => {
+  const fixture = makeRepo()
+  const original = "export const a = 2\n"
+  try {
+    writeFileSync(join(fixture.repo, "debug.log"), "stable-ignored\n")
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck(
+          "change-restore",
+          "const fs=require('node:fs'); const p='src/a.js'; const b=fs.readFileSync(p,'utf8'); fs.writeFileSync(p,'transient\\n'); fs.writeFileSync(p,b)",
+          { effect_class: "read_only" },
+        ),
+        nodeCheck(
+          "ignored-change-restore",
+          "const fs=require('node:fs'); const p='debug.log'; const b=fs.readFileSync(p); fs.writeFileSync(p,'temp'); fs.writeFileSync(p,b)",
+          { effect_class: "read_only" },
+        ),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-change-restore",
+    })
+    assert.equal(result.collection.status, "complete")
+    assert.equal(readFileSync(join(fixture.repo, "src/a.js"), "utf8"), original)
+    const changed = result.packet.evidence.find((entry) => entry.id === "receipt-check-change-restore")
+    assert.equal(changed.results[0].result, "pass")
+    const ignored = result.packet.evidence.find((entry) => entry.id === "receipt-check-ignored-change-restore")
+    assert.equal(ignored.results[0].result, "pass")
+    assert.equal(
+      result.collection.reasons.some(
+        (reason) => reason.code === "ignored_artifact_written" && reason.predicate === "ignored-change-restore",
+      ),
+      false,
+      "change-and-restore of an ignored path is outside snapshot resolution",
+    )
+    assert.equal(result.collection.closure.sandbox, "none")
+    assert.ok(result.collection.reasons.some((reason) => /not a sandbox/i.test(reason.message ?? "")))
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("working-tree hashing reads full reproducible bytes and measures finite latency", () => {
+  const fixture = makeRepo()
+  try {
+    const large = "a".repeat(64 * 1024)
+    writeFileSync(join(fixture.repo, "src/large.txt"), large)
+    const first = scanWorkingTree(fixture.repo)
+    const second = scanWorkingTree(fixture.repo)
+    assert.equal(first.digest, second.digest)
+    assert.equal(first.stats.contentBytes, second.stats.contentBytes)
+    let expected = 0
+    for (const rel of first.paths) {
+      const stat = lstatSync(join(fixture.repo, rel))
+      if (stat.isFile()) expected += stat.size
+      else if (stat.isSymbolicLink()) expected += Buffer.byteLength(readlinkSync(join(fixture.repo, rel)), "utf8")
+    }
+    assert.equal(first.stats.contentBytes, expected)
+    assert.ok(first.stats.contentBytes >= large.length)
+    const mutated = "a".repeat(1024) + "b" + "a".repeat(large.length - 1025)
+    writeFileSync(join(fixture.repo, "src/large.txt"), mutated)
+    const third = scanWorkingTree(fixture.repo)
+    assert.notEqual(third.digest, first.digest, "full content, not a sample, determines the digest")
+    assert.equal(third.stats.contentBytes, first.stats.contentBytes)
+    const timings = []
+    for (let run = 0; run < 3; run += 1) {
+      const start = performance.now()
+      const digest = workingTreeDigest(fixture.repo)
+      const elapsed = performance.now() - start
+      assert.match(digest, /^sha256:[a-f0-9]{64}$/)
+      assert.ok(Number.isFinite(elapsed) && elapsed >= 0)
+      timings.push(elapsed)
+    }
+    assert.equal(timings.length, 3)
   } finally {
     rmSync(fixture.temp, { recursive: true, force: true })
   }

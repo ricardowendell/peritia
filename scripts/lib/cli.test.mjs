@@ -430,6 +430,84 @@ test("CLI1 review packet matches the legacy collector on a temp git repo without
   }
 })
 
+test("CLI1 review packet surfaces effect_class descriptors without changing v1 checks schema", () => {
+  const base = tempRoot("peritia packet effect ")
+  try {
+    const { baseSha, headSha } = makePacketRepo(base)
+    const checksPath = join(base, "effect-checks.json")
+    writeFileSync(
+      checksPath,
+      JSON.stringify(
+        [
+          {
+            id: "explicit",
+            command: process.execPath,
+            args: ["-e", "process.exit(0)"],
+            required: true,
+            effect_class: "read_only",
+          },
+          { id: "defaulted", command: process.execPath, args: ["-e", "process.exit(0)"], required: true },
+        ],
+        null,
+        2,
+      ),
+    )
+    const args = [
+      "--repo", base,
+      "--base", baseSha,
+      "--head", headSha,
+      "--spec", "docs/specs/SPEC-0001-demo.md",
+      "--checks", checksPath,
+      "--trusted-producer", "review-collector@1.0.0",
+      "--created-at", "2026-12-17T00:00:00.000Z",
+      "--id", "cli-packet-effect",
+      "--json",
+    ]
+    const direct = run(reviewPacketScript, args, { cwd: base })
+    const wrapper = runCli(["review", "packet", ...args], { cwd: base })
+    assertParity(wrapper, direct, "review packet effect classes")
+    assert.equal(wrapper.status, 0, wrapper.stderr)
+    const envelope = JSON.parse(wrapper.stdout)
+    assert.equal(envelope.collection.status, "complete")
+    assert.ok(
+      envelope.collection.reasons.some(
+        (reason) =>
+          reason.code === "effect_class_declared" &&
+          reason.predicate === "explicit" &&
+          reason.effect_class === "read_only",
+      ),
+    )
+    assert.ok(
+      envelope.collection.reasons.some(
+        (reason) =>
+          reason.code === "effect_class_defaulted" &&
+          reason.predicate === "defaulted" &&
+          reason.effect_class === "unknown",
+      ),
+    )
+    assert.deepEqual(envelope.packet.checks, [
+      { id: "explicit", required: true },
+      { id: "defaulted", required: true },
+    ])
+
+    const invalidPath = join(base, "invalid-checks.json")
+    writeFileSync(
+      invalidPath,
+      JSON.stringify([
+        { id: "bad", command: process.execPath, args: ["-e", "0"], required: true, effect_class: "sandbox" },
+      ]),
+    )
+    const invalidArgs = args.map((arg) => (arg === checksPath ? invalidPath : arg))
+    const directInvalid = run(reviewPacketScript, invalidArgs, { cwd: base })
+    const wrapperInvalid = runCli(["review", "packet", ...invalidArgs], { cwd: base })
+    assertParity(wrapperInvalid, directInvalid, "review packet invalid effect class")
+    assert.equal(wrapperInvalid.status, 2)
+    assert.match(wrapperInvalid.stderr, /effect_class must be one of/)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test("CLI1 evidence run/audit match legacy read-only assessments and exit codes", () => {
   const base = tempRoot("peritia evidence spaces ")
   try {

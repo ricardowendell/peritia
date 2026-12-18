@@ -1,7 +1,7 @@
 ---
 id: SPEC-0175
 title: Review collector exact-path, read-failure, fingerprint and effect-boundary hardening
-status: ready
+status: implemented
 priority: high
 milestone: V2.20.0
 capabilities:
@@ -257,4 +257,47 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented on branch `pdlc/SPEC-0175-collector-evidence-hardening` with only
+the six declared files changed.
+
+- `scripts/lib/review-collector.mjs` — exact NUL-preserving Git paths, UTF-16
+  code-unit ordering, length-prefixed `frameEntriesDigest` framing; missing vs
+  unreadable/unverified filesystem states and explicit Git failures; required
+  unreadable/unverified inputs fail closed `incomplete` with named reasons and
+  block receipt reuse/execution; symlink link-path/target-string semantics,
+  submodule/gitlink index SHA + nested HEAD/clean or `incomplete` when dirty/
+  uninitialized/unreadable, ignored/generated config snapshot closure and
+  unknown environment/dependency disclosures; realpath cwd/spec containment
+  rejects symlink escapes; descriptor/collection validation for optional
+  `effect_class` (`read_only`/`writes_ignored`/`unknown`, missing defaults to
+  explicit `unknown` disclosure, invalid rejected) and bounded
+  `timeoutMs`/`maxOutputBytes`; spawn error/timeout/signal/ENOBUFS/nonzero
+  become explicit error/fail receipts; normalized class/bounds recorded in
+  reasons/disclosures and receipt inputs without changing v1 packet `checks`.
+- `scripts/lib/review-collector.test.mjs` — 20 tests covering odd whitespace/
+  newline/Unicode paths, locale-independent ordering, framing collisions,
+  ENOENT vs unreadable/error/Git failures, fail-closed unreadable inputs,
+  symlink/submodule/ignored-config/closure semantics, realpath escape fixture,
+  effect-class/bounds validation, subprocess failure receipts, persistent
+  tracked/untracked/ignored mutation, change-and-restore limitation with no
+  sandbox claim, and reproducible full-bytes/latency hashing.
+- `scripts/lib/cli.test.mjs` — CLI parity coverage for explicit/defaulted
+  `effect_class` reasons, unchanged v1 `checks` schema, and invalid-class
+  rejection.
+- `docs/analysis/evidence/collector-boundary.md` — protocol for paths/framing/
+  ordering, read/Git failure states, subject/closure rules, realpath
+  containment, effect classes/authorized commands, bounds, non-sandbox and
+  mutation limits, supported-host assumptions.
+- `docs/evals/evidence-collector-hardening.md` — model-free commands/results,
+  compatibility and reproducible temp-repo hashing measurements
+  (3,276,800 bytes; digest `sha256:3ab7a475...`; scan median 30.62 ms, SHA-256
+  median 1.08 ms on the recorded host; variance/noise limits).
+
+Verification: `node --test scripts/lib/review-collector.test.mjs` (20/20 pass),
+`node --test scripts/lib/cli.test.mjs` (23/23 pass),
+`node --test scripts/lib/*.test.mjs` (409/409 pass),
+`node --test scripts/lib/evals/*.test.mjs` (575/575 pass),
+`node scripts/check-evidence.mjs` (0 errors/0 warnings),
+`node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0175-collector-evidence-hardening.md --base HEAD~1`
+(ok), skill validation/eval check and sensor parity green; no paid/model/
+network draw, sandbox, new dependency, packet migration or frozen/E3 rewrite.
