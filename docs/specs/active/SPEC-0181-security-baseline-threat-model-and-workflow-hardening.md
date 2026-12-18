@@ -1,7 +1,7 @@
 ---
 id: SPEC-0181
 title: Security baseline — threat model, SECURITY policy and workflow hardening
-status: ready
+status: implemented
 priority: high
 milestone: V2.24.0
 capabilities:
@@ -288,5 +288,54 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.24.0
-implementation and review.
+Implemented for `V2.24.0` (issue #111 first slice); exact model-free commands,
+observed outputs, verified vs human-admin items and limits are in
+[`docs/evals/security-baseline.md`](../../docs/evals/security-baseline.md).
+
+- **F0:** `docs/security/threat-model.md` records assets, actors, entrypoints,
+  the trust-boundary diagram (human/policy authority → agent → pure core/effect
+  adapter → workspace/tools → evidence consumer, plus separate GitHub runner
+  and future release boundary), ADR-0009 authority/provenance separation,
+  explicit same-user/no-sandbox/no-PKI limits, path/symlink/TOCTOU, command/
+  secret/log, untrusted schema/Markdown, forged/replayed receipts, stale
+  policy, #117–#119 publication/retention constraints, supply-chain inventory/
+  policy and a 12-row risk register with likelihood/impact, mitigations/tests,
+  residual risk and owner. `SECURITY.md` states honest supported versions
+  (unreleased `main`/preview vs archived tags; no published package/tarball —
+  #71 pending), no invented contacts, conditional private GitHub reporting with
+  its verification blocker plus documented maintainer route, solo-maintainer
+  triage expectations and links to threat model/tests/limits.
+- **F1:** `.github/workflows/skills.yml` declares top-level
+  `permissions: contents: read`, pins `actions/checkout` to
+  `3d3c42e5aac5ba805825da76410c181273ba90b1` (`# v7.0.1`) and
+  `actions/setup-node` to `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`
+  (`# v7.2.0`) after resolving the public tags via `git ls-remote`/GitHub API,
+  keeps `push`/`pull_request` (no `pull_request_target`), no secrets,
+  `persist-credentials: false`, and preserves every existing validate step and
+  `check-catalog` parity. `scripts/lib/workflow-security.mjs` is a pure
+  dependency-free parser/validator with deterministic findings for missing/
+  write permissions, unpinned/non-40-hex actions, missing version comments,
+  forbidden trigger, secrets references, `continue-on-error` and malformed
+  input; `scripts/lib/workflow-security.test.mjs` passes the real workflow and
+  covers every negative fixture (13/13) through the existing lib-test gate.
+- **F2:** `README.md` and `CONTRIBUTING.md` link `SECURITY.md`, the threat
+  model and evidence with reporting guidance separate from feature/bug support;
+  `docs/evals/security-baseline.md` records exact commands/results, resolved
+  SHAs, permissions, preserved steps, lockfile SHA-256
+  `a173ce6ab5177af2d5fe6dbca0a023fab0ae5f8a779ed6cb2d34014f25fb55fc`, the four
+  devDependency/license/install-script/native inventory, `npm ci
+  --ignore-scripts --no-audit --no-fund` behavior, verified vs human-admin
+  items and residual risks.
+- **Gates:** `node --test scripts/lib/workflow-security.test.mjs` 13/13;
+  `node --test scripts/lib/*.test.mjs` 478/478; `npx tsc --noEmit`,
+  `npm run --silent boundaries` (123 modules, 363 dependencies),
+  `node scripts/check-catalog.mjs` (13 checks, 4 profiles, 7 intentional
+  differences, 0 errors/warnings), `node scripts/check-evidence.mjs` (6 docs,
+  0/0) and `spec-check --base HEAD~1` pass; `git diff --name-only HEAD~1` lists
+  exactly the 9 declared files. No dependency/lockfile/policy/ADR/contract/CLI/
+  activation change, no GitHub admin/scanner setting, no tag or push.
+- **Residual limits:** same-user hostile process, no sandbox, no PKI/signature/
+  attestation, storage/persistence is not trust uplift (#117–#119), private
+  reporting availability unverified, GitHub admin/scanner settings are human
+  follow-ups, CI hardening is statically verified locally (branch not pushed),
+  and #71 release artifacts/distribution remain unimplemented.

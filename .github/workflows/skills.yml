@@ -1,5 +1,9 @@
 name: skills
 
+# Minimal read-only token: the validate job only reads the checkout.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -11,12 +15,15 @@ jobs:
     # changes under a green build hides which image actually ran.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      # Actions are pinned to immutable commit SHAs; the comment names the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # spec-check reads the base commit from the push/PR event; a shallow
           # checkout would make `git diff <base>...HEAD` fail.
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+          # Validation never pushes; do not leave the token in .git/config.
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       # Boundary gate (ADR-0008): pinned dependency-cruiser dev dependency.

@@ -686,6 +686,31 @@ This is a working repository, not a promise that every open issue ships.
 - [Product vision](docs/product/vision.md), [principles](docs/product/principles.md) and [service blueprint](docs/product/service-blueprint.md)
 - [Capability value sheets](docs/capabilities.md), [architecture](docs/architecture.md), [glossary](docs/glossary.md) and [CLI contract](docs/cli.md)
 - [Decisions](docs/decisions/README.md), [roadmap](docs/roadmap.md) and [V2 reconciliation](docs/strategy/v2/reconciliation.md)
+- [Security policy](SECURITY.md), [threat model](docs/security/threat-model.md) and [security baseline evidence](docs/evals/security-baseline.md)
+
+## Security
+
+Security reporting is separate from feature and bug support. Do not put
+vulnerability details, credentials, real user data or private paths in public
+issues or fixtures; see [SECURITY.md](SECURITY.md) for supported versions (no
+npm package, registry release or tarball exists yet — #71) and the verified or
+documented reporting route. The [threat model and risk register](docs/security/threat-model.md)
+records assets, actors, entrypoints, the trust-boundary diagram, ADR-0009
+authority/provenance separation, explicit same-user/no-sandbox/no-PKI limits,
+the four-devDependency supply-chain policy and the #117–#119
+publication/retention constraints.
+
+CI hardening and tests are part of this baseline: `.github/workflows/skills.yml`
+uses top-level `permissions: contents: read`, commit-SHA-pinned
+`actions/checkout`/`actions/setup-node` with readable version comments,
+`pull_request` (not `pull_request_target`), no repository secrets and no
+credential-persisting checkout, while preserving every mandatory validate
+step. The pure validator and negative/positive fixtures live in
+[`scripts/lib/workflow-security.mjs`](scripts/lib/workflow-security.mjs) and
+[`scripts/lib/workflow-security.test.mjs`](scripts/lib/workflow-security.test.mjs);
+model-free commands, observed results, verified vs human admin follow-ups and
+residual risks are recorded in
+[`docs/evals/security-baseline.md`](docs/evals/security-baseline.md).
 
 ## Contributing
 

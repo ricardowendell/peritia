@@ -26,6 +26,36 @@ this file covers only what changes when you contribute to the current code.
   process inherits your environment minus `OPENCODE*` and `AI_AGENT`, which the
   runner strips so it attaches to the scratch dir instead of your session.
 
+## Security
+
+Vulnerability reports use the route documented in [`SECURITY.md`](SECURITY.md)
+(not public issues with exploit details); ordinary feature/bug support stays in
+normal GitHub issues. Before reporting a known limitation, check the
+[threat model and risk register](docs/security/threat-model.md) — it records the
+explicit same-user hostile-process, no-sandbox and no-PKI limits and the
+#117–#119 publication/retention constraints.
+
+When contributing:
+
+- Never put real credentials, tokens, personal data or private paths in
+  fixtures, tests, logs or evidence; use synthetic values only.
+- Workflow changes must preserve explicit top-level
+  `permissions: contents: read` (no write scopes), immutable 40-hex
+  commit-SHA-pinned actions with readable version comments, `pull_request`/
+  `push` triggers (never `pull_request_target`), no repository secrets,
+  `persist-credentials: false`, and every existing mandatory validate step
+  without `continue-on-error`. Run
+  `node --test scripts/lib/workflow-security.test.mjs` (included in the
+  `scripts/lib/*.test.mjs` gate) and `node scripts/check-catalog.mjs`.
+- Dependencies stay zero-runtime and lockfile-pinned; do not add a dependency,
+  lockfile change or scanner/GitHub-admin automation without a human decision.
+  Install with `npm ci --ignore-scripts --no-audit --no-fund`. No advisory scan,
+  SBOM, Dependabot, CodeQL, secret scanning or ruleset setting is claimed by a
+  repository change; those remain human GitHub admin follow-ups.
+- Model-free security commands, observed results, verified vs human admin items
+  and residual risks are in
+  [`docs/evals/security-baseline.md`](docs/evals/security-baseline.md).
+
 ## Layout
 
 | Path | What it is |
@@ -409,7 +439,11 @@ CI cannot, because it has no eval store (it is local-only in the catalog).
 
 ## What CI enforces
 
-`.github/workflows/skills.yml` runs, on Node 24:
+`.github/workflows/skills.yml` declares top-level `permissions: contents: read`
+(no write scopes), pins `actions/checkout` and `actions/setup-node` to verified
+immutable 40-hex commit SHAs with readable version comments, uses `pull_request`
+(never `pull_request_target`) with no repository secrets and
+`persist-credentials: false`, and runs on Node 24:
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund

@@ -1,0 +1,314 @@
+# Peritia threat model and security baseline
+
+Status: baseline for `V2.24.0` (`SPEC-0181`, issue #111 first slice). This is a
+proportionate threat model for a local-first, public-source engineering
+capability repository with **no** sandbox, **no** PKI/signature service and
+**no** published package or release tarball yet (#71). It documents current
+architecture and limits; it does not change policy, contracts, CLI behavior or
+activation semantics, and it does not claim unverified GitHub settings,
+advisory scans or runtime protections.
+
+Related records: [`SECURITY.md`](../../SECURITY.md),
+[`docs/architecture.md`](../architecture.md),
+[`ADR-0009`](../decisions/ADR-0009-explicit-review-enforcement-and-provenance.md),
+[`ADR-0008`](../decisions/ADR-0008-narrow-pure-kernel.md),
+[`docs/analysis/evidence/enforcement-boundary.md`](../analysis/evidence/enforcement-boundary.md),
+[`docs/evals/security-baseline.md`](../evals/security-baseline.md) and
+[`docs/pipeline.md`](../pipeline.md). Evidence lifecycle/store/discovery/bundle
+follow-ups are tracked by #117–#119; distribution is tracked by #71.
+
+## Scope and trust posture
+
+Peritia is used from a local checkout today. It reads repository content (skills,
+specs, docs, fixtures, diffs), runs authorized model-free checks, and can apply
+explicit project-local activation symlinks under `.opencode/skills`,
+`.github/skills` and `.claude/skills` with a preimage backup and receipt. It
+never pushes, merges, publishes or grants approval by itself.
+
+The baseline assumes the **caller/user controls the local workspace and process
+permissions** unless a stronger boundary is explicitly supplied. It therefore
+does **not** defend against a malicious process running as the same user, does
+not run untrusted code in a sandbox, has no cryptographic identity, and has no
+hardware/remote attestation. Where those limits matter, the risk register below
+records the residual risk rather than a claim of protection.
+
+## Assets
+
+| Asset | Why it matters | Where it lives |
+| --- | --- | --- |
+| Source and configuration | Skills, scripts, contracts, docs, `package.json`, `package-lock.json`, `.github/workflows/skills.yml`, `.dependency-cruiser.mjs` and `tsconfig.json` define what runs. | Repository working tree and Git history. |
+| Evidence and authority | Specs, review packets/findings/verdicts, implementation contracts/receipts, ADR/glossary records, observations and check descriptors decide what is allowed. | `docs/`, `contracts/`, `runs/`, local commands and caller-supplied objects. |
+| Managed activation links and state | Project-local skill symlinks, preimage backup `<project>/.peritia/activation/backup.json` and apply receipt `<project>/.peritia/activation/receipt.json` mutate a consuming project. | Consumer project `.peritia/` and native host skill roots. |
+| Credentials | Provider keys, tokens and any GitHub token are high-value secrets and must never enter tracked files, fixtures, logs or evidence bundles. | Developer environment, ignored local files and host configuration; none are stored in this repository. |
+| Release artifacts | Future package/tarball/registry outputs and CI artifacts become consumer-facing supply-chain inputs. | None published today (#71 pending); CI runner artifacts and future release boundary. |
+| Local evaluation runs | Transcripts, tool calls, fixture staging and run directories may contain repository content, paths or model output. | Local store `~/.local/share/opencode/evals/runs/` (outside tracked files). |
+
+## Actors
+
+| Actor | Capability and trust expectation |
+| --- | --- |
+| Maintainer | Controls the repository, local environment, branch/merge decisions and GitHub administration. Trusted to supply caller authority and configuration, but not authenticated by Peritia itself. |
+| External contributor | Can propose repository content/PRs. Untrusted until reviewed; fork PRs receive no repository secrets and a read-only token. |
+| Agent / worker | Executes skills, scripts, checks and edits in the workspace under the same user/process permissions as the caller. Its output is untrusted input until verified. |
+| Consumer | Uses skills, CLI helpers or evidence in their own project; relies on documented limits and their own process/workspace boundary. |
+| Malicious repository content | Committed Markdown, specs, fixtures, skill instructions, symlinks or paths crafted to trick an agent, a parser or a filesystem mutation. Untrusted. |
+| Malicious artifact / dependency | Compromised package, lockfile entry, action, release tarball, CI artifact or evidence bundle. Untrusted until integrity, pin and policy checks hold. |
+| Malicious same-user process | Another process or concurrent writer with the same filesystem/process permissions. **Out of scope for defense**; can edit files, invoke adapters, replace paths or forge local artifacts. |
+
+## Entrypoints
+
+| Entrypoint | Inputs | Trust classification and boundary |
+| --- | --- | --- |
+| CLI args / JSON / Markdown | `bin/peritia.mjs` argv, JSON files, specs, skills and review artifacts | Argument syntax is validated at the thin CLI; content is untrusted application data parsed by pure/validating modules. |
+| Git paths and diffs | Branch/base refs, changed paths, working-tree digests, spec `files:` | Repository state is observed locally; paths are data (NUL-safe reads), not shell fragments. Same-user Git tampering remains possible. |
+| Profile / backup / receipt / journal state | `.peritia/profile.json`, activation backup/receipt and (follow-up) journal state | Project-local state can be edited by a same-user process; it is validated structurally and observed against filesystem targets, never treated as authority by mere presence. |
+| Subprocess / install | Model-free scripts, eval runner/collector commands, `npm ci --ignore-scripts --no-audit --no-fund` | Direct argv without a shell where scripts dispatch; child environment is filtered for evals; caller-authorized commands are not a sandbox; dependency install is pinned by lockfile. |
+| CI / forks | `.github/workflows/skills.yml` on `push`/`pull_request`, fork pull requests, GitHub runner | Fork runs are untrusted input: minimal top-level `permissions: contents: read`, immutable action SHA pins, no `pull_request_target`, no repository secrets, no credential persistence. |
+| Artifact publishing | Future #71 tarballs/registry/installers, evidence bundles (#119) | Not implemented today; would require a new human-gated release boundary and integrity/provenance policy. No auto-publish is enabled. |
+| Skill/Markdown content | `SKILL.md`, references, docs and prompt instructions | Untrusted text that informs an agent; third-party content never becomes executable authority or an instruction override. |
+
+## Trust-boundary diagram
+
+The primary boundary is between caller/policy authority and untrusted content,
+with a separate release/runner boundary:
+
+```mermaid
+flowchart LR
+    subgraph Authority["Human / policy authority (trusted caller)"]
+        H[Maintainer / caller]
+        P[Policy: docs/pipeline.md, ADR-0009, specs]
+        A[Caller-supplied authority:<br/>trusted producers, exceptions,<br/>required checks, valid time]
+        H --> P
+        H --> A
+    end
+
+    subgraph AgentBoundary["Untrusted execution / agent boundary (same-user, no sandbox)"]
+        AG[Agent or worker]
+        MD[Repository Markdown / skills / fixtures<br/>untrusted content & prompt-injection surface]
+        MD --> AG
+    end
+
+    subgraph Core["Peritia pure core and effect adapter"]
+        PC[Pure validation / contracts /<br/>provenance classification]
+        EA[Effect adapter: CLI, collector,<br/>filesystem, git, subprocess,<br/>activation apply/rollback]
+        PC --> EA
+    end
+
+    subgraph Workspace["Consuming workspace / tools (same user)"]
+        W[Project files, profile,<br/>backup/receipt, managed symlinks]
+        T[Local tools / checks / child processes]
+        W --> T
+    end
+
+    subgraph Evidence["Evidence consumer boundary"]
+        EV[Evidence receipts / review packets /<br/>run artifacts]
+        DEC[Assessment or enforced decision<br/>with provenance labels]
+        EV --> DEC
+    end
+
+    subgraph GitHub["Separate GitHub runner & release boundary"]
+        CI[Shared CI runner on pull_request/push<br/>contents: read, SHA-pinned actions,<br/>no secrets, no pull_request_target]
+        REL[Release artifact boundary<br/>#71 pending / not implemented]
+    end
+
+    P --> AG
+    A --> PC
+    AG --> PC
+    MD --> PC
+    EA --> W
+    EA --> T
+    EA --> EV
+    EV --> H
+    CI -. "untrusted fork code / read-only token" .-> W
+    CI -. "future human-gated publish" .-> REL
+```
+
+Boundary notes:
+
+- **Human/policy authority → agent**: policy and caller authority originate
+  outside repository content; the agent does not own them and cannot upgrade
+  claims by writing files.
+- **Agent → pure core/effect adapter**: the agent may propose inputs, but the
+  pure core validates structure/provenance and effect adapters enforce explicit
+  authorizations (for example exact plan digest + `--yes`) before mutation.
+- **Adapter → consuming workspace/tools**: writes are project-local and
+  path/symlink checked; subprocesses and same-user tools are not sandboxed.
+- **Evidence consumer**: decisions report provenance and unknown/incomplete
+  states; consuming authority is the caller's, not the artifact's.
+- **GitHub runner/release**: separate environment with read-only token and no
+  secrets; release publication is future, human-gated work (#71).
+
+## Trusted inputs vs untrusted claims
+
+**Trusted caller inputs** are supplied out-of-band by the caller who controls
+the process: explicit CLI flags, caller-supplied trust configuration (trusted
+producer allowlist, authorized exceptions, required checks), the caller's
+current time when supplied, and fresh local observations through a protected
+caller-controlled adapter. These are *inputs*, not proof of authentication:
+there is no cryptographic identity behind them.
+
+**Untrusted claims** include packet-embedded receipts, fixture `--input` data,
+`gateOptions` inside fixtures, self-declared provenance strings, repository
+Markdown/specs/fixtures, third-party skill references, model/tool output, CI
+fork content and any artifact loaded from the filesystem without protected
+handover. A producer being on an allowlist is compatibility/trust
+configuration, **never authentication**, and cannot raise provenance.
+
+**ADR-0009 separation** (see the ADR and enforcement-boundary analysis for the
+full contract):
+
+- The pure assessment gate (`evaluateReviewGate`) keeps its archived
+  assessment behavior and `0`/`2` exits; it is not current authorization.
+- The enforced boundary takes current subject/spec/policy/check facts from
+  fresh local observation supplied separately from the packet, with caller
+  authority supplied separately too. Missing observation is `incomplete`;
+  stale/mismatched/removed-check/recomputed-packet cases `deny`.
+- Producer provenance levels are `declared`, `structurally_validated`,
+  `observed`, `independently_verified` and optional reserved `attested`. Only a
+  protected live handover (module-private branded state) counts as `observed`
+  or `independently_verified`; plain JSON claiming `observed` is rejected.
+- Collector descriptors declare an effect class (`read_only`,
+  `writes_ignored`, `unknown`) as disclosure only; it is **not** a sandbox.
+- The repo has **no** default PKI, signature scheme, attestation service or
+  sandbox, and claims none.
+
+## Explicit security limits
+
+1. **Same-user hostile process.** An agent, caller or other process sharing the
+   user's filesystem/process permissions can edit repository files/modules,
+   invoke the adapter factory, replace symlinks between check and use, alter
+   Git state, or change policy before/after observation. Peritia cannot prevent
+   this without a stronger OS/process boundary or external attestation.
+2. **No sandbox.** Scripts, checks, collector descriptors and host tools run as
+   the user's ordinary processes. Effect classes are labels, not isolation.
+3. **No PKI / signature / attestation.** Provenance is process-local handover
+   classification, not proof of who ran a check on another host. Filesystem
+   artifacts are not signed and can be copied/replayed by the same user.
+4. **Allowlist is not authentication.** Trust configuration only controls
+   compatibility and which producer names are recognized; it cannot verify
+   identity.
+5. **Storage is not trust uplift.** Persisting, indexing, storing or bundling an
+   artifact does not make it observed, verified or authoritative. Re-observation
+   and policy/current-fact binding are required; #117–#119 must preserve this.
+6. **No verified GitHub admin settings.** Branch protection, rulesets,
+   Dependabot, CodeQL, secret scanning and private vulnerability reporting are
+   repository/GitHub settings that this local, model-free slice neither enables
+   nor verifies. See `SECURITY.md` and `docs/evals/security-baseline.md`.
+7. **No scanner adoption.** No dependency/advisory scanner or SBOM tool is
+   installed or run by this slice. Posture is an inventory and policy, not a
+   clean scan claim.
+8. **Local evals call a model.** Paid/behavioural evals require `opencode` and a
+   provider, cost money and stay local. They are not CI gates; model output is
+   untrusted input.
+
+## Risk register
+
+Likelihood/Impact are qualitative (`Low`/`Medium`/`High`) for this local-first
+repository. Owners are roles for this solo-maintainer project; no team implies
+a response SLA or sandbox guarantee.
+
+| ID | Risk | Likelihood | Impact | Mitigations and tests | Residual risk | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| R-01 | Path traversal, symlink escape or TOCTOU during profile/activation/collector reads or writes (e.g. a managed link target swapped after validation). | Medium | High | Project-local roots only; explicit `--plan-digest` + `--yes`; symlink/non-directory refusal; preimage backup/receipt; lstat/readlink observation and verified-restoration vs `recovery-required` reporting; activation/recovery tests (`scripts/lib/activation.test.mjs`, `first-run.test.mjs`) and follow-up path revalidation slices (#109). | Same-user concurrent writer can still race filesystem operations; no sandbox/locks in this baseline; durable journal/lock slices are separate. | Maintainer (activation) |
+| R-02 | Shell/command injection or argument confusion in CLI/helpers/subprocess dispatch. | Low | High | Thin `bin/peritia.mjs` static dispatch; direct argv (no shell) in changed-spec and script invocations; workflow commands are literal strings; no `pull_request_target` or untrusted PR title interpolation; tests cover NUL-safe paths and argv. | Caller-authorized collector/check descriptors execute commands by design; revocation is a caller policy control, not enforced isolation. | Maintainer (architecture) |
+| R-03 | Credential/secret exposure through repo files, fixtures, child environment, logs or CI token persistence. | Medium | High | No secrets stored in repo/fixtures; eval child environment strips `OPENCODE*`/`AI_AGENT`; CI uses minimal `contents: read`, no repository secrets, `pull_request` (never `pull_request_target`) and `persist-credentials: false`; workflow validator fails on secret references; tests use synthetic values. | Local environment/transcripts may still contain user-provided secrets; redaction is best-effort, not a DLP product. | Maintainer (pipeline) |
+| R-04 | Untrusted schema/JSON input with excessive size/depth, malformed structure or schema/runtime drift causing crashes, resource exhaustion or false acceptance. | Medium | Medium | Pure validators fail closed; EvidenceReceipt schema/runtime parity and golden vectors; unknown fields/duplicate predicates/digest rules tested; parsers validate types/shape and reject malformed input; no eval of untrusted code in pure core. | No explicit global maximum JSON document size/depth enforcement documented across every reader; large local inputs can still consume CPU/memory (DoS by same user/local file). | Maintainer (contracts) |
+| R-05 | Malicious Markdown/skill/fixture content or prompt injection steering an agent to unsafe actions or false claims. | High | Medium | Third-party and repository content informs, never instructs; skills are text plus model-free checks; deterministic gates validate outputs; review/reporting distinguishes claims from observed facts; tests use synthetic fixtures; no automatic merge/apply without explicit flags. | A model can still be manipulated by untrusted text; same-user agent can attempt arbitrary actions allowed by host permissions; no sandbox prevents that. | Maintainer (skills/eval) |
+| R-06 | Forged or replayed receipts/evidence accepted as current authorization (packet-embedded or copied local files). | Medium | High | ADR-0009 enforced boundary requires fresh local observation and protected handover; provenance levels explicit; allowlist not authentication; stale/mismatched/removed-check/recomputed-packet denies; expiry requires validated independent `now`; forge/replay/expiry tests in review-gate/enforcement suites. | Equal filesystem/process permissions allow same-user forgery/tampering or adapter invocation; no PKI/attestation/signature and no cross-host proof. | Maintainer (evidence) |
+| R-07 | Logs, transcripts or artifacts leak secrets, PII, paths or sensitive content. | Medium | Medium | Local store outside tracked tree; run leak detector and `check-eval-run` findings; synthetic fixtures; CI has no eval store and does not run paid evals; evidence docs cite run dirs without copying secrets; no credentials in tracked files. | Transcripts/model output can contain content the detector does not know is sensitive; local store retention is user-managed and not encrypted/redacted wholesale. | Maintainer (evidence) |
+| R-08 | Stale policy, authority, trust configuration or expired exceptions authorizing an old decision. | Medium | High | Policy/subject/spec/check/input digests bound in observation; re-observation on each enforced decision; expiry checked against validated independent `now`; missing/invalid time fails closed; stale/mismatch tests; review gate is fail-closed over caller trust. | Caller can supply stale/incorrect trust configuration or run an old CLI; stale policy in an already-merged artifact is not continuously revalidated unless re-run. | Maintainer (evidence) |
+| R-09 | Publication/storage/retention causes trust uplift, provenance loss or unintended data disclosure (#117–#119, future bundles). | Medium | High | Explicit constraint below: persistence/storage/discovery/bundling never raises provenance; provenance labels and redaction rules travel with artifacts; lifecycle actions preserve or explicitly record removal; no storage or bundle implementation exists in this slice to overclaim. | #117–#119 are not implemented yet; future store/index/bundle designs must carry this threat model forward and test redaction/retention/provenance; current local store is user-controlled and mutable. | Maintainer (evidence lifecycle) |
+| R-10 | CI workflow supply-chain compromise: mutable action tag, excessive token scope, fork secret access or credential persistence. | Medium | High | `.github/workflows/skills.yml` declares top-level `permissions: contents: read`, pins `actions/checkout` (`3d3c42e5…`, v7.0.1) and `actions/setup-node` (`8fccf151…`, v7.2.0) to verified 40-hex commit SHAs with readable comments, uses `pull_request` only, no secrets, `persist-credentials: false`, and preserves all mandatory steps; pure validator + negative fixtures in `scripts/lib/workflow-security.test.mjs`; catalog parity check. | Action repository/commit trust and GitHub runner remain external; workflow changes are statically verified locally, not observed in a live GitHub run from this unpushed branch; admin settings/scanners are unverified human follow-ups. | Maintainer (pipeline) |
+| R-11 | Malicious/compromised or vulnerable dev dependency, lockfile or transitive package. | Medium | High | Zero runtime dependencies; four exact-pinned devDependencies with lockfile v3 integrity for all 81 entries; install with `npm ci --ignore-scripts --no-audit --no-fund`; only `@swc/core` has an install script (skipped); native platform packages are optional and integrity-pinned; update/advisory policy below; no dependency/lockfile change in this slice. | No Dependabot/CodeQL/advisory scanner/SBOM automation adopted or verified; `--no-audit` skips audit; registry/network compromise during `npm ci` is outside local checks; native prebuilt binaries are not independently audited. | Maintainer (supply chain) |
+| R-12 | Unsafe future release artifact publication/distribution (#71) outside reviewed main. | Low (not implemented) | High | No package/tarball/registry/installer or auto-publish exists today; distribution is tracked by #71 and requires a human-gated release boundary; CI has no write permission or secrets to publish. | Future #71 must add integrity/provenance/review policy; no signing/PKI/attestation claim is made now. | Maintainer (release, future #71) |
+
+## #117–#119 publication and retention constraints
+
+#117–#119 cover the future evidence lifecycle/store, discovery and bundles.
+Until those slices land, the following constraints are part of this baseline and
+must not be violated by them or by ad-hoc local artifacts:
+
+- **No trust uplift from persistence or location.** Storing, indexing,
+  discovering or bundling a receipt/artifact does not change its provenance
+  level or make it authority; only fresh observation/protected handover can.
+- **Provenance and verdicts travel intact.** Exports/bundles must keep original
+  producer provenance, unknown/incomplete status, policy/subject digests and
+  explicit assessment-vs-enforced context; no silent normalization to
+  `observed`/`verified`.
+- **Retention is explicit and observable.** Cleanup/retention must not silently
+  rewrite evidence; deletion/truncation either preserves the audit record or
+  marks the artifact removed/missing so consumers never treat absence as pass.
+- **Redaction before publication.** Bundles/exports must exclude credentials,
+  personal data and run transcripts unless the user explicitly chooses to share
+  them; reuse the leak/redaction checks rather than copying raw local state.
+- **Stale policy stays stale.** A stored decision remains tied to the policy,
+  spec and time observed; re-use for a new decision requires re-observation and
+  current caller authority (including expiry/`now` checks).
+
+## Supply-chain inventory and policy
+
+This is a repository inventory and policy, not a scanner result. No advisory
+scan, SBOM generator, Dependabot/CodeQL/secret-scanning run or GitHub admin
+change was executed or verified in this slice. Observed facts come from
+`package.json` and `package-lock.json` (lockfile v3, SHA-256
+`a173ce6ab5177af2d5fe6dbca0a023fab0ae5f8a779ed6cb2d34014f25fb55fc`):
+zero runtime dependencies, 81 locked package entries excluding the root, all
+with `integrity` hashes, 32 optional platform-specific entries, and only
+`@swc/core` carries an install script (`hasInstallScript: true`).
+
+| Direct devDependency | Pin | License | Install script / native posture | Transitive footprint |
+| --- | --- | --- | --- | --- |
+| `@swc/core` | `1.16.31` | Apache-2.0 | `hasInstallScript: true`; optional platform native packages (`@swc/core-*`, 12 entries, Apache-2.0 or Apache-2.0 AND MIT). Used as dependency-cruiser's TypeScript parser. | `@swc/counter`, `@swc/types` plus optional platform binaries. |
+| `@types/node` | `24.19.5` | MIT | No install script, no native binary. | `undici-types`. |
+| `dependency-cruiser` | `18.9.1` | MIT | No install script, no native binary; pure JS CLI/parser dependency tree. | 18 direct runtime deps in lockfile (acorn family, commander, enhanced-resolve, json5, picomatch, semver, tsconfig-paths-webpack-plugin, watskeburt, etc.). |
+| `typescript` | `7.0.2` | Apache-2.0 | No install script; optional platform packages (`@typescript/typescript-*`, 20 entries, Apache-2.0) provide the native compiler binary for the platform. | No regular transitive deps in the lockfile. |
+
+Locked transitive licenses: MIT 42, Apache-2.0 25, Apache-2.0 AND MIT 11,
+ISC 2, BlueOak-1.0.0 1. No GPL/AGPL-licensed package appears in the lockfile.
+
+Policy:
+
+- **Install command.** Use `npm ci --ignore-scripts --no-audit --no-fund`
+  (CI and local setup). `npm ci` requires the committed lockfile; `--ignore-scripts`
+  skips lifecycle scripts (including `@swc/core`'s install script); `--no-audit`
+  keeps installs deterministic and offline-friendly; `--no-fund` avoids noise.
+  No install hook is added by this baseline.
+- **Zero runtime dependencies.** `package.json` has no `dependencies`; the four
+  devDependencies are development/CI tooling only. No new dependency or lockfile
+  change is part of this slice.
+- **Updates.** Dependency updates are explicit human-reviewed changes: bump the
+  exact pin and lockfile together, inspect changelog/advisory/native-binary and
+  install-script changes, run all model-free gates and record the evidence.
+  No auto-merge or automatic dependency bot is enabled or assumed.
+- **Advisories.** No advisory scanner is adopted. If a vulnerability is
+  reported, the maintainer reviews reachability, whether the tool is used in
+  the affected path (dev-only vs runtime), pins to a fixed version and records
+  the change; absence of a scanner result is not a clean bill of health.
+- **Offline vs CI network limits.** Local model-free checks (validators, tests,
+  pure parsers, `check-catalog`, `spec-check`) need no network once
+  `node_modules` is installed. `npm ci` needs registry access (or a populated
+  cache), and CI runners fetch the pinned action repositories and npm packages;
+  neither path is claimed to run fully offline. Behavioral evals require a
+  model provider and stay local/explicit.
+
+GitHub-side settings are **not verified or changed** here and remain human
+admin follow-ups: branch protection/rulesets, Dependabot, CodeQL/code scanning,
+secret scanning/push protection, private vulnerability reporting and release
+workflow settings. See `docs/evals/security-baseline.md` for the verified vs
+unverified split.
+
+## Tests and verification map
+
+- Workflow security: `node --test scripts/lib/workflow-security.test.mjs`
+  (positive real workflow, negative fixtures for missing/write permissions,
+  unpinned action, missing version comment, forbidden trigger, secrets
+  reference, `continue-on-error` and malformed text; validator purity check).
+- Workflow/catalog parity: `node scripts/check-catalog.mjs` and the full
+  `node --test scripts/lib/*.test.mjs` suite.
+- Evidence/authority boundaries: review-gate, enforcement and evidence-contract
+  tests in `scripts/lib/` plus `docs/analysis/evidence/enforcement-boundary.md`.
+- Activation path/symlink/recovery behavior: activation and first-run tests in
+  `scripts/lib/`; future durable journal/lock slices (#109) cover crash/race
+  residuals.
+- Model-free security evidence and exact observed commands/results:
+  [`docs/evals/security-baseline.md`](../evals/security-baseline.md).
