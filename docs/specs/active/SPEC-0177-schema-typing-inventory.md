@@ -1,7 +1,7 @@
 ---
 id: SPEC-0177
 title: Evidence schema, TypeScript typing inventory and compatibility ownership policy
-status: ready
+status: implemented
 priority: high
 milestone: V2.22.0
 capabilities:
@@ -197,4 +197,31 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented docs/evidence/spec only; no code, schema, contract, fixture,
+dependency, migration, policy/CI or historical artifact changed.
+
+- Inventory and proposed (unadopted) target state:
+  `docs/analysis/architecture/schema-typing-inventory.md` (Part A current-state
+  facts for all listed families with paths, versions, validators/owners,
+  schema/TS status, fixtures/golden vectors, effect/trust boundaries,
+  validation-layer separation, consumers, compatibility constraints and gaps;
+  Part B proposed ownership/compatibility policy, exact before/after map,
+  bounded next slices/#108 baseline and the proposed activation pure/adapter
+  decomposition with legacy wrappers, test split and behavior-preserving
+  follow-up criteria; marked proposed/unadopted).
+- Model-free evidence:
+  `docs/evals/schema-typing-inventory.md` (exact read-only commands/results/
+  counts, single-schema confirmation `contracts/evidence/evidence.schema.json`,
+  parity/golden coverage, #108 baseline and honest limits).
+- Gates run in the worktree:
+  - `node scripts/check-evidence.mjs` -> exit 0, `6 documents, 0 errors, 0
+    warnings; current detector cf2e2e319d975a5b`.
+  - `node --test scripts/lib/*.test.mjs` -> exit 0, `tests 448`, `pass 448`,
+    `fail 0`.
+  - `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0177-schema-typing-inventory.md --base HEAD~1`
+    -> exit 0, `ok docs/specs/active/SPEC-0177-schema-typing-inventory.md —
+    contract holds` after the implementation commit.
+- Scope check: only the three declared files changed
+  (`docs/analysis/architecture/schema-typing-inventory.md`,
+  `docs/evals/schema-typing-inventory.md`, this spec); no push, install,
+  adoption, tag or historical rewrite.
