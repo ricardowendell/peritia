@@ -12,9 +12,9 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.22.0` (active schema/typing inventory and schema-tooling evaluation
-horizon: read-only evidence/contract inventory/ownership policy and isolated
-A/B/C schema tooling/canonicalization spike with draft ADR, on top of V2.21
+through `V2.22.0` (schema/typing inventory and schema-tooling evaluation horizon
+closed: read-only evidence/contract inventory/ownership policy and isolated
+A/B/C schema tooling/canonicalization spike with no-adopt recommendation/draft ADR, on top of V2.21
 project-local activation apply/rollback, on top of V2.20 evidence integrity:
 explicit enforced review boundary/provenance/authority, relevant evidence
 binding and schema/lineage parity, and collector path/read/fingerprint/effect
@@ -34,9 +34,8 @@ minimal evaluation/promotion protocol and model-free discovery DX evaluation,
 the V2.13 pinned dependency-cruiser boundary gate, narrow pure-kernel parser
 extraction, V2.12 architecture baseline/ADR-0007 and bounded TypeScript pilot,
 evidence contracts, review gate, bootstrap, spec/decision contracts and
-CLI0–CLI4 read-only operations). `V2.21.0` closed on 2026-12-18; `V2.22.0` is
-the active schema/typing inventory and schema-tooling evaluation horizon
-(SPEC-0177–SPEC-0178, #106/#108). The product
+CLI0–CLI4 read-only operations). `V2.21.0` closed on 2026-12-18; `V2.22.0` closed on 2026-12-18
+after delivering schema/typing inventory and tooling evaluation (SPEC-0177–SPEC-0178, #106/#108); the next horizon awaits a human policy commit. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. The
 local CLI is delivered through CLI3 read-only/evaluation operations;

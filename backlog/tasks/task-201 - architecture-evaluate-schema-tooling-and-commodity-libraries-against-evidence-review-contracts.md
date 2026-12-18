@@ -3,9 +3,10 @@ id: TASK-201
 title: >-
   architecture: evaluate schema tooling and commodity libraries against
   evidence/review contracts
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T10:30:00Z'
+updated_date: '2026-12-18T12:25:00Z'
 labels:
   - v2
   - architecture
@@ -33,5 +34,5 @@ Origin: #108 P0/M5 ARCH4 spike, depends on #106 SPEC-0177 inventory. Perform rep
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0178 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
+- [x] #1 SPEC-0178 is implemented, independently reviewed/approved, declared gates/tests pass, and only its declared files change.
 <!-- AC:END -->

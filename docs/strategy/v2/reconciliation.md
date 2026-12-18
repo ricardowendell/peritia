@@ -1299,3 +1299,6 @@ optional dependency mini-spikes deferred) with capabilities `pipeline`,
 `evidence`, `evals`. No dependency adoption, package/lockfile/policy/CI change,
 normative contract/schema migration, frozen/historical rewrite, paid/model/
 network draw or tag is authorized.
+
+
+Delivered and closed (2026-12-18): V2.22.0 delivered SPEC-0177/TASK-200 inventory (commits ec528ac/85b16ec, merge 2e7d4b7; reviewer first REJECTed 4 factual errors, fixed/APPROVEd) and SPEC-0178/TASK-201 measured A/B/C/canonical spike (9b11483, merge 673bbcc; reviewer APPROVE with low/info precision notes; no adoption/no-adopt recommendation). New #106 requirements recorded: TASK-203 strict TS target/ADR-0007 evolution/migration inventory, TASK-204 DDD/interfaces/quality scenarios/actual-vs-proposed dependency and activation decomposition gate; TASK-202 remains unadopted pending #109 recovery evidence; #109–#116 mapped under #83 M5. No repo dependency/package/lockfile/contract/validator/fixture/history changes; no runtime dependency/schema migration/adoption/policy/CI/paid draw/tag. V2.22.0 is closed; next horizon awaits human policy commit.
