@@ -3,9 +3,10 @@ id: TASK-208
 title: >-
   activation: durable transaction/recovery protocol, recovery status/runbook and
   fidelity fixes
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T13:57:00Z'
+updated_date: '2026-12-18T15:46:00Z'
 labels:
   - v2
   - architecture
@@ -30,5 +31,5 @@ Origin: #109 P0 M5 PROD1 slices C+E (V2.24.0) after SPEC-0179 A-B; depends TASK-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0182 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; interruption points reported recoverably or recovery-required without false success, legacy behavior preserved, runbook/diagrams/evidence recorded.
+- [x] #1 SPEC-0182 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; interruption points reported recoverably or recovery-required without false success, legacy behavior preserved, runbook/diagrams/evidence recorded.
 <!-- AC:END -->
