@@ -1,7 +1,7 @@
 ---
 id: SPEC-0178
 title: Schema tooling and commodity library evaluation spike
-status: ready
+status: implemented
 priority: high
 milestone: V2.22.0
 capabilities:
@@ -234,4 +234,56 @@ are explicitly listed out of this slice.
 
 ## Results
 
-Pending implementation.
+Implemented as a model-free, isolated-provisioning spike at base commit
+`2e7d4b737a2d4f27daf74910b186446e0afc5928` (Node `v24.22.3`, npm `11.19.1`,
+darwin arm64). Exactly the 4 declared files changed; no repository package/
+lockfile/node_modules, contract/validator/fixture/history, policy/CI/hook,
+runtime dependency, tag or paid/model draw changed.
+
+- **Frozen oracle (F0):** `docs/analysis/architecture/schema-tooling-fixtures.json`
+  (SHA-256 `509833b663bddf2d7fffdfc4bbc7c205a03b85366025d5d5bda15af890ea96f4`)
+  pins 18 EvidenceReceipt cases (16 differential structural + 2 regrade/lineage),
+  13 review subset cases (healthy-diff + 12 adversarial), 19 canonical value
+  vectors + duplicate-key policy, 17 historical canonical digests, independent
+  RFC 8785 JCS reference and duplicate-key scanner; per-case digests are
+  embedded. Protocol, hard constraints, scoring weights and stop/selection
+  criteria are in `docs/analysis/architecture/schema-tooling-spike.md`.
+- **Isolated A/B/C comparison (F1):** temp-only exact installs of
+  `ajv@8.20.0`, `ajv-formats@3.0.1`, `json-schema-to-typescript@16.0.0`,
+  `@sinclair/typebox@0.34.52`, `canonicalize@5.1.0` and `typescript@7.0.2`
+  (lockfile SHA-256/integrity/licenses/transitive counts/install-script/native/
+  audit/footprint recorded in `docs/evals/schema-tooling.md`; zero advisories,
+  zero candidate install scripts/native binaries; public registry/no creds).
+  Parity: evidence A 18/18, B 18/18, C 18/18; review A 13/13, B 13/13, C 13/13
+  (duplicate predicate/check and digest-chain boundaries explicitly recorded).
+  B generated TS (165 lines excluded; ~55–60 ms) loses conditional narrowing;
+  C TypeBox Static (79-line typed module; 1,010-line emitted schema excluded)
+  preserves literals and conditional narrowing. Owned baseline
+  `evidence-contract` 547 / `review-gate` 1,497 lines and duplicate canonical/
+  digest debt recorded; semantic/contextual rules remain owned in all arms.
+- **Canonical identity:** existing sorted-key canonical matches all 17
+  historical digests and equals `canonicalize@5.1.0` on all 17 historical plus
+  14/19 value vectors; 5 JS-extension/non-I-JSON differences (NaN/Infinity,
+  undefined object property, lone surrogate, BigInt) and raw-bytes vs
+  canonical-object equality recorded; no silent rehash or canonical adoption.
+- **Measurements/closure (`#116/#71`):** cold samples, warm setup/throughput,
+  memory/noise and limits plus closures/archives (B runtime 6 pkgs 1.37 MB,
+  archive 358,724 bytes; C runtime 7 pkgs 3.28 MB, archive 735,105 bytes;
+  offline extraction exit 0 for both; #109/#110/#111/#114/#65 coordination
+  documented) are in `docs/analysis/architecture/schema-tooling-spike.md` and
+  `docs/evals/schema-tooling.md`.
+- **Decision:** decision matrix with hard constraints dominant and soft weights;
+  every arm passes frozen parity, **recommendation: no-adopt / retain Arm A**
+  for runtime validators and existing sorted-key canonical JSON + SHA-256;
+  Arm C (TypeBox dev-only + Ajv dev/test only) is the preferred candidate if a
+  future human-approved bounded dev-only schema/type pilot is desired (B is
+  fallback with conditional-narrowing limitation). Draft ADR direction (not
+  written/accepted): preserve ADR-0007 zero-runtime-dependency and ADR-0008
+  narrow-kernel discipline; no runtime adoption/migration. Optional
+  fast-check/Commander/mdast/Execa/Biome mini-spikes explicitly deferred.
+- **Validation:** `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0178-schema-tooling-spike.md` exit 0;
+  `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0178-schema-tooling-spike.md --base HEAD~1` exit 0;
+  `node scripts/check-evidence.mjs` exit 0; `node --test
+  scripts/lib/*.test.mjs` exit 0 (448 tests). Only the 4 declared files changed.
