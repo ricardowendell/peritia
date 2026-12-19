@@ -1,9 +1,10 @@
 ---
 id: TASK-221
 title: 'cli: Commander TypeScript pilot and self-contained archive distribution'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T16:16:00Z'
+updated_date: '2026-12-19T20:14:00Z'
 labels:
   - v2
   - architecture
@@ -29,5 +30,5 @@ Origin: #122 P0 ARCH7 slices 2-3 (V2.28.0; depends TASK-218 rules + TASK-220 ADR
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0195 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; Commander pilot matches frozen CLI contract with native control, archive/clean-checkout offline smoke and truthful docs/security/manifest verified; full migration deferred.
+- [x] #1 SPEC-0195 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; Commander pilot matches frozen CLI contract with native control, archive/clean-checkout offline smoke and truthful docs/security/manifest verified; full migration deferred.
 <!-- AC:END -->
