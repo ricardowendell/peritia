@@ -20,3 +20,4 @@ considered (when given) and Consequences.
 | [ADR-0007](ADR-0007-modular-node-typescript-core.md) | Accepted | Keep the modular Node 24 ESM core and adopt strict incremental TypeScript for new shared domain logic, with one bounded migration pilot |
 | [ADR-0008](ADR-0008-narrow-pure-kernel.md) | Accepted | Adopt a narrow pure kernel for capability-neutral shared primitives, with strict invariants and a declarative boundary gate |
 | [ADR-0009](ADR-0009-explicit-review-enforcement-and-provenance.md) | Accepted | Separate pure review assessment from an explicit enforced current-fact boundary with producer provenance and caller-supplied authority |
+| [ADR-0010](ADR-0010-project-local-evidence-store.md) | Accepted | Project-local evidence store: tracked profile config vs ignored operational state, deterministic root/path contract, immutable publication and explicit lifecycle |

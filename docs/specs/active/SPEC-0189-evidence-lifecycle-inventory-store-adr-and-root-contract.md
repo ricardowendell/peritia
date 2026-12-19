@@ -1,7 +1,7 @@
 ---
 id: SPEC-0189
 title: Evidence lifecycle inventory, project-local store ADR and deterministic root contract
-status: ready
+status: implemented
 priority: high
 milestone: V2.27.0
 capabilities:
@@ -384,5 +384,65 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.27.0
-implementation and review.
+Implemented the bounded V2.27.0 contract-only slice across exactly the 8
+declared files:
+
+- `docs/analysis/evidence/lifecycle-inventory.md` — truthful model-free
+  producer/consumer inventory (12 current rows), exact paths/flags/schemas/
+  authority/sensitivity/lifecycle/mutations/compatibility/disposition,
+  reproducible `746a8b9` snapshot counts (`1069` declared evidence-like
+  tracked files of `2395`; `582` JSON / `1256` MD), `healthy-diff` fixture
+  reproduction (`decision: allow`, `reasons: none`, `disclosures:
+  evidence_basis`, exit 0), explicit external-consumer-unavailable limit and
+  exact-path migration matrix.
+- `docs/decisions/ADR-0010-project-local-evidence-store.md` — accepted ADR
+  covering tracked `.peritia/profile.json` vs ignored operational
+  `.peritia/{evidence,reports,state,cache}` and separate `.peritia/activation`,
+  project knowledge separation, candidate layout, deterministic root/scope
+  contract, explicit-approval Git ignore policy, immutable publication/digest/
+  conflict/incomplete/corrupt/concurrency/recovery rules, no trust uplift/
+  ADR-0009 preservation, lifecycle/retention/dry-run approval-only/no-GC/
+  non-destructive migration, alternatives/consequences and contract-only
+  status.
+- `docs/decisions/README.md` — ADR-0010 index row.
+- `docs/architecture.md` — ADR-0010 related-record link only (no normative
+  architecture drift).
+- `src/capabilities/evidence/store.ts` — strict effect-free TypeScript with
+  zero imports: layout/lifecycle constants, tracked/operational/activation/
+  unmanaged/unknown/invalid classification, caller-observation root/scope
+  resolution (explicit precedence, nested cwd, non-Git, linked worktree,
+  nested repository/submodule isolation, whitespace preservation, symlink/
+  traversal/realpath refusals, no global fallback), bounded store-relative
+  path/reference/key validation and incomplete/unsupported markers.
+- `scripts/lib/evidence-store.test.mjs` — 15 tests, 15 pass, 0 fail covering
+  positive/negative branches, partial realpath observation refusal,
+  deterministic repeated output, isolated temp fixture with cleanup and static
+  purity; no real repo/store writes.
+- `docs/evals/evidence-lifecycle.md` — exact model-free commands/results,
+  inventory/counts/fixture reproduction, ADR decisions/links, purity/test
+  evidence and observed-vs-unverified limits (no external consumer artifact
+  inventory, no store implementation yet, no Linux/Windows/trust/PKI/sandbox/
+  production/paid-draw/release claim).
+- `docs/specs/active/SPEC-0189-evidence-lifecycle-inventory-store-adr-and-root-contract.md`
+  — status `implemented` and this Results record.
+
+Verification: `node --test scripts/lib/evidence-store.test.mjs` (15/15 pass);
+`node --test scripts/lib/*.test.mjs` (562/562 pass); `npx tsc --noEmit` exit 0;
+`npm run --silent boundaries` (0 violations; 130 modules, 385 dependencies
+cruised); `node scripts/check-docs-assurance.mjs` (0 errors, 0 warnings); `node
+scripts/check-capability-transparency.mjs` (ok); `node scripts/check-catalog.mjs`
+(0 errors, 0 warnings); `node scripts/check-evidence.mjs` (6 documents, 0
+errors, 0 warnings); `node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0189-evidence-lifecycle-inventory-store-adr-and-root-contract.md --base HEAD~1`
+(contract holds). No store writes/adapter/migration/CLI/schema/dependency/
+history rewrite, `docs/README.md` edit, paid draw or tag was made; the branch
+remains local until human merge.
+
+Post-review correction: corrected the inventory's write-path claims
+(`profile-init.mjs` direct `O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW` +
+`writeSync`; eval runner only manifest/summary/result/draw via temp+rename while
+transcripts and `last-run.json` are direct writes; bootstrap apply uses
+exclusive temp+rename without an fsync claim), added `#118`/`#119`/`#116`/
+`#112`/`#106`/ADR-0009 context references to the inventory, and made partial
+realpath observations fail closed with `realpath-observation-incomplete`
+(2 new negative assertions; counts updated to 15/15 and 562/562).

@@ -309,5 +309,9 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
   ESM, incremental strict TypeScript, alternatives and migration protocol.
 - [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) — narrow pure kernel,
   admission rules, boundary gate and migration sequence.
+- [`ADR-0010`](decisions/ADR-0010-project-local-evidence-store.md) — project-
+  local evidence store layout, lifecycle and deterministic root/path contract
+  (`src/capabilities/evidence/store.ts`); a storage contract, not a new
+  architecture layer, and the rules above remain unchanged.
 - [`docs/evals/architecture-core.md`](evals/architecture-core.md) —
   reproducible inventory and baseline behind this document.
