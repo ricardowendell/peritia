@@ -3,9 +3,10 @@ id: TASK-215
 title: >-
   evidence: lifecycle inventory, project-local store ADR and deterministic root
   contract
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T10:43:00Z'
+updated_date: '2026-12-19T11:32:00Z'
 labels:
   - v2
   - evidence
@@ -29,5 +30,5 @@ Origin: #117 EV1 slice 1 (P0; V2.27.0). Inventory current producers/consumers of
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0189 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; inventory/ADR/root contract truthful model-free with no writes/new deps/paid draw.
+- [x] #1 SPEC-0189 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; inventory/ADR/root contract truthful model-free with no writes/new deps/paid draw.
 <!-- AC:END -->
