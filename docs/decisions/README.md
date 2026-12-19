@@ -21,3 +21,4 @@ considered (when given) and Consequences.
 | [ADR-0008](ADR-0008-narrow-pure-kernel.md) | Accepted | Adopt a narrow pure kernel for capability-neutral shared primitives, with strict invariants and a declarative boundary gate |
 | [ADR-0009](ADR-0009-explicit-review-enforcement-and-provenance.md) | Accepted | Separate pure review assessment from an explicit enforced current-fact boundary with producer provenance and caller-supplied authority |
 | [ADR-0010](ADR-0010-project-local-evidence-store.md) | Accepted | Project-local evidence store: tracked profile config vs ignored operational state, deterministic root/path contract, immutable publication and explicit lifecycle |
+| [ADR-0011](ADR-0011-commander-cli-runtime-dependency.md) | Accepted | Adopt one exact pinned Commander runtime dependency confined to `src/cli/**` and distribute its allowlisted closure in the self-contained release archive, preserving the frozen CLI contract and offline zero-install workflow |

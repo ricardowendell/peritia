@@ -1,0 +1,3654 @@
+{
+  "schema": "cli-contract-v1",
+  "description": "Frozen observable contract of bin/peritia.mjs at the SPEC-0194 baseline. Model-free golden regression oracle for the SPEC-0195 Commander pilot; behavior must be preserved exactly.",
+  "provenance": {
+    "spec": "SPEC-0194",
+    "baseCommit": "f7dd35b4960653c5e352d92016c1216027be2067",
+    "source": "bin/peritia.mjs",
+    "helpTexts": 43,
+    "scriptPathConstants": 22,
+    "sourceLines": 1126
+  },
+  "normalization": {
+    "placeholders": {
+      "<BASE>": "isolated OS temporary workspace root (raw path and realpath)",
+      "<REPO>": "repository checkout root (raw path and realpath), only if a legacy output reports it",
+      "<VERSION>": "local package.json version, never a hardcoded release version"
+    },
+    "rules": [
+      "Replace the exact temporary workspace path (raw and realpath) with <BASE> before comparing output.",
+      "Replace the exact repository checkout path (raw and realpath) with <REPO> before comparing output.",
+      "Version output is peritia <VERSION>\\n with <VERSION> read from package.json.",
+      "No timestamps, hostnames, developer absolute paths or random values are stored in this fixture.",
+      "Do not normalize exit codes, stdout/stderr selection, whitespace, argument order or error wording.",
+      "Path-dependent digests in spec-contract/capability/activation JSON are asserted through selected non-digest fields plus exact wrapper/direct parity, not stored as frozen literal digests."
+    ]
+  },
+  "version": {
+    "flags": [
+      [
+        "--version"
+      ],
+      [
+        "-v"
+      ]
+    ],
+    "stdoutTemplate": "peritia <VERSION>\n",
+    "status": 0,
+    "stderr": ""
+  },
+  "help": [
+    {
+      "key": "root",
+      "args": [
+        "--help"
+      ],
+      "aliases": [
+        [
+          "-h"
+        ],
+        [
+          "help"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia <noun> <verb> [options]\n\nLocal Peritia CLI (CLI0 + CLI1 + CLI2 + CLI3 + CLI4 read-only, plus bounded\ndurable activation journal/reconciliation and cooperative project lock). Commands\nforward arguments to the existing scripts without a shell and preserve their\nstdout, stderr and exit status.\n\nTop-level first-run commands (not noun+verb):\n  init [options]        write a compact project profile (scripts/profile-init.mjs)\n  doctor [options]      read-only profile-scoped project readiness report (scripts/project-doctor.mjs)\n\nCommands:\n  eval list [skill]     list parsed eval cases (no model)\n  eval check [skill]    parse, validate and stage every fixture (no model)\n  eval run <skill> [n]  explicit paid/model draw through scripts/eval.mjs\n  eval compare <skill> <n> | <run-dir-a> <run-dir-b>\n                        explicit paid/model arm comparison, or model-free run-dir diff\n  eval inspect <run-dir>  stored status/leaks/replay (no model; --judge is explicit model use)\n  eval economics [options]  read-only model-free economics audit (audit-eval-economics)\n  skill lint --root <path>  lint SKILL.md files and their eval corpus\n  review packet [options]    collect a ReviewPacket (evidence only, not a gate)\n  review gate [options]      explicit fail-closed ReviewGateDecision (assessment; --enforce current observed facts)\n  evidence run <run-dir>...  read-only assessment of eval run directories\n  evidence audit [options]   read-only audit of evidence documentation citations\n  evidence status [options]  read-only store/run status and current-context unknowns\n  evidence list [options]    read-only stored-run listing with filters/limits\n  evidence show [options]    read-only detail for one stored run (--run)\n  evidence explain [options] read-only bidirectional evidence trace (--run)\n  evidence pending [options] read-only pending obligations over explicit bindings\n  evidence context [options] read-only bounded handover context\n  spec check [options]       read-only spec contract check (spec-check.mjs)\n  spec contract [options]    read-only SpecContract/readiness projection\n  spec frontier [options]    read-only DecisionFrontier/readiness validation\n  spec project [options]     read-only confirmed domain projection\n  implementation contract [options]  read-only implementation prompt contract validator\n  implementation receipt [options]   read-only implementation receipt validator\n  bootstrap state --json [options]   read-only RepositoryObservation (requires --json)\n  bootstrap rust [options]           read-only Rust profile or plan-only plan\n  capability list [options]          read-only capability inventory (discovery script)\n  capability show <id> [options]     read-only capability detail\n  capability doctor [options]        read-only capability/host/overlap findings\n  activation plan [options]          plan-only activation plan (capability-profile script)\n  activation apply [options]         explicit authorized project-local activation apply\n  activation rollback [options]      drift-refusing rollback of applied activation\n\nOptions:\n  --help, -h            show help (this or a command-specific help)\n  --version, -v         print the local package version\n\nPaths and roots:\n  eval forwards --root <path> to scripts/eval.mjs; omitting it preserves the\n  legacy installed-root discovery. skill lint requires --root <path>. Relative\n  paths resolve from the caller's current directory, exactly as the legacy\n  scripts do; use an absolute path when invoking from outside the repository.\n  spec check derives its git root from the caller cwd; CLI4 capability discovery\n  and activation plan default --project to the caller cwd and read native\n  project roots plus global host roots read-only (activation apply/rollback\n  write only exact project-local native roots and .peritia/activation state);\n  top-level init and doctor default --project to the caller cwd; bootstrap\n  script paths resolve relative to this checkout's entry point. Supported\n  runtime: Node 24.\n\nBoundaries: eval run and eval compare <skill> <n> are explicit paid/model\noperations whose isolation, resume, cache, early-stop and artifact behavior is\nthe legacy scripts' behavior; eval inspect status/--replay/--leaks, run-dir\ncompare and eval economics are model-free. Legacy JSON artifacts record\nper-draw execution.cost/tokens; text output/economics show tokens and duration,\nnot a new cost aggregate. review packet collects evidence only; review gate is\nthe explicit fail-closed gate decision (default assessment over supplied\nartifacts; --enforce freshly observes current facts through a protected local\nadapter/handover and exits 0 only for allow, 1 for deny/incomplete/\nrequires_approval, 2 for invalid/read/observation errors); evidence run/audit and the add-only\nevidence status/list/show/explain/pending/context queries are read-only\nassessments/data, not gate decisions, approval or permission. CLI3 spec/implementation/decision\nand bootstrap operations are read-only assessments/observations, never\nauthority; bootstrap state requires --json (legacy default text smoke mode is\nnot exposed). CLI4 capability discovery/doctor and activation plan remain\nread-only/plan-only; peritia activation apply requires the exact plan digest\nplus --yes and performs only project-local native-root link creation/replacement\nafter a bounded durable intent journal and preimage backup (temp+fsync+rename and\nparent-directory fsync where supported; fail closed before mutation if not),\nwith an apply receipt, preserving prior rollback ownership and reporting\nverified restoration or recovery-required from observed per-target state after\nfailure. An incomplete journal is refused without mutation/automatic retry.\nperitia activation rollback observes journal/backup/actual state, verifies the\napplied postimage and reconciles/restores matching targets, refusing ambiguous/\nunexpected/unreadable/drift state as recovery-required with no removals; repeat\nrecovery is an idempotent no-op. activation apply/rollback hold a minimal\ncooperative exclusive project-local lock at .peritia/activation/lock/owner.json\n(live/unreadable/malformed/unknown-version lock refuses exit 1 with zero writes;\nverified stale locks are reclaimed with atomic claim/recheck/restore; only the\ninvocation's own token is released in finally), and revalidate the full ancestor\npath chain/exact target immediately before every mutation/state write and\ncompensation step (no-clobber create-link symlink semantics; fail-closed race\nrefusals). peritia doctor reports additive read-only activation status without\nwriting, recovering or taking the lock; activation plan is read-only and does\nnot take the lock. Process termination vs power-loss/platform fsync limits are\ndocumented; supported lock/revalidation scope is POSIX macOS/Linux local\nproject filesystems with no NFS/cross-user/distributed/global lock or sandbox/\nPKI claim, and hostile same-user race/TOCTOU limits are documented.\nGlobal/personal root mutation/installer/registry/tarball/npm distribution\nremain unavailable. Top-level init writes only the explicit project\n.peritia/profile.json; top-level doctor is read-only. The wrapper adds no\ntrust, approval, merge, shell, model, network or flag-rewriting behavior.\n\nCommands not listed above (installer/registry/tarball/npm distribution and\ndeferred bootstrap authority/apply operations) are not part of CLI0–CLI4 and\nexit 2 without running a child.\n",
+      "stderr": ""
+    },
+    {
+      "key": "init",
+      "args": [
+        "init",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "init",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia init [options]\n\nForwarded to scripts/profile-init.mjs unchanged. Writes a compact\n.peritia/profile.json v1 for the project (defaults: OpenCode host and built-in\ncore profile). Options: --project <dir>, --host <list> (comma-separated or\nrepeatable: opencode, copilot, claude), --profile <core|python|rust>,\n--skill <id> (repeatable extras validated against the skills index), --json,\n--force, --skills <dir>, --skills-index <path>. The wrapper validates option\nsyntax only (unknown option or missing value exits 2 without a child).\nExit 0 created/overwritten, 1 refused existing profile without --force, 2\nusage/read/validation error. Writes only the project profile; never creates\nsymlinks, applies/installs, calls a model/network or mutates global config.\n",
+      "stderr": ""
+    },
+    {
+      "key": "doctor",
+      "args": [
+        "doctor",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "doctor",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia doctor [options]\n\nForwarded to scripts/project-doctor.mjs unchanged. Read-only, profile-scoped\nproject doctor over the project .peritia/profile.json v1: reports profile\nskills, project host roots, readiness, shadows/duplicates and recovery while\nsuppressing unrelated global skills, plus additive read-only activation\nstatus (inactive/applied/rolled_back/failed/verified-recovery/recovery-required/\nincomplete journal/broken plus an active boolean) with targets, affected\ntargets, errors and next steps in text and JSON. Options: --project <dir>, --profile <path>, --skills\n<dir>, --skills-index <path>, --json. The wrapper validates option syntax only\n(unknown option or missing value exits 2 without a child). Exit 0 profile\nresolved/ready/no blocking findings, 1 findings/conflicts/not ready, 2\nusage/read/parse error (missing/malformed profile hints at peritia init).\nNever writes, recovers, takes the activation lock, follows unsafe symlinks,\napplies, installs, removes, calls a model/network or mutates global host roots;\nactivation summary is not readiness authority.\n",
+      "stderr": ""
+    },
+    {
+      "key": "eval",
+      "args": [
+        "eval",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "eval",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia eval <verb> [options]\n\nVerbs:\n  list [skill]     list parsed eval cases (model-free)\n  check [skill]    parse, validate and stage every fixture (model-free)\n  run <skill> [n]  explicit paid/model draw through scripts/eval.mjs\n  compare <skill> <n> | <run-dir-a> <run-dir-b>\n                   explicit paid/model arm comparison, or model-free run-dir diff\n  inspect <run-dir>  stored status/leaks/replay; --judge is explicit model use\n  economics [options]  read-only model-free economics audit\n\nRun 'peritia eval <verb> --help' for options. Only these six eval verbs are\npart of CLI2; other verbs exit 2 without running a child.\n",
+      "stderr": ""
+    },
+    {
+      "key": "eval list",
+      "args": [
+        "eval",
+        "list",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "eval",
+          "list",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia eval list [skill] [options]\n\nForwarded to scripts/eval.mjs list. Lists cases and never calls a model.\nOptions: --root <path>, --case <n>, --tag <list>, --level <smoke|behavior|full>,\n--json.\nRoot semantics: --root <path> selects a skill root; omitting it preserves the\nlegacy installed-root discovery. Relative paths resolve from the caller's cwd.\n",
+      "stderr": ""
+    },
+    {
+      "key": "eval check",
+      "args": [
+        "eval",
+        "check",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "eval",
+          "check",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia eval check [skill] [options]\n\nForwarded to scripts/eval.mjs check. Parses, validates and dry-stages fixtures;\nnever calls a model. Options: --root <path>, --case <n>, --tag <list>, --json.\nRoot semantics: --root <path> selects a skill root; omitting it preserves the\nlegacy installed-root discovery. Relative paths resolve from the caller's cwd.\n",
+      "stderr": ""
+    },
+    {
+      "key": "eval run",
+      "args": [
+        "eval",
+        "run",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "eval",
+          "run",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia eval run <skill> [n] [options]\n\nForwarded to scripts/eval.mjs run. This is an explicit paid/model operation:\nthe wrapper adds no model, auth, budget or cost behavior. Legacy options include\n--root <path>, --model <model>, --agent <name>, --case <n>, --tag <list>,\n--level <smoke|behavior|full>, --timeout <s>, --stall-seconds <s>, --judge\n[model], --judge-threshold <ratio>, --json, --verbose, --resume <run-dir>,\n--repeat <n>, --min-pass <ratio>, --stop <passes>/<fails>,\n--concurrency <n>, --arm <with|without>. --level smoke stages only and never\ncalls a model. Run artifacts and cost/token fields remain the legacy shape.\n",
+      "stderr": ""
+    },
+    {
+      "key": "eval compare",
+      "args": [
+        "eval",
+        "compare",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "eval",
+          "compare",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia eval compare <skill> <n> [options]\n       peritia eval compare <run-dir-a> <run-dir-b> [--json]\n\nForwarded to scripts/eval.mjs compare. <skill> <n> is an explicit paid/model\narm comparison with legacy flags (--root, --model, --agent, --case, --tag,\n--level, --timeout, --stall-seconds, --judge, --judge-threshold, --json,\n--verbose, --repeat, --min-pass, --stop, --concurrency, --against <ref>,\n--refresh). Two run directories are the model-free regression diff and accept\nonly --json. Legacy exits/artifacts/cost fields are preserved; the wrapper\nadds no model or cost aggregate.\n",
+      "stderr": ""
+    },
+    {
+      "key": "eval inspect",
+      "args": [
+        "eval",
+        "inspect",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "eval",
+          "inspect",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia eval inspect <run-dir>... [options]\n\nForwarded to scripts/eval.mjs inspect. Stored status, --replay and --leaks are\nmodel-free; --judge <model|default> is explicit model use. Legacy options:\n--root <path>, --skill <id>, --case <n>, --json, --verbose, --judge <model>,\n--judge-threshold <ratio>, --dir <path>, --replay, --leaks, --all, --changed,\n--host-root <path>. Legacy outputs and exits (0/1/2) remain; no writes.\n",
+      "stderr": ""
+    },
+    {
+      "key": "eval economics",
+      "args": [
+        "eval",
+        "economics",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "eval",
+          "economics",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia eval economics [options]\n\nForwarded to scripts/audit-eval-economics.mjs. Read-only, model-free audit over\nstored eval runs. Legacy options: --store <dir>, --json, --help. Default store\nis ~/.local/share/opencode/evals/runs; a missing store is an audit finding with\nexit 0. Recorded tokens/timing are aggregated; phases/cache telemetry remains\nunknown; no cost aggregation or writes are added.\n",
+      "stderr": ""
+    },
+    {
+      "key": "skill",
+      "args": [
+        "skill",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "skill",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia skill <verb> [options]\n\nVerbs:\n  lint --root <path>    lint SKILL.md files and their eval corpus (model-free)\n\nRun 'peritia skill lint --help' for details. Other skill verbs are not part of\nCLI0 and exit 2.\n",
+      "stderr": ""
+    },
+    {
+      "key": "skill lint",
+      "args": [
+        "skill",
+        "lint",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "skill",
+          "lint",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia skill lint --root <path>\n\nForwarded to scripts/validate-skills.mjs --root <path>. Lints skill frontmatter,\ndescriptions, drift and eval corpus structure; reads only, never calls a model.\n--root <path> is required. Relative paths resolve from the caller's cwd.\n",
+      "stderr": ""
+    },
+    {
+      "key": "review",
+      "args": [
+        "review",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "review",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia review <verb> [options]\n\nVerbs:\n  packet [options]   collect a ReviewPacket from a git range and spec (evidence only, not a gate)\n  gate [options]     compute the explicit fail-closed ReviewGateDecision\n\nRun 'peritia review packet --help' or 'peritia review gate --help' for details.\nOther review verbs are not part of CLI1 and exit 2.\n",
+      "stderr": ""
+    },
+    {
+      "key": "review packet",
+      "args": [
+        "review",
+        "packet",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "review",
+          "packet",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia review packet [options]\n\nForwarded to scripts/review-packet.mjs unchanged. Collects a ReviewPacket from a\ngit range, spec and caller-supplied check descriptors; it is evidence collection,\nnot a gate decision or merge approval. Legacy options: --repo <dir>, --base <rev>,\n--head <rev>, --spec <repo-relative-path>, --checks <descriptor-json>,\n--receipt <file>, --trusted-producer <name@version>, --created-at <iso>,\n--id <packet-id>, --json. Relative paths resolve from the caller's cwd. The\nwrapper adds no trust and no filesystem/model/network behavior; check descriptors\nare handled by the legacy collector exactly as before. Legacy exit codes remain.\n\nExplicit opt-in project-local store publication: --store-publish (optional\n--store-run-id <run-id>) additionally publishes the exact collected packet and\nits embedded receipt artifacts under .peritia/evidence/runs/<run-id>/\n{manifest.json,artifacts/packet.json,receipts/} derived from --repo through the\nshared immutable evidence store adapter. Without --store-publish nothing is\nwritten and stdout/stderr/exits are byte-for-byte unchanged. Publication is\ndeterministic, no-clobber/conflict-refusing, and fails closed (exit 2, no\npartial trusted publication) on conflicts, unsafe paths, read-only filesystems\nor unsupported durability; the run id defaults to the packet digest. A\ndeterministic publication line goes to stderr; the packet output is unchanged.\n",
+      "stderr": ""
+    },
+    {
+      "key": "review gate",
+      "args": [
+        "review",
+        "gate",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "review",
+          "gate",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia review gate [options]\n       peritia review gate --stored-packet <run-id>/<artifact-ref> --store-project <dir>\n         --findings <file> --verdict <file>\n         [--trusted-producer <name@version>]... [--authorized-exception <file>]...\n         [--now <iso>] [--json]\n       peritia review gate --enforce --packet <file> --findings <file> --verdict <file>\n         --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path>\n         --checks <descriptor-json> [--trusted-producer <name@version>]...\n         [--authorized-exception <file>]... [--required-check <id>]...\n         [--now <iso>] [--json]\n       peritia review gate --enforce --stored-packet <run-id>/<artifact-ref>\n         [--store-project <dir>] --findings <file> --verdict <file>\n         --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path>\n         --checks <descriptor-json> [--trusted-producer <name@version>]...\n         [--authorized-exception <file>]... [--required-check <id>]...\n         [--now <iso>] [--json]\n\nForwarded to scripts/check-review-gate.mjs unchanged.\n\nAssessment (default) computes the pure fail-closed ReviewGateDecision (allow,\ndeny, incomplete, requires_approval) from --input <fixture.json> (assessment-\nonly) or --packet/--findings/--verdict. Assessment exits 0 for any valid gate\nresult and 2 for usage/read/JSON/argument errors; --input fixture gateOptions\nremain assessment-only and never supply enforcement authority.\n\nExplicit opt-in stored packet: --stored-packet <run-id>/<artifact-ref> replaces\n--packet with one exact stored reference resolved through the shared\nproject-local evidence store adapter (no implicit lookup, glob, guess or\nfallback). Assessment requires --store-project <dir>; --enforce uses --repo as\nthe project root when --store-project is omitted and refuses a mismatch when\nboth are supplied. The stored manifest/packet/receipt artifacts are validated\nfor schema/layout version, exact-byte and canonical-json digests, integrity,\nembedded-receipt lineage and path containment; missing/corrupt/conflicting/\nunsupported data exits 2 deterministically. Decisions, outputs, exits and\ncaller authority/trusted-producer/exception/required-check/--now/findings/\nverdict semantics are identical to the equivalent direct file; storage never\nuplifts trust or replaces fresh observation. The gate never writes.\n\n--enforce adds the explicit enforced review boundary: it freshly observes\ncurrent subject/spec/policy/required-check/input facts locally through the\nprotected caller-controlled adapter/handover using caller-supplied --checks\ndescriptors, treats packet receipts as claims, and takes trusted producers,\nauthorized exceptions, required checks and --now independently from the caller.\nEnforced exits: 0 only for allow, 1 for deny/incomplete/requires_approval, 2\nfor invalid invocation/read/observation error. --now is validated whenever\nsupplied and an expiring exception requires a valid independent --now (missing\nor invalid time never silently allows/approves). Exceptions are scoped and\nexternally authorized; no producer self-waiver. The command is read-only for\nrepository state, never merges, pushes, writes approvals or calls a model/\nnetwork; the wrapper adds no trust, approval or merge authority.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence",
+      "args": [
+        "evidence",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence <verb> [options]\n\nVerbs:\n  run <run-dir>...   read-only assessment of eval run directories (not a gate)\n  audit [options]    read-only audit of evidence document citations (not a gate)\n  status [options]   read-only project-local store/run status and required unknowns\n  list [options]     read-only stored-run listing with stable ids/filters/limits\n  show [options]     read-only detail for one stored run (--run required)\n  explain [options]  read-only bidirectional obligation/binding/predicate/receipt trace (--run required)\n  pending [options]  read-only pending obligations over explicit AC/OB/REASONS obligations and approved manual bindings\n  context [options]  read-only bounded handover context with deterministic byte/character cap\n\nRun 'peritia evidence <verb> --help' for options. The new status/list/show/\nexplain/pending/context verbs are strictly read-only queries over the\nproject-local evidence store: no writes, initialization, implicit check\nexecution, model or network; missing store is explicit, and absent current\nsubject/policy/required predicates/trusted producers/exceptions/authority/now\nstays unknown/ineligible. Results are assessment data only and never approval or\nan enforced gate allow. Exit 0 query completed/no findings (unknown/stale/\npending states are explicit data), 1 explicit findings/missing/corrupt/invalid,\n2 usage/read/parse error. The existing evidence run/audit behavior, args and\nexits are unchanged. Other evidence verbs exit 2 without a child.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence run",
+      "args": [
+        "evidence",
+        "run",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "run",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence run <run-dir>...\n\nForwarded to scripts/check-eval-run.mjs unchanged. Read-only assessment of one\nor more eval run directories for leaked reads, contamination, lost skill gates,\nmissing provenance, aborted draws or incomplete runs; it is not a gate decision\nor permission. Legacy output and exit codes remain (0 no findings, 1 findings,\n2 unreadable run dir). No model or network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence audit",
+      "args": [
+        "evidence",
+        "audit",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "audit",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence audit [options]\n\nForwarded to scripts/check-evidence.mjs unchanged. Read-only audit of cited run\ndirectories in coverage/matrix docs against the local store; it is an\nassessment, not a gate decision or permission. Legacy options: --store <dir>,\n--strict, --json. Legacy output and exit codes remain (0 no errors, 1 findings/\nstrict warning, 2 documents unreadable). No writes, model or network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence status",
+      "args": [
+        "evidence",
+        "status",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "status",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence status [--project <dir>] [--current <file>] [--json]\n\nRead-only status over the project-local evidence store (.peritia/evidence) and\nexplicit current context; forwards no writes, initialization, check execution,\nmodel or network. Reports store presence/empty, per-run states, counts and\nrequired unknowns. Absent current subject/policy/spec/trusted producers/\nrequired checks/exceptions/now stays unknown/ineligible. Exit 0 query completed\n(unknown/stale/pending states are explicit data), 1 explicit findings/missing/\ncorrupt/invalid, 2 usage/read/parse error. Never approval or an enforced gate\nallow.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence list",
+      "args": [
+        "evidence",
+        "list",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "list",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence list [--project <dir>] [--run <run-id>] [--spec <id>] [--limit <n>] [--json]\n\nRead-only stored-run listing with stable ids and deterministic ordering; reads\nthe store through the existing read-only adapter and validates stored artifacts\nat read time. --limit is bounded (1..5000). Missing/empty store is explicit.\nExit 0 query completed, 1 explicit findings/missing/corrupt/invalid, 2 usage/\nread/parse error. Never writes, runs checks, calls a model/network or grants\napproval.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence show",
+      "args": [
+        "evidence",
+        "show",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "show",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence show --run <run-id> [--project <dir>] [--current <file>] [--json]\n\nRead-only detail for one stored run: manifest/packet metadata, receipts,\nprovenance/eligibility, predicates, lineage, packet-embedded claims and current\ncontext unknowns. Artifact Markdown/messages are treated as untrusted data and\nare redacted/escaped; no raw logs or source are read. Exit 0 query completed,\n1 explicit findings/missing/corrupt/invalid, 2 usage/read/parse error. Never\napproval or an enforced gate allow.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence explain",
+      "args": [
+        "evidence",
+        "explain",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "explain",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence explain --run <run-id> [--obligation <id>] [--predicate <id>] [--current <file>] [--project <dir>] [--json]\n\nRead-only bidirectional trace: forward obligation -> binding -> predicate ->\nobservation/execution -> receipt -> assessment, and reverse predicate ->\nobservation/receipt -> obligation/required-check -> assessment, with explicit\nineligibility reasons. No graph DB or query DSL. Missing binding stays\nunresolved and current authority stays caller-supplied; exit 0 completed,\n1 findings/missing/corrupt/invalid, 2 usage/read/parse error. Never approval.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence pending",
+      "args": [
+        "evidence",
+        "pending",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "pending",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence pending [--run <run-id>] [--spec <id>] [--task <id>] [--obligation <id>] [--predicate <id>] [--current <file>] [--project <dir>] [--json]\n\nRead-only pending obligations projection over explicit AC/OB/REASONS-style\nobligations and first-slice manually confirmed bindings (confirmed: true plus\nconfirmed_by). Absent binding is unresolved; no requirement, authorization or\nmodel verdict is invented. Reports eligible/red/missing/stale/unknown/\nunresolved/ineligible states, scoped exceptions and actionable suggestions.\nExit 0 completed (states are explicit data), 1 explicit findings/missing/\ncorrupt/invalid/expired-or-mismatched-exception, 2 usage/read/parse error.\nNever approval or an enforced gate allow.\n",
+      "stderr": ""
+    },
+    {
+      "key": "evidence context",
+      "args": [
+        "evidence",
+        "context",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "evidence",
+          "context",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia evidence context [--project <dir>] [--current <file>] [--run <run-id>] [--spec <id>] [--task <id>] [--obligation <id>] [--predicate <id>] [--max-bytes <n>] [--max-chars <n>] [--json]\n\nRead-only bounded handover context: deterministic configurable byte/character\ncap (default 4096 bytes), stable references, current subject/policy/facts,\nrequired unknowns preserved under truncation, verified vs pending, next steps,\nexplicit truncation/omission markers and exclusions of raw logs/source/\ntranscripts/arbitrary instructions by default. Artifact Markdown is escaped and\nquoted as untrusted data. Exit 0 completed (truncation/unknown/stale/pending are\nexplicit data), 1 findings/missing/corrupt/invalid, 2 usage/read/parse error.\nNever approval or an enforced gate allow.\n",
+      "stderr": ""
+    },
+    {
+      "key": "spec",
+      "args": [
+        "spec",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "spec",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia spec <verb> [options]\n\nVerbs:\n  check [options]     read-only spec contract check (spec-check.mjs)\n  contract [options]  read-only SpecContract/readiness projection (spec-contract.mjs)\n  frontier [options]  read-only DecisionFrontier/readiness validation (decision-frontier.mjs)\n  project [options]   read-only confirmed domain projection (domain-projection.mjs)\n\nRun 'peritia spec <verb> --help' for options. All four are read-only inputs; none\nwrites, grants authority or changes policy. Other spec verbs exit 2 without a child.\n",
+      "stderr": ""
+    },
+    {
+      "key": "spec check",
+      "args": [
+        "spec",
+        "check",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "spec",
+          "check",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia spec check --spec <path> [--base <ref>] [--json]\n\nForwarded to scripts/spec-check.mjs unchanged. Checks exact paths, task and\ndependency links and spec body requirements; exit 0 no errors, 1 findings, 2\nusage/read/git error. Derives the repository root from the caller's cwd (git);\n--base reads that repo's diff, so invoke from inside the repository (an\nabsolute --spec path alone does not supply a git root). Read-only; no model.\n",
+      "stderr": ""
+    },
+    {
+      "key": "spec contract",
+      "args": [
+        "spec",
+        "contract",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "spec",
+          "contract",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia spec contract --spec <path> [--json]\n\nForwarded to scripts/spec-contract.mjs unchanged. Projects the existing spec\nMarkdown/frontmatter into a read-only SpecContract and proportional readiness\nreport; blocked/not-ready readiness is exit-0 data, usage/read/malformed spec is\nexit 2. Never writes, flips status or authorizes execution.\n",
+      "stderr": ""
+    },
+    {
+      "key": "spec frontier",
+      "args": [
+        "spec",
+        "frontier",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "spec",
+          "frontier",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia spec frontier --frontier <path> [--spec <path>] [--spec-id <id>] [--json]\n\nForwarded to scripts/decision-frontier.mjs unchanged. Validates a narrow\nDecisionFrontier, projects its OpenQuestionSet and optionally applies unresolved\nblockers to a spec readiness copy; exit 0 valid (readiness is data), 1 findings,\n2 usage/read error. Read-only; no model or network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "spec project",
+      "args": [
+        "spec",
+        "project",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "spec",
+          "project",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia spec project --glossary <path> --consumer <name> [--confirmed-by <who>] [--source <path>] [--json]\n       peritia spec project --domain <path> [--consumer <name>] [--json]\n\nForwarded to scripts/domain-projection.mjs unchanged. Projects only\nhuman-confirmed domain terms/invariants/examples/bounded contexts; Markdown\nremains the source. Exit 0 valid, 1 findings, 2 usage/read errors. Read-only; no\nmodel or network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "implementation",
+      "args": [
+        "implementation",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "implementation",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia implementation <verb> [options]\n\nVerbs:\n  contract [options]  read-only implementation prompt contract validator\n  receipt [options]   read-only implementation receipt validator\n\nRun 'peritia implementation <verb> --help' for options. Both validate only and\nnever write, call a model or grant authority. Other implementation verbs exit 2.\n",
+      "stderr": ""
+    },
+    {
+      "key": "implementation contract",
+      "args": [
+        "implementation",
+        "contract",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "implementation",
+          "contract",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia implementation contract --spec <path> --prompt <path> [--root <dir>] [--json] [--stamp]\n\nForwarded to scripts/implementation-contract.mjs unchanged. Validates an\nimplementation prompt against its ready spec; --stamp prints the prompt with\ngenerated contract_sha to stdout and never writes. --root supplies the\nread-dependency snapshot root (default cwd); exit 0 valid, 1 findings, 2\nusage/read error. Read-only; no model or network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "implementation receipt",
+      "args": [
+        "implementation",
+        "receipt",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "implementation",
+          "receipt",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia implementation receipt --receipt <path> --context <path> [--json]\n\nForwarded to scripts/implementation-receipt.mjs unchanged. Validates an\nImplementationReceipt against its observed context; exit 0 valid, 1 findings, 2\nusage/read error. Read-only JSON; no writes, model or network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "bootstrap",
+      "args": [
+        "bootstrap",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "bootstrap",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia bootstrap <verb> [options]\n\nVerbs:\n  state --json [options]  read-only RepositoryObservation (requires --json)\n  rust [options]          read-only Rust profile or plan-only Rust bootstrap plan\n\nRun 'peritia bootstrap state --help' or 'peritia bootstrap rust --help' for\noptions. state requires --json; legacy default text state mode can execute\nrepository smoke commands and is not exposed by the wrapper. rust --plan is\nplan-only; no apply/write authority is exposed.\n",
+      "stderr": ""
+    },
+    {
+      "key": "bootstrap state",
+      "args": [
+        "bootstrap",
+        "state",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "bootstrap",
+          "state",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia bootstrap state --json [--scope <relative-dir>] [dir]\n\nForwarded to skills/bootstrap-project-harness/scripts/harness-state.mjs with\n--json. The wrapper requires --json and rejects its absence with exit 2 on\nstderr without starting a child; --json, --scope and optional dir are forwarded\nunchanged. Returns the pure read-only RepositoryObservation: exit 0 readable,\n64 unreadable/scope error. Legacy default text mode (which can run just smoke or\npy_compile) is intentionally not exposed. No writes, model or network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "bootstrap rust",
+      "args": [
+        "bootstrap",
+        "rust",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "bootstrap",
+          "rust",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia bootstrap rust [--json] [--plan] [--activity <activity>] [dir]\n\nForwarded to skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs\nunchanged. Reads Cargo.toml and existing toolchain/hook/CI files; default prints\nthe Rust profile summary, --json prints the RustProjectProfile, --plan prints a\nplan-only Rust bootstrap plan. Exit 0, 2 usage, 64 unreadable dir. Detection and\nplanning never write, install, execute cargo or use the network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "capability",
+      "args": [
+        "capability",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "capability",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia capability <verb> [options]\n\nVerbs:\n  list [options]       read-only inventory of indexed and observed skills\n  show <id> [options]  read-only detail for one skill\n  doctor [options]     read-only host, overlap, conflict and readiness findings\n\nRun 'peritia capability <verb> --help' for options. All three forward to\nscripts/capability-discovery.mjs unchanged: read-only native project/global root\ndiscovery (priority OpenCode -> GitHub Copilot CLI -> Claude) with no writes,\napply, installer, shell, model, network or global mutation. Other capability\nverbs exit 2 without a child.\n",
+      "stderr": ""
+    },
+    {
+      "key": "capability list",
+      "args": [
+        "capability",
+        "list",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "capability",
+          "list",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia capability list [options]\n\nForwarded to scripts/capability-discovery.mjs unchanged. Read-only inventory of\nindexed skills and observed project/global native roots. Options: --project\n<dir>, --host <list>, --skill <id>, --skills <dir>, --skills-index <path>,\n--json. Exit 0 no errors, 1 findings/conflicts/unsupported hosts, 2 usage/read/\nparse error. Reports paths/source, installed/discoverable, managed/unmanaged\nownership, shadows/duplicates/cross-host overlaps, host availability/version/\nunsupported and readiness/recovery; unknown telemetry stays unknown. Never\nwrites, applies, installs or mutates global roots.\n",
+      "stderr": ""
+    },
+    {
+      "key": "capability show",
+      "args": [
+        "capability",
+        "show",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "capability",
+          "show",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia capability show <id> [options]\n       peritia capability show --skill <id> [options]\n\nForwarded to scripts/capability-discovery.mjs unchanged. Read-only detail for\none skill: occurrences, resolved path/source, ownership, shadows/duplicates,\nprerequisites, readiness and recovery. Options: --project <dir>, --host <list>,\n--skill <id>, --skills <dir>, --skills-index <path>, --json. A missing skill is\na finding (exit 1); unknown telemetry is never reported as ready. Never writes,\napplies, installs or mutates global roots.\n",
+      "stderr": ""
+    },
+    {
+      "key": "capability doctor",
+      "args": [
+        "capability",
+        "doctor",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "capability",
+          "doctor",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia capability doctor [options]\n\nForwarded to scripts/capability-discovery.mjs unchanged. Read-only host, root,\noverlap, conflict, prerequisite and readiness findings with actionable recovery\ntext. Options: --project <dir>, --host <list>, --skill <id>, --skills <dir>,\n--skills-index <path>, --json. Exit 0 no errors, 1 findings/conflicts/unsupported\nhosts, 2 usage/read/parse error. Never writes, applies, installs, removes,\ncalls a model/network or mutates global roots.\n",
+      "stderr": ""
+    },
+    {
+      "key": "activation",
+      "args": [
+        "activation",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "activation",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia activation <verb> [options]\n\nVerbs:\n  plan [options]      deterministic read-only plan for .peritia/profile.json\n  apply [options]     explicit authorized project-local apply (plan digest + --yes)\n  rollback [options]  drift-refusing rollback/recovery of the latest transaction\n\nRun 'peritia activation <verb> --help' for options. plan is plan-only and\nread-only (no lock, no mutation). apply/rollback hold a minimal cooperative\nexclusive project-local lock at .peritia/activation/lock/owner.json: a\nlive/unreadable/malformed/unknown-version/unsafe lock refuses exit 1 with zero\nwrites; a verified stale lock is reclaimed with atomic claim/recheck/restore\nwithout breaking a live owner or concurrent reclaimer; only the invocation's\nown token is released in finally. apply writes a bounded durable intent journal\nand preimage backup (temp+fsync+rename + parent-directory fsync where\nsupported; fail closed before mutation if durability cannot be established),\nrevalidates the full ancestor path chain/exact target immediately before every\nmutation/state write/compensation (no-clobber create-link; fail-closed race\nrefusals), creates/replaces only managed project-local native-root links and\nwrites an apply receipt; incomplete journals are refused. On failure it\nattempts compensation only on matching produced state, observes every\ntransaction target and reports verified restoration or recovery-required with\nnext steps; prior rollback ownership is restored or preserved in the journal.\nrollback observes journal/backup/target state, verifies the applied postimage\nand reconciles/restores matching targets, refusing ambiguous/unexpected/\nunreadable/drift state as recovery-required; repeat recovery is an idempotent\nno-op. No command touches unmanaged/conflict/unexpected targets, global/\npersonal roots, a shell, a model, the network or argv rewriting. Supported\nlock/revalidation scope is POSIX macOS/Linux local project filesystems: no\nNFS/cross-user/distributed/global lock or sandbox/PKI claim, and hostile\nsame-user race/TOCTOU limits are documented; power-loss durability is not\nclaimed beyond implemented fsync/atomic-rename behavior.\nInstaller/registry/tarball/npm distribution remains unavailable.\nOther activation verbs exit 2 without a child.\n",
+      "stderr": ""
+    },
+    {
+      "key": "activation plan",
+      "args": [
+        "activation",
+        "plan",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "activation",
+          "plan",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia activation plan [options]\n\nForwarded to scripts/capability-profile.mjs unchanged. Resolves\n.peritia/profile.json v1 over indexed skill metadata and observed project-local\nnative roots into a deterministic, read-only plan. Options: --profile <path>,\n--project <dir>, --skills <dir>, --skills-index <path>, --host <list>, --json,\n--help. Exit 0 no blocking findings, 1 findings/conflicts, 2 usage/read/JSON\nparse error. Plan-only: never takes the activation lock, never writes, applies,\ninstalls, removes or mutates global roots; no model/network.\n",
+      "stderr": ""
+    },
+    {
+      "key": "activation apply",
+      "args": [
+        "activation",
+        "apply",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "activation",
+          "apply",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia activation apply [options]\n\nForwarded to scripts/activation-apply.mjs unchanged. Requires the exact\n--plan-digest <sha256:...> plus --yes; refuses stale/mismatched/blocking/\nconflict/unsafe/drifted plans with no writes. Holds a minimal cooperative\nexclusive project-local lock at .peritia/activation/lock/owner.json (versioned\nowner metadata token/pid/timestamps; atomic exclusive directory creation; released\nonly for its own token in finally). A live, unreadable, malformed, unknown-\nversion or unsafe lock refuses with exit 1 and zero writes; a verified stale\nlock (dead owner pid, same host, matching token) is reclaimed with atomic\nrename claim/recheck/restore so a concurrent live lock or reclaimer is never\nsilently removed; unknown liveness/permission errors fail closed as held and\nthere is no automatic retry. plan/read-only doctor do not take the lock.\nWrites project-local state only: bounded durable intent journal\n.peritia/activation/journal.json (kind/schema version/phase/operation\nexpectations/digest) and preimage backup .peritia/activation/backup.json before\nany mutation using same-directory temp, file fsync, atomic rename and\nparent-directory fsync where supported; fails closed before mutation if\ndurable preimage/journal cannot be established. Revalidates the full ancestor\npath chain (lstat/realpath containment inside exact project root, no symlink\nancestor escape) and exact target state immediately before every mutation/\nstate write/backup/journal/receipt write and each compensation step; create-\nlink uses exclusive no-clobber symlink creation (EEXIST refuses), while\nreplace uses atomic temp+rename after final revalidation (rename/unlink remain\nunconditional, documented same-user TOCTOU residual). Parent swaps, symlink\nescapes, appeared/changed/drifted targets, unmanaged/conflicting entries or\nunsupported semantics fail closed without outside/unmanaged overwrite or\nrecursive deletion, reporting expected/observed facts and recovery-required\nnext steps. Creates/replaces symlinks inside exact native project roots\n(.opencode/skills, .github/skills, .claude/skills), and writes apply receipt\n.peritia/activation/receipt.json (schema 1.0.0). On failure it attempts\ncompensation only on targets matching produced state and observes every\ntransaction target, reporting verified restoration only when every touched\ntarget matches its expected preimage, otherwise recovery-required/partial with\nexpected vs observed state, affected targets, deduplicated errors and next\nsteps. Applying over an existing applied receipt/backup preserves prior\nrollback ownership (verified failure restores prior receipt/backup; recovery-\nrequired preserves prior data in the journal). Incomplete/interrupted journal\nis refused with no new mutation or automatic retry (run rollback). Repeat\napply with matching applied postimage and skip/preserve-only plans are no-ops.\nOptions: --project <dir>, --plan-digest <digest>, --yes, --profile <path>,\n--skills <dir>, --skills-index <path>, --created-at <iso>, --json, --help.\nExit 0 applied/no-op, 1 refused (lock-busy/lock-malformed/lock-incompatible/\nlock-unsafe/lock-unreadable, stale/conflict/revalidation race/incomplete-\njournal) or failure (verified restoration or recovery-required; inspect\nrecovery facts), 2 usage/read/parse/invalid timestamp. Never claims restoration\nfrom attempted writes, overwrites/removes unexpected/unmanaged entries, mutates\nglobal roots, runs a shell or calls a model/network. Process termination/atomic\nordering relies on implemented fsync/rename semantics; power-loss durability is\nnot claimed on unsupported platforms/filesystems. Supported lock/revalidation\nscope is POSIX macOS/Linux local project filesystems: no NFS/cross-user/\ndistributed/global lock or sandbox/PKI claim; a hostile same-user process\nignoring the cooperative lock or racing the final rename/unlink instant is a\ndocumented residual limit.\n",
+      "stderr": ""
+    },
+    {
+      "key": "activation rollback",
+      "args": [
+        "activation",
+        "rollback",
+        "--help"
+      ],
+      "aliases": [
+        [
+          "activation",
+          "rollback",
+          "-h"
+        ]
+      ],
+      "status": 0,
+      "stdout": "Usage: peritia activation rollback [options]\n\nForwarded to scripts/activation-rollback.mjs unchanged. Holds a minimal\ncooperative exclusive project-local lock at .peritia/activation/lock/owner.json\n(versioned owner metadata token/pid/timestamps; atomic exclusive directory creation;\nreleased only for its own token in finally). A live, unreadable, malformed,\nunknown-version or unsafe lock refuses with exit 1 and zero removals/writes; a\nverified stale lock (dead owner pid, same host, matching token) is reclaimed\nwith atomic rename claim/recheck/restore so a concurrent live lock or reclaimer\nis never silently removed; unknown liveness/permission errors fail closed as\nheld and there is no automatic retry. Read-only doctor and plan-only activation\nplan do not take the lock. Reads .peritia/activation/receipt.json, backup.json\nand journal.json, verifies every touched target still matches the applied\npostimage, removes only links created by that apply and restores only replaced\nmanaged preimages, updates the receipt to rolled_back and finalizes the\njournal; repeat rollback is an idempotent no-op. Immediately before every\nunlink/mutation/rename/state write and each compensation step it revalidates\nthe full ancestor path chain (lstat/realpath containment inside exact project\nroot, no symlink ancestor escape) and exact target/state; replace/restore\nrevalidates managed state before atomic temp+rename, while rename/unlink remain\nunconditional (documented hostile same-user TOCTOU residual). Parent swaps,\nsymlink escapes, drifted/appeared/conflicting/unreadable targets fail closed\nwithout outside/unmanaged overwrite or recursive deletion, reporting expected/\nobserved facts and recovery-required next steps. Interrupted transactions\n(incomplete prepared/mutating/rolling-back or inconsistent applied journal) are\nobserved target-by-target from journal+backup+actual state: matching preimage/\napplied-postimage targets are reconciled/restored safely (prior applied\nrollback ownership is continued), already restored state is a verified no-op,\nand ambiguous/unexpected/unreadable state is reported as recovery-required\nwith expected/observed state, affected targets, errors and next steps without\ntouching it. Drift/missing/non-applied/unsafe state is refused with zero\nremovals. On failure it attempts compensation only on targets matching the\nattempted rollback state and observes every transaction target against the\napplied postimage, reporting verified prior-state recovery only when every\ntouched target matches, otherwise recovery-required/partial (never claims\nreversion from attempted writes). Options: --project <dir>, --profile <path>,\n--skills <dir>, --skills-index <path>, --created-at <iso>, --json, --help.\nExit 0 rolled_back/no-op, 1 missing/non-applied/incomplete-journal/drift/\nlock-busy/lock-malformed/lock-incompatible/lock-unsafe/lock-unreadable/\nrevalidation race/failure (verified recovery or recovery-required), 2\nusage/read/parse/malformed/version-incompatible/invalid timestamp. Never\nremoves unmanaged/unknown/unexpected targets, follows symlinked state/host\nroots outside the project, mutates global roots, runs a shell or calls a\nmodel/network. Supported lock/revalidation scope is POSIX macOS/Linux local\nproject filesystems: no NFS/cross-user/distributed/global lock or sandbox/PKI\nclaim; hostile same-user race limits are documented.\n",
+      "stderr": ""
+    }
+  ],
+  "helpOverrides": [
+    {
+      "id": "root-extra-arg",
+      "args": [
+        "--help",
+        "extra"
+      ],
+      "helpKey": "root"
+    },
+    {
+      "id": "root-help-word-extra",
+      "args": [
+        "help",
+        "extra"
+      ],
+      "helpKey": "root"
+    },
+    {
+      "id": "eval-list-extra-flag",
+      "args": [
+        "eval",
+        "list",
+        "--help",
+        "--wat"
+      ],
+      "helpKey": "eval list"
+    },
+    {
+      "id": "capability-show-double-dash",
+      "args": [
+        "capability",
+        "show",
+        "--",
+        "--help"
+      ],
+      "helpKey": "capability show"
+    },
+    {
+      "id": "bootstrap-state-help-before-json-check",
+      "args": [
+        "bootstrap",
+        "state",
+        "--scope",
+        "x",
+        "--help"
+      ],
+      "helpKey": "bootstrap state"
+    },
+    {
+      "id": "init-help-before-valid-option",
+      "args": [
+        "init",
+        "--help",
+        "--project",
+        "x"
+      ],
+      "helpKey": "init"
+    }
+  ],
+  "errors": [
+    {
+      "id": "none",
+      "args": [],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: missing command\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "root-unknown-option",
+      "args": [
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat'\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "root-unknown-short-option",
+      "args": [
+        "-x"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '-x'\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "root-double-dash",
+      "args": [
+        "--"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--'\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "root-unknown-command",
+      "args": [
+        "unknown"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown command 'unknown'\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "root-unknown-command-with-args",
+      "args": [
+        "unknown",
+        "verb"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown command 'unknown'\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-unknown-option",
+      "args": [
+        "init",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for init\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-unknown-short-option",
+      "args": [
+        "init",
+        "-x"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '-x' for init\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-missing-project-value",
+      "args": [
+        "init",
+        "--project"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-missing-host-value",
+      "args": [
+        "init",
+        "--host"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --host requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-profile-value-starts-with-double-dash",
+      "args": [
+        "init",
+        "--profile",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --profile requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-missing-skill-value",
+      "args": [
+        "init",
+        "--skill"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --skill requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-skill-value-help",
+      "args": [
+        "init",
+        "--skill",
+        "--help"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --skill requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-duplicate-option-missing-second-value",
+      "args": [
+        "init",
+        "--project",
+        "x",
+        "--project"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-extra-positional",
+      "args": [
+        "init",
+        "extra"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument 'extra' for init\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-json-extra-positional",
+      "args": [
+        "init",
+        "--json",
+        "extra"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument 'extra' for init\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-help-plus-unknown-option",
+      "args": [
+        "init",
+        "--help",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for init\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-unknown-option-plus-help",
+      "args": [
+        "init",
+        "--wat",
+        "--help"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for init\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "init-double-dash",
+      "args": [
+        "init",
+        "--"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--' for init\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-unknown-option",
+      "args": [
+        "doctor",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for doctor\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-missing-project-value",
+      "args": [
+        "doctor",
+        "--project"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-project-value-help",
+      "args": [
+        "doctor",
+        "--project",
+        "--help"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-help-missing-project-value",
+      "args": [
+        "doctor",
+        "-h",
+        "--project"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-profile-value-starts-with-double-dash",
+      "args": [
+        "doctor",
+        "--profile",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --profile requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-unsupported-host-option",
+      "args": [
+        "doctor",
+        "--host",
+        "opencode"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--host' for doctor\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-extra-positional",
+      "args": [
+        "doctor",
+        "extra"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument 'extra' for doctor\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "doctor-unknown-option-after-json",
+      "args": [
+        "doctor",
+        "--json",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for doctor\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "eval-missing-verb",
+      "args": [
+        "eval"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: eval needs a verb: list, check, run, compare, inspect or economics\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "eval-unknown-verb",
+      "args": [
+        "eval",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown eval verb 'wat' (CLI2 supports list, check, run, compare, inspect and economics only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "eval-unknown-verb-with-help",
+      "args": [
+        "eval",
+        "wat",
+        "--help"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown eval verb 'wat' (CLI2 supports list, check, run, compare, inspect and economics only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "eval-unknown-verb-with-json",
+      "args": [
+        "eval",
+        "wat",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown eval verb 'wat' (CLI2 supports list, check, run, compare, inspect and economics only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-missing-verb",
+      "args": [
+        "skill"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: skill needs a verb: lint\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-unknown-verb",
+      "args": [
+        "skill",
+        "watch"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown skill verb 'watch' (CLI0 supports lint only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-unknown-verb-with-help",
+      "args": [
+        "skill",
+        "watch",
+        "--help"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown skill verb 'watch' (CLI0 supports lint only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-missing-root",
+      "args": [
+        "skill",
+        "lint"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: skill lint requires --root <path>\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-missing-root-value",
+      "args": [
+        "skill",
+        "lint",
+        "--root"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --root requires a path\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-empty-root-value",
+      "args": [
+        "skill",
+        "lint",
+        "--root",
+        ""
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --root requires a path\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-root-value-starts-with-double-dash",
+      "args": [
+        "skill",
+        "lint",
+        "--root",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --root requires a path\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-unexpected-switch",
+      "args": [
+        "skill",
+        "lint",
+        "--root",
+        "skills",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument '--json' for skill lint\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-unexpected-positional",
+      "args": [
+        "skill",
+        "lint",
+        "--root",
+        "skills",
+        "extra"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument 'extra' for skill lint\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-duplicate-root",
+      "args": [
+        "skill",
+        "lint",
+        "--root",
+        "skills",
+        "--root",
+        "skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument '--root' for skill lint\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-unknown-option",
+      "args": [
+        "skill",
+        "lint",
+        "--wat",
+        "skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for skill lint\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-missing-root-flag",
+      "args": [
+        "skill",
+        "lint",
+        "skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: skill lint requires --root <path>\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "skill-lint-double-dash",
+      "args": [
+        "skill",
+        "lint",
+        "--",
+        "skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--' for skill lint\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "review-missing-verb",
+      "args": [
+        "review"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: review needs a verb: packet or gate\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "review-unknown-verb",
+      "args": [
+        "review",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown review verb 'wat' (CLI1 supports packet and gate only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "review-unknown-verb-with-help",
+      "args": [
+        "review",
+        "wat",
+        "--help"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown review verb 'wat' (CLI1 supports packet and gate only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "evidence-missing-verb",
+      "args": [
+        "evidence"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: evidence needs a verb: run, audit, status, list, show, explain, pending or context\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "evidence-unknown-verb",
+      "args": [
+        "evidence",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown evidence verb 'wat' (supported: run, audit, status, list, show, explain, pending, context)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "evidence-unsupported-verb-lint",
+      "args": [
+        "evidence",
+        "lint"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown evidence verb 'lint' (supported: run, audit, status, list, show, explain, pending, context)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "evidence-unsupported-verb-store",
+      "args": [
+        "evidence",
+        "store"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown evidence verb 'store' (supported: run, audit, status, list, show, explain, pending, context)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "spec-missing-verb",
+      "args": [
+        "spec"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: spec needs a verb: check, contract, frontier or project\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "spec-unknown-verb",
+      "args": [
+        "spec",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown spec verb 'wat' (CLI3 supports check, contract, frontier and project only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "spec-unknown-verb-with-json",
+      "args": [
+        "spec",
+        "wat",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown spec verb 'wat' (CLI3 supports check, contract, frontier and project only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "implementation-missing-verb",
+      "args": [
+        "implementation"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: implementation needs a verb: contract or receipt\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "implementation-unknown-verb",
+      "args": [
+        "implementation",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown implementation verb 'wat' (CLI3 supports contract and receipt only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "bootstrap-missing-verb",
+      "args": [
+        "bootstrap"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: bootstrap needs a verb: state or rust\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "bootstrap-unknown-verb",
+      "args": [
+        "bootstrap",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown bootstrap verb 'wat' (CLI3 supports state and rust only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "bootstrap-state-missing-json",
+      "args": [
+        "bootstrap",
+        "state"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: bootstrap state requires --json\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "bootstrap-state-positional-without-json",
+      "args": [
+        "bootstrap",
+        "state",
+        "skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: bootstrap state requires --json\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "bootstrap-state-scope-without-json",
+      "args": [
+        "bootstrap",
+        "state",
+        "--scope",
+        "skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: bootstrap state requires --json\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-missing-verb",
+      "args": [
+        "capability"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: capability needs a verb: list, show or doctor\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-unknown-verb",
+      "args": [
+        "capability",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown capability verb 'wat' (CLI4 read-only supports list, show and doctor only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-unsupported-apply",
+      "args": [
+        "capability",
+        "apply"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown capability verb 'apply' (CLI4 read-only supports list, show and doctor only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-missing-skill",
+      "args": [
+        "capability",
+        "show"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: capability show requires a skill id\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-json-without-skill",
+      "args": [
+        "capability",
+        "show",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: capability show requires a skill id\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-project-without-skill",
+      "args": [
+        "capability",
+        "show",
+        "--project",
+        "skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: capability show requires a skill id\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-missing-skill-value",
+      "args": [
+        "capability",
+        "show",
+        "--skill"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --skill requires a skill id\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-skill-value-starts-with-double-dash",
+      "args": [
+        "capability",
+        "show",
+        "--skill",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --skill requires a skill id\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-missing-project-value",
+      "args": [
+        "capability",
+        "show",
+        "--project"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-missing-host-value",
+      "args": [
+        "capability",
+        "show",
+        "--host"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --host requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-missing-skills-value",
+      "args": [
+        "capability",
+        "show",
+        "--skills"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --skills requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-missing-skills-index-value",
+      "args": [
+        "capability",
+        "show",
+        "--skills-index",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --skills-index requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "capability-show-double-dash-only",
+      "args": [
+        "capability",
+        "show",
+        "--"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: capability show requires a skill id\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-missing-verb",
+      "args": [
+        "activation"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: activation needs a verb: plan, apply or rollback\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-unknown-verb",
+      "args": [
+        "activation",
+        "wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown activation verb 'wat' (CLI4 supports plan, apply and rollback only)\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-apply-unknown-option",
+      "args": [
+        "activation",
+        "apply",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for activation apply\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-apply-missing-plan-digest-value",
+      "args": [
+        "activation",
+        "apply",
+        "--plan-digest"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --plan-digest requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-apply-plan-digest-value-help",
+      "args": [
+        "activation",
+        "apply",
+        "--plan-digest",
+        "--help"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --plan-digest requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-apply-missing-project-value",
+      "args": [
+        "activation",
+        "apply",
+        "--project"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-apply-extra-positional",
+      "args": [
+        "activation",
+        "apply",
+        "extra"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument 'extra' for activation apply\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-apply-help-plus-unknown-option",
+      "args": [
+        "activation",
+        "apply",
+        "--help",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for activation apply\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-rollback-unknown-option",
+      "args": [
+        "activation",
+        "rollback",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for activation rollback\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-rollback-unsupported-yes",
+      "args": [
+        "activation",
+        "rollback",
+        "--yes"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--yes' for activation rollback\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-rollback-missing-project-value",
+      "args": [
+        "activation",
+        "rollback",
+        "--project"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --project requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-rollback-created-at-value-starts-with-double-dash",
+      "args": [
+        "activation",
+        "rollback",
+        "--created-at",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: --created-at requires a value\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-rollback-extra-positional",
+      "args": [
+        "activation",
+        "rollback",
+        "extra"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unexpected argument 'extra' for activation rollback\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    },
+    {
+      "id": "activation-rollback-help-plus-unknown-option",
+      "args": [
+        "activation",
+        "rollback",
+        "--help",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "peritia: unknown option '--wat' for activation rollback\nTry 'peritia --help' for usage.\n",
+      "noChild": true
+    }
+  ],
+  "prototypeKeys": {
+    "keys": [
+      "constructor",
+      "toString",
+      "__proto__",
+      "hasOwnProperty",
+      "valueOf",
+      "prototype"
+    ],
+    "nouns": [
+      {
+        "noun": "eval",
+        "message": "unknown eval verb '<KEY>' (CLI2 supports list, check, run, compare, inspect and economics only)"
+      },
+      {
+        "noun": "evidence",
+        "message": "unknown evidence verb '<KEY>' (supported: run, audit, status, list, show, explain, pending, context)"
+      },
+      {
+        "noun": "spec",
+        "message": "unknown spec verb '<KEY>' (CLI3 supports check, contract, frontier and project only)"
+      },
+      {
+        "noun": "implementation",
+        "message": "unknown implementation verb '<KEY>' (CLI3 supports contract and receipt only)"
+      },
+      {
+        "noun": "capability",
+        "message": "unknown capability verb '<KEY>' (CLI4 read-only supports list, show and doctor only)"
+      },
+      {
+        "noun": "skill",
+        "message": "unknown skill verb '<KEY>' (CLI0 supports lint only)"
+      },
+      {
+        "noun": "review",
+        "message": "unknown review verb '<KEY>' (CLI1 supports packet and gate only)"
+      },
+      {
+        "noun": "bootstrap",
+        "message": "unknown bootstrap verb '<KEY>' (CLI3 supports state and rust only)"
+      },
+      {
+        "noun": "activation",
+        "message": "unknown activation verb '<KEY>' (CLI4 supports plan, apply and rollback only)"
+      }
+    ],
+    "variants": [
+      [
+        "<NOUN>",
+        "<KEY>"
+      ]
+    ],
+    "extraVariants": [
+      [
+        "evidence",
+        "<KEY>",
+        "--help"
+      ],
+      [
+        "evidence",
+        "<KEY>",
+        "--json"
+      ],
+      [
+        "spec",
+        "<KEY>",
+        "--json"
+      ],
+      [
+        "capability",
+        "<KEY>",
+        "--json"
+      ]
+    ],
+    "format": "peritia: <MESSAGE>\nTry 'peritia --help' for usage.\n",
+    "status": 2,
+    "stdout": "",
+    "noChild": true
+  },
+  "groups": {
+    "topLevel": {
+      "init": {
+        "kind": "top-level",
+        "forwardScript": "scripts/profile-init.mjs",
+        "valueOptions": [
+          "--project",
+          "--host",
+          "--profile",
+          "--skill",
+          "--skills",
+          "--skills-index"
+        ],
+        "switchOptions": [
+          "--json",
+          "--force"
+        ],
+        "wrapperValidation": "syntax-only: --help/-h prints help; unknown options, missing option values (including values starting with --) and unexpected positional arguments exit 2 without a child; otherwise argv is forwarded unchanged",
+        "forwarding": "rest argv unchanged"
+      },
+      "doctor": {
+        "kind": "top-level",
+        "forwardScript": "scripts/project-doctor.mjs",
+        "valueOptions": [
+          "--project",
+          "--profile",
+          "--skills",
+          "--skills-index"
+        ],
+        "switchOptions": [
+          "--json"
+        ],
+        "wrapperValidation": "syntax-only: --help/-h prints help; unknown options, missing option values (including values starting with --) and unexpected positional arguments exit 2 without a child; otherwise argv is forwarded unchanged",
+        "forwarding": "rest argv unchanged"
+      }
+    },
+    "nouns": {
+      "eval": {
+        "verbs": {
+          "list": {
+            "forwardScript": "scripts/eval.mjs",
+            "argvPrefix": [
+              "list"
+            ],
+            "help": "eval list"
+          },
+          "check": {
+            "forwardScript": "scripts/eval.mjs",
+            "argvPrefix": [
+              "check"
+            ],
+            "help": "eval check"
+          },
+          "run": {
+            "forwardScript": "scripts/eval.mjs",
+            "argvPrefix": [
+              "run"
+            ],
+            "help": "eval run",
+            "boundary": "explicit paid/model when actually run"
+          },
+          "compare": {
+            "forwardScript": "scripts/eval.mjs",
+            "argvPrefix": [
+              "compare"
+            ],
+            "help": "eval compare",
+            "boundary": "explicit paid/model for <skill> <n>; model-free for two run dirs"
+          },
+          "inspect": {
+            "forwardScript": "scripts/eval.mjs",
+            "argvPrefix": [
+              "inspect"
+            ],
+            "help": "eval inspect",
+            "boundary": "model-free except explicit --judge"
+          },
+          "economics": {
+            "forwardScript": "scripts/audit-eval-economics.mjs",
+            "argvPrefix": [],
+            "help": "eval economics"
+          }
+        },
+        "help": "eval",
+        "verbLookup": "own-property only",
+        "helpRule": "noun rest[0] --help/-h; verb help when --help/-h appears anywhere in verb args after a known verb",
+        "forwarding": "known verb args forwarded unchanged (eval.mjs receives verb + args; economics receives args only)"
+      },
+      "skill": {
+        "verbs": {
+          "lint": {
+            "forwardScript": "scripts/validate-skills.mjs",
+            "argvPrefix": [
+              "--root"
+            ],
+            "help": "skill lint",
+            "wrapperValidation": "requires exactly --root <path>; help anywhere in verb args prints help; missing root, missing value, value starting with --, unknown option, extra args and duplicate --root exit 2 without a child"
+          }
+        },
+        "help": "skill",
+        "verbLookup": "strict equality lint only",
+        "forwarding": "forwards exactly [\"--root\", <path>]"
+      },
+      "review": {
+        "verbs": {
+          "packet": {
+            "forwardScript": "scripts/review-packet.mjs",
+            "argvPrefix": [],
+            "help": "review packet"
+          },
+          "gate": {
+            "forwardScript": "scripts/check-review-gate.mjs",
+            "argvPrefix": [],
+            "help": "review gate"
+          }
+        },
+        "help": "review",
+        "verbLookup": "strict equality packet/gate only",
+        "helpRule": "verb help when --help/-h appears anywhere in verb args",
+        "forwarding": "verb args forwarded unchanged"
+      },
+      "evidence": {
+        "verbs": {
+          "run": {
+            "forwardScript": "scripts/check-eval-run.mjs",
+            "argvPrefix": [],
+            "help": "evidence run"
+          },
+          "audit": {
+            "forwardScript": "scripts/check-evidence.mjs",
+            "argvPrefix": [],
+            "help": "evidence audit"
+          },
+          "status": {
+            "forwardScript": "scripts/evidence-context.mjs",
+            "argvPrefix": [
+              "status"
+            ],
+            "help": "evidence status"
+          },
+          "list": {
+            "forwardScript": "scripts/evidence-context.mjs",
+            "argvPrefix": [
+              "list"
+            ],
+            "help": "evidence list"
+          },
+          "show": {
+            "forwardScript": "scripts/evidence-context.mjs",
+            "argvPrefix": [
+              "show"
+            ],
+            "help": "evidence show"
+          },
+          "explain": {
+            "forwardScript": "scripts/evidence-context.mjs",
+            "argvPrefix": [
+              "explain"
+            ],
+            "help": "evidence explain"
+          },
+          "pending": {
+            "forwardScript": "scripts/evidence-context.mjs",
+            "argvPrefix": [
+              "pending"
+            ],
+            "help": "evidence pending"
+          },
+          "context": {
+            "forwardScript": "scripts/evidence-context.mjs",
+            "argvPrefix": [
+              "context"
+            ],
+            "help": "evidence context"
+          }
+        },
+        "help": "evidence",
+        "verbLookup": "own-property only",
+        "helpRule": "verb help when --help/-h appears anywhere in verb args after a known verb",
+        "forwarding": "legacy run/audit args unchanged; context queries receive verb + args"
+      },
+      "spec": {
+        "verbs": {
+          "check": {
+            "forwardScript": "scripts/spec-check.mjs",
+            "argvPrefix": [],
+            "help": "spec check"
+          },
+          "contract": {
+            "forwardScript": "scripts/spec-contract.mjs",
+            "argvPrefix": [],
+            "help": "spec contract"
+          },
+          "frontier": {
+            "forwardScript": "scripts/decision-frontier.mjs",
+            "argvPrefix": [],
+            "help": "spec frontier"
+          },
+          "project": {
+            "forwardScript": "scripts/domain-projection.mjs",
+            "argvPrefix": [],
+            "help": "spec project"
+          }
+        },
+        "help": "spec",
+        "verbLookup": "own-property only",
+        "helpRule": "verb help when --help/-h appears anywhere in verb args",
+        "forwarding": "verb args forwarded unchanged"
+      },
+      "implementation": {
+        "verbs": {
+          "contract": {
+            "forwardScript": "scripts/implementation-contract.mjs",
+            "argvPrefix": [],
+            "help": "implementation contract"
+          },
+          "receipt": {
+            "forwardScript": "scripts/implementation-receipt.mjs",
+            "argvPrefix": [],
+            "help": "implementation receipt"
+          }
+        },
+        "help": "implementation",
+        "verbLookup": "own-property only",
+        "helpRule": "verb help when --help/-h appears anywhere in verb args",
+        "forwarding": "verb args forwarded unchanged"
+      },
+      "bootstrap": {
+        "verbs": {
+          "state": {
+            "forwardScript": "skills/bootstrap-project-harness/scripts/harness-state.mjs",
+            "argvPrefix": [],
+            "help": "bootstrap state",
+            "wrapperValidation": "help anywhere in verb args prints help; requires --json anywhere in verb args, otherwise exits 2 without a child; otherwise forwards args unchanged"
+          },
+          "rust": {
+            "forwardScript": "skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs",
+            "argvPrefix": [],
+            "help": "bootstrap rust"
+          }
+        },
+        "help": "bootstrap",
+        "verbLookup": "strict equality state/rust only",
+        "helpRule": "verb help when --help/-h appears anywhere in verb args (checked before --json requirement for state)",
+        "forwarding": "verb args forwarded unchanged"
+      },
+      "capability": {
+        "verbs": {
+          "list": {
+            "forwardScript": "scripts/capability-discovery.mjs",
+            "argvPrefix": [
+              "list"
+            ],
+            "help": "capability list"
+          },
+          "show": {
+            "forwardScript": "scripts/capability-discovery.mjs",
+            "argvPrefix": [
+              "show"
+            ],
+            "help": "capability show",
+            "wrapperValidation": "help anywhere in verb args prints help; requires a positional skill id or --skill <id> (and missing values for --skill/--project/--host/--skills/--skills-index) at the wrapper, otherwise exit 2 without a child; unknown options starting with - are left to the legacy script"
+          },
+          "doctor": {
+            "forwardScript": "scripts/capability-discovery.mjs",
+            "argvPrefix": [
+              "doctor"
+            ],
+            "help": "capability doctor"
+          }
+        },
+        "help": "capability",
+        "verbLookup": "own-property only",
+        "helpRule": "verb help when --help/-h appears anywhere in verb args after a known verb",
+        "forwarding": "context discovery receives verb + args unchanged"
+      },
+      "activation": {
+        "verbs": {
+          "plan": {
+            "forwardScript": "scripts/capability-profile.mjs",
+            "argvPrefix": [],
+            "help": "activation plan"
+          },
+          "apply": {
+            "forwardScript": "scripts/activation-apply.mjs",
+            "argvPrefix": [],
+            "help": "activation apply",
+            "valueOptions": [
+              "--project",
+              "--plan-digest",
+              "--profile",
+              "--skills",
+              "--skills-index",
+              "--created-at"
+            ],
+            "switchOptions": [
+              "--yes",
+              "--json"
+            ],
+            "wrapperValidation": "syntax-only: --help/-h prints help; unknown options, missing values (including values starting with --) and unexpected positional arguments exit 2 without a child; otherwise forwards argv unchanged"
+          },
+          "rollback": {
+            "forwardScript": "scripts/activation-rollback.mjs",
+            "argvPrefix": [],
+            "help": "activation rollback",
+            "valueOptions": [
+              "--project",
+              "--profile",
+              "--skills",
+              "--skills-index",
+              "--created-at"
+            ],
+            "switchOptions": [
+              "--json"
+            ],
+            "wrapperValidation": "syntax-only: --help/-h prints help; unknown options, missing values (including values starting with --) and unexpected positional arguments exit 2 without a child; otherwise forwards argv unchanged"
+          }
+        },
+        "help": "activation",
+        "verbLookup": "strict equality plan/apply/rollback only",
+        "helpRule": "plan: --help/-h anywhere in args; apply/rollback: syntax validator help flag",
+        "forwarding": "plan args unchanged; apply/rollback args unchanged"
+      }
+    }
+  },
+  "goldenCases": [
+    {
+      "id": "init-comma-hosts-json",
+      "args": [
+        "init",
+        "--project",
+        "<BASE>/init project with spaces",
+        "--host",
+        "opencode,claude",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"action\": \"created\",\n  \"profilePath\": \"<BASE>/init project with spaces/.peritia/profile.json\",\n  \"profile\": {\n    \"version\": 1,\n    \"name\": \"init-project-with-spaces\",\n    \"extends\": [\n      \"core\"\n    ],\n    \"hosts\": [\n      \"opencode\",\n      \"claude\"\n    ]\n  },\n  \"next\": [\n    \"peritia doctor --project \\\"<BASE>/init project with spaces\\\"\",\n    \"peritia activation plan --project \\\"<BASE>/init project with spaces\\\"\"\n  ]\n}\n",
+      "stderr": "",
+      "createdFiles": [
+        "<BASE>/init project with spaces/.peritia/profile.json"
+      ],
+      "jsonChecks": [
+        {
+          "path": "ok",
+          "value": true
+        },
+        {
+          "path": "action",
+          "value": "created"
+        },
+        {
+          "path": "profile.name",
+          "value": "init-project-with-spaces"
+        },
+        {
+          "path": "profile.hosts.0",
+          "value": "opencode"
+        },
+        {
+          "path": "profile.hosts.1",
+          "value": "claude"
+        }
+      ]
+    },
+    {
+      "id": "init-duplicate-project-last-wins-json",
+      "args": [
+        "init",
+        "--project",
+        "<BASE>/duplicate a",
+        "--project",
+        "<BASE>/duplicate b",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"action\": \"created\",\n  \"profilePath\": \"<BASE>/duplicate b/.peritia/profile.json\",\n  \"profile\": {\n    \"version\": 1,\n    \"name\": \"duplicate-b\",\n    \"extends\": [\n      \"core\"\n    ],\n    \"hosts\": [\n      \"opencode\"\n    ]\n  },\n  \"next\": [\n    \"peritia doctor --project \\\"<BASE>/duplicate b\\\"\",\n    \"peritia activation plan --project \\\"<BASE>/duplicate b\\\"\"\n  ]\n}\n",
+      "stderr": "",
+      "createdFiles": [
+        "<BASE>/duplicate b/.peritia/profile.json"
+      ],
+      "absentFiles": [
+        "<BASE>/duplicate a/.peritia/profile.json"
+      ],
+      "jsonChecks": [
+        {
+          "path": "ok",
+          "value": true
+        },
+        {
+          "path": "profile.name",
+          "value": "duplicate-b"
+        }
+      ]
+    },
+    {
+      "id": "eval-list-json",
+      "args": [
+        "eval",
+        "list",
+        "--root",
+        "<BASE>/skills root",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"cases\": [\n    {\n      \"skill\": \"demo-skill\",\n      \"case\": 1,\n      \"title\": \"Demo case.\",\n      \"status\": \"run\",\n      \"needs\": [],\n      \"tags\": [],\n      \"stage\": [],\n      \"assertions\": 1\n    }\n  ],\n  \"parseable\": 1,\n  \"runnable\": 1,\n  \"manual\": 0\n}\n",
+      "stderr": "",
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "list",
+        "--root",
+        "<BASE>/skills root",
+        "--json"
+      ],
+      "jsonChecks": [
+        {
+          "path": "parseable",
+          "value": 1
+        },
+        {
+          "path": "runnable",
+          "value": 1
+        },
+        {
+          "path": "manual",
+          "value": 0
+        },
+        {
+          "path": "cases.0.skill",
+          "value": "demo-skill"
+        }
+      ]
+    },
+    {
+      "id": "eval-check-text",
+      "args": [
+        "eval",
+        "check",
+        "--root",
+        "<BASE>/skills root"
+      ],
+      "status": 0,
+      "stdout": "Parsed 1 case(s): 1 runnable, 0 manual; 1 fixture(s) staged.\n\nNo findings.\n",
+      "stderr": "",
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "check",
+        "--root",
+        "<BASE>/skills root"
+      ]
+    },
+    {
+      "id": "review-gate-healthy-json",
+      "args": [
+        "review",
+        "gate",
+        "--input",
+        "<BASE>/healthy copy.json",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"decision\": \"allow\",\n  \"reasons\": [],\n  \"disclosures\": [\n    {\n      \"code\": \"evidence_basis\",\n      \"receipt\": \"receipt-review-001\",\n      \"basis\": \"execution\"\n    }\n  ]\n}\n",
+      "stderr": "",
+      "directScript": "scripts/check-review-gate.mjs",
+      "directArgs": [
+        "--input",
+        "<BASE>/healthy copy.json",
+        "--json"
+      ],
+      "jsonChecks": [
+        {
+          "path": "decision",
+          "value": "allow"
+        }
+      ]
+    },
+    {
+      "id": "review-gate-healthy-text",
+      "args": [
+        "review",
+        "gate",
+        "--input",
+        "<BASE>/healthy copy.json"
+      ],
+      "status": 0,
+      "stdout": "decision: allow\nreasons: none\ndisclosures: evidence_basis\n",
+      "stderr": "",
+      "directScript": "scripts/check-review-gate.mjs",
+      "directArgs": [
+        "--input",
+        "<BASE>/healthy copy.json"
+      ]
+    },
+    {
+      "id": "bootstrap-state-json-crate",
+      "args": [
+        "bootstrap",
+        "state",
+        "--json",
+        "<BASE>/crate"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"schema_version\": \"1.0.0\",\n  \"producer\": {\n    \"name\": \"bootstrap-observer\",\n    \"version\": \"1.0.0\"\n  },\n  \"scope\": \".\",\n  \"readable\": true,\n  \"stack\": null,\n  \"markers\": {\n    \"ts\": [],\n    \"python\": []\n  },\n  \"ambiguity\": {\n    \"kind\": \"stack\",\n    \"markers\": [],\n    \"detail\": \"no stack markers\"\n  },\n  \"profile\": null,\n  \"capabilities\": [],\n  \"conflicts\": [],\n  \"unsupported\": [],\n  \"unknowns\": [\n    {\n      \"code\": \"no_stack_markers\",\n      \"detail\": \"no stack markers\"\n    }\n  ]\n}\n",
+      "stderr": "",
+      "directScript": "skills/bootstrap-project-harness/scripts/harness-state.mjs",
+      "directArgs": [
+        "--json",
+        "<BASE>/crate"
+      ],
+      "jsonChecks": [
+        {
+          "path": "readable",
+          "value": true
+        },
+        {
+          "path": "scope",
+          "value": "."
+        },
+        {
+          "path": "stack",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "bootstrap-state-json-unreadable",
+      "args": [
+        "bootstrap",
+        "state",
+        "--json",
+        "<BASE>/missing"
+      ],
+      "status": 64,
+      "stdout": "{\n  \"schema_version\": \"1.0.0\",\n  \"producer\": {\n    \"name\": \"bootstrap-observer\",\n    \"version\": \"1.0.0\"\n  },\n  \"scope\": \".\",\n  \"readable\": false,\n  \"stack\": null,\n  \"markers\": {\n    \"ts\": [],\n    \"python\": []\n  },\n  \"ambiguity\": {\n    \"kind\": \"scope\",\n    \"markers\": [],\n    \"detail\": \"cannot read .\"\n  },\n  \"profile\": null,\n  \"capabilities\": [],\n  \"conflicts\": [],\n  \"unsupported\": [],\n  \"unknowns\": [\n    {\n      \"code\": \"unreadable_scope\",\n      \"detail\": \"cannot read .\"\n    }\n  ]\n}\n",
+      "stderr": "",
+      "directScript": "skills/bootstrap-project-harness/scripts/harness-state.mjs",
+      "directArgs": [
+        "--json",
+        "<BASE>/missing"
+      ],
+      "jsonChecks": [
+        {
+          "path": "readable",
+          "value": false
+        },
+        {
+          "path": "unknowns.0.code",
+          "value": "unreadable_scope"
+        }
+      ]
+    },
+    {
+      "id": "bootstrap-rust-json-crate",
+      "args": [
+        "bootstrap",
+        "rust",
+        "--json",
+        "<BASE>/crate"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"schema_version\": \"1.0.0\",\n  \"producer\": {\n    \"name\": \"bootstrap-rust\",\n    \"version\": \"1.0.0\"\n  },\n  \"scope\": \".\",\n  \"stack\": \"rust\",\n  \"cargo_manifest\": \"Cargo.toml\",\n  \"workspace\": {\n    \"kind\": \"single-crate\",\n    \"members\": [],\n    \"edition\": \"2021\",\n    \"package_name\": \"probe\"\n  },\n  \"package_kind\": \"binary\",\n  \"external_dependencies\": false,\n  \"toolchain\": {\n    \"paths\": [],\n    \"channel\": null,\n    \"components\": []\n  },\n  \"existing\": {\n    \"justfile\": false,\n    \"justfile_path\": null,\n    \"recipes\": {\n      \"fmtCheck\": false,\n      \"clippy\": false,\n      \"test\": false,\n      \"deps\": false\n    },\n    \"ci\": [],\n    \"hooks\": [],\n    \"deny\": false,\n    \"clippy\": false,\n    \"rustfmt_config\": [],\n    \"cargo_lock\": false,\n    \"gitignore\": false,\n    \"readme\": false,\n    \"agents\": false\n  },\n  \"collisions\": []\n}\n",
+      "stderr": "",
+      "directScript": "skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs",
+      "directArgs": [
+        "--json",
+        "<BASE>/crate"
+      ],
+      "jsonChecks": [
+        {
+          "path": "stack",
+          "value": "rust"
+        },
+        {
+          "path": "workspace.package_name",
+          "value": "probe"
+        },
+        {
+          "path": "package_kind",
+          "value": "binary"
+        }
+      ]
+    },
+    {
+      "id": "evidence-audit-missing-store-json",
+      "args": [
+        "evidence",
+        "audit",
+        "--store",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"store\": \"<BASE>/missing\",\n  \"strict\": false,\n  \"currentDetector\": \"cf2e2e319d975a5b\",\n  \"summary\": {\n    \"documents\": 0,\n    \"errors\": 0,\n    \"warnings\": 1\n  },\n  \"findings\": [\n    {\n      \"level\": \"warning\",\n      \"rule\": \"missing-store\",\n      \"file\": \"\",\n      \"line\": 0,\n      \"message\": \"eval store not found: <BASE>/missing\"\n    }\n  ]\n}\n",
+      "stderr": "",
+      "directScript": "scripts/check-evidence.mjs",
+      "directArgs": [
+        "--store",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "jsonChecks": [
+        {
+          "path": "ok",
+          "value": true
+        },
+        {
+          "path": "summary.warnings",
+          "value": 1
+        },
+        {
+          "path": "findings.0.rule",
+          "value": "missing-store"
+        }
+      ]
+    },
+    {
+      "id": "activation-rollback-no-receipt-json",
+      "args": [
+        "activation",
+        "rollback",
+        "--project",
+        "<BASE>/empty project",
+        "--json"
+      ],
+      "status": 1,
+      "stdout": "{\n  \"command\": \"activation rollback\",\n  \"status\": \"refused\",\n  \"ok\": false,\n  \"project\": \"<BASE>/empty project\",\n  \"planDigest\": null,\n  \"computedPlanDigest\": null,\n  \"approval\": null,\n  \"backupPath\": \".peritia/activation/backup.json\",\n  \"receiptPath\": \".peritia/activation/receipt.json\",\n  \"journalPath\": \".peritia/activation/journal.json\",\n  \"backupDigest\": null,\n  \"receiptDigest\": null,\n  \"journalDigest\": null,\n  \"postimageDigest\": null,\n  \"rollbackPostimageDigest\": null,\n  \"operations\": [],\n  \"summary\": null,\n  \"diagnostics\": [\n    {\n      \"code\": \"receipt-missing\",\n      \"severity\": \"error\",\n      \"message\": \"no activation receipt at .peritia/activation/receipt.json; nothing was applied\",\n      \"subject\": null\n    }\n  ],\n  \"message\": \"refused: missing activation receipt; no files were changed\"\n}\n",
+      "stderr": "",
+      "directScript": "scripts/activation-rollback.mjs",
+      "directArgs": [
+        "--project",
+        "<BASE>/empty project",
+        "--json"
+      ],
+      "jsonChecks": [
+        {
+          "path": "status",
+          "value": "refused"
+        },
+        {
+          "path": "ok",
+          "value": false
+        },
+        {
+          "path": "diagnostics.0.code",
+          "value": "receipt-missing"
+        }
+      ]
+    }
+  ],
+  "parityCases": [
+    {
+      "id": "skill-lint-clean-spaces",
+      "args": [
+        "skill",
+        "lint",
+        "--root",
+        "<BASE>/skills root"
+      ],
+      "directScript": "scripts/validate-skills.mjs",
+      "directArgs": [
+        "--root",
+        "<BASE>/skills root"
+      ],
+      "status": 0,
+      "stdout": "Scanned 1 SKILL.md across 1 roots.\n\nAll clear.\n"
+    },
+    {
+      "id": "skill-lint-broken-spaces",
+      "args": [
+        "skill",
+        "lint",
+        "--root",
+        "<BASE>/broken root"
+      ],
+      "directScript": "scripts/validate-skills.mjs",
+      "directArgs": [
+        "--root",
+        "<BASE>/broken root"
+      ],
+      "status": 1,
+      "stdout": "Scanned 0 SKILL.md across 1 roots.\n\nERRORS (1):\n  - <BASE>/broken root/broken-skill/SKILL.md: missing YAML frontmatter\n"
+    },
+    {
+      "id": "eval-list-root-missing-value",
+      "args": [
+        "eval",
+        "list",
+        "--root"
+      ],
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "list",
+        "--root"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "--root needs a value\n"
+    },
+    {
+      "id": "eval-list-duplicate-root-json",
+      "args": [
+        "eval",
+        "list",
+        "--root",
+        "<BASE>/skills root",
+        "--root",
+        "<BASE>/skills root",
+        "--json"
+      ],
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "list",
+        "--root",
+        "<BASE>/skills root",
+        "--root",
+        "<BASE>/skills root",
+        "--json"
+      ],
+      "status": 0,
+      "stdout": "{\n  \"cases\": [\n    {\n      \"skill\": \"demo-skill\",\n      \"case\": 1,\n      \"title\": \"Demo case.\",\n      \"status\": \"run\",\n      \"needs\": [],\n      \"tags\": [],\n      \"stage\": [],\n      \"assertions\": 1\n    }\n  ],\n  \"parseable\": 1,\n  \"runnable\": 1,\n  \"manual\": 0\n}\n",
+      "stderr": "",
+      "jsonChecks": [
+        {
+          "path": "parseable",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "eval-run-invalid-option",
+      "args": [
+        "eval",
+        "run",
+        "--root",
+        "<BASE>/skills root",
+        "--wat"
+      ],
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "run",
+        "--root",
+        "<BASE>/skills root",
+        "--wat"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "unknown flag --wat\n"
+    },
+    {
+      "id": "eval-compare-no-args",
+      "args": [
+        "eval",
+        "compare"
+      ],
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "compare"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "compare needs <skill> <n>\n"
+    },
+    {
+      "id": "eval-inspect-no-args",
+      "args": [
+        "eval",
+        "inspect"
+      ],
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "inspect"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "inspect needs a run directory (or --leaks/--replay/--judge)\n"
+    },
+    {
+      "id": "eval-double-dash",
+      "args": [
+        "eval",
+        "list",
+        "--root",
+        "<BASE>/skills root",
+        "--",
+        "--json"
+      ],
+      "directScript": "scripts/eval.mjs",
+      "directArgs": [
+        "list",
+        "--root",
+        "<BASE>/skills root",
+        "--",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "unknown flag --\n"
+    },
+    {
+      "id": "eval-economics-missing-store-json",
+      "args": [
+        "eval",
+        "economics",
+        "--store",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "directScript": "scripts/audit-eval-economics.mjs",
+      "directArgs": [
+        "--store",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "status": 0,
+      "jsonChecks": [
+        {
+          "path": "snapshot.present",
+          "value": false
+        },
+        {
+          "path": "snapshot.store",
+          "value": "<BASE>/missing"
+        },
+        {
+          "path": "snapshot.runs",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "review-packet-missing-repo-json",
+      "args": [
+        "review",
+        "packet",
+        "--repo",
+        "<BASE>/missing",
+        "--base",
+        "HEAD",
+        "--head",
+        "HEAD",
+        "--spec",
+        "x",
+        "--checks",
+        "x",
+        "--json"
+      ],
+      "directScript": "scripts/review-packet.mjs",
+      "directArgs": [
+        "--repo",
+        "<BASE>/missing",
+        "--base",
+        "HEAD",
+        "--head",
+        "HEAD",
+        "--spec",
+        "x",
+        "--checks",
+        "x",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "review-packet: ENOENT: no such file or directory, open '<BASE>/x'\n"
+    },
+    {
+      "id": "review-gate-unknown-option",
+      "args": [
+        "review",
+        "gate",
+        "--wat",
+        "x"
+      ],
+      "directScript": "scripts/check-review-gate.mjs",
+      "directArgs": [
+        "--wat",
+        "x"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "check-review-gate: unknown argument: --wat\n"
+    },
+    {
+      "id": "evidence-run-missing",
+      "args": [
+        "evidence",
+        "run",
+        "<BASE>/missing"
+      ],
+      "directScript": "scripts/check-eval-run.mjs",
+      "directArgs": [
+        "<BASE>/missing"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "not a readable run dir: <BASE>/missing — no manifest.json and no cases/\n"
+    },
+    {
+      "id": "evidence-status-missing-store-json",
+      "args": [
+        "evidence",
+        "status",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "status",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "status": 1,
+      "jsonChecks": [
+        {
+          "path": "kind",
+          "value": "status"
+        },
+        {
+          "path": "query_only",
+          "value": true
+        },
+        {
+          "path": "store.present",
+          "value": false
+        },
+        {
+          "path": "findings.0.code",
+          "value": "store_missing"
+        }
+      ]
+    },
+    {
+      "id": "evidence-list-missing-store-json",
+      "args": [
+        "evidence",
+        "list",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "list",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "status": 1,
+      "jsonChecks": [
+        {
+          "path": "kind",
+          "value": "list"
+        },
+        {
+          "path": "query_only",
+          "value": true
+        },
+        {
+          "path": "store.present",
+          "value": false
+        },
+        {
+          "path": "findings.0.code",
+          "value": "store_missing"
+        }
+      ]
+    },
+    {
+      "id": "evidence-show-missing-run-flag",
+      "args": [
+        "evidence",
+        "show",
+        "--project",
+        "<BASE>/project with spaces"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "show",
+        "--project",
+        "<BASE>/project with spaces"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "evidence-context: show requires --run <run-id>\n"
+    },
+    {
+      "id": "evidence-explain-missing-run-flag",
+      "args": [
+        "evidence",
+        "explain",
+        "--project",
+        "<BASE>/project with spaces"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "explain",
+        "--project",
+        "<BASE>/project with spaces"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "evidence-context: explain requires --run <run-id>\n"
+    },
+    {
+      "id": "evidence-show-missing-store-with-run-json",
+      "args": [
+        "evidence",
+        "show",
+        "--project",
+        "<BASE>/project with spaces",
+        "--run",
+        "missing-run",
+        "--json"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "show",
+        "--project",
+        "<BASE>/project with spaces",
+        "--run",
+        "missing-run",
+        "--json"
+      ],
+      "status": 1,
+      "jsonChecks": [
+        {
+          "path": "kind",
+          "value": "show"
+        },
+        {
+          "path": "query_only",
+          "value": true
+        },
+        {
+          "path": "store.present",
+          "value": false
+        },
+        {
+          "path": "run",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "evidence-explain-missing-store-with-run-json",
+      "args": [
+        "evidence",
+        "explain",
+        "--project",
+        "<BASE>/project with spaces",
+        "--run",
+        "missing-run",
+        "--json"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "explain",
+        "--project",
+        "<BASE>/project with spaces",
+        "--run",
+        "missing-run",
+        "--json"
+      ],
+      "status": 1,
+      "jsonChecks": [
+        {
+          "path": "kind",
+          "value": "explain"
+        },
+        {
+          "path": "query_only",
+          "value": true
+        },
+        {
+          "path": "filters.run",
+          "value": "missing-run"
+        }
+      ]
+    },
+    {
+      "id": "evidence-pending-missing-store-json",
+      "args": [
+        "evidence",
+        "pending",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "pending",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "status": 1,
+      "jsonChecks": [
+        {
+          "path": "kind",
+          "value": "pending"
+        },
+        {
+          "path": "findings.0.code",
+          "value": "missing_obligations"
+        },
+        {
+          "path": "findings.1.code",
+          "value": "store_missing"
+        }
+      ]
+    },
+    {
+      "id": "evidence-context-missing-store-json",
+      "args": [
+        "evidence",
+        "context",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "directScript": "scripts/evidence-context.mjs",
+      "directArgs": [
+        "context",
+        "--project",
+        "<BASE>/project with spaces",
+        "--json"
+      ],
+      "status": 1,
+      "jsonChecks": [
+        {
+          "path": "kind",
+          "value": "context"
+        },
+        {
+          "path": "query_only",
+          "value": true
+        },
+        {
+          "path": "store.present",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "spec-check-missing-spec-outside-git",
+      "args": [
+        "spec",
+        "check",
+        "--spec",
+        "<BASE>/missing"
+      ],
+      "directScript": "scripts/spec-check.mjs",
+      "directArgs": [
+        "--spec",
+        "<BASE>/missing"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "spec-check: not inside a git repository\n"
+    },
+    {
+      "id": "spec-contract-missing-spec-json",
+      "args": [
+        "spec",
+        "contract",
+        "--spec",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "directScript": "scripts/spec-contract.mjs",
+      "directArgs": [
+        "--spec",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "spec-contract: ENOENT: no such file or directory, open '<BASE>/missing'\n"
+    },
+    {
+      "id": "spec-contract-valid-json",
+      "args": [
+        "spec",
+        "contract",
+        "--spec",
+        "<BASE>/SPEC-0001-demo.md",
+        "--json"
+      ],
+      "directScript": "scripts/spec-contract.mjs",
+      "directArgs": [
+        "--spec",
+        "<BASE>/SPEC-0001-demo.md",
+        "--json"
+      ],
+      "status": 0,
+      "jsonChecks": [
+        {
+          "path": "contract.spec.id",
+          "value": "SPEC-0001"
+        },
+        {
+          "path": "contract.spec.status",
+          "value": "ready"
+        },
+        {
+          "path": "contract.spec.path",
+          "value": "<BASE>/SPEC-0001-demo.md"
+        },
+        {
+          "path": "readiness.status",
+          "value": "ready"
+        },
+        {
+          "path": "readiness.authorization",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "spec-frontier-missing-file-json",
+      "args": [
+        "spec",
+        "frontier",
+        "--frontier",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "directScript": "scripts/decision-frontier.mjs",
+      "directArgs": [
+        "--frontier",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "decision-frontier: ENOENT: no such file or directory, open '<BASE>/missing'\n"
+    },
+    {
+      "id": "spec-project-missing-glossary-json",
+      "args": [
+        "spec",
+        "project",
+        "--glossary",
+        "<BASE>/missing",
+        "--consumer",
+        "demo",
+        "--json"
+      ],
+      "directScript": "scripts/domain-projection.mjs",
+      "directArgs": [
+        "--glossary",
+        "<BASE>/missing",
+        "--consumer",
+        "demo",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "domain-projection: ENOENT: no such file or directory, open '<BASE>/missing'\n"
+    },
+    {
+      "id": "implementation-contract-missing-files-json",
+      "args": [
+        "implementation",
+        "contract",
+        "--spec",
+        "<BASE>/missing",
+        "--prompt",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "directScript": "scripts/implementation-contract.mjs",
+      "directArgs": [
+        "--spec",
+        "<BASE>/missing",
+        "--prompt",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "implementation-contract: ENOENT: no such file or directory, open '<BASE>/missing'\n"
+    },
+    {
+      "id": "implementation-receipt-missing-files-json",
+      "args": [
+        "implementation",
+        "receipt",
+        "--receipt",
+        "<BASE>/missing",
+        "--context",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "directScript": "scripts/implementation-receipt.mjs",
+      "directArgs": [
+        "--receipt",
+        "<BASE>/missing",
+        "--context",
+        "<BASE>/missing",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "implementation-receipt: ENOENT: no such file or directory, open '<BASE>/missing'\n"
+    },
+    {
+      "id": "bootstrap-rust-missing-dir-json",
+      "args": [
+        "bootstrap",
+        "rust",
+        "--json",
+        "<BASE>/missing"
+      ],
+      "directScript": "skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs",
+      "directArgs": [
+        "--json",
+        "<BASE>/missing"
+      ],
+      "status": 64,
+      "stdout": "",
+      "stderr": "rust root is not readable: <BASE>/missing\n"
+    },
+    {
+      "id": "capability-list-isolated-json",
+      "args": [
+        "capability",
+        "list",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode,claude",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "directScript": "scripts/capability-discovery.mjs",
+      "directArgs": [
+        "list",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode,claude",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "status": 0,
+      "jsonChecks": [
+        {
+          "path": "command",
+          "value": "list"
+        },
+        {
+          "path": "hosts.0.host",
+          "value": "opencode"
+        },
+        {
+          "path": "hosts.1.host",
+          "value": "claude"
+        },
+        {
+          "path": "hosts.0.globalRoot",
+          "value": "<BASE>/home/.config/opencode/skills"
+        },
+        {
+          "path": "skills.0.id",
+          "value": "demo-skill"
+        },
+        {
+          "path": "skills.0.source",
+          "value": "<BASE>/skills dir/demo-skill"
+        },
+        {
+          "path": "summary.hosts",
+          "value": 2
+        },
+        {
+          "path": "summary.skills",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "capability-show-positional-isolated-json",
+      "args": [
+        "capability",
+        "show",
+        "demo-skill",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "directScript": "scripts/capability-discovery.mjs",
+      "directArgs": [
+        "show",
+        "demo-skill",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "status": 0,
+      "jsonChecks": [
+        {
+          "path": "command",
+          "value": "show"
+        },
+        {
+          "path": "skills.0.id",
+          "value": "demo-skill"
+        },
+        {
+          "path": "summary.skills",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "capability-show-skill-flag-isolated-json",
+      "args": [
+        "capability",
+        "show",
+        "--skill",
+        "demo-skill",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "directScript": "scripts/capability-discovery.mjs",
+      "directArgs": [
+        "show",
+        "--skill",
+        "demo-skill",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "status": 0,
+      "jsonChecks": [
+        {
+          "path": "command",
+          "value": "show"
+        },
+        {
+          "path": "skills.0.id",
+          "value": "demo-skill"
+        }
+      ]
+    },
+    {
+      "id": "capability-doctor-isolated-json",
+      "args": [
+        "capability",
+        "doctor",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "directScript": "scripts/capability-discovery.mjs",
+      "directArgs": [
+        "doctor",
+        "--project",
+        "<BASE>/project with spaces",
+        "--host",
+        "opencode",
+        "--skills",
+        "<BASE>/skills dir",
+        "--skills-index",
+        "<BASE>/skills index.json",
+        "--json"
+      ],
+      "status": 0,
+      "jsonChecks": [
+        {
+          "path": "command",
+          "value": "doctor"
+        },
+        {
+          "path": "skills.0.id",
+          "value": "demo-skill"
+        },
+        {
+          "path": "summary.skills",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "activation-plan-missing-profile-json",
+      "args": [
+        "activation",
+        "plan",
+        "--project",
+        "<BASE>/empty project",
+        "--json"
+      ],
+      "directScript": "scripts/capability-profile.mjs",
+      "directArgs": [
+        "--project",
+        "<BASE>/empty project",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "capability-profile: cannot read profile <BASE>/empty project/.peritia/profile.json: ENOENT\n"
+    },
+    {
+      "id": "activation-apply-missing-profile-json",
+      "args": [
+        "activation",
+        "apply",
+        "--project",
+        "<BASE>/empty project",
+        "--plan-digest",
+        "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "--yes",
+        "--json"
+      ],
+      "directScript": "scripts/activation-apply.mjs",
+      "directArgs": [
+        "--project",
+        "<BASE>/empty project",
+        "--plan-digest",
+        "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "--yes",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "activation-apply: cannot read profile <BASE>/empty project/.peritia/profile.json: ENOENT\n"
+    },
+    {
+      "id": "activation-apply-wrong-digest-json",
+      "args": [
+        "activation",
+        "apply",
+        "--project",
+        "<BASE>/profile project",
+        "--plan-digest",
+        "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "--yes",
+        "--json"
+      ],
+      "directScript": "scripts/activation-apply.mjs",
+      "directArgs": [
+        "--project",
+        "<BASE>/profile project",
+        "--plan-digest",
+        "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "--yes",
+        "--json"
+      ],
+      "status": 1,
+      "jsonChecks": [
+        {
+          "path": "status",
+          "value": "refused"
+        },
+        {
+          "path": "ok",
+          "value": false
+        },
+        {
+          "path": "diagnostics.0.code",
+          "value": "plan-digest-mismatch"
+        },
+        {
+          "path": "summary.created",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "init-existing-profile-refused-json",
+      "args": [
+        "init",
+        "--project",
+        "<BASE>/profile project",
+        "--json"
+      ],
+      "directScript": "scripts/profile-init.mjs",
+      "directArgs": [
+        "--project",
+        "<BASE>/profile project",
+        "--json"
+      ],
+      "status": 1,
+      "stdout": "",
+      "stderr": "profile-init: refused: <BASE>/profile project/.peritia/profile.json already exists; pass --force to overwrite (no files were changed)\n"
+    },
+    {
+      "id": "doctor-missing-profile-json",
+      "args": [
+        "doctor",
+        "--project",
+        "<BASE>/empty project",
+        "--json"
+      ],
+      "directScript": "scripts/project-doctor.mjs",
+      "directArgs": [
+        "--project",
+        "<BASE>/empty project",
+        "--json"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "project-doctor: cannot read profile <BASE>/empty project/.peritia/profile.json: ENOENT; run 'peritia init --project <BASE>/empty project' to create .peritia/profile.json\n"
+    }
+  ],
+  "boundaries": {
+    "wrapperFailContract": {
+      "status": 2,
+      "stdout": "",
+      "stderrFormat": "peritia: <message>\nTry 'peritia --help' for usage.\n",
+      "childSpawned": false
+    },
+    "paidOrModelCommands": [
+      "eval run <skill> [n]",
+      "eval compare <skill> <n>",
+      "eval inspect <run-dir>... --judge [model]"
+    ],
+    "modelFreeCommands": [
+      "eval list",
+      "eval check",
+      "eval inspect status/--replay/--leaks",
+      "eval compare <run-dir-a> <run-dir-b>",
+      "eval economics",
+      "skill lint",
+      "review packet (evidence collection; runs caller-supplied check descriptors)",
+      "review gate",
+      "evidence run",
+      "evidence audit",
+      "evidence status/list/show/explain/pending/context",
+      "spec check/contract/frontier/project",
+      "implementation contract/receipt",
+      "bootstrap state --json",
+      "bootstrap rust",
+      "capability list/show/doctor",
+      "activation plan",
+      "peritia init (only explicit project profile write)",
+      "peritia doctor",
+      "activation apply/rollback (only explicit approved project-local activation state)"
+    ],
+    "noNetworkOrModelInWrapper": "bin/peritia.mjs only imports node:child_process, node:fs, node:path and node:url; it adds no network, model, shell or flag-rewriting behavior and forwards argv arrays without a shell.",
+    "exitCodesExercised": [
+      0,
+      1,
+      2,
+      64
+    ],
+    "unverified": [
+      {
+        "id": "signal-forwarding",
+        "reason": "Child signal re-raise (forward() sets exitCode 1 then process.kill(process.pid, signal)) is not deterministically triggerable through the fixed wrapped scripts with read-only temp fixtures; no signal behavior is claimed by tests."
+      },
+      {
+        "id": "spawn-error-branch",
+        "reason": "child.on(\"error\") prints peritia: failed to start <script>: <message> and exits 1; reproducing it requires a missing/unreadable repository script, which tests must not create."
+      },
+      {
+        "id": "package-version-read-failure",
+        "reason": "peritia --version fail(\"cannot read local package version\") requires an unreadable package.json; tests must not mutate the repository manifest."
+      }
+    ]
+  }
+}
