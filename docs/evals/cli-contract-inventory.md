@@ -13,7 +13,8 @@ distribution/confinement direction. **It changes no dependency, import,
 archive allowlist/verifier, consumer smoke, dependency-cruiser/boundary
 configuration, package script, CI workflow, policy, schema, skill, catalog or
 historical evidence, and produces no CLI behavior/help/exit/output change and
-no paid/model/network draw in tests.** Exactly the 7 declared files changed:
+no paid/model/network draw in tests.** Exactly the 7 declared files changed
+relative to `main`:
 
 1. `docs/analysis/architecture/cli-contract-inventory.md`
 2. `scripts/lib/fixtures/cli-contract-v1.json`
@@ -27,14 +28,24 @@ no paid/model/network draw in tests.** Exactly the 7 declared files changed:
 
 | Field | Value |
 | --- | --- |
-| Base commit | `f7dd35b4960653c5e352d92016c1216027be2067` |
+| Source baseline commit | `f7dd35b4960653c5e352d92016c1216027be2067` (inventory/fixture source baseline) |
+| Verification base `main` | `3b4ad838a167087ab3b0374cc094cf0f3cc6a56e` (merged into branch as `91d31a4f06e5cf3540dead1b3fd470e5d4cb905c`) |
 | Worktree branch | `pdlc/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision` |
 | Host | Darwin arm64, macOS 27.2.1 |
 | Runtime | Node `v24.22.3`, npm `11.19.1` |
 | Package engine | `node >=24`; `"type": "module"`; runtime dependencies `0` (unchanged) |
-| Golden contract fixture | `scripts/lib/fixtures/cli-contract-v1.json`, 133,019 bytes |
-| Fixture SHA-256 | `303990aa34d87fd7968377ff01fc1682a8c6faa637dcfe9ffce2baa5cf569cc5` |
+| Golden contract fixture | `scripts/lib/fixtures/cli-contract-v1.json`, 134,234 bytes |
+| Fixture SHA-256 | `1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955` |
 | Contract test | `scripts/lib/cli-contract.test.mjs` — 9 tests, 9 pass, 0 fail |
+
+**Main guardrail maintenance context (not a SPEC-0194 change):** main commit
+`3b4ad838a167087ab3b0374cc094cf0f3cc6a56e`
+(`fix(architecture): keep TS migration guardrail tolerant of additive slices`,
+merged into this branch as `91d31a4f06e5cf3540dead1b3fd470e5d4cb905c`) made the
+SPEC-0192 TypeScript migration guardrail's typed-module/test/fixture/rule
+assertions additive-tolerant while keeping legacy production ratchets. That
+maintenance is main history, not a file changed by SPEC-0194; the diff from
+`main` remains exactly the 7 declared files and the full lib suite is green.
 
 ## Reproducible inventory and fixture counts
 
@@ -43,46 +54,60 @@ wc -l < bin/peritia.mjs                                                     # 11
 rg -c '^const [A-Z0-9_]+_HELP = `' bin/peritia.mjs                          # 43
 rg -c '^const [A-Z0-9_]+_SCRIPT ' bin/peritia.mjs                           # 22
 rg -c 'await forward\(' bin/peritia.mjs                                     # 14
-rg -c 'hasOwn\(' bin/peritia.mjs                                            # 7
+rg -c 'hasOwn\(' bin/peritia.mjs                                            # 7 occurrences (6 call sites + helper definition)
 sha256sum scripts/lib/fixtures/cli-contract-v1.json
-# 303990aa34d87fd7968377ff01fc1682a8c6faa637dcfe9ffce2baa5cf569cc5
+# 1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955
 ```
 
-Observed source/runtime inventory (actual base, not guessed):
+Observed source/runtime inventory (actual baseline `bin/peritia.mjs`, not
+guessed):
 
 - 1,126 lines, 43 help template constants, 22 resolved script path constants
   (+ `PACKAGE_FILE`), 8 wrapper option sets (27 entries), 14 `forward()` call
-  sites, 7 `hasOwn()` call sites, imports only
+  sites, 6 `hasOwn()` call sites + 1 helper definition (7 `hasOwn(`
+  occurrences), imports only
   `node:child_process`/`node:fs`/`node:path`/`node:url`.
 - 2 top-level commands (`init`, `doctor`), 9 noun families, 31 verbs = 33
   command forms and 43 help texts (1 root + 2 top-level + 9 noun + 31 verb).
 - 22 unique legacy script targets (20 under `scripts/`, 2 under
   `skills/bootstrap-project-harness/scripts/`).
 - Observed exit codes exercised by frozen cases: `0`, `1`, `2`, `64`.
+- Top-level validators (`validateTopLevelArgs`) reject a missing next token or
+  a token starting with `--`, but accept and forward an empty string; observed
+  and frozen: `init --project "" --json` from an isolated project directory
+  exits 0 and writes `.peritia/profile.json` for the caller cwd. `skill lint
+  --root ""` rejects empty at the wrapper.
 
 Frozen fixture (`cli-contract-v1`): 43 help texts with `-h` aliases/root
 `help`, 6 help overrides, 88 wrapper-owned error cases, prototype-key rejection
 for 9 nouns x 6 keys (+4 extra variants: evidence `--help`/`--json`, spec
-`--json`, capability `--json`), 11 golden command cases, 37 wrapper/direct
-parity cases covering all 22 legacy script targets. It stores no timestamps,
-temp paths, absolute checkout paths or generated secrets; the test recursively
-verifies that. Normalization replaces only the isolated temp workspace root
-(raw and realpath) with `<BASE>`, the repository path (raw and realpath) with
-`<REPO>`, and `<VERSION>` with local `package.json` version; exit codes,
-stdout/stderr selection, whitespace, argument order and error wording are not
-normalized. Path-dependent digests in `spec contract`/capability/activation
-JSON are asserted through non-digest fields plus exact wrapper/direct parity,
-never as literal frozen digests.
+`--json`, capability `--json`), 12 golden command cases, 37 wrapper/direct
+parity cases. Nine of the 12 golden cases carry direct-script parity covering 6
+distinct scripts; parity cases cover 19 distinct target scripts; together they
+cover all 22 legacy script targets (parity alone omits `scripts/check-evidence.mjs`,
+`scripts/activation-rollback.mjs` and
+`skills/bootstrap-project-harness/scripts/harness-state.mjs`, which appear in
+golden cases; three scripts overlap: `scripts/eval.mjs`,
+`scripts/check-review-gate.mjs`,
+`skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs`). It stores no
+timestamps, temp paths, absolute checkout paths or generated secrets; the test
+recursively verifies that. Normalization replaces only the isolated temp
+workspace root (raw and realpath) with `<BASE>`, the repository path (raw and
+realpath) with `<REPO>`, and `<VERSION>` with local `package.json` version;
+exit codes, stdout/stderr selection, whitespace, argument order and error
+wording are not normalized. Path-dependent digests in `spec contract`/
+capability/activation JSON are asserted through non-digest fields plus exact
+wrapper/direct parity, never as literal frozen digests.
 
 ## Model-free test and check results
 
-Run in the SPEC-0194 worktree at the base above:
+Run in the SPEC-0194 worktree against current `main` above:
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/cli-contract.test.mjs` | **pass — 9 tests, 9 pass, 0 fail** (~19s) |
-| `node --test scripts/lib/cli.test.mjs` | **pass — 32 tests, 32 pass, 0 fail** (~57s) |
-| `node --test scripts/lib/*.test.mjs` | **red — 641 tests, 639 pass, 2 fail**; both failures are the pre-existing SPEC-0192 guardrail exact counts (see blocker below) |
+| `node --test scripts/lib/cli-contract.test.mjs` | **pass — 9 tests, 9 pass, 0 fail** |
+| `node --test scripts/lib/cli.test.mjs` | **pass — 32 tests, 32 pass, 0 fail** |
+| `node --test scripts/lib/*.test.mjs` | **pass — 641 tests, 641 pass, 0 fail** |
 | `npx tsc --noEmit` | pass (exit 0) |
 | `npm run --silent boundaries` | pass (exit 0): `no dependency violations found (134 modules, 404 dependencies cruised)` |
 | `node scripts/check-docs-assurance.mjs` | pass (exit 0): 6 documents, 2 SVG diagrams, 4 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings |
@@ -91,27 +116,22 @@ Run in the SPEC-0194 worktree at the base above:
 | `node scripts/check-evidence.mjs` | pass (exit 0): `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
 | `node scripts/validate-skills.mjs --root skills` | pass (exit 0): `Scanned 18 SKILL.md across 1 roots.` / `All clear.` |
 | `node scripts/eval.mjs check --root skills` | pass (exit 0): `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` / `No findings.` (pre-existing unverified-target warnings observed) |
-| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md --base HEAD~1` | pass after local commit: `ok ... — contract holds` |
-| `git diff --name-only HEAD~1` | exactly the 7 declared files |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md --base main` | pass (exit 0): `ok /Users/wendell/code/personal/public/peritia/.lane/trees/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision/docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md — contract holds` |
+| `git diff --name-only main` / `git diff --name-only main...HEAD` | exactly the 7 declared files |
 | `git diff --check` | clean (no trailing whitespace) |
+| normal pre-commit hook on follow-up commit | pass (validate-skills, boundaries, eval check, eval-lab/lib/bootstrap/sensor/evidence checks) |
 
-### Scope-conflict blocker (not hidden)
-
-`node --test scripts/lib/*.test.mjs` fails 2 assertions inside the **unchanged**
-SPEC-0192 guardrail `scripts/lib/typescript-migration-rules.test.mjs`:
+Exact `git diff --name-only main` output after the follow-up commit:
 
 ```text
-scripts/lib/typescript-migration-rules.test.mjs:320  74 !== 73   (scripts/**/*.test.mjs)
-scripts/lib/typescript-migration-rules.test.mjs:351  47 !== 46   (scripts/lib/*.test.mjs)
+docs/analysis/architecture/cli-contract-inventory.md
+docs/decisions/ADR-0011-commander-cli-runtime-dependency.md
+docs/decisions/README.md
+docs/evals/cli-contract-inventory.md
+docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md
+scripts/lib/cli-contract.test.mjs
+scripts/lib/fixtures/cli-contract-v1.json
 ```
-
-The same test also hardcodes 8 `scripts/lib/fixtures/*.json`; adding the
-required `cli-contract-v1.json` makes it 9. These are exact baseline counts
-written before SPEC-0194's two required new files existed. Fixing them means
-editing `scripts/lib/typescript-migration-rules.test.mjs`, which is not one of
-the 7 declared files and is explicitly forbidden by this spec; the guardrail
-was not edited or weakened. This is reported as the one red declared gate;
-all other listed checks pass and the diff remains exactly the 7 declared files.
 
 ## Golden fixture/test coverage and isolation
 
@@ -136,25 +156,32 @@ written; no network, npx, model or paid draw is used.
 - Prototype keys: `constructor`, `toString`, `__proto__`, `hasOwnProperty`,
   `valueOf`, `prototype` across all 9 dispatch tables/variants assert unknown
   verb exit 2, empty stdout, exact stderr and no child.
-- Golden cases (11): exact normalized stdout/stderr/status + wrapper/direct raw
-  parity where applicable for `init` comma hosts and duplicate `--project`
-  last-wins, `eval list --json`, `eval check`, `review gate` JSON/text,
+- Golden cases (12): exact normalized stdout/stderr/status + wrapper/direct raw
+  parity where applicable for `init` comma hosts, duplicate `--project`
+  last-wins, and empty `--project ""` resolving to cwd; `eval list --json`,
+  `eval check`, `review gate` JSON/text (including `healthy copy.json`),
   `bootstrap state --json` readable (`0`) and unreadable (`64`), `bootstrap
   rust --json`, `evidence audit --json` missing store, `activation rollback
-  --json` missing receipt (`1`); init cases verify only the explicit project
-  profile is created and the other duplicate target stays empty.
-- Parity/passthrough cases (37): exact wrapper/direct raw parity across all 22
-  target scripts; paths with spaces (`skills root`, `broken root`, `skills dir`,
-  `project with spaces`, `healthy copy.json`, `SPEC-0001-demo.md`), comma host
-  lists, duplicate options, missing/unknown/extra args, JSON path checks, `--`
-  forwarded to legacy (`unknown flag --`, exit 2), help-with-`--`, bootstrap
-  exit 64, evidence query 0/1/2, spec/implementation/frontier/project error
-  parity, capability list/show/doctor JSON, activation plan/apply/refused and
-  init/doctor parity. All four observed exits `0/1/2/64` are covered; the full
-  workspace snapshot is unchanged after the read-only/refused parity run.
+  --json` missing receipt (`1`). Nine of the 12 golden cases carry direct-script
+  parity covering 6 distinct scripts; init cases verify only the explicit
+  project profile is created and the other duplicate target stays empty.
+- Parity/passthrough cases (37): exact wrapper/direct raw parity over 19
+  distinct target scripts (combined with the 6 distinct golden direct-script
+  targets, all 22 legacy script targets are covered; parity alone omits
+  `scripts/check-evidence.mjs`, `scripts/activation-rollback.mjs` and
+  `skills/bootstrap-project-harness/scripts/harness-state.mjs`); paths with
+  spaces (`skills root`, `broken root`, `skills dir`, `project with spaces`,
+  `SPEC-0001-demo.md`), comma host lists, duplicate options,
+  missing/unknown/extra args, JSON path checks, `--` forwarded to legacy
+  (`unknown flag --`, exit 2), help-with-`--`, bootstrap exit 64, evidence
+  query 0/1/2, spec/implementation/frontier/project error parity, capability
+  list/show/doctor JSON, activation plan/apply/refused and init/doctor parity.
+  All four observed exits `0/1/2/64` are covered; the full workspace snapshot
+  is unchanged after the read-only/refused parity run.
 - Top-level valid `init` parity runs wrapper and direct `profile-init.mjs` on
   two equivalent isolated projects and compares profile contents + normalized
-  output.
+  output; the golden empty `--project ""` case freezes the validator empty-value
+  quirk on a dedicated isolated project directory.
 - Drift sensitivity: fixture hash is pinned in the test; a synthetic
   one-character help mutation fails the exact comparator and adding one byte to
   the fixture fails the pinned hash.
@@ -195,12 +222,13 @@ SPEC-0195, with hard-constraint re-verification and native/static fallback
 
 **Observed (this slice):** source counts and options from `bin/peritia.mjs`;
 all 43 help/version outputs; all 88 wrapper-owned error paths and no-child
-behavior; prototype-key rejection; 11 exact golden outputs; 37 wrapper/direct
-parity cases over all 22 script targets; comma lists, path spaces, JSON shapes,
-`--`, duplicate/missing/extra options and exits `0/1/2/64`; read-only/refused
-workspace snapshots; isolated temp cleanup; fixture hash/path/timestamp
-hygiene; Commander registry/lock metadata; all listed checks except the
-explicitly reported full-lib guardrail count conflict.
+behavior; prototype-key rejection; 12 exact golden outputs; 37 wrapper/direct
+parity cases plus golden direct-script cases covering all 22 script targets
+(parity alone 19, golden alone 6, three overlap); comma lists, path spaces,
+JSON shapes, `--`, duplicate/missing/extra options, the empty top-level
+`--project ""` quirk and exits `0/1/2/64`; read-only/refused workspace
+snapshots; isolated temp cleanup; fixture hash/path/timestamp hygiene;
+Commander registry/lock metadata; all listed checks green.
 
 **Unverified / limits:**
 
@@ -232,7 +260,3 @@ explicitly reported full-lib guardrail count conflict.
   tarball bytes were not re-downloaded/hashed in this slice (lock/registry/
   installed metadata compared only); registry signatures are not full SLSA/PKI
   attestation.
-- **SPEC-0192 guardrail blocker:** `node --test scripts/lib/*.test.mjs`
-  remains red on the unchanged guardrail's exact baseline counts (73→74,
-  46→47, fixture 8→9); resolved only by an authorized follow-up outside the
-  7-file scope.

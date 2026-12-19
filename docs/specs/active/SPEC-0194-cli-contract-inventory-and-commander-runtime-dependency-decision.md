@@ -356,40 +356,58 @@ None.
 
 ## Results
 
-Implemented model-free in the SPEC-0194 worktree over base
+Implemented model-free in the SPEC-0194 worktree; source baseline
 `f7dd35b4960653c5e352d92016c1216027be2067` (Node `v24.22.3`, npm `11.19.1`,
-Darwin arm64 macOS 27.2.1). Exactly the 7 declared files changed; no Commander
-import/dependency, `package.json`/`package-lock.json` change, `src/cli` or
-`bin/peritia.mjs` change, archive allowlist/consumer-smoke change,
-dependency-cruiser config change, CLI behavior/help/UX change, package
-script/CI/policy/schema/agent/catalog change, historical rewrite, global/real
-mutation or paid/model/network draw occurred.
+Darwin arm64 macOS 27.2.1), verified against current `main`
+`3b4ad838a167087ab3b0374cc094cf0f3cc6a56e` which was merged into the branch as
+`91d31a4f06e5cf3540dead1b3fd470e5d4cb905c`. Main's guardrail maintenance commit
+`3b4ad83` made the SPEC-0192 TypeScript migration guardrail assertions
+additive-tolerant and is main context, not a SPEC-0194 change; exactly the 7
+declared files differ from `main`. No Commander import/dependency,
+`package.json`/`package-lock.json` change, `src/cli` or `bin/peritia.mjs`
+change, archive allowlist/consumer-smoke change, dependency-cruiser config
+change, CLI behavior/help/UX change, package script/CI/policy/schema/agent/
+catalog change, historical rewrite, global/real mutation or paid/model/network
+draw occurred. Review remediation updated the inventory evidence, fixture/tests
+(including the observed empty top-level project-value quirk), ADR section
+format and these Results in a follow-up commit without changing the 7-file
+scope.
 
 Delivered:
 
 - `docs/analysis/architecture/cli-contract-inventory.md` — inventory of the
   actual 1,126-line `bin/peritia.mjs`: 43 help texts, 22 resolved script targets,
   2 top-level commands, 9 nouns, 31 verbs (33 command forms), 8 wrapper option
-  sets (27 entries), 14 `forward()` sites, 7 `hasOwn()` sites, aliases/flags,
-  options/defaults/repeatability, help/usage/version rules, exit/stdout/stderr
+  sets (27 entries), 14 `forward()` sites, 6 `hasOwn()` call sites + 1 helper
+  definition (7 occurrences), aliases/flags, options/defaults/repeatability,
+  help/usage/version rules, validator empty-string behavior, exit/stdout/stderr
   contract, no-child behavior, direct-script parity, argument/path/comma/JSON/
   `--` handling, authority/paid/model boundaries, fixture/test coverage and
   observed/unverified limits.
-- `scripts/lib/fixtures/cli-contract-v1.json` — 133,019-byte deterministic
+- `scripts/lib/fixtures/cli-contract-v1.json` — 134,234-byte deterministic
   golden fixture (sha256
-  `303990aa34d87fd7968377ff01fc1682a8c6faa637dcfe9ffce2baa5cf569cc5`): 43 help
+  `1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955`): 43 help
   texts with aliases, 6 help overrides, 88 wrapper-owned error cases, prototype
-  rejection for 9 nouns x 6 keys (+4 extra variants), 11 golden command cases,
-  37 wrapper/direct parity cases covering all 22 legacy script targets; only
-  isolated workspace/repo path and package version are parameterized; no
-  timestamps/temp paths stored.
+  rejection for 9 nouns x 6 keys (+4 extra variants), 12 golden command cases,
+  37 wrapper/direct parity cases. Nine of the 12 golden cases carry direct-script parity
+  covering 6 distinct scripts and parity cases cover 19 distinct scripts;
+  together they cover all 22 legacy script targets (parity alone omits `scripts/check-evidence.mjs`,
+  `scripts/activation-rollback.mjs` and
+  `skills/bootstrap-project-harness/scripts/harness-state.mjs`; three overlap:
+  `scripts/eval.mjs`, `scripts/check-review-gate.mjs`,
+  `skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs`). The empty
+  `init --project "" --json` case is frozen as an observed validator quirk
+  (accepted and forwarded; legacy resolves it to caller cwd). Only isolated
+  workspace/repo path and package version are parameterized; no timestamps/temp
+  paths stored.
 - `scripts/lib/cli-contract.test.mjs` — 9 model-free tests, all pass (9/9),
   using isolated OS temp project/HOME/XDG/TMPDIR fixtures, `t.after` cleanup,
   `NODE_OPTIONS --import` temp sentinel proving no child on help/version/errors/
-  prototype rejection, exact golden/parity comparisons, workspace snapshots
-  unchanged for read-only/refused runs, exit codes 0/1/2/64, `--`/comma/path
-  spaces/JSON/passthrough coverage, fixture hash pin and synthetic drift
-  sensitivity, no repo/global writes or network/model draws.
+  prototype rejection, exact golden/parity comparisons (including the empty
+  `--project ""` golden case with cwd), workspace snapshots unchanged for
+  read-only/refused runs, exit codes 0/1/2/64, `--`/comma/path spaces/JSON/
+  passthrough coverage, fixture hash pin and synthetic drift sensitivity, no
+  repo/global writes or network/model draws.
 - `docs/decisions/ADR-0011-commander-cli-runtime-dependency.md` — accepted
   human-approved decision: one exact pinned `commander@15.1.0` runtime
   dependency confined to `src/cli/**` (dependency-cruiser rule and positive/
@@ -401,25 +419,22 @@ Delivered:
   limits, self-contained archive allowlisted runtime closure
   (`node_modules/commander` package.json/index.js/lib/** + LICENSE + manifest
   metadata), no consumer npm install/dev copy/build/bundler/second runtime,
-  rejected alternatives, rollback to native/static (`util.parseArgs`/wrapper),
-  human-gated exact-pin upgrade/advisory policy and #111/#71 constraints.
+  rejected alternatives, top-level Alternatives considered/Consequences
+  sections, rollback to native/static (`util.parseArgs`/wrapper), human-gated
+  exact-pin upgrade/advisory policy and #111/#71 constraints.
 - `docs/decisions/README.md` — ADR-0011 indexed.
 - `docs/evals/cli-contract-inventory.md` — exact commands, results, counts,
   fixture digest, coverage/limits, observed-vs-unverified and ADR verification.
 - This spec Results/status update.
 
-Verification results (linear run in worktree): `node --test
-scripts/lib/cli-contract.test.mjs` 9/9 pass; `node --test
-scripts/lib/cli.test.mjs` 32/32 pass; `npx tsc --noEmit` pass;
-`npm run --silent boundaries` pass (no violations); `check-docs-assurance`,
+Verification results (observed in worktree against current `main`): `node
+--test scripts/lib/cli-contract.test.mjs` 9/9 pass; `node --test
+scripts/lib/cli.test.mjs` 32/32 pass; `node --test scripts/lib/*.test.mjs`
+**641 tests, 641 pass, 0 fail**; `npx tsc --noEmit` pass; `npm run --silent
+boundaries` pass (no violations); `check-docs-assurance`,
 `check-capability-transparency`, `check-catalog`, `check-evidence`,
 `validate-skills --root skills` and `eval.mjs check --root skills` pass;
-`node --test scripts/lib/*.test.mjs` has a **scope-conflict red gate**: the
-unchanged SPEC-0192 guardrail `scripts/lib/typescript-migration-rules.test.mjs`
-hardcodes 73 `scripts/**/*.test.mjs`, 46 `scripts/lib/*.test.mjs` and 8
-`scripts/lib/fixtures/*.json`; adding the two required files makes those
-counts 74, 47 and 9, so 2 guardrail assertions fail (`74 !== 73`, `47 !== 46`;
-the fixture count `9 !== 8` is the next assertion in the same test). Fixing it
-requires editing an undeclared file, which this spec forbids; the conflict is
-reported rather than weakening or editing existing tests. No additional files
-were changed; `git diff --name-only HEAD~1` is exactly the 7 declared files.
+`node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md --base main`
+passes (`contract holds`); `git diff --name-only main` and `git diff
+--name-only main...HEAD` are exactly the 7 declared files; `git diff --check`
+is clean; the normal pre-commit hook passes on the follow-up commit.

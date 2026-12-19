@@ -167,7 +167,42 @@ implementation is gated to SPEC-0195 after this ADR is merged.
   `cli-contract-v1` fixture/tests, the Commander pilot tests and the archive/
   consumer-smoke tests.
 
-### 5. Consequences, rollback and upgrade/advisory policy
+### 5. Scope of this decision
+
+This ADR authorizes implementation **only in SPEC-0195** after this ADR is
+merged. SPEC-0194 delivers only the inventory, frozen fixture/tests, this
+accepted ADR, decisions index entry, evidence page and spec update. It adds no
+Commander import, no dependency, no `package.json`/`package-lock.json` change,
+no `src/cli` code, no `bin/peritia.mjs` change, no archive allowlist/consumer
+smoke or boundary configuration change, no build/bundler/second runtime, no new
+verbs/options/help/exit behavior and no security scanner claim.
+
+## Alternatives considered
+
+- **Status quo / native `util.parseArgs` or static wrapper (fallback):**
+  preserves zero runtime dependencies and is the rollback/fallback, but does
+  not deliver the requested production CLI-library pilot with measured proof;
+  not chosen for the pilot path, and remains the required fallback if a hard
+  constraint fails.
+- **Vendored Commander source snapshot:** avoids a registry dependency but
+  copies third-party code into the repository without lockfile integrity,
+  provenance or a clean upgrade path, increasing license/notice and review
+  burden; rejected. Copying source is not an equivalent supply-chain decision.
+- **Consumer `npm ci --omit=dev` or runtime `npm install`:** breaks the
+  offline zero-install extracted-archive workflow and adds network/registry
+  availability to runtime; rejected.
+- **Build-time bundling/embedding (for example esbuild):** adds a build step,
+  generated artifact, toolchain/provenance/reproducibility complexity and
+  violates ADR-0007's no-default-build posture; rejected unless a future ADR
+  explicitly approves a bundler.
+- **Copying the dev `node_modules`/dev dependency tree:** would ship
+  undeclared/unreviewed transitive tooling and blur runtime/dev boundaries;
+  rejected in favor of the exact allowlisted runtime closure.
+- **Second runtime or additional runtime/dev dependency:** no measured need is
+  established for the pilot; rejected (development tooling stays dev-only;
+  zero transitive runtime dependencies required).
+
+## Consequences
 
 **Consequences.** SPEC-0195 adds one exact runtime dependency and lockfile
 update, `src/cli/**` definitions, a thin launcher integration, the confined
@@ -196,16 +231,6 @@ background update or automatic scanner claim. If an advisory is reported, the
 human reviews reachability and either pins a fixed vetted version through the
 same process or rolls back to the native/static parser.
 
-### 6. Scope of this decision
-
-This ADR authorizes implementation **only in SPEC-0195** after this ADR is
-merged. SPEC-0194 delivers only the inventory, frozen fixture/tests, this
-accepted ADR, decisions index entry, evidence page and spec update. It adds no
-Commander import, no dependency, no `package.json`/`package-lock.json` change,
-no `src/cli` code, no `bin/peritia.mjs` change, no archive allowlist/consumer
-smoke or boundary configuration change, no build/bundler/second runtime, no new
-verbs/options/help/exit behavior and no security scanner claim.
-
 ## Verification
 
 Observed in SPEC-0194 (model-free except registry metadata lookup):
@@ -213,7 +238,7 @@ Observed in SPEC-0194 (model-free except registry metadata lookup):
 ```sh
 npm view commander@15.1.0 version license engines dependencies peerDependencies optionalDependencies dist --json
 node -e 'const l=require("./package-lock.json"); console.log(l.packages["node_modules/commander"])'
-sha256sum scripts/lib/fixtures/cli-contract-v1.json   # 303990aa...
+sha256sum scripts/lib/fixtures/cli-contract-v1.json   # 1d48e35c...
 node --test scripts/lib/cli-contract.test.mjs          # contract oracle for SPEC-0195
 ```
 
@@ -230,31 +255,6 @@ confinement fixtures, archive closure/provenance/integrity verification and
 negative tests, offline extracted-archive/clean-checkout consumer smoke without
 `node_modules`, and all declared model-free gates. Failure of any hard
 constraint stops the import and keeps the native/static fallback.
-
-## Alternatives considered
-
-- **Status quo / native `util.parseArgs` or static wrapper (fallback):**
-  preserves zero runtime dependencies and is the rollback/fallback, but does
-  not deliver the requested production CLI-library pilot with measured proof;
-  not chosen for the pilot path, and remains the required fallback if a hard
-  constraint fails.
-- **Vendored Commander source snapshot:** avoids a registry dependency but
-  copies third-party code into the repository without lockfile integrity,
-  provenance or a clean upgrade path, increasing license/notice and review
-  burden; rejected. Copying source is not an equivalent supply-chain decision.
-- **Consumer `npm ci --omit=dev` or runtime `npm install`:** breaks the
-  offline zero-install extracted-archive workflow and adds network/registry
-  availability to runtime; rejected.
-- **Build-time bundling/embedding (for example esbuild):** adds a build step,
-  generated artifact, toolchain/provenance/reproducibility complexity and
-  violates ADR-0007's no-default-build posture; rejected unless a future ADR
-  explicitly approves a bundler.
-- **Copying the dev `node_modules`/dev dependency tree:** would ship
-  undeclared/unreviewed transitive tooling and blur runtime/dev boundaries;
-  rejected in favor of the exact allowlisted runtime closure.
-- **Second runtime or additional runtime/dev dependency:** no measured need is
-  established for the pilot; rejected (development tooling stays dev-only;
-  zero transitive runtime dependencies required).
 
 ## Related records
 

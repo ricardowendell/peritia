@@ -2347,6 +2347,40 @@
       ]
     },
     {
+      "id": "init-empty-project-value-uses-cwd-json",
+      "args": [
+        "init",
+        "--project",
+        "",
+        "--json"
+      ],
+      "cwd": "<BASE>/empty value project",
+      "status": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"action\": \"created\",\n  \"profilePath\": \"<BASE>/empty value project/.peritia/profile.json\",\n  \"profile\": {\n    \"version\": 1,\n    \"name\": \"empty-value-project\",\n    \"extends\": [\n      \"core\"\n    ],\n    \"hosts\": [\n      \"opencode\"\n    ]\n  },\n  \"next\": [\n    \"peritia doctor --project \\\"<BASE>/empty value project\\\"\",\n    \"peritia activation plan --project \\\"<BASE>/empty value project\\\"\"\n  ]\n}\n",
+      "stderr": "",
+      "createdFiles": [
+        "<BASE>/empty value project/.peritia/profile.json"
+      ],
+      "jsonChecks": [
+        {
+          "path": "ok",
+          "value": true
+        },
+        {
+          "path": "action",
+          "value": "created"
+        },
+        {
+          "path": "profile.name",
+          "value": "empty-value-project"
+        },
+        {
+          "path": "profilePath",
+          "value": "<BASE>/empty value project/.peritia/profile.json"
+        }
+      ]
+    },
+    {
       "id": "eval-list-json",
       "args": [
         "eval",

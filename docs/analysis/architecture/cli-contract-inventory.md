@@ -9,7 +9,7 @@ package/lockfile, archive allowlist, policy, schema or existing test.
 
 Machine-readable golden oracle:
 [`scripts/lib/fixtures/cli-contract-v1.json`](../../../scripts/lib/fixtures/cli-contract-v1.json)
-(sha256 `303990aa34d87fd7968377ff01fc1682a8c6faa637dcfe9ffce2baa5cf569cc5`);
+(sha256 `1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955`);
 model-free tests:
 [`scripts/lib/cli-contract.test.mjs`](../../../scripts/lib/cli-contract.test.mjs).
 Evidence commands/results/limits:
@@ -27,7 +27,7 @@ Related normative CLI documentation: [`docs/cli.md`](../../cli.md).
 | Resolved script path constants | 22 (`^const [A-Z0-9_]+_SCRIPT `) plus `PACKAGE_FILE` |
 | Wrapper option sets | 8 (`*_VALUE_OPTIONS` / `*_SWITCH_OPTIONS`, 27 option entries total) |
 | `forward()` call sites | 14 (`await forward(`) |
-| Own-property verb lookups | 7 (`hasOwn(` calls plus helper) |
+| Own-property verb lookups | 6 call sites + 1 helper definition (7 `hasOwn(` occurrences) |
 | Imports | `node:child_process`, `node:fs`, `node:path`, `node:url` |
 | Package engine | `node >=24`; observed Node `v24.22.3`, npm `11.19.1` |
 | Platform observed | Darwin arm64, macOS 27.2.1 |
@@ -40,7 +40,7 @@ wc -l < bin/peritia.mjs                                                     # 11
 rg -c '^const [A-Z0-9_]+_HELP = `' bin/peritia.mjs                          # 43
 rg -c '^const [A-Z0-9_]+_SCRIPT ' bin/peritia.mjs                           # 22
 rg -c 'await forward\(' bin/peritia.mjs                                     # 14
-rg -c 'hasOwn\(' bin/peritia.mjs                                            # 7
+rg -c 'hasOwn\(' bin/peritia.mjs                                            # 7 (6 call sites + helper definition)
 sha256sum scripts/lib/fixtures/cli-contract-v1.json
 node --test scripts/lib/cli-contract.test.mjs
 ```
@@ -140,8 +140,15 @@ syntax-only:
 | `activation rollback` | `--project`, `--profile`, `--skills`, `--skills-index`, `--created-at` | `--json` |
 
 Validator rules, in order: `--help`/`-h` sets a help flag and continues;
-declared switches continue; declared value options require a next argument
-that is defined, non-empty as a token and does **not** start with `--`;
+declared switches continue; declared value options consume the next argument
+when it is defined and does **not** start with `--`; an empty string is
+**accepted** by `validateTopLevelArgs` and forwarded to the legacy script
+(observed: `init --project "" --json` from an isolated project directory exits
+0, resolves the empty project string to the caller cwd and creates
+`.peritia/profile.json` there; `doctor --project ""`, `activation apply
+--project ""` and `activation rollback --project ""` likewise forward the
+empty string and report the legacy cwd/profile/receipt result; only `skill
+lint --root ""` rejects an empty value at the wrapper);
 any other token starting with `-` fails `unknown option '<arg>' for <command>`;
 any non-option token fails `unexpected argument '<arg>' for <command>`. Any
 error fails even when `--help` was also present (`init --help --wat` exits 2;
@@ -149,8 +156,8 @@ error fails even when `--help` was also present (`init --help --wat` exits 2;
 flag print wrapper help and exit 0. The validators do not reject duplicate
 value options or duplicate switches; duplicate single-value behavior is
 therefore owned by the legacy script (observed: `init --project a --project b`
-creates `b`; duplicate `--json` is accepted; duplicate `--host`/`--skill` are
-repeatable by design).
+creates `b`; duplicate `--json` is accepted on a fresh project; duplicate
+`--host`/`--skill` are repeatable by design).
 
 Additional wrapper-owned checks:
 
@@ -158,9 +165,12 @@ Additional wrapper-owned checks:
   missing value or value starting with `--` -> `--root requires a path`;
   extra tokens -> `unexpected argument '<token>' for skill lint`; a leading
   token starting with `-` that is not `--root` -> `unknown option '<token>' for
-  skill lint`; a single-dash path value such as `-x` is accepted as the path
-  by the wrapper and forwarded to the legacy script (which reports its own
-  failure but the wrapper preserves the forward/exit).
+  skill lint`; an empty `--root ""` also fails `--root requires a path`; a
+  single-dash path value such as `-x` is accepted as the path by the wrapper
+  and forwarded to the legacy script (observed in an isolated temp cwd: legacy
+  stderr `fatal: cannot change to '-x': No such file or directory`, stdout
+  `Scanned 0 SKILL.md across 0 roots.`, exit 0; the wrapper preserves that
+  forward/exit/stream behavior).
 - `bootstrap state`: requires literal `--json` anywhere in verb args after
   help handling; presence elsewhere is not validated by the wrapper.
 - `capability show`: scans verb args; `--skill`, `--project`, `--host`,
@@ -297,16 +307,23 @@ and adds no model/network/write behavior. `bin/peritia.mjs` itself imports only
 files, opens sockets, fetches URLs, or executes shell commands.
 
 Direct-script parity in the golden suite compares wrapper and legacy script
-status/stdout/stderr for every one of the 22 target scripts using isolated temp
-fixtures, including top-level `init` on equivalent temp projects, missing/extra
-arguments, paths with spaces, duplicate options, JSON outputs, comma lists and
-`--` cases. Legacy scripts remain authoritative; the wrapper is a dispatcher.
+status/stdout/stderr using isolated temp fixtures. Of the 12 golden cases, 9 carry
+direct-script parity covering 6 distinct scripts; the 37 parity cases cover 19
+distinct target scripts; together the two sets cover all 22 target scripts
+(three scripts overlap: `scripts/eval.mjs`, `scripts/check-review-gate.mjs`,
+`skills/bootstrap-project-harness/scripts/bootstrap-rust.mjs`; parity cases
+alone omit `scripts/check-evidence.mjs`, `scripts/activation-rollback.mjs` and
+`skills/bootstrap-project-harness/scripts/harness-state.mjs`, which appear in
+golden cases). Cases include top-level `init` on equivalent temp projects,
+top-level `init --project ""` using cwd, missing/extra arguments, paths with
+spaces, duplicate options, JSON outputs, comma lists and `--` cases. Legacy
+scripts remain authoritative; the wrapper is a dispatcher.
 
 ## Argument, path, comma-list, JSON and `--` handling
 
 - **No shell/argv splitting:** arguments are passed as arrays; paths with
-  spaces (`skills root`, `project with spaces`, `broken root`, `healthy
-  copy.json`, `init project with spaces`) stay single argv elements and are
+  spaces (`skills root`, `project with spaces`, `broken root`,
+  `healthy copy.json` (golden review-gate input), `init project with spaces`) stay single argv elements and are
   preserved byte-for-byte in outputs (normalized in tests only for the temp
   root).
 - **Relative vs absolute:** legacy scripts resolve relative paths from caller
@@ -323,10 +340,13 @@ arguments, paths with spaces, duplicate options, JSON outputs, comma lists and
   review gate, bootstrap state/rust, evidence audit/queries, capability
   list/show/doctor, spec contract, activation apply/rollback and eval
   economics.
-- **Missing/unknown/duplicate/value-starting-with-`--`/extra args:** exposed as
-  exact errors for wrapper-owned contexts; forwarded legacy errors are compared
-  for exact wrapper/direct parity. A value starting with `--` is rejected by
-  wrapper validators; legacy option parsers handle their own forwarded values.
+- **Missing/unknown/duplicate/value-starting-with-`--`/empty/extra args:**
+  exposed as exact errors for wrapper-owned contexts; forwarded legacy errors
+  are compared for exact wrapper/direct parity. A value starting with `--` is
+  rejected by wrapper validators; an empty string is accepted by the top-level
+  validators and forwarded (observed `init --project ""`), while `skill lint
+  --root ""` rejects it; legacy option parsers handle their own forwarded
+  values.
 - **`--`:** forwarded verbatim for delegated verbs (`eval list --root ... --
   --json` reaches `eval.mjs` and fails with legacy `unknown flag --` exit 2);
   root `--` fails `unknown option '--'`; `init --` fails validator
@@ -355,10 +375,11 @@ pilot can prove exact preservation.
 ## Frozen fixture and test coverage
 
 [`scripts/lib/fixtures/cli-contract-v1.json`](../../../scripts/lib/fixtures/cli-contract-v1.json)
-(133,019 bytes, 43 help texts, 6 help overrides, 88 wrapper-owned error cases,
-9 prototype-rejection nouns × 6 keys plus 4 extra variants, 11 golden command
-cases, 37 wrapper/direct parity cases; 22 distinct legacy script targets) is
-hash-pinned in the test. Determinism rules:
+(134,234 bytes, 43 help texts, 6 help overrides, 88 wrapper-owned error cases,
+9 prototype-rejection nouns × 6 keys plus 4 extra variants, 12 golden command
+cases, 37 wrapper/direct parity cases) is hash-pinned in the test. Golden
+direct-script cases cover 6 distinct scripts and parity cases cover 19 distinct
+scripts; their union covers all 22 distinct legacy script targets. Determinism rules:
 
 - Only the exact isolated workspace path (raw and realpath) is replaced with
   `<BASE>`; the repository checkout path (raw and realpath) with `<REPO>`; and
@@ -383,15 +404,21 @@ Test coverage in `scripts/lib/cli-contract.test.mjs`:
    stderr, sentinel no-child proof, and workspace snapshot unchanged.
 4. Prototype-key rejection across all 9 nouns and variants: exact exit 2
    stderr, empty stdout, sentinel no-child proof.
-5. All 11 golden cases: exact normalized stdout/stderr/status, where recorded
+5. All 12 golden cases: exact normalized stdout/stderr/status, where recorded
    direct-script raw parity, JSON path checks, init created-only-profile
-   assertions (including duplicate `--project` last-wins and absent project
-   untouched).
+   assertions (including comma hosts, duplicate `--project` last-wins, absent
+   project untouched, and the top-level empty `--project ""` value resolving to
+   cwd), plus `healthy copy.json` in the review-gate cases.
 6. All 37 parity cases: exact wrapper/direct raw parity, optional frozen
    normalized stdout/stderr, JSON path checks, all four observed exit codes
    `0/1/2/64`, and a full workspace snapshot unchanged after the read-only/
-   refused run. Covers all 22 legacy script targets, paths with spaces, comma
-   lists, missing/duplicate/extra args, JSON output, `--`, and passthrough.
+   refused run. Parity cases cover 19 distinct target scripts (combined with
+   golden direct-script cases, all 22 legacy script targets are covered;
+   parity alone omits `scripts/check-evidence.mjs`, `scripts/activation-rollback.mjs`
+   and `skills/bootstrap-project-harness/scripts/harness-state.mjs`), paths
+   with spaces (`skills root`, `broken root`, `skills dir`, `project with
+   spaces`, `SPEC-0001-demo.md`), comma lists, missing/duplicate/extra args,
+   JSON output, `--`, and passthrough.
 7. Top-level valid `init` parity on two equivalent isolated projects (profile
    content and normalized output equal; files created only in temp).
 8. Temp workspace helper stays under OS `tmpdir()` (not the repo) and cleanup

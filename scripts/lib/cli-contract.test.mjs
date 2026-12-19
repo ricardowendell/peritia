@@ -34,7 +34,7 @@ const REPO = resolve(here, "..", "..")
 const REPO_REAL = realpathSync(REPO)
 const CLI = join(REPO, "bin", "peritia.mjs")
 const FIXTURE_PATH = join(here, "fixtures", "cli-contract-v1.json")
-const FIXTURE_SHA256 = "303990aa34d87fd7968377ff01fc1682a8c6faa637dcfe9ffce2baa5cf569cc5"
+const FIXTURE_SHA256 = "1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955"
 const PACKAGE_JSON = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))
 
 function sha256(bytes) {
@@ -112,6 +112,7 @@ function createWorkspace(t) {
   mkdirSync(join(base, "init project with spaces"), { recursive: true })
   mkdirSync(join(base, "duplicate a"), { recursive: true })
   mkdirSync(join(base, "duplicate b"), { recursive: true })
+  mkdirSync(join(base, "empty value project"), { recursive: true })
 
   const profileProject = join(base, "profile project")
   mkdirSync(join(profileProject, ".peritia"), { recursive: true })
@@ -290,7 +291,7 @@ test("frozen cli-contract-v1 fixture is hash-pinned, complete, path/timestamp-fr
     assert.equal(new Set(ids).size, ids.length, "case ids must be unique")
   }
   assert.equal(fixture.errors.length, 88)
-  assert.equal(fixture.goldenCases.length, 11)
+  assert.equal(fixture.goldenCases.length, 12)
   assert.equal(fixture.parityCases.length, 37)
 
   const scriptTargets = new Set()
@@ -428,7 +429,8 @@ test("frozen golden outputs match current wrapper and direct legacy script parit
 
   for (const entry of fixture.goldenCases) {
     const args = entry.args.map((arg) => materialize(arg, workspace.base))
-    const result = runNode(CLI, args, { cwd: workspace.base, env: workspace.env })
+    const cwd = entry.cwd ? materialize(entry.cwd, workspace.base) : workspace.base
+    const result = runNode(CLI, args, { cwd, env: workspace.env })
     assert.equal(result.status, entry.status, `${entry.id} status`)
     const normalizedStdout = normalize(result.stdout, workspace.base, workspace.baseReal)
     const normalizedStderr = normalize(result.stderr, workspace.base, workspace.baseReal)
@@ -436,7 +438,11 @@ test("frozen golden outputs match current wrapper and direct legacy script parit
     assert.equal(normalizedStderr, entry.stderr, `${entry.id} stderr drift`)
 
     if (entry.directScript) {
-      const direct = runDirect(workspace, entry.directScript, entry.directArgs)
+      const direct = runNode(
+        join(REPO, entry.directScript),
+        entry.directArgs.map((arg) => materialize(arg, workspace.base)),
+        { cwd, env: workspace.env },
+      )
       assert.equal(result.status, direct.status, `${entry.id} direct status parity`)
       assert.equal(result.stdout, direct.stdout, `${entry.id} direct stdout parity`)
       assert.equal(result.stderr, direct.stderr, `${entry.id} direct stderr parity`)
@@ -457,6 +463,8 @@ test("frozen golden outputs match current wrapper and direct legacy script parit
   assert.deepEqual(readdirSync(join(workspace.base, "duplicate a")), [])
   assert.deepEqual(readdirSync(join(workspace.base, "duplicate b")), [".peritia"])
   assert.deepEqual(readdirSync(join(workspace.base, "duplicate b", ".peritia")), ["profile.json"])
+  assert.deepEqual(readdirSync(join(workspace.base, "empty value project")), [".peritia"])
+  assert.deepEqual(readdirSync(join(workspace.base, "empty value project", ".peritia")), ["profile.json"])
 })
 
 test("forwarded dispatch parity, passthrough options, JSON shapes, -- handling and exit codes match with isolated temp fixtures only", (t) => {
@@ -467,7 +475,8 @@ test("forwarded dispatch parity, passthrough options, JSON shapes, -- handling a
 
   for (const entry of fixture.parityCases) {
     const args = entry.args.map((arg) => materialize(arg, workspace.base))
-    const result = runNode(CLI, args, { cwd: workspace.base, env: workspace.env })
+    const cwd = entry.cwd ? materialize(entry.cwd, workspace.base) : workspace.base
+    const result = runNode(CLI, args, { cwd, env: workspace.env })
     statuses.add(result.status)
     assert.equal(result.status, entry.status, `${entry.id} status`)
     const normalizedStdout = normalize(result.stdout, workspace.base, workspace.baseReal)
