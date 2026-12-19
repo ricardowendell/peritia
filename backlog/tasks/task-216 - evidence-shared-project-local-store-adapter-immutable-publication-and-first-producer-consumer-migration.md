@@ -3,9 +3,10 @@ id: TASK-216
 title: >-
   evidence: shared project-local store adapter, immutable publication and first
   producer/consumer migration
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T10:43:00Z'
+updated_date: '2026-12-19T12:35:00Z'
 labels:
   - v2
   - evidence
@@ -30,5 +31,5 @@ Origin: #117 EV1 slices 2-5 (P0; V2.27.0; depends TASK-215). Implement thin shar
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0190 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; adapter/publication/journey/lifecycle temp-fixture matrix verified model-free with no trust uplift/global mutation/paid draw.
+- [x] #1 SPEC-0190 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; adapter/publication/journey/lifecycle temp-fixture matrix verified model-free with no trust uplift/global mutation/paid draw.
 <!-- AC:END -->
