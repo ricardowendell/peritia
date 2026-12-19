@@ -31,6 +31,12 @@ import {
 // plus Node 24 native `.ts` execution. Fixtures live only under the OS temp
 // directory and are cleaned up; no repository or global state is written and
 // no network, npx or model call is used.
+//
+// The inventory baseline is a snapshot (SPEC-0192/0193). Additive slices may add
+// strict `.ts` modules, tests, fixtures or strict boundary rules (e.g. SPEC-0194/
+// SPEC-0195), so typed-module/test/fixture assertions are presence/minimum
+// checks; legacy production `.mjs` counts, wrappers, debt edges, frozen corpora
+// and required core rules remain exact ratchets.
 
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, "..", "..")
@@ -206,11 +212,16 @@ test("tsconfig retains strict Node 24 erasable flags and includes the maintained
   assert.deepEqual(tsconfig.include, ["src/**/*.ts"])
 
   const srcFiles = walkFiles(join(REPO, "src")).map((file) => `src/${file}`)
-  assert.deepEqual(srcFiles, TYPED_MODULES)
   assert.equal(TYPED_MODULES.length, 11)
+  for (const baselineModule of TYPED_MODULES) {
+    assert.ok(srcFiles.includes(baselineModule), `baseline typed module ${baselineModule} must remain present`)
+  }
+  assert.equal(srcFiles.length >= TYPED_MODULES.length, true)
   assert.equal(srcFiles.some((file) => !file.endsWith(".ts")), false)
   assert.equal(
-    srcFiles.every((file) => file.startsWith("src/capabilities/") || file.startsWith("src/kernel/")),
+    srcFiles.every((file) =>
+      /^src\/(capabilities|kernel|cli)\//.test(file),
+    ),
     true,
   )
 })
@@ -220,7 +231,24 @@ test("typecheck and boundary gates are mandatory in package, CI workflow and che
   assert.equal(packageJson.type, "module")
   assert.equal(packageJson.engines?.node, TOOL_PREREQUISITES.node)
   assert.equal(packageJson.engines.node, ">=24")
-  assert.deepEqual(packageJson.dependencies ?? {}, {})
+  // Runtime dependencies stay zero by default; any runtime dependency must be
+  // an exact pinned version explicitly recorded in an accepted ADR (ADR-0011).
+  const runtimeDependencies = Object.entries(packageJson.dependencies ?? {})
+  if (runtimeDependencies.length > 0) {
+    const adrDir = join(REPO, "docs", "decisions")
+    const adrText = readdirSync(adrDir)
+      .filter((name) => /^ADR-\d{4}-.*\.md$/.test(name))
+      .map((name) => readFileSync(join(adrDir, name), "utf8"))
+      .join("\n")
+    for (const [name, version] of runtimeDependencies) {
+      assert.equal(typeof version, "string", `runtime dependency ${name} must be an exact pin`)
+      assert.match(version, /^\d+\.\d+\.\d+$/, `runtime dependency ${name} must be an exact version`)
+      assert.ok(
+        adrText.includes(`${name}@${version}`),
+        `runtime dependency ${name}@${version} must be recorded in an ADR`,
+      )
+    }
+  }
   assert.deepEqual(packageJson.devDependencies, TOOL_PREREQUISITES.devDependencies)
   assert.equal(packageJson.scripts.typecheck, "tsc --noEmit")
   assert.equal(
@@ -317,7 +345,7 @@ test("test discovery covers .mjs globs only and does not claim typed test auto-d
   // Tracked standalone tests outside the configured globs are not wired in.
   assert.equal(countFiles("src", (file) => file.endsWith(".test.ts")), 0)
   assert.equal(countFiles("scripts", (file) => file.endsWith(".test.ts")), 0)
-  assert.equal(countFiles("scripts", (file) => file.endsWith(".test.mjs")), 73)
+  assert.equal(countFiles("scripts", (file) => file.endsWith(".test.mjs")) >= 73, true)
   assert.equal(countFiles("skills", (file) => file.includes("/scripts/") && file.endsWith(".test.mjs")), 10)
   assert.equal(
     countFiles("skills/bootstrap-project-harness/scripts", (file) => file.endsWith(".test.mjs")),
@@ -348,7 +376,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   )
   assert.equal(libModules.length, 35)
   const libTests = flatFiles("scripts/lib").filter((name) => name.endsWith(".test.mjs"))
-  assert.equal(libTests.length, 46)
+  assert.equal(libTests.length >= 46, true)
   assert.equal(libTests.includes("activation-characterization.test.mjs"), true)
   assert.equal(libTests.includes("typescript-migration-rules.test.mjs"), true)
 
@@ -392,8 +420,11 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   }
 
   const rules = boundaryConfig.forbidden
-  assert.equal(rules.length, 9)
-  assert.deepEqual(rules.map((rule) => rule.name), EXPECTED_RULES)
+  const ruleNames = rules.map((rule) => rule.name)
+  assert.equal(new Set(ruleNames).size, ruleNames.length, "boundary rule names must be unique")
+  for (const required of EXPECTED_RULES) {
+    assert.ok(ruleNames.includes(required), `required baseline boundary rule ${required} must remain present`)
+  }
   for (const rule of rules) assert.equal(rule.severity, "error", `${rule.name} must stay a strict error`)
   const byName = Object.fromEntries(rules.map((rule) => [rule.name, rule]))
 
@@ -493,7 +524,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const libFixtureFiles = flatFiles("scripts/lib/fixtures").filter((name) =>
     name.endsWith(".json"),
   )
-  assert.equal(libFixtureFiles.length, 8)
+  assert.equal(libFixtureFiles.length >= 8, true)
   assert.equal(libFixtureFiles.includes("activation-characterization.json"), true)
 })
 

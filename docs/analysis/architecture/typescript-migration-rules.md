@@ -1,6 +1,6 @@
 # TypeScript migration rules and boundary/type-ratchet baseline
 
-Status: **normative migration rules plus current-state baseline** for
+Status: **normative migration rules plus baseline-snapshot inventory** for
 [`SPEC-0192`](../../specs/active/SPEC-0192-typescript-migration-rules-and-boundary-ratchet-baseline.md)
 (`V2.28.0`, #91, TASK-218). This page records the exact maintained-versus-legacy
 inventory and the rules new and migrated TypeScript code must follow. It adds
@@ -17,7 +17,15 @@ Measured baseline: base commit `5b7beadef958d6267e056c68e77e7d7172ba083b`
 (`5b7bead`, 2026-12-19), Node `v24.22.3`, npm `11.19.1`, macOS 27.2.1 arm64.
 Pinned development tooling:
 `typescript@7.0.2`, `@types/node@24.19.5`, `dependency-cruiser@18.9.1` and
-`@swc/core@1.16.31`; runtime dependencies: zero.
+`@swc/core@1.16.31`; runtime dependencies: zero at this baseline (any later
+runtime dependency requires an accepted exact-pin ADR; see ADR-0011).
+
+Inventory counts below are a **baseline snapshot** (SPEC-0192, updated for
+SPEC-0193's characterization test/fixture). Additive slices may add strict `.ts`
+modules (e.g. `src/cli/` in SPEC-0195), test modules, fixtures, boundary rules
+or ADR-approved runtime dependencies; the guardrail test enforces the baseline
+modules/wrappers/debt edges/frozen corpora presence and exact legacy production
+`.mjs` counts, not frozen additive totals.
 
 ## Baseline inventory (reproducible, model-free)
 
@@ -33,7 +41,7 @@ find skills -path '*/scripts/*' -type f | LC_ALL=C sort
 find evals -type f | wc -l
 ```
 
-### Maintained typed modules — 11
+### Maintained typed modules — 11 at baseline
 
 `src/**/*.ts` is the complete `tsconfig.json` include (the only typed tree it
 covers). All 11 files are strict Node 24 native erasable TypeScript: 10 under
@@ -128,7 +136,7 @@ result.mjs runcheck.mjs runs.mjs schedule.mjs speccheck.mjs transcript.mjs verdi
 `bin/peritia.mjs` is the thin static CLI entry path over existing legacy
 `scripts/*.mjs` operations, not a business-rule module.
 
-### Test modules — 83 `.test.mjs`, zero discoverable `.test.ts`
+### Test modules — 83 `.test.mjs` at baseline, zero discoverable `.test.ts`
 
 | Surface | Count | Discovery |
 | --- | --- | --- |
@@ -229,10 +237,11 @@ src scripts bin skills/*/scripts`); it has no `build` script and no bundler.
     differences with 0 errors/warnings (verified by the guardrail test and
     `node scripts/check-catalog.mjs`).
 
-### Dependency-cruiser boundary rules — 9 strict `error` rules
+### Dependency-cruiser boundary rules — 9 strict `error` baseline rules
 
-`.dependency-cruiser.mjs` has 9 rules, all `severity: "error"`, no warnings or
-ignore rules. Options use the pinned `@swc/core` parser (`parser: "swc"`),
+`.dependency-cruiser.mjs` has 9 baseline rules, all `severity: "error"`, no warnings or
+ignore rules (later slices may add strict `error` rules such as CLI-only
+confinement; all rules must stay error severity). Options use the pinned `@swc/core` parser (`parser: "swc"`),
 `tsConfig.fileName: "tsconfig.json"`, and exclude tests (`.test.(mjs|js|ts)`),
 `/fixtures/`, `/templates/`, `evals/`, `docs/`, `backlog/`, `runs/`, `.lane/`,
 `.pdlc/` and `node_modules`.
