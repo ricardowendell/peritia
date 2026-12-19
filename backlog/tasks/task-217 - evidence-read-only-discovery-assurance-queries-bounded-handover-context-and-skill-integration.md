@@ -3,9 +3,10 @@ id: TASK-217
 title: >-
   evidence: read-only discovery, assurance queries, bounded handover context and
   skill integration
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T10:43:00Z'
+updated_date: '2026-12-19T14:00:00Z'
 labels:
   - v2
   - evidence
@@ -31,5 +32,5 @@ Origin: #118 EV2 (P0; V2.27.0; depends TASK-216). Add read-only discovery/assura
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0191 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; read-only queries/context/skill integration/negative fixtures/resumption measurements verified model-free with no false verification or enforced allow.
+- [x] #1 SPEC-0191 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; read-only queries/context/skill integration/negative fixtures/resumption measurements verified model-free with no false verification or enforced allow.
 <!-- AC:END -->
