@@ -106,8 +106,8 @@ missing store is only a warning. `node scripts/check-changed-specs.mjs --base
 | --- | --- | --- | --- |
 | `npm run lint` (`node scripts/validate-skills.mjs --root skills`) | Every `SKILL.md` frontmatter, id shape, description budget, YAML quoting, consent clauses, broken symlinks and cross-tree drift. | Runtime behavior, eval quality or model output. | Read-only. |
 | `npm run selftest` | `eval.mjs check` (parses/validates cases and stages fixtures), `scripts/lib/evals/*.test.mjs`, `scripts/lib/*.test.mjs`, bootstrap skill script tests and JS/Python docs-check sensor parity. | Typecheck, boundaries, docs assurance, catalog parity, release smoke or local evidence citations. | Stages temporary fixtures under the OS temp directory; tests clean up their temp dirs. No model/network call. |
-| `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over the configured sources; no emit/build step. | Runtime behavior or JavaScript-only modules' semantics. | Read-only. |
-| `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, purity, dependency direction, cycles and kernel rules (ADR-0007/ADR-0008). | Semantic architecture correctness or tests. | Read-only. |
+| `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over `src/**/*.ts` with the configured Node 24 NodeNext/erasable flags; no emit/build step. | Runtime behavior, legacy `.mjs` semantics or review-only typing conventions (for example no new `any`, `as`, non-null or `@ts-ignore`/`@ts-expect-error` escapes). | Read-only. |
+| `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, kernel purity/inward, dependency direction, cycles, eval-lab/skill boundaries and explicit per-edge debt exceptions (ADR-0007/ADR-0008). | Semantic correctness, runtime value flow or conventions without a rule. | Read-only. |
 | `npm run check:catalog` | Static check catalog integrity and parity with package scripts, CI workflow, pre-commit hook and pipeline gates. | It never executes any check or proves a check passes. | Read-only. |
 | `npm run docs:check` (`node scripts/check-docs-assurance.mjs`) | Internal relative links, anchors and images in the six scoped canonical documents, diagram registry metadata, SVG accessibility/security, Mermaid structure and obsolete commands. External links are advisory only and are not fetched. | Historical specs/runs/evals (provenance exempt), external link health or semantic truth of prose. | Read-only. |
 | `npm run release:check` (`node scripts/check-consumer-smoke.mjs`) | Deterministic allowlisted release archive build/verify, safe extraction and clean-consumer smoke under isolated HOME/project/temp directories, including the public CLI and skill consumption. | A live tag, GitHub workflow run, human publication or npm/registry install. | Temp-write under an isolated workspace, cleaned in `finally`; no network/model call or global mutation. |
@@ -209,6 +209,28 @@ current assertion list link.
   `npm run typecheck`, `npm run boundaries`, and the relevant
   `node --test scripts/lib/*.test.mjs` or a narrower test file; run
   `npm run check:catalog` if a check or script surface is involved.
+- **TypeScript migration and typing:** follow the rules, inventory and
+  exception taxonomy in
+  [`docs/analysis/architecture/typescript-migration-rules.md`](docs/analysis/architecture/typescript-migration-rules.md)
+  (model-free evidence:
+  [`docs/evals/typescript-migration-rules.md`](docs/evals/typescript-migration-rules.md)).
+  New shared domain logic, shared effect adapters with real reuse and CLI
+  command definitions use strict Node 24 native erasable TypeScript under
+  `src/capabilities/<capability>/` (`src/adapters/`/`src/cli/` only when
+  justified), with no build step, bundler or second runtime. Migrate existing
+  `.mjs` one coherent slice at a time behind a thin legacy wrapper with
+  old/new export/output/exit/digest parity; never mix a behavior change with
+  the typing/location move. Do not add unchecked `any`, blanket
+  `@ts-ignore`/`@ts-expect-error`, non-null assertion or `as` escape hatches in
+  typed production code; validate untrusted input at explicit boundaries with
+  discriminated/unknown states. Preserve the kernel/eval-lab/cycle/portable-
+  skill boundaries and explicit per-edge debt list; future CLI-only library
+  imports stay confined to `src/cli/` and review-checked until a rule covers
+  them. `tsconfig.json` includes `src/**/*.ts`; `.ts` tests are not
+  auto-discovered (add only with an approved script/CI/catalog change), and
+  fixtures may stay `.mjs`. No Biome/lint/format adoption, property/mutation
+  framework (#123), coverage/line quota or new dependency/script/CI change is
+  authorized by these rules.
 
 ### Docs contributor
 
@@ -891,6 +913,10 @@ internal maintainer gate expectations:
 - [ ] `--list --check` is clean.
 - [ ] Unit tests pass and `check-sensor-parity` is clean.
 - [ ] `node scripts/check-catalog.mjs` is clean and `npm run typecheck` passes.
+- [ ] TypeScript changes follow the migration rules and exception taxonomy in
+      `docs/analysis/architecture/typescript-migration-rules.md` (strict
+      native TypeScript default, thin-wrapper/parity migration, no new
+      unchecked `any`/`as`/non-null/`@ts-ignore` escapes).
 - [ ] A new case has a prompt, a unique number, and at least one assertion that
       can fail.
 - [ ] No new measurement without a run directory (historical notes are marked
