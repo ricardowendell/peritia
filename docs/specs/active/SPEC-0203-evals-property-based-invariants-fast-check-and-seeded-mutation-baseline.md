@@ -1,0 +1,120 @@
+---
+id: SPEC-0203
+title: Property-based invariants, pinned fast-check and seeded-mutation baseline
+status: ready
+priority: high
+milestone: V2.29.0
+capabilities:
+  - pipeline
+  - evidence
+  - evals
+task: TASK-229
+profile: feature
+created_at: 2026-12-19
+updated_at: 2026-12-19
+source_docs:
+  - backlog/tasks/task-229 - evals-property-based-invariants-pinned-fast-check-and-seeded-mutation-baseline.md
+  - 'https://github.com/ricardowendell/peritia/issues/123'
+  - docs/decisions/ADR-0012-dev-only-property-and-mutation-testing-tooling.md
+  - docs/specs/active/SPEC-0198-activation-pure-strict-typescript-domain-decomposition.md
+  - docs/specs/active/SPEC-0200-evidence-contract-freeze-and-pure-typed-contract-extraction.md
+  - docs/specs/active/SPEC-0201-assurance-review-gate-and-implementation-receipt-pure-typed-predicates.md
+  - docs/architecture.md
+  - docs/evals/quality-baselines.md
+  - docs/evals/architecture-assessment.md
+  - docs/evals/check-catalog.md
+  - docs/decisions/README.md
+  - docs/decisions/ADR-0008-narrow-pure-kernel.md
+  - docs/decisions/ADR-0009-explicit-review-enforcement-and-provenance.md
+  - docs/decisions/ADR-0010-project-local-evidence-store.md
+  - package.json
+  - package-lock.json
+  - scripts/lib/check-catalog.mjs
+  - scripts/lib/check-catalog.test.mjs
+  - scripts/lib/release-archive.test.mjs
+  - src/capabilities/evidence/contract.ts
+  - src/capabilities/evidence/eligibility.ts
+  - src/capabilities/evidence/review-gate.ts
+  - src/capabilities/evidence/implementation-receipt.ts
+  - src/capabilities/profiles/activation/model.ts
+depends_on:
+  - SPEC-0198-activation-pure-strict-typescript-domain-decomposition
+  - SPEC-0200-evidence-contract-freeze-and-pure-typed-contract-extraction
+  - SPEC-0201-assurance-review-gate-and-implementation-receipt-pure-typed-predicates
+blocks: []
+files:
+  - docs/decisions/ADR-0012-dev-only-property-and-mutation-testing-tooling.md
+  - docs/decisions/README.md
+  - package.json
+  - package-lock.json
+  - scripts/lib/check-catalog.mjs
+  - scripts/lib/check-catalog.test.mjs
+  - docs/evals/check-catalog.md
+  - scripts/lib/property-baseline.test.mjs
+  - scripts/lib/property-invariants.test.mjs
+  - scripts/lib/fixtures/property-baseline-v1.json
+  - scripts/lib/release-archive.test.mjs
+  - docs/evals/property-testing.md
+  - docs/specs/active/SPEC-0203-evals-property-based-invariants-fast-check-and-seeded-mutation-baseline.md
+tests:
+  - node --test scripts/lib/property-baseline.test.mjs
+  - node --test scripts/lib/property-invariants.test.mjs
+  - node --test scripts/lib/release-archive.test.mjs
+  - node --test scripts/lib/check-catalog.test.mjs
+  - node --test scripts/lib/*.test.mjs
+  - npx tsc --noEmit
+  - npm run --silent boundaries
+  - node scripts/check-docs-assurance.mjs
+  - node scripts/check-capability-transparency.mjs
+  - node scripts/check-catalog.mjs
+  - node scripts/check-evidence.mjs
+  - node scripts/validate-skills.mjs --root skills
+  - node scripts/eval.mjs check --root skills
+  - node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0203-evals-property-based-invariants-fast-check-and-seeded-mutation-baseline.md --base HEAD~1
+---
+
+# SPEC-0203: Property-based invariants, pinned fast-check and seeded-mutation baseline
+
+> **V2.29.0 bounded slice.** Deliver #123 slices 1-2: freeze critical property invariants, add manual seeded-mutation controls with independent oracles, and adopt exact-pinned fast-check@5.0.1 as a dev-only tool through accepted human-approved ADR-0012 for bounded deterministic property tests over the pure activation/evidence/assurance modules. No runtime dependency, archive inclusion, mandatory new CI gate/script, schema/behavior/authority change or paid/model/network runtime draw.
+
+## Purpose
+
+Critical activation/evidence/assurance invariants are currently protected only by examples, so subtle regressions (gate accepting stale/unknown/forged evidence, removing obligations or mutating canonical permutations) can survive. #123 requires a seeded-mutation baseline proving independent oracles catch deliberately injected defects, then an approved dev-only fast-check pin to generate valid/invalid inputs with reproducible seeds/shrinking and bounded time budgets; the tooling decision must be recorded (fast-check adopted dev-only; Stryker evaluation-only in SPEC-0206, no automatic adoption) without changing runtime/archive behavior.
+
+## User Outcome
+
+Property invariants for evidence/assurance/activation pure logic are frozen in a machine-readable baseline plus manually seeded-mutant controls; exact-pinned fast-check 5.0.1 is a devDependency with verified metadata/license/engines/integrity/pure-rand dev-only closure, excluded from runtime/archive, recorded in accepted ADR-0012 and check-catalog prerequisites/tests/docs; deterministic bounded property suites cover valid/invalid inputs and meaningful outcomes with replayable seeds/counterexamples and exact reproducible evidence.
+
+## Scope
+
+- The implementation MUST record the human-approved dev-only testing tooling decision in accepted `docs/decisions/ADR-0012-dev-only-property-and-mutation-testing-tooling.md` (fast-check exact pin dev-only; optional Stryker evaluation-only in SPEC-0206 with no automatic adoption; MIT/Node>=22.12/pure-rand dev-only closure/integrity/provenance verification; runtime/archive exclusion; deterministic seeds/replay/shrinking/time budget; no scanner/SBOM/advisory-clean/PKI claim) and add it to `docs/decisions/README.md`.
+- The implementation MUST add only exact `fast-check@5.0.1` plus its transitive `pure-rand` as dev-only dependencies with consistent `package.json`/`package-lock.json` metadata/integrity/license/engines, leaving runtime `dependencies` exactly `commander@15.1.0`; update `scripts/lib/check-catalog.mjs`, `scripts/lib/check-catalog.test.mjs` and `docs/evals/check-catalog.md` truthfully while preserving catalog parity 15 checks/4 profiles/7 intentional differences, and add archive exclusion assertions in `scripts/lib/release-archive.test.mjs`.
+- The implementation MUST create `scripts/lib/fixtures/property-baseline-v1.json`, `scripts/lib/property-baseline.test.mjs` and `scripts/lib/property-invariants.test.mjs` with frozen property invariants and manual seeded-mutation controls whose independent oracles must catch reversed authorization, omitted required evidence/check, stale/forged/irrelevant/unknown evidence acceptance, wrong canonical permutation, false recovery/restoration claim, unmanaged overwrite, idempotence/conflict/corrupt/missing/truncated acceptance and profile-visibility policy override.
+- The implementation MUST implement deterministic bounded fast-check properties over the pure activation/evidence/assurance modules with valid and invalid generators, explicit independent oracles, reproducible seed/replay/minimized-counterexample recording, bounded default runtime budget and opt-in deeper mode controlled by an explicit environment setting (no new package scripts or mandatory CI job), avoiding vacuous assertions and reaching all meaningful outcomes.
+- The implementation MUST create `docs/evals/property-testing.md` documenting exact model-free commands/results/counts, pinned tool metadata/integrity/lock closure, seeds/sample budgets/shrinking/counterexample handling, seeded-mutant detection outcomes, deep-mode controls, archive/runtime exclusion evidence and honest observed-versus-unverified limits.
+- The implementation MUST NOT add any runtime dependency, include fast-check/pure-rand/Stryker in the runtime/release archive, add package scripts/CI workflow/bundler/runner framework, change production behavior/schema/authority/digests/CLI, edit historical evidence/specs/ADRs/`docs/README.md`, or change files outside the 13 declared files.
+- The implementation SHOULD keep property suites bounded, deterministic/replayable and model-free with temp fixtures/cleanup/no global mutation, and record targets that remain example-only or scheduled for SPEC-0206 storage/mutation work.
+
+## Non-Goals
+
+- Out of scope: code/runtime changes beyond the declared files, new policy or authority layers, unapproved dependencies or package scripts/CI/bundler, schema/storage/format/authority/CLI behavior changes, D4/D6/D7/D8/D9/D10/D11 publication unless explicitly declared, historical evidence/spec/ADR/run rewrites, `docs/README.md` edits, global/real-project mutation, paid/model/network runtime draws or tags.
+- Deferred items named in the slice scope remain queued for later approved specs and carry no approval in this spec.
+
+## Acceptance Criteria
+
+1. Accepted ADR-0012 and decisions index truthfully record fast-check 5.0.1 dev-only approval and Stryker evaluation-only/no automatic adoption after metadata/license/engines/integrity/provenance verification.
+2. package/package-lock/check-catalog/tests/docs/archive-exclusion assertions reflect exact dev-only fast-check+pure-rand closure with runtime dependencies unchanged and catalog parity green.
+3. Frozen property baseline/seeded mutants are independently detected by oracles; deterministic bounded fast-check suites with reproducible seeds/replay/shrinking cover the declared activation/evidence/assurance invariants and pass with meaningful assertions.
+4. Evidence page records exact commands/results/counts/tool metadata/seeds/budgets/limits without fabricated coverage/performance/security claims.
+5. Only the 13 declared files change and all declared gates/spec-check pass; no runtime/archive/package script/CI/behavior/authority/history/docs README edit or global/paid draw.
+
+## Open Questions
+
+None.
+
+## Prompt Notes
+
+- **Entities:** Property invariants for evidence/assurance/activation pure logic are frozen in a machine-readable baseline plus manually seeded-mutant controls; exact-pinned fast-check 5.0.1 is a devDependency with verified metadata/license/engines/integrity/pure-rand dev-only closure, excluded from runtime/archive, recorded in accepted ADR-0012 and check-catalog prerequisites/tests/docs; deterministic bounded property suites cover valid/invalid inputs and meaningful outcomes with replayable seeds/counterexamples and exact reproducible evidence.
+- **Approach:** Read the declared source docs and current implementation, implement only this bounded slice, validate with isolated model-free fixtures and the declared gates, record exact evidence/results/limits, update this spec's Results and `status: implemented`, and commit locally without push or tag.
+- **Norms:** Evidence over opinion; preserve compatibility, wire/digest/schema/authority/behavior contracts and existing tests; isolate temp fixtures, clean up, no global/real-project mutation, and distinguish observed from unverified claims.
+- **Safeguards:** Never edit files outside the 13 declared files, change unapproved behavior/dependencies/policy/authority/CI, weaken tests, fabricate results/coverage/security claims, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
