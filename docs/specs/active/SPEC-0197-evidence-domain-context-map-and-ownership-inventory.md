@@ -1,7 +1,7 @@
 ---
 id: SPEC-0197
 title: Evidence domain context map and ownership inventory
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -93,3 +93,86 @@ None.
 - **Approach:** Read the declared source docs and current implementation, implement only this bounded slice, validate with isolated model-free fixtures and the declared gates, record exact evidence/results/limits, update this spec's Results and `status: implemented`, and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve compatibility, wire/digest/schema/authority/behavior contracts and existing tests; isolate temp fixtures, clean up, no global/real-project mutation, and distinguish observed from unverified claims.
 - **Safeguards:** Never edit files outside the 3 declared files, change unapproved behavior/dependencies/policy/authority/CI, weaken tests, fabricate results/coverage/security claims, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+
+## Results
+
+Implemented the bounded docs-only slice for `SPEC-0197` (`V2.29.0`, #121 slice A,
+TASK-223) at base subject `14c1cf4` on 2026-12-19. Exactly the 3 declared files
+changed: this spec,
+[`docs/analysis/evidence/domain-context-map.md`](../../analysis/evidence/domain-context-map.md)
+and [`docs/evals/evidence-domain-map.md`](../../evals/evidence-domain-map.md).
+No code, script, test, config, package/lockfile, dependency, schema, contract,
+CLI, activation, evidence format, policy, authority, diagram/registry,
+historical provenance, `docs/README.md` or other file was edited; no
+global/real-project mutation, paid/model/network draw, push or tag occurred.
+
+- **Map** (`docs/analysis/evidence/domain-context-map.md`): actual-versus-
+  proposed map of Intent, Verification, Evidence, Assurance and supporting
+  capability profiles/composition, exploration/evaluation and portable-skill
+  contexts with actual owners, types/schemas/contracts, consumers, authoritative
+  sources, shared glossary vocabulary/translations and authority/effect
+  boundaries; duplication/overlap inventory (family-local canonical/digest and
+  timestamp helpers, overloaded evidence/assurance/verification terms, stale
+  architecture D3/Related-records wording and historical schema-typing
+  snapshot); direct-vs-stored/evidence/assurance consumer table; observed gaps;
+  and structured D4 source relationships (nodes, directed edges, boundary
+  annotations) usable by the later #114 slice without publishing D4 or editing
+  the diagram registry. The map records `evidence-adapter.mjs` as a
+  clock-reading adapter boundary (default `new Date().toISOString()` at line
+  44; `check-eval-run.mjs:140-145` omits it), activation backup/receipt/
+  journal/lock as `kind` + `version: "1.0.0"` (not `schema_version`),
+  `evidence-contract.mjs` as zero-import/effect-free, tracked `runs/*` as
+  external pdlc process provenance (not eval-lab manifests; 71 top-level JSON
+  with 70 `schema_version: 1`/executor pdlc plus one legacy cycle file; 170
+  `runs/metrics/*.json` with `schema_version: 1`), and defines all D4 edge
+  endpoints (`ACC-QUERY`, `PDLC-RUNS`, etc.) as nodes. The requested
+  Intent/Verification/Evidence/Assurance labels are analytical only; no new
+  domain policy, universal schema, authority layer or requirement/
+  authorization model is invented. V2.29.0 typed modules/adapters
+  (SPEC-0198–SPEC-0202) and #119 export remain explicitly proposed/not
+  delivered.
+- **Evidence** (`docs/evals/evidence-domain-map.md`): subject/branch/base,
+  observation date, host (macOS 27.2.1 arm64, Apple M4 Max 14 CPUs,
+  `38654705664` bytes), Node `v24.22.3`, npm `11.19.1`, Git `2.56.1`; exact
+  reproducible repository/fixture/module counts at `14c1cf4` (2486 tracked
+  files, 15 typed TS modules, 18 skills, 11 `contracts/evidence` files, 9
+  evidence fixtures, 13 review fixtures/13 E3 cases, 22 review E3 files, 56
+  implementation-receipt cases, 71 top-level pdlc run JSON + 170 metrics
+  JSON + `runs/README.md`, etc.); inspected sources and links; observed
+  versus unverified limits; model-free commands/results and acceptance-criteria
+  evidence, plus the post-review remediation record below.
+- **Gates observed on this host (all green):** `check-docs-assurance` 6 docs/
+  2 SVG/4 Mermaid/3 advisory external links, 0 errors/warnings;
+  `check-capability-transparency` 6 docs; `check-catalog` 15 checks/4 profiles/
+  7 intentional differences; `check-evidence` 6 documents/0 errors/0 warnings
+  (detector `cf2e2e319d975a5b`); `node --test scripts/lib/*.test.mjs` 648/648
+  pass (0 fail); `npx tsc --noEmit` no errors; `npm run --silent boundaries`
+  139 modules/412 dependencies/0 violations; `validate-skills` 18 clear;
+  `eval.mjs check` 137 cases/135 runnable/2 manual/135 staged/no findings;
+  `spec-check --base HEAD~1` contract holds; relative-link check 82 links/0
+  missing; explicit line-citation check 257 references/0 out of range; D4
+  endpoint check 18 nodes/16 endpoints/0 unresolved; `git diff --check` clean;
+  diff vs `HEAD~1` exactly the 3 declared files; worktree clean; committed
+  locally as a Conventional Commit with the normal pre-commit hook and no
+  push/tag.
+- **Honest limits:** no external consumer artifacts/outcomes, production
+  bundles, live CI/admin/release, Linux/Windows, paid/model/network/behavioural
+  evaluation or rendered-diagram/GitHub view was observed; D4/D6/D8 are not
+  published; #119 export/bundles and V2.29.0 typed extraction are not
+  delivered; docs-assurance `SCOPED_DOCS` covers six canonical docs and
+  `HISTORICAL_EXEMPT` lists `docs/specs/**`, `runs/**` and `docs/evals/**`;
+  `docs/analysis/**` is outside scope (not in the exemption list), so the new
+  pages were checked by the recorded manual relative-link command. Historical
+  evidence pages and pre-existing stale architecture wording remain untouched
+  as provenance.
+- **Post-review remediation (same 3-file scope):** fixed all 7 reviewer
+  findings: corrected `evidence-adapter` clock-read/effect classification and
+  ranges; corrected activation artifacts to `kind` + `version` and audited
+  version fields; added the `ACC-QUERY` D4 node and verified every edge endpoint
+  resolves (18 nodes, 16 edge endpoints, 0 unresolved); separated tracked pdlc
+  `runs/*` records from the eval-lab local store everywhere; corrected
+  `evidence-contract.mjs` to zero-import/effect-free; fixed all stale citations
+  (adapter ranges, bootstrap-operational definition, implementation-receipt
+  timestamp line, context `query_only` lines, `store-empty`/`store_missing`
+  terms); and aligned docs-assurance scope wording. Gates/link/endpoint checks
+  re-run green after edits; no code or extra file changed.
