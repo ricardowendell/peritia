@@ -41,6 +41,21 @@ export default {
       },
     },
     {
+      name: "capability-purity",
+      comment:
+        "SPEC-0198 / ADR-0008: src/capabilities/ is deterministic and effect-free; it imports only typed capability modules, the pure kernel and the allowed deterministic built-in (crypto). Never adapters, CLI, eval lab, scripts, bin, skills, ambient runtime modules, effects or package dependencies.",
+      severity: "error",
+      from: { path: "^src/capabilities/" },
+      to: {
+        pathNot: [
+          "^src/capabilities/",
+          "^src/kernel/",
+          "^crypto$",
+          "^node:crypto$",
+        ],
+      },
+    },
+    {
       name: "cli-library-confinement",
       comment:
         "ADR-0011: the one approved runtime CLI dependency (commander) may be imported only from src/cli/**; kernel, capabilities, adapters, scripts, bin and skills may not import it.",

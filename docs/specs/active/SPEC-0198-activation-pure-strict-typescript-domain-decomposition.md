@@ -1,7 +1,7 @@
 ---
 id: SPEC-0198
 title: Activation pure strict TypeScript domain decomposition
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -102,6 +102,72 @@ The pure activation domain lives in cohesive strict-TS modules under `src/capabi
 ## Open Questions
 
 None.
+
+## Results
+
+Implemented model-free in the SPEC-0198 worktree on base commit
+`14c1cf42435033f236276920e453a7ad08d12f46` (`2026-12-19`; Darwin arm64, Node
+`v24.22.3`, npm `11.19.1`, pinned `typescript@7.0.2`, `@types/node@24.19.5`,
+`dependency-cruiser@18.9.1`, `@swc/core@1.16.31`, runtime `commander@15.1.0`).
+Exactly the 17 declared files changed; no effects extraction, dependency/
+package/lockfile/script/CI/policy/schema/version/authority/CLI/UX change,
+historical evidence/spec/ADR/`docs/README.md` rewrite, global/real-project
+mutation, paid/model/network draw, push or tag.
+
+- **New pure modules (10):** `src/capabilities/profiles/activation/{model,contracts/{backup,receipt,journal,lock},ownership,apply-plan,rollback-plan,recovery,safety-state}.ts`
+  with strict Node 24 native erasable TS, `.ts` imports under NodeNext, no
+  ambient effects (only allowed deterministic `node:crypto` plus pure
+  capability/kernel imports), no cycles, no empty/pass-through modules and
+  preserved explicit discriminated recovery/ownership/authorization/safety
+  states and v1 wire/authority/refusal behavior.
+- **Compatibility barrel:** `src/capabilities/profiles/activation.ts` re-exports
+  exactly the frozen public surface **97 exports = 45 runtime (12 constants +
+  33 functions) + 52 types**; existing callers/tests keep the same import path.
+- **Boundary rule:** `.dependency-cruiser.mjs` adds strict `error`
+  `capability-purity` for `src/capabilities/**` allowing only
+  `src/capabilities/**`, `src/kernel/**`, `crypto`/`node:crypto`; all 10
+  baseline rules (11 total including `capability-purity`)/debt/options are
+  preserved and `typescript-migration-rules.test.mjs` 7/7 green.
+- **Review remediation:** corrected the evidence baseline rule count from a
+  stale `9` to the actual `10` baseline rules (`11` total including
+  `capability-purity`) after independent review; config behavior is unchanged.
+- **Characterization baseline/oracle:** fixture tracks the current barrel +
+  10-module layout/hashes/imports under `baseline.layout`/`baseline.modules`
+  while preserving the historical SPEC-0193 activation baseline under
+  `baseline.historical.activation` and keeping `snapshots`, `wireContract`,
+  `runtimeExports` and `activation-io.mjs` baseline byte-for-byte equal; test
+  updated to verify historical facts, new layout, imports and export-surface
+  parity without weakening any behavior oracle. 8/8 characterization tests
+  pass.
+- **New decomposition test:** `scripts/lib/activation-domain-decomposition.test.mjs`
+  (model-free, temp fixtures cleaned up) proves pure import graph/no effects/no
+  cycles/no pass-through modules, barrel export parity vs the frozen surface,
+  deterministic digest/apply/journal/recovery/lock/ownership samples, and
+  positive/negative `capability-purity` fixture evidence with the pinned local
+  dependency-cruiser binary. 4/4 tests pass.
+- **Evidence page:** `docs/evals/activation-domain-decomposition.md` records
+  exact commands/results/counts, module/export/import map, oracle/parity and
+  boundary positive/negative evidence, historical baseline handling and honest
+  observed-versus-unverified limits (no behavior/performance improvement claim).
+
+**Gates observed (all exit 0):** `node --test scripts/lib/activation-domain-decomposition.test.mjs`
+(4/4), `node --test scripts/lib/activation-characterization.test.mjs` (8/8),
+`node --test scripts/lib/activation.test.mjs` (48/48),
+`node --test scripts/lib/first-run.test.mjs scripts/lib/cli.test.mjs scripts/lib/release-archive.test.mjs`
+(62/62), `node --test scripts/lib/typescript-migration-rules.test.mjs` (7/7),
+`node --test scripts/lib/*.test.mjs` (49 files, 652/652 pass, 0 fail),
+`npx tsc --noEmit` (`TypeScript: No errors found`), `npm run --silent boundaries`
+(149 modules, 468 dependencies, no violations),
+`node scripts/check-docs-assurance.mjs` (0 errors/0 warnings),
+`node scripts/check-capability-transparency.mjs` (6 documents),
+`node scripts/check-catalog.mjs` (15 checks/4 profiles/7 intentional
+differences, 0 errors/0 warnings), `node scripts/check-evidence.mjs` (0 errors/
+0 warnings), `node scripts/validate-skills.mjs --root skills` (18 SKILL.md all
+clear), `node scripts/eval.mjs check --root skills` (137 cases: 135 runnable,
+2 manual, 135 fixtures staged, no findings), `node --test scripts/lib/evals/*.test.mjs`
+(575/575), `node --test skills/bootstrap-project-harness/scripts/*.test.mjs`
+(90/90), `node scripts/check-sensor-parity.mjs` (2/2), `git diff --check`, and
+this spec's `spec-check --base HEAD~1` (`contract holds`).
 
 ## Prompt Notes
 

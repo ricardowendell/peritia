@@ -5,8 +5,12 @@
     "subjectCommit": "5b7beadef958d6267e056c68e77e7d7172ba083b",
     "subjectCommitDate": "2026-12-19",
     "capturedAt": "2026-12-19",
-    "modules": {
-      "src/capabilities/profiles/activation.ts": {
+    "historical": {
+      "note": "SPEC-0193 pre-decomposition baseline facts preserved unchanged; original single-file activation.ts snapshot and frozen export surface.",
+      "subjectCommit": "5b7beadef958d6267e056c68e77e7d7172ba083b",
+      "subjectCommitDate": "2026-12-19",
+      "capturedAt": "2026-12-19",
+      "activation": {
         "lines": 3561,
         "bytes": 128035,
         "sha256": "6e84c8b9f2c9daa91cfca08f942d2d0bb34125ab0ef86ccbd43602cf3e61b080",
@@ -120,6 +124,153 @@
           "ActivationSummary",
           "ActivationTargetOperation",
           "SealedApproval"
+        ]
+      }
+    },
+    "layoutSubjectCommit": "14c1cf42435033f236276920e453a7ad08d12f46",
+    "layoutSubjectDate": "2026-12-19",
+    "layout": {
+      "barrel": "src/capabilities/profiles/activation.ts",
+      "pureModules": [
+        "src/capabilities/profiles/activation/model.ts",
+        "src/capabilities/profiles/activation/contracts/backup.ts",
+        "src/capabilities/profiles/activation/contracts/receipt.ts",
+        "src/capabilities/profiles/activation/contracts/journal.ts",
+        "src/capabilities/profiles/activation/contracts/lock.ts",
+        "src/capabilities/profiles/activation/ownership.ts",
+        "src/capabilities/profiles/activation/apply-plan.ts",
+        "src/capabilities/profiles/activation/rollback-plan.ts",
+        "src/capabilities/profiles/activation/recovery.ts",
+        "src/capabilities/profiles/activation/safety-state.ts"
+      ],
+      "ioAdapter": "scripts/lib/activation-io.mjs"
+    },
+    "modules": {
+      "src/capabilities/profiles/activation.ts": {
+        "lines": 178,
+        "bytes": 5191,
+        "sha256": "1b46680b715b51057d062bac4df087d721342316c6649d52b1c808abd462222f",
+        "imports": [
+          "./activation/apply-plan.ts",
+          "./activation/contracts/backup.ts",
+          "./activation/contracts/journal.ts",
+          "./activation/contracts/lock.ts",
+          "./activation/contracts/receipt.ts",
+          "./activation/model.ts",
+          "./activation/ownership.ts",
+          "./activation/recovery.ts",
+          "./activation/rollback-plan.ts",
+          "./activation/safety-state.ts",
+          "./model.ts",
+          "./resolver.ts",
+          "node:crypto"
+        ]
+      },
+      "src/capabilities/profiles/activation/model.ts": {
+        "lines": 288,
+        "bytes": 9051,
+        "sha256": "af2be9421a0645bc5ebc354903b9ed2ef328ef9b43dda4352849606b9ac4c53c",
+        "imports": [
+          "../model.ts",
+          "../resolver.ts",
+          "node:crypto"
+        ]
+      },
+      "src/capabilities/profiles/activation/contracts/backup.ts": {
+        "lines": 181,
+        "bytes": 6354,
+        "sha256": "812f2e0d32976631f4e82abc45bd90c2e76f761b8488a05a9ec61787787e4c5d",
+        "imports": [
+          "../../model.ts",
+          "../model.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/contracts/receipt.ts": {
+        "lines": 483,
+        "bytes": 17506,
+        "sha256": "2a1f900a4822559533242f1522927b92dbf0678211d85ccf817b1da34298fbbb",
+        "imports": [
+          "../../model.ts",
+          "../../resolver.ts",
+          "../model.ts",
+          "./backup.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/contracts/journal.ts": {
+        "lines": 469,
+        "bytes": 15761,
+        "sha256": "3bc5d60f5c08b87b34b2bdc05fc283f624da0e73437fcbf7d12f617e4137ffb9",
+        "imports": [
+          "../../model.ts",
+          "../../resolver.ts",
+          "../model.ts",
+          "./backup.ts",
+          "./receipt.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/contracts/lock.ts": {
+        "lines": 466,
+        "bytes": 15756,
+        "sha256": "92490c37ac031fefff34b0edee4598c4cc728dcb486738d1a626ec391cfd403c",
+        "imports": [
+          "../../model.ts",
+          "../model.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/ownership.ts": {
+        "lines": 84,
+        "bytes": 3164,
+        "sha256": "875512e24bc186513fc0da6b78f26c0a9eb077983e31870376317fbcc4afc8db",
+        "imports": [
+          "./contracts/backup.ts",
+          "./contracts/receipt.ts",
+          "./model.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/apply-plan.ts": {
+        "lines": 319,
+        "bytes": 10238,
+        "sha256": "5ab8efa00d1badff303aef1c27393b0b875dcc0e45f462d722e45b1d5d662f70",
+        "imports": [
+          "../model.ts",
+          "../resolver.ts",
+          "./contracts/backup.ts",
+          "./contracts/receipt.ts",
+          "./model.ts",
+          "./ownership.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/rollback-plan.ts": {
+        "lines": 295,
+        "bytes": 10623,
+        "sha256": "f7134fd66a123644b06014676d3a6e726645baf2fb34bf3b2b1b96a518d6c327",
+        "imports": [
+          "../model.ts",
+          "./contracts/backup.ts",
+          "./contracts/receipt.ts",
+          "./model.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/recovery.ts": {
+        "lines": 242,
+        "bytes": 10202,
+        "sha256": "e64e6f21892ae41c915ddf732b5f3af59c7da07c5d4f8e920a718a7e8aa1da1d",
+        "imports": [
+          "./contracts/journal.ts",
+          "./model.ts"
+        ]
+      },
+      "src/capabilities/profiles/activation/safety-state.ts": {
+        "lines": 940,
+        "bytes": 35038,
+        "sha256": "9b86e3726323f11ff297b4857f151ec9e574e9badb610658cdcc528fab981e9f",
+        "imports": [
+          "../model.ts",
+          "./contracts/backup.ts",
+          "./contracts/journal.ts",
+          "./contracts/receipt.ts",
+          "./model.ts",
+          "./recovery.ts"
         ]
       },
       "scripts/lib/activation-io.mjs": {

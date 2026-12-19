@@ -244,32 +244,89 @@ function readNormalizedArtifacts(project, base) {
 
 // --- frozen export surface and baseline source inspection -----------------
 
+function reexportedNames(source) {
+  const values = []
+  const types = []
+  for (const match of source.matchAll(
+    /export\s+(type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/g,
+  )) {
+    const target = match[1] ? types : values
+    for (const entry of match[2].split(",")) {
+      const name = entry.trim()
+      if (name) target.push(name)
+    }
+  }
+  return { values: values.sort(), types: types.sort() }
+}
+
+function activationModuleFiles(dirRel) {
+  const out = []
+  const walk = (rel) => {
+    for (const entry of readdirSync(join(repo, rel), { withFileTypes: true })) {
+      const child = `${rel}/${entry.name}`
+      if (entry.isDirectory()) walk(child)
+      else if (entry.isFile() && entry.name.endsWith(".ts")) out.push(child)
+    }
+  }
+  walk(dirRel)
+  return out.sort()
+}
+
 test("activation modules match the frozen export surfaces, imports and file baseline", async () => {
+  const historical = fixture.baseline.historical
+  assert.equal(historical.subjectCommit, "5b7beadef958d6267e056c68e77e7d7172ba083b")
+  assert.equal(historical.activation.lines, 3561)
+  assert.equal(historical.activation.bytes, 128035)
+  assert.equal(
+    historical.activation.sha256,
+    "6e84c8b9f2c9daa91cfca08f942d2d0bb34125ab0ef86ccbd43602cf3e61b080",
+  )
+
+  const layout = fixture.baseline.layout
+  assert.equal(layout.barrel, activationPath)
+  assert.equal(layout.ioAdapter, ioPath)
+  const activationFiles = activationModuleFiles("src/capabilities/profiles/activation")
+  assert.equal(activationFiles.length, 10)
+  assert.deepEqual(activationFiles, [...layout.pureModules].sort())
+
   const activationBaseline = fileBaseline(activationPath)
   const bootstrapBaseline = fileBaseline(ioPath)
-  const expectedActivation = fixture.baseline.modules[activationPath]
+  const expectedBarrel = fixture.baseline.modules[activationPath]
   const expectedIo = fixture.baseline.modules[ioPath]
 
-  assert.equal(activationBaseline.lines, expectedActivation.lines)
-  assert.equal(activationBaseline.bytes, expectedActivation.bytes)
-  assert.equal(activationBaseline.sha256, expectedActivation.sha256)
+  assert.equal(activationBaseline.lines, expectedBarrel.lines)
+  assert.equal(activationBaseline.bytes, expectedBarrel.bytes)
+  assert.equal(activationBaseline.sha256, expectedBarrel.sha256)
+  assert.deepEqual(importSpecifiers(activationBaseline.text), expectedBarrel.imports)
+
+  for (const rel of layout.pureModules) {
+    const expected = fixture.baseline.modules[rel]
+    assert.ok(expected, `fixture baseline must declare ${rel}`)
+    const actual = fileBaseline(rel)
+    assert.equal(actual.lines, expected.lines, `${rel}: lines`)
+    assert.equal(actual.bytes, expected.bytes, `${rel}: bytes`)
+    assert.equal(actual.sha256, expected.sha256, `${rel}: sha256`)
+    assert.deepEqual(importSpecifiers(actual.text), expected.imports, `${rel}: imports`)
+  }
+
   assert.equal(bootstrapBaseline.lines, expectedIo.lines)
   assert.equal(bootstrapBaseline.bytes, expectedIo.bytes)
   assert.equal(bootstrapBaseline.sha256, expectedIo.sha256)
-
-  assert.deepEqual(importSpecifiers(activationBaseline.text), expectedActivation.imports)
   assert.deepEqual(importSpecifiers(bootstrapBaseline.text), expectedIo.imports)
 
-  const constants = exportedNames(activationBaseline.text, "const")
-  const functions = exportedNames(activationBaseline.text, "function")
-  const types = exportedNames(activationBaseline.text, "type")
-  assert.deepEqual(constants, expectedActivation.constants)
-  assert.deepEqual(functions, expectedActivation.functions)
-  assert.deepEqual(types, expectedActivation.types)
+  const frozenSurface = historical.activation
+  const constants = frozenSurface.constants
+  const functions = frozenSurface.functions
+  const types = frozenSurface.types
   assert.equal(constants.length + functions.length + types.length, 97)
   assert.equal(constants.length, 12)
   assert.equal(functions.length, 33)
   assert.equal(types.length, 52)
+
+  const barrelSurface = reexportedNames(activationBaseline.text)
+  assert.deepEqual(barrelSurface.values, [...constants, ...functions].sort())
+  assert.deepEqual(barrelSurface.types, types)
+  assert.equal(barrelSurface.values.length + barrelSurface.types.length, 97)
 
   const ioClasses = exportedNames(bootstrapBaseline.text, "class")
   const ioFunctions = exportedNames(bootstrapBaseline.text, "function")
