@@ -494,3 +494,13 @@ runtime dependencies).
   records 83 tracked `.test.mjs` and 37 other frozen fixtures (8
   `scripts/lib/fixtures/*.json`). Full `scripts/lib/*.test.mjs` suite on merged
   `main`: 632 tests, 632 pass, 0 fail.
+
+- **Additive-slice guardrail maintenance (post-merge `f7dd35b`):** the guardrail
+  test now keeps exact ratchets for legacy production `.mjs` counts, baseline
+  typed modules presence, wrappers, debt edges, frozen corpora and required
+  baseline rules, while allowing additive strict `.ts` modules under
+  `src/capabilities|kernel|cli`, test modules, JSON fixtures, additional strict
+  error boundary rules and exact-pin runtime dependencies recorded in an
+  accepted ADR (ADR-0011). Inventory counts in the analysis/evidence remain the
+  SPEC-0192/0193 baseline snapshot; additive slices (SPEC-0194/SPEC-0195) grow
+  the live counts and full lib test total.

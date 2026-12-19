@@ -21,6 +21,16 @@ typed modules have direct production `.mjs` importers (`builtins.ts` is reached
 through typed modules/tests); corrected the `docs/decisions` count to 10 ADRs
 plus README; and recorded the observed eval-check warnings accurately.
 
+Additive-baseline maintenance (post-merge `f7dd35b`): the guardrail tolerates
+additive slices (strict `.ts` modules under `src/capabilities|kernel|cli`, test
+modules, JSON fixtures, additional strict boundary rules and ADR-recorded
+exact-pin runtime dependencies) while keeping exact legacy production `.mjs`,
+wrapper, debt-edge, frozen-corpus and required-core-rule ratchets. Inventory
+counts in this evidence page and the analysis are the SPEC-0192/0193 baseline
+snapshot (e.g. SPEC-0194 adds `cli-contract.test.mjs`/`cli-contract-v1.json`,
+making live counts 84/74/47/9 and full lib tests 641; SPEC-0195 adds `src/cli`
+modules, a CLI confinement rule, runtime `commander@15.1.0` and further tests).
+
 Post-merge baseline correction (after `47b0097`/SPEC-0193 merged): the shared
 merged baseline now contains SPEC-0193's
 `scripts/lib/activation-characterization.test.mjs` and
@@ -74,7 +84,7 @@ find . -name '*.ts' -not -path './node_modules/*' -not -path './.git/*' \
 | Other frozen fixtures | 37 files | `contracts/**/fixtures` 22 + `scripts/lib/fixtures/*.json` 8 + `scripts/lib/evals/fixtures/stream.jsonl` 1 + skill fixtures 6. |
 | Historical provenance | 237 `runs/` + 153 `docs/evals/*.md` + 196 `docs/specs/*.md` + 11 `docs/decisions/*.md` (10 ADRs + README) | Preserved; not rewritten. |
 | Generated/template surfaces | 46 bootstrap templates + 3 issue templates + 1 PR template | No committed build/emit output (`noEmit: true`, no build script). |
-| Boundary gate | 9 strict error rules, 4 explicit debt edges (3 modules) | Kernel purity/inward, no-cycle, domain-no-eval-lab, skill self-contained, repo-runtime-no-skills + per-edge debt allowlists with removal notes. |
+| Boundary gate | 9 baseline strict error rules, 4 explicit debt edges (3 modules) | Kernel purity/inward, no-cycle, domain-no-eval-lab, skill self-contained, repo-runtime-no-skills + per-edge debt allowlists with removal notes; later strict error rules (e.g. CLI confinement) may add to the baseline. |
 
 ## Gates and observed results
 
