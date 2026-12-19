@@ -13,7 +13,7 @@ pdlc_version: ">=1.9.0"
 milestones:
   version: 1
   directory: docs/milestones
-  active: V2.26.0
+  active: V2.27.0
   require_explicit_ready: true
 ---
 
@@ -42,7 +42,7 @@ declares `task:`, `files:`, `milestone:` and `capabilities:`.
 ## Release horizons
 
 The `milestones:` block in the frontmatter activates one horizon at a time
-(today `V2.26.0`); the catalog, the capabilities and the runbook are in
+(today `V2.27.0`); the catalog, the capabilities and the runbook are in
 `docs/milestones/README.md`. A `ready` spec declares the `milestone:` and
 `capabilities:` of the active horizon. `plan` shows a future horizon without
 scheduling it; `dispatch`, `resume` and `verify` refuse any spec outside the

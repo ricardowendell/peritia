@@ -30,10 +30,13 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The next horizon awaits a human policy commit. The
-product vision, principles, service blueprint and focused guides are an
-explicit proposed baseline for maintainer review, not policy or a release
-claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
+plan/apply/rollback. `V2.27.0` is the active project-local evidence lifecycle and consumption
+horizon (SPEC-0189–SPEC-0191, #117 EV1/#118 EV2: inventory/ADR/root contract,
+thin shared store adapter with immutable publication and opt-in
+ReviewPacket/ReviewGate migration, then read-only discovery/assurance queries
+and bounded handover context; #119 EV3 bundles/export stays queued). The product
+vision, principles, service blueprint and focused guides are an explicit
+proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
 
 ## Map
