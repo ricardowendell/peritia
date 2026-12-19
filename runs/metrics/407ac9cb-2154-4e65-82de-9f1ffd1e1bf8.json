@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "407ac9cb-2154-4e65-82de-9f1ffd1e1bf8",
+  "slug": "SPEC-0200-evidence-contract-freeze-and-pure-typed-contract-extraction",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T23:28:22.633Z",
+      "ended_at": "2026-12-19T23:28:23.996Z",
+      "duration_ms": 1363,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "c1bf2b352462c0a0ceda0fc27d984aaeee0be91924d77597e5a7822e1aecfdb3",
+        "head_sha": "c54c2948adba61239779ad535cc71f9d3d63c48d",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-19T23:56:32.190Z",
+      "ended_at": "2026-12-19T23:56:32.315Z",
+      "duration_ms": 125,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "c1bf2b352462c0a0ceda0fc27d984aaeee0be91924d77597e5a7822e1aecfdb3",
+        "head_sha": "2283e3f44d429a850b2849a98c72b679b1d0b048",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T23:56:32.577Z",
+      "ended_at": "2026-12-19T23:56:34.345Z",
+      "duration_ms": 1768,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "c1bf2b352462c0a0ceda0fc27d984aaeee0be91924d77597e5a7822e1aecfdb3",
+        "head_sha": "2283e3f44d429a850b2849a98c72b679b1d0b048",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T23:56:34.348Z",
+      "ended_at": "2026-12-19T23:58:01.875Z",
+      "duration_ms": 87527,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "c1bf2b352462c0a0ceda0fc27d984aaeee0be91924d77597e5a7822e1aecfdb3",
+        "head_sha": "2283e3f44d429a850b2849a98c72b679b1d0b048",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T23:56:32.449Z",
+      "ended_at": "2026-12-19T23:58:02.073Z",
+      "duration_ms": 89624,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "c1bf2b352462c0a0ceda0fc27d984aaeee0be91924d77597e5a7822e1aecfdb3",
+        "head_sha": "2283e3f44d429a850b2849a98c72b679b1d0b048",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T23:58:02.919Z",
+      "ended_at": "2026-12-19T23:58:03.798Z",
+      "duration_ms": 879,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "c1bf2b352462c0a0ceda0fc27d984aaeee0be91924d77597e5a7822e1aecfdb3",
+        "head_sha": "2283e3f44d429a850b2849a98c72b679b1d0b048",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    }
+  ]
+}
