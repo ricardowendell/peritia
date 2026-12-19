@@ -7,9 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The latest pdlc horizon **V2.27.0** (project-local evidence lifecycle and
-consumption; SPEC-0189–SPEC-0191, #117 EV1/#118 EV2) is closed on
-2026-12-19; the next horizon awaits a human policy commit. `V2.26.0` (public docs and contributor
+The active pdlc horizon is **V2.28.0** (engineering foundation; SPEC-0192–SPEC-0196, #91/#120/#122/#112).
+`V2.27.0` (project-local evidence lifecycle and consumption; SPEC-0189–SPEC-0191, #117 EV1/#118 EV2)
+is closed on 2026-12-19. `V2.26.0` (public docs and contributor
 experience; SPEC-0186–SPEC-0188, #114 slice A/#115/#113) is closed on
 2026-12-18. `V2.25.0` (portable
 release readiness; SPEC-0184–SPEC-0185, #71/#110/#111/#116 first slices) is
@@ -62,7 +62,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.27.0 closed, 2026-12-19)
+## Consumer-value progression (V2.28.0 active, 2026-12-19)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -279,6 +279,46 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
     auto-GC-deletion/history rewrite/global-real mutation/paid draw; #119 EV3
     bundles/export stays queued next.
 
+15. **Engineering foundation — #91 + #120 + #122 + #112 (V2.28.0 active;
+     SPEC-0192–SPEC-0196 ready).** Rules/decisions/characterization/assessment
+     first, no bulk migration/refactor. `SPEC-0192` (TASK-218; #91) writes
+     TypeScript migration rules, maintained/legacy/exception inventory and
+     verified tsconfig/CI/catalog/dependency-cruiser facts with model-free
+     positive/negative tsc/native-Node24/boundary guardrail fixtures and
+     architecture/CONTRIBUTING links (6 files). `SPEC-0193` (TASK-219; #120
+     slice 1) freezes activation.ts (3561/97) + activation-io.mjs (3874/10)
+     export/caller/dependency/serialization/digest/authority/state/failure-seam
+     characterization, frozen fixture/isolated temp tests/fault/read-only
+     snapshots and bounded #116 timing baseline with coverage gaps (5 files).
+     `SPEC-0194` (TASK-220; #122 slices 1 + decision; depends 0192) freezes
+     current bin/peritia.mjs contract (1126 lines/43 help) in deterministic
+     cli-contract-v1 golden fixture/tests and records human-approved ADR-0011:
+     Commander 15.1.0 exact pinned runtime dependency confined to src/cli;
+     self-contained archive allowlists exact runtime closure + LICENSE/provenance
+     preserving offline zero-install; rejected alternatives/rollback/update
+     policy (7 files; no code/dependency change). `SPEC-0195` (TASK-221; #122
+     slices 2-3; depends 0192+0194) implements strict-TS src/cli Commander
+     pilot for capability list/show/doctor with exitOverride/configured output/
+     no process.exit/single definitions/thin bin routing preserving frozen
+     contract/other commands, dependency-cruiser CLI-only confinement,
+     Commander-vs-native util.parseArgs control/tests/measurements; admits
+     exact commander@15.1.0 runtime dependency/lock, archive allowlist/
+     provenance/version/license/tamper tests/deterministic rebuild, offline
+     extracted-archive + fresh runtime checkout after npm ci/no dev deps smoke,
+     check-catalog parity/docs and truthful runtime-dependency docs/evidence
+     (26 files). `SPEC-0196` (TASK-222; #112 read-only assessment; depends
+     0192–0195) publishes reproducible baseline graph/surfaces/coasts/change
+     coupling/defects-risks-tradeoffs-speculation/debt register/doc reconcile/
+     staged exact-path roadmap for #120/#122/#121/#123/#114/#110/#111/#71/#70/
+     #102, quality-attribute scenarios and truthful readiness matrix
+     (verified/partial/unknown/no self-certification) with evidence/architecture
+     link only (5 files). No bulk rewrite/full CLI migration/activation
+     extraction/evidence-domain consolidation/refactor/D4-D8 diagram publication/
+     property-mutation program/new policy/schema-authority-default behavior/
+     unapproved dependency/second runtime/scripts/CI/bundler/registry publish/
+     paid draw/tag; #119 EV3/#121/#123/#114/#110/#111/#71/#70 and gated
+     remainders stay queued.
+
 These groupings are proposed prioritization, not dispatch permission; horizons
 activate only through the policy block in `docs/pipeline.md`.
 
@@ -333,10 +373,11 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V2.25.0** (closed) | #71, #110, #111, #116 | portable release archive/allowlist/import closure/manifest/checksums/artifact-security verification with clean-consumer smoke, mandatory validate-job release check/catalog parity and tag-triggered draft GitHub Release workflow for human publication (#71/#110/#111 first slices), plus model-free quality-attribute baseline protocol/measured raw-sample baselines/validation test/advisory budgets (#116 first slice); no npm/registry/installer/binaries/typed-core replacement/signing-PKI/auto-publish/new deps/runner/framework/policy/CI/paid draw/tag (SPEC-0184–SPEC-0185 shipped; draft workflow/live publish unobserved) |
 | **V2.26.0** (closed) | #114, #115, #113 | public docs and contributor experience: baseline canonical architecture/evidence diagrams D1/D2/D3/D5 + registry + mandatory docs-assurance checks (#114 slice A), reproducible contributor guide/AGENTS/templates/support workflow with honest solo-maintainer routes (#115), concise README/consumer information architecture with verified snippets/relocated history/backlinks/claim-owner matrix/findability+render evidence (#113); no docs site/framework/renderer/deps, D4/D6-D11, architecture/code/CLI/contract/behavior change, new policy layer/agents, invented contact/SLA/release claim, history rewrite, paid draw or tag (SPEC-0186–SPEC-0188 shipped; live host/GitHub render/external reader and draft release/live publish unobserved) |
 | **V2.27.0** (closed) | #117, #118 | project-local evidence lifecycle and consumption: producer/consumer inventory + accepted store ADR + deterministic root contract (#117 EV1-A), thin shared pure/effect adapter with immutable publication/bounded reads/conflict-corruption-concurrency-recovery safety/explicit-approval lifecycle+gitignore plans/opt-in ReviewPacket-ReviewGate migration preserving defaults/authority and managed-state subject exclusion (#117 EV1-B), read-only discovery/status/explain/pending/bounded handover context with skill integration and negative fixtures + controlled-language refresh (#118 EV2); no DB/vector/graph/daemon/network/CAS/index/deps/scripts/policy/schema-authority-default behavior/trust uplift/auto-GC-history rewrite/docs site/paid draw/tag (SPEC-0189–SPEC-0191 shipped; #119 EV3 bundles/export queued; reviewer rejection rounds fixed inventory/validation/prototype-key/limit/exception/filter/exit-table issues) |
+| **V2.28.0** (active) | #91, #120, #122, #112 | engineering foundation: TS migration rules/boundary/type-ratchet baseline + guardrail fixtures (#91), activation characterization oracle/performance baseline without production edits (#120), frozen CLI golden contract + accepted Commander 15.1.0 exact-pinned runtime dependency/self-contained archive distribution ADR (#122 contract/decision) and bounded strict-TS src/cli capability pilot + allowlisted closure/LICENSE/provenance/offline smoke + truthful docs/tests (#122 pilot/distribution), read-only architecture engineering assessment/quality-attribute scenarios/readiness matrix/staged roadmap (#112); no bulk rewrite/full CLI migration/activation extraction/evidence-domain consolidation/refactor/D4-D8 diagram publication/property-mutation program/second dependency/scripts/CI/bundler/policy/schema-authority-default behavior/global mutation/paid draw/tag (SPEC-0192–SPEC-0196 ready; #119 EV3/#121/#123/#114/#110/#111/#71/#70 queued) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.27.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.28.0`, active). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
@@ -367,7 +408,7 @@ The order inside V0.10.0 is a dependency, not a preference: #27 is the
 deterministic oracle #26 needs, and #28 is a vocabulary sensor that opens only if
 #26's result justifies it. V0.10.0 is released: #29's contract and corpus
 shipped in it, the recorded-answer replay followed as 0.10.1, and only the paid
-benchmark remains unauthorized. `V2.27.0` closed project-local evidence lifecycle and consumption (SPEC-0189–SPEC-0191/#117 EV1/#118 EV2; inventory/ADR/root contract -> thin store adapter + opt-in ReviewPacket/ReviewGate migration -> read-only discovery/bounded handover context + controlled-language refresh; no DB/daemon/CAS/index/deps/trust uplift/paid draw, real-consumer/human-trial/Linux-Windows unobserved, #119 EV3 queued); `V2.26.0` closed public docs and contributor experience (SPEC-0186–SPEC-0188/#114 slice A/#115/#113; docs-only, live host/GitHub render/external reader and draft release/live publish unobserved); `V2.25.0` closed portable release readiness (SPEC-0184–SPEC-0185/#71/#110/#111/#116 first slices; draft workflow/live publish unobserved); `V2.24.0` closed the security baseline and activation crash-safety horizon (SPEC-0181–SPEC-0183/#111/#109; #111/#109 follow-ups open); `V2.23.0` closed activation recovery integrity and check catalog/CI (SPEC-0179–SPEC-0180/#109/#110; follow-up slices open); `V2.22.0` closed schema/typing inventory and schema-tooling evaluation (SPEC-0177–SPEC-0178/#106/#108; no adoption); `V2.21.0` closed
+benchmark remains unauthorized. `V2.28.0` is active for the engineering foundation (SPEC-0192–SPEC-0196/#91/#120/#122/#112; TS migration rules/baseline and guardrail fixtures -> activation characterization oracle -> frozen CLI contract + ADR-0011 + bounded Commander pilot/self-contained archive distribution -> read-only architecture assessment/readiness/roadmap; no bulk migration/refactor/paid draw); `V2.27.0` closed project-local evidence lifecycle and consumption (SPEC-0189–SPEC-0191/#117 EV1/#118 EV2; inventory/ADR/root contract -> thin store adapter + opt-in ReviewPacket/ReviewGate migration -> read-only discovery/bounded handover context + controlled-language refresh; no DB/daemon/CAS/index/deps/trust uplift/paid draw, real-consumer/human-trial/Linux-Windows unobserved, #119 EV3 queued); `V2.26.0` closed public docs and contributor experience (SPEC-0186–SPEC-0188/#114 slice A/#115/#113; docs-only, live host/GitHub render/external reader and draft release/live publish unobserved); `V2.25.0` closed portable release readiness (SPEC-0184–SPEC-0185/#71/#110/#111/#116 first slices; draft workflow/live publish unobserved); `V2.24.0` closed the security baseline and activation crash-safety horizon (SPEC-0181–SPEC-0183/#111/#109; #111/#109 follow-ups open); `V2.23.0` closed activation recovery integrity and check catalog/CI (SPEC-0179–SPEC-0180/#109/#110; follow-up slices open); `V2.22.0` closed schema/typing inventory and schema-tooling evaluation (SPEC-0177–SPEC-0178/#106/#108; no adoption); `V2.21.0` closed
 project-local activation apply/rollback (SPEC-0176/#89/#69); `V2.20.0` closed evidence integrity
 (SPEC-0173–SPEC-0175/#107, #106 coordination); `V2.19.0` closed first-run installation experience
 (SPEC-0172/#89/#100/#71/#101 coordination); `V2.18.0` closed exploratory

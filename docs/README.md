@@ -43,7 +43,11 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The next horizon awaits a human policy commit. The product
+plan/apply/rollback. `V2.28.0` is the active engineering foundation horizon
+(SPEC-0192–SPEC-0196, #91 TS migration rules/baseline, #120 activation
+characterization, #122 frozen CLI contract + Commander ADR/pilot/self-contained
+archive distribution, and #112 read-only architecture assessment/readiness
+roadmap; no bulk migration/refactor). The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
