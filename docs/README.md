@@ -12,8 +12,21 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.26.0`. The latest horizons closed on 2026-12-18: `V2.26.0`
-delivered canonical baseline diagrams (D1 product-model SVG; D2/D3 architecture
+through `V2.27.0`. The latest horizons closed on 2026-12-19: `V2.27.0`
+delivered the truthful evidence producer/consumer inventory, accepted
+`ADR-0010` project-local evidence layout/authority/tracking decisions, pure
+strict-TS store/root/scope contract, thin shared pure/effect evidence-store
+adapter with immutable no-clobber publication/bounded reads/
+conflict-corruption-concurrency-recovery safety/explicit-approval lifecycle and
+gitignore plans, opt-in ReviewPacket producer publication + ReviewGate stored-
+packet loading preserving defaults/authority (no trust uplift), collector
+managed operational-state exclusion, read-only `peritia evidence status|list|
+show|explain|pending|context` discovery/assurance queries with bounded handover
+context, additive skill guidance with preserved standalone fallback, and the
+synchronized controlled-language refresh (SPEC-0189–SPEC-0191, #117 EV1/#118
+EV2; 22 declared files for the final scope-corrected EV2 spec; #119 EV3
+portable bundles/export remains queued). `V2.26.0` closed on 2026-12-18 after
+delivering canonical baseline diagrams (D1 product-model SVG; D2/D3 architecture
 and D5 evidence-lifecycle Mermaid), the diagram registry, mandatory model-free
 docs-assurance checks (`npm run docs:check`; catalog 15 checks/4 profiles),
 reproducible public contributor onboarding/templates/support (`CONTRIBUTING.md`,
@@ -30,11 +43,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. `V2.27.0` is the active project-local evidence lifecycle and consumption
-horizon (SPEC-0189–SPEC-0191, #117 EV1/#118 EV2: inventory/ADR/root contract,
-thin shared store adapter with immutable publication and opt-in
-ReviewPacket/ReviewGate migration, then read-only discovery/assurance queries
-and bounded handover context; #119 EV3 bundles/export stays queued). The product
+plan/apply/rollback. The next horizon awaits a human policy commit. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
@@ -44,7 +53,7 @@ catalog and `docs/decisions/` holds accepted decisions.
 | Path | Holds |
 | --- | --- |
 | `product/` | proposed product/service-design baseline: vision, principles, service blueprint with service-category map and value/evidence model |
-| `guides/` | focused consumer guides (getting started, use cases, release archive, manual fallback/recovery); the former README reference/history detail lives in canonical `guides/`, `cli.md`, `capabilities.md` and `roadmap.md` owners |
+| `guides/` | focused consumer guides (getting started, use cases, release archive, manual fallback/recovery, evidence lifecycle queries/context); the former README reference/history detail lives in canonical `guides/`, `cli.md`, `capabilities.md` and `roadmap.md` owners |
 | `diagrams/` | canonical baseline diagram sources (D1 editable product-model SVG; D2/D3/D5 Mermaid owned by `architecture.md` and `contracts/evidence/README.md`), [`README.md`](diagrams/README.md) registry with accessible text and regeneration/review metadata, checked by `npm run docs:check` |
 | `architecture.md` | canonical normative architecture rules for this repository's code (modular monolith, narrow pure kernel, purity/effects, thin CLI, dependency direction, portability) |
 | `capabilities.md` | canonical static capability value sheets: problem, when to use, neural judgment, symbolic constraints, verification, result, limitations and evidence links |
@@ -58,9 +67,9 @@ catalog and `docs/decisions/` holds accepted decisions.
 | `specs/active/` | the pdlc work queue; `plan`, `prompt`, `verify` and `merge` read here |
 | `analysis/` | the instruments: the data-pipeline defect and contract corpus, the frozen prose corpus the semantic-preservation oracle reads, and the controlled-language arm corpus the #26 screen consumes |
 | `prompts/` | implementation prompts generated from `ready` specs |
-| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and V2 evidence pages including `architecture-*.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`, `diagrams-assurance.md`, `contributor-onboarding.md` and `readme-information-architecture.md` |
+| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and V2 evidence pages including `architecture-*.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`, `diagrams-assurance.md`, `contributor-onboarding.md`, `readme-information-architecture.md`, `evidence-lifecycle.md`, `evidence-store.md`, `evidence-context.md` and the refreshed `controlled-language.md` |
 | `../evals/` | the case corpus: `evals/<id>/cases.md` and `evals/<id>/fixtures/<n>/`, beside the skill roots and never staged |
-| `cli.md` | local composable Peritia CLI contract (CLI0–CLI4, including project-local activation plan/apply/rollback), entry-point inventory, paid/read-only and authority boundaries and migration map |
+| `cli.md` | local composable Peritia CLI contract (CLI0–CLI4, including project-local activation plan/apply/rollback and additive read-only `evidence status|list|show|explain|pending|context` queries), entry-point inventory, paid/read-only and authority boundaries and migration map |
 | `../CONTRIBUTING.md`, `../AGENTS.md`, `../SUPPORT.md`, `../CODE_OF_CONDUCT.md`, `../SECURITY.md` | public contributor onboarding and agent router, solo-maintainer support/conduct routes, and private vulnerability reporting |
 | `../scripts/eval.mjs` | the one eval CLI: `list`, `check`, `run`, `compare`, `inspect` |
 | `integrations/` | how each agent host is wired; `opencode.md` is this kit's canonical-vs-link map and `datacontract.md` records the measured companion |
@@ -121,3 +130,7 @@ never fetched.
 9. [`diagrams/README.md`](diagrams/README.md) — the diagram registry (D1 product
    model, D2/D3 architecture, D5 evidence lifecycle, retained blueprint) and
    accessible text ownership.
+10. [`guides/evidence-lifecycle.md`](guides/evidence-lifecycle.md) — the
+    project-local evidence store, read-only queries, pending obligations and
+    bounded handover guide (with #119 portable export/inspection/CI publishing
+    marked planned).
