@@ -21,6 +21,16 @@ typed modules have direct production `.mjs` importers (`builtins.ts` is reached
 through typed modules/tests); corrected the `docs/decisions` count to 10 ADRs
 plus README; and recorded the observed eval-check warnings accurately.
 
+Post-merge baseline correction (after `47b0097`/SPEC-0193 merged): the shared
+merged baseline now contains SPEC-0193's
+`scripts/lib/activation-characterization.test.mjs` and
+`scripts/lib/fixtures/activation-characterization.json`. Counts updated to
+83 tracked `.test.mjs` modules (73 under `scripts/`: 46 top-level `scripts/lib`
+tests + 26 eval-lab + 1 standalone `check-staleness`), 37 other frozen fixture
+files (`scripts/lib/fixtures/*.json` now 8), and full lib tests 632/632; the
+guardrail test asserts the merged counts and the presence of the
+characterization test.
+
 ## Pinned inputs
 
 | Field | Value |
@@ -38,15 +48,15 @@ plus README; and recorded the observed eval-check warnings accurately.
 ## Reproducible inventory (observed)
 
 Commands and counts at this baseline (the 11 typed modules include only
-`src/**/*.ts`; the new guardrail test is included in the 72 `.test.mjs` files
-under `scripts/`):
+`src/**/*.ts`; the merged baseline includes the guardrail test and SPEC-0193's
+characterization test in the 73 `.test.mjs` files under `scripts/`):
 
 ```sh
 rg --files src -g '*.ts' | LC_ALL=C sort | wc -l                         # 11
 find scripts -maxdepth 1 -type f -name '*.mjs' ! -name '*.test.mjs' | wc -l   # 48
 find scripts/lib -maxdepth 1 -type f -name '*.mjs' ! -name '*.test.mjs' | wc -l # 35
 find scripts/lib/evals -type f -name '*.mjs' ! -name '*.test.mjs' | wc -l  # 24
-find scripts -type f -name '*.test.mjs' | wc -l                           # 72
+find scripts -type f -name '*.test.mjs' | wc -l                           # 73
 find skills -path '*/scripts/*' -type f | wc -l                           # 33
 find evals -type f | wc -l                                                # 514
 find . -name '*.ts' -not -path './node_modules/*' -not -path './.git/*' \
@@ -58,10 +68,10 @@ find . -name '*.ts' -not -path './node_modules/*' -not -path './.git/*' \
 | Maintained strict-TS `src/**/*.ts` | 11 | 10 under `src/capabilities/<capability>/` + 1 `src/kernel/contracts/markdown.ts`; no `.tsx`/`.mts`/`.cts`/`.test.ts`. |
 | Legacy repo-side production `.mjs` | 108 | `bin/peritia.mjs` 1 + top-level `scripts/*.mjs` 48 + `scripts/lib/*.mjs` 35 + `scripts/lib/evals/*.mjs` 24. |
 | Compatibility wrappers | 2 | `scripts/lib/tdd-signature.mjs`, `scripts/lib/evals/speccheck.mjs` (re-export typed owners while retaining legacy path). |
-| Test modules | 82 | 72 under `scripts/` (45 top-level lib + 26 eval lab + 1 top-level `check-staleness.test.mjs` tracked but not wired; includes the new 7-test guardrail) + 10 skill tests (9 bootstrap wired + 1 `rust-luminary/scripts/scan.test.mjs` tracked but not wired into any gate); all `.mjs`. |
+| Test modules | 83 | 73 under `scripts/` (46 top-level lib + 26 eval lab + 1 top-level `check-staleness.test.mjs` tracked but not wired; includes the 7-test guardrail and SPEC-0193 characterization test) + 10 skill tests (9 bootstrap wired + 1 `rust-luminary/scripts/scan.test.mjs` tracked but not wired into any gate); all `.mjs`. |
 | Portable skill helpers | 17 non-test | 7 `.mjs` + 10 `.py` under `skills/*/scripts/`; 10 skill tests and 6 fixture JSON files. |
 | Frozen eval corpus/fixtures | 514 `evals/` files | 17 `cases.md`, 493 fixture files (including 2 `.test.ts` and 10 `.test.js` fixture inputs), 4 other inputs; 137 parsed cases (135 runnable, 2 manual; 135 fixtures staged). |
-| Other frozen fixtures | 36 files | `contracts/**/fixtures` 22 + `scripts/lib/fixtures/*.json` 7 + `scripts/lib/evals/fixtures/stream.jsonl` 1 + skill fixtures 6. |
+| Other frozen fixtures | 37 files | `contracts/**/fixtures` 22 + `scripts/lib/fixtures/*.json` 8 + `scripts/lib/evals/fixtures/stream.jsonl` 1 + skill fixtures 6. |
 | Historical provenance | 237 `runs/` + 153 `docs/evals/*.md` + 196 `docs/specs/*.md` + 11 `docs/decisions/*.md` (10 ADRs + README) | Preserved; not rewritten. |
 | Generated/template surfaces | 46 bootstrap templates + 3 issue templates + 1 PR template | No committed build/emit output (`noEmit: true`, no build script). |
 | Boundary gate | 9 strict error rules, 4 explicit debt edges (3 modules) | Kernel purity/inward, no-cycle, domain-no-eval-lab, skill self-contained, repo-runtime-no-skills + per-edge debt allowlists with removal notes. |
@@ -76,7 +86,7 @@ used the locally installed pinned `typescript@7.0.2` (no network install).
 | Command | Observed result |
 | --- | --- |
 | `node --test scripts/lib/typescript-migration-rules.test.mjs` | exit 0 — tests 7, pass 7, fail 0 (duration `5321.5925 ms` on the recorded run). |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — tests 624, pass 624, fail 0 (duration `72734.946959 ms` on the recorded run). |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — tests 632, pass 632, fail 0 (merged baseline run; the SPEC-0192 worktree recorded 624/624 before SPEC-0193's 8 characterization tests merged). |
 | `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found`. |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (134 modules, 404 dependencies cruised)`. |
 | `node scripts/check-docs-assurance.mjs` | exit 0 — `ok docs assurance — 6 documents, 2 SVG diagrams, 4 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`. |

@@ -386,12 +386,15 @@ runtime dependencies).
   `.mjs` modules (`bin/peritia.mjs` 1 + top-level `scripts/*.mjs` 48 +
   `scripts/lib/*.mjs` 35 + `scripts/lib/evals/*.mjs` 24), 2 compatibility
   wrappers (`scripts/lib/tdd-signature.mjs`, `scripts/lib/evals/speccheck.mjs`),
-  82 tracked `.test.mjs` modules (72 under `scripts/` including the new
-  guardrail + 10 skill tests: 9 bootstrap wired + 1 `rust-luminary` tracked
-  but not wired into any gate; zero discoverable `.test.ts`), 17 non-test
+  83 tracked `.test.mjs` modules in the merged baseline (73 under `scripts/`
+  including the new guardrail and SPEC-0193 characterization test + 10 skill
+  tests: 9 bootstrap wired + 1 `rust-luminary` tracked but not wired into any
+  gate; the slice worktree had 82/72 before SPEC-0193 merged; zero
+  discoverable `.test.ts`), 17 non-test
   portable skill helpers (7 `.mjs` + 10 `.py`), frozen `evals/` corpus (514
   files: 17 `cases.md`, 493 fixtures incl. 2 `.test.ts` + 10 `.test.js` fixture
-  inputs), 36 other frozen fixture files, 237 tracked `runs/` files, 153
+  inputs), 37 other frozen fixture files (36 before SPEC-0193's fixture
+  merged), 237 tracked `runs/` files, 153
   `docs/evals/*.md` + 196 specs + 11 `docs/decisions/*.md` (10 ADRs +
   README), and 46 bootstrap template files + 3 issue templates + 1 PR template.
   Ten of the 11 typed modules have direct production `.mjs` importers
@@ -443,8 +446,9 @@ runtime dependencies).
 - **Gates (all exit 0, final worktree):**
   - `node --test scripts/lib/typescript-migration-rules.test.mjs` — 7 tests,
     7 pass, 0 fail (`5321.5925 ms`).
-  - `node --test scripts/lib/*.test.mjs` — 624 tests, 624 pass, 0 fail
-    (`72734.946959 ms`).
+  - `node --test scripts/lib/*.test.mjs` — 624 tests, 624 pass, 0 fail in the
+    SPEC-0192 worktree (`72734.946959 ms`); 632 tests, 632 pass, 0 fail after
+    merging SPEC-0193's 8 characterization tests.
   - `npx tsc --noEmit` — `TypeScript: No errors found`.
   - `npm run --silent boundaries` — `✔ no dependency violations found (134
     modules, 404 dependencies cruised)`.
@@ -482,3 +486,11 @@ runtime dependencies).
   clarified the 101 `eval check` informational warnings as 52 `filematch`, 48
   `file`, and 1 `dir` targets (all `unverified target: the draw must create
   it`); reran gates/hook green with exactly the 6 declared files vs `5b7bead`.
+
+- **Post-merge baseline correction (after SPEC-0193 `47b0097` merged):** the
+  guardrail test's shared-baseline assertions now expect 73 `.test.mjs` modules
+  under `scripts/` and 46 top-level `scripts/lib/*.test.mjs` modules (including
+  `activation-characterization.test.mjs`); the analysis/evidence inventory
+  records 83 tracked `.test.mjs` and 37 other frozen fixtures (8
+  `scripts/lib/fixtures/*.json`). Full `scripts/lib/*.test.mjs` suite on merged
+  `main`: 632 tests, 632 pass, 0 fail.

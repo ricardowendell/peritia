@@ -317,7 +317,7 @@ test("test discovery covers .mjs globs only and does not claim typed test auto-d
   // Tracked standalone tests outside the configured globs are not wired in.
   assert.equal(countFiles("src", (file) => file.endsWith(".test.ts")), 0)
   assert.equal(countFiles("scripts", (file) => file.endsWith(".test.ts")), 0)
-  assert.equal(countFiles("scripts", (file) => file.endsWith(".test.mjs")), 72)
+  assert.equal(countFiles("scripts", (file) => file.endsWith(".test.mjs")), 73)
   assert.equal(countFiles("skills", (file) => file.includes("/scripts/") && file.endsWith(".test.mjs")), 10)
   assert.equal(
     countFiles("skills/bootstrap-project-harness/scripts", (file) => file.endsWith(".test.mjs")),
@@ -348,7 +348,8 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   )
   assert.equal(libModules.length, 35)
   const libTests = flatFiles("scripts/lib").filter((name) => name.endsWith(".test.mjs"))
-  assert.equal(libTests.length, 45)
+  assert.equal(libTests.length, 46)
+  assert.equal(libTests.includes("activation-characterization.test.mjs"), true)
   assert.equal(libTests.includes("typescript-migration-rules.test.mjs"), true)
 
   const evalLabModules = flatFiles("scripts/lib/evals").filter(
@@ -489,10 +490,11 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   assert.equal(countFiles("skills/bootstrap-project-harness/templates", () => true), 46)
   assert.equal(countFiles(".github/ISSUE_TEMPLATE", () => true), 3)
   assert.equal(countFiles("contracts", (file) => file.includes("/fixtures/")), 22)
-  assert.deepEqual(
-    flatFiles("scripts/lib/fixtures").filter((name) => name.endsWith(".json")).length,
-    7,
+  const libFixtureFiles = flatFiles("scripts/lib/fixtures").filter((name) =>
+    name.endsWith(".json"),
   )
+  assert.equal(libFixtureFiles.length, 8)
+  assert.equal(libFixtureFiles.includes("activation-characterization.json"), true)
 })
 
 test("positive strict erasable TypeScript fixture passes pinned tsc and runs natively on Node 24", (t) => {

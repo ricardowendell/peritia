@@ -128,16 +128,16 @@ result.mjs runcheck.mjs runs.mjs schedule.mjs speccheck.mjs transcript.mjs verdi
 `bin/peritia.mjs` is the thin static CLI entry path over existing legacy
 `scripts/*.mjs` operations, not a business-rule module.
 
-### Test modules — 82 `.test.mjs`, zero discoverable `.test.ts`
+### Test modules — 83 `.test.mjs`, zero discoverable `.test.ts`
 
 | Surface | Count | Discovery |
 | --- | --- | --- |
-| `scripts/lib/*.test.mjs` (top-level, including this slice's guardrail) | 45 | `node --test scripts/lib/*.test.mjs` in selftest/hook/CI and catalog `lib-tests`. |
+| `scripts/lib/*.test.mjs` (top-level, including this slice's guardrail and SPEC-0193's characterization test) | 46 | `node --test scripts/lib/*.test.mjs` in selftest/hook/CI and catalog `lib-tests`. |
 | `scripts/lib/evals/*.test.mjs` | 26 | `node --test scripts/lib/evals/*.test.mjs` in selftest/hook; CI adds `--experimental-test-coverage` (report only). |
 | `scripts/check-staleness.test.mjs` | 1 | Tracked standalone test not matched by any configured test glob, package script, CI workflow, pre-commit hook, pipeline gate or catalog entry; retained in the inventory but not covered by a gate. |
 | `skills/bootstrap-project-harness/scripts/*.test.mjs` | 9 | `node --test skills/bootstrap-project-harness/scripts/*.test.mjs` in selftest/hook/CI and catalog `bootstrap-tests`. |
 | `skills/rust-luminary/scripts/scan.test.mjs` | 1 | Tracked standalone test not wired into any package script, CI workflow, pre-commit hook, pipeline gate or catalog entry (only referenced as an excluded/allowlist path in `scripts/lib/release-archive.test.mjs`); retained in the inventory but not discovered or covered by a gate. |
-| **Total tracked `.test.mjs`** | **82** | All current test modules are `.mjs`; see the truthful discovery rule below. |
+| **Total tracked `.test.mjs`** | **83** | All current test modules are `.mjs`; see the truthful discovery rule below. |
 
 Frozen evaluation fixtures contain `.test.ts` (2) and `.test.js` (10) files
 under `evals/*/fixtures/**`; those are example project content for fixtures,
@@ -165,7 +165,7 @@ remain self-contained: no repository-only imports (`scripts/`, `src/`, `bin/`,
 | --- | --- | --- |
 | `evals/` files | 514 | 17 `cases.md`, 493 fixture files (including 2 `.test.ts` + 10 `.test.js` fixture inputs), 4 workspace/baseline inputs; plus 137 parsed cases (135 runnable, 2 manual; 135 fixtures staged) at baseline. Frozen corpus; do not rewrite fixtures or historical digests. |
 | `contracts/**/fixtures/` | 22 | Frozen contract fixtures under `contracts/evidence/fixtures/` and `contracts/review/fixtures/`. |
-| `scripts/lib/fixtures/*.json` | 7 | Frozen contract/fixture data for model-free tests. |
+| `scripts/lib/fixtures/*.json` | 8 | Frozen contract/fixture data for model-free tests (includes SPEC-0193's `activation-characterization.json`). |
 | `scripts/lib/evals/fixtures/stream.jsonl` | 1 | Frozen event transcript fixture. |
 | Skill baseline fixtures | 6 | `skills/bootstrap-project-harness/scripts/fixtures/*.json`. |
 | Tracked `runs/` records | 237 | Historical pdlc run provenance; never rewritten. |
@@ -365,7 +365,7 @@ the inventory above and its guardrail test keep the baseline explicit.
 | Legacy maintained `.mjs` | 108 production `.mjs` modules (48 top-level CLIs/adapters, 35 `scripts/lib`, 24 eval-lab, 1 `bin/peritia.mjs`) | Capability/architecture maintainers | ADR-0007/SPEC-0125 retained Node ESM/`.mjs` baseline; shared code migrates incrementally. | Migrate one coherent slice behind a thin wrapper with old/new parity; no bulk conversion. |
 | Compatibility wrapper | 2 (`scripts/lib/tdd-signature.mjs`, `scripts/lib/evals/speccheck.mjs`) | Capability/kernel owner + architecture | Preserve existing legacy module paths and exports during migration. | Retire when all callers import the typed owner directly and export/behavior parity is recorded; keep behavior unchanged until then. |
 | Portable skill | 17 non-test helpers (7 `.mjs` + 10 `.py`) under `skills/*/scripts/` | Skill owner + architecture | Distributed skill directories must stay self-contained and work outside the checkout. | Change only with the skill owner via an explicit packaging/adapter decision; never import repository paths. |
-| Frozen corpus/fixture | 514 `evals/` files (17 cases + 493 fixtures), 22 contract fixtures, 7 `scripts/lib/fixtures`, 1 stream fixture, 6 skill fixtures, 237 tracked `runs/` files, historical `docs/evals`/`docs/specs`/`docs/decisions` | Eval-harness/evidence/capability owners | Historical provenance and fixtures are immutable evidence; rehashing or rewriting destroys meaning. | Replace only by explicit new spec/ADR preserving provenance; tests use temp copies; fixtures stay `.mjs`/JSON unless intentionally migrated. |
+| Frozen corpus/fixture | 514 `evals/` files (17 cases + 493 fixtures), 22 contract fixtures, 8 `scripts/lib/fixtures`, 1 stream fixture, 6 skill fixtures, 237 tracked `runs/` files, historical `docs/evals`/`docs/specs`/`docs/decisions` | Eval-harness/evidence/capability owners | Historical provenance and fixtures are immutable evidence; rehashing or rewriting destroys meaning. | Replace only by explicit new spec/ADR preserving provenance; tests use temp copies; fixtures stay `.mjs`/JSON unless intentionally migrated. |
 | Generated/template | 46 bootstrap template files, 3 issue templates, 1 PR template; 0 committed emit/build outputs | Bootstrap/docs maintainers | Consuming-project template content or repository templates, not Peritia runtime modules; no build output exists. | Regenerate/update in the owning skill/docs change; never treat templates as typechecked source or add a build step for them. |
 
 Deferred decisions (not adopted here, no silent expansion):
