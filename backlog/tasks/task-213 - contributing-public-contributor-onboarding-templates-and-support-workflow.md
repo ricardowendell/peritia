@@ -1,9 +1,10 @@
 ---
 id: TASK-213
 title: 'contributing: public contributor onboarding, templates and support workflow'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T20:35:00Z'
+updated_date: '2026-12-19T01:43:00Z'
 labels:
   - v2
   - documentation
@@ -28,5 +29,5 @@ Origin: #115 P1 PROD7 (V2.26.0; sequenced after TASK-212 for docs-assurance chec
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0187 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; CONTRIBUTING/AGENTS/templates/SUPPORT are truthful, reproducible, no invented contacts/SLA, actual commands/catalog/docs links verified.
+- [x] #1 SPEC-0187 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; CONTRIBUTING/AGENTS/templates/SUPPORT are truthful, reproducible, no invented contacts/SLA, actual commands/catalog/docs links verified.
 <!-- AC:END -->
