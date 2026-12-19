@@ -1,9 +1,10 @@
 ---
 id: TASK-224
 title: 'activation: pure strict-TypeScript domain decomposition'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-19T23:03:00Z'
 labels:
   - v2
   - architecture
@@ -24,5 +25,5 @@ Origin: #120 slice 2 (V2.29.0; independent code slice, parallel with TASK-223 do
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0198 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; pure module boundaries/no effects enforced and activation compatibility/characterization oracle/digests/exports/exits preserved with evidence.
+- [x] #1 #1 SPEC-0198 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; pure module boundaries/no effects enforced and activation compatibility/characterization oracle/digests/exports/exits preserved with evidence.
 <!-- AC:END -->
