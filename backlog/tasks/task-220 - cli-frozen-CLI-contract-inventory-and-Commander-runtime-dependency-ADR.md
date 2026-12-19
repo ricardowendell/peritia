@@ -1,9 +1,10 @@
 ---
 id: TASK-220
 title: 'cli: frozen CLI contract inventory and Commander runtime dependency ADR'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T16:16:00Z'
+updated_date: '2026-12-19T19:33:00Z'
 labels:
   - v2
   - architecture
@@ -29,5 +30,5 @@ Origin: #122 P0 ARCH7 slices 1 + distribution decision (V2.28.0; depends TASK-21
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0194 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; frozen golden CLI contract truthful and ADR-0011 records exact vetted Commander dependency/distribution policy before runtime import with no dependency addition yet.
+- [x] #1 SPEC-0194 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; frozen golden CLI contract truthful and ADR-0011 records exact vetted Commander dependency/distribution policy before runtime import with no dependency addition yet.
 <!-- AC:END -->
