@@ -8,7 +8,14 @@ the process policy; [`docs/decisions/`](decisions/README.md) remains the record
 of accepted decisions; `AGENTS.md` is the routing contract. This document says
 where code belongs, which direction dependencies may point and where purity and
 authority boundaries sit. It is a rule set for new and migrated code, not a
-plan to reorganize the tree in one step.
+plan to reorganize the tree in one step. The post-foundation read-only
+engineering assessment (`SPEC-0196`) is recorded in
+[`engineering-assessment.md`](analysis/architecture/engineering-assessment.md)
+and
+[`quality-attributes-and-readiness.md`](analysis/architecture/quality-attributes-and-readiness.md),
+with model-free evidence in
+[`architecture-assessment.md`](evals/architecture-assessment.md); it records
+findings and candidate slices and does not change the rules in this document.
 
 ## Context
 
@@ -409,3 +416,11 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
   the self-contained allowlisted archive closure.
 - [`docs/evals/architecture-core.md`](evals/architecture-core.md) —
   reproducible inventory and baseline behind this document.
+- [`docs/analysis/architecture/engineering-assessment.md`](analysis/architecture/engineering-assessment.md)
+  — read-only post-foundation engineering assessment, debt/risk register and
+  staged candidate roadmap (`SPEC-0196`; not a policy or plan approval).
+- [`docs/analysis/architecture/quality-attributes-and-readiness.md`](analysis/architecture/quality-attributes-and-readiness.md)
+  — measurable quality-attribute scenarios and non-self-certifying
+  production-readiness matrix (`SPEC-0196`).
+- [`docs/evals/architecture-assessment.md`](evals/architecture-assessment.md)
+  — model-free commands, results and limits for the assessment.

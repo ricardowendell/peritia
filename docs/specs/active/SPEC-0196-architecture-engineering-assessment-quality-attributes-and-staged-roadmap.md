@@ -1,7 +1,7 @@
 ---
 id: SPEC-0196
 title: Architecture engineering assessment, quality attributes, readiness matrix and staged roadmap
-status: ready
+status: implemented
 priority: high
 milestone: V2.28.0
 capabilities:
@@ -373,5 +373,128 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.28.0
-implementation and review.
+Implemented model-free in the SPEC-0196 worktree on frozen subject
+`1430e919de23618245bca05261876fa261c52c21` (`2026-12-19`; Node `v24.22.3`, npm
+`11.19.1`, macOS 27.2.1 arm64/Apple M4 Max; pinned `typescript@7.0.2`,
+`@types/node@24.19.5`, `dependency-cruiser@18.9.1`, `@swc/core@1.16.31`; runtime
+`commander@15.1.0`). Exactly the 5 declared files change; no production
+source/test/scripts/bin/skills/contracts/schemas/dependencies/lockfile/config/
+CI/policy/agents/diagrams/registry/history/docs README edit, no new tool/
+runner/framework/dashboard/global store, no paid/model/network/research draw,
+no global/real mutation, no tag/push.
+
+- **`docs/analysis/architecture/engineering-assessment.md` (new):** fixes the
+  reproducible baseline (commit/date/host/OS/Node/npm/tools, local offline
+  `npm ci` setup for the fresh worktree, exact commands/limits); records the
+  actual graph (139 modules/412 dependencies/0 violations/0 cycles; 130 repo
+  production modules = 15 typed `src` [10 capabilities + 1 kernel + 4 cli] +
+  `bin/peritia.mjs` + 107 scripts [48 top + 35 lib + 24 evals] + 7 skill `.mjs`
+  helpers; 10 strict error rules incl. `cli-library-confinement`; 3 debt
+  modules/4 edges; Commander only from `src/cli/{main,errors}.ts`; archive
+  9-file closure); inventory (2451 tracked files, 108 legacy `.mjs`, 2
+  wrappers, 17 non-test skill helpers [7 `.mjs` + 10 `.py`], 85 tracked test
+  modules incl. 48/26/9 and 2 unwired standalone, 0 `.test.ts`, 514 evals
+  files (17 cases + 493 fixture files + 4 workspace/baseline inputs)/137
+  cases, 241 runs, 196 specs, 12 decisions, 22 contract fixtures, 9
+  lib fixtures, 46 templates, 18 skills); public surfaces/consumers (CLI 1058
+  lines/39 own help + 4 pilot contexts = 43 frozen help, 22 targets, frozen
+  `cli-contract-v1` SHA-256 `1d48e35c…`; evidence/review/decision/
+  implementation/spec contracts; activation pure 3561 lines/97 exports +
+  adapter 3874 lines/10 exports + characterization fixture SHA-256 `c44c5eda…`;
+  portable skills; archive/consumer smoke; tests/seams; effect/authority
+  boundaries); cohesion/size/duplication/change-coupling/history (35 modules
+  use `createHash(`, 27 production scripts use `parseArgs(`, local
+  canonical/digest helpers; 1314 commits; last-120 change frequency and key
+  file touch counts); verification cost (648 lib tests/78,216 ms, 575 evals/
+  8,612 ms, 90 bootstrap/1,237 ms, sensor parity 2/2; fresh startup p50
+  28.172/25.699/61.854/63.447 ms over 7 samples, no threshold; fresh archive
+  633,092 bytes/232 manifest entries/SHA-256 `8a0bff…` repeat-identical,
+  verify 0 findings, smoke 17 checks; prior quality-baselines 65 scenarios =
+  60 measured/4 unmeasured/1 unsupported frozen at `846ddb3`); explicit
+  separation of measured defects/gaps (stale migration-rules current wording
+  and CONTRIBUTING confinement line; 2 unwired tests; D3 typed list/ADR-0009
+  link gaps; historical/closure stale wording), risks (activation coupling,
+  evidence overlap, CLI remainder, supply chain, platform/live CI/release,
+  performance visibility, outcome gap), deliberate tradeoffs (ADR-0007/0008/
+  0011/0009/0010, deferred Biome/#123, `.mjs` test discovery, Windows
+  unsupported, harness freeze, diagrams deferred) and unvalidated speculation;
+  debt/risk register DR-1..DR-13 with owner/subject/evidence/priority/next
+  action/rollback-verification; architecture/ADR/rules/CONTRIBUTING/AGENTS/
+  glossary/reviewer reconciliation without policy rewrite; staged bounded
+  candidate roadmap (explicitly not approved/no new authority) for #120 slices
+  2–4, #122 remaining CLI families, #121 evidence consolidation, #123 property/
+  mutation, #114 D4/D8/D6–D11, #110/#111/#71/#70 human/admin-gated and #102
+  separate budget-gated, each with candidate paths/contracts/invariants/
+  protective tests/oracles/rollback/dependencies/non-goals/stop-refine criteria.
+- **`docs/analysis/architecture/quality-attributes-and-readiness.md` (new):**
+  measurable scenarios for reliability (4), portability (4), compatibility
+  (4), maintainability (5), security (5) and latency (4) with stimulus/
+  environment/response/measure/oracle/evidence/result/status (verified/partial/
+  unknown/unsupported)/owner/gap-action, grounded in current evidence and
+  honest host-specific/unknown/unsupported limits; compact production-readiness
+  matrix for activation, CI/quality gates, security/supply chain, docs/diagrams,
+  contributor/onboarding, release/distribution, performance/measurement and
+  #102 external outcomes with truthful partial/unknown status, subject/evidence,
+  gaps/next action; explicit non-self-certification/no-production-readiness-
+  declared/no-green-CI-proof statements; recommended staged order/decision
+  gates with stop/rollback criteria (no approval).
+- **`docs/evals/architecture-assessment.md` (new):** exact model-free commands,
+  results, inventory counts, raw startup samples, fresh archive/smoke results,
+  drift/reconciliation grep commands, read-only 5-file scope confirmation,
+  unverified external/paid/model/human/admin/Linux/Windows/live CI/release/#102
+  and measurement limits, and evidence links.
+- **`docs/architecture.md`:** minimal status sentence and Related records links
+  to the assessment/quality/evidence pages only; no normative rule/policy
+  change.
+- **This spec:** status implemented and Results recorded (5 declared files).
+
+**Gates observed (all exit 0):** `node --test scripts/lib/*.test.mjs` — 648
+tests/648 pass/0 fail (`duration_ms 77097.983292`; earlier observed
+`78216.07125`); `node --test scripts/lib/evals/*.test.mjs` — 575/575/0
+(`duration_ms 8605.76475`); `node --test
+skills/bootstrap-project-harness/scripts/*.test.mjs` — 90/90/0
+(`duration_ms 1171.111834`); sensor parity
+2/2; `npx tsc --noEmit` — exit 0 with empty stdout/stderr (no diagnostics
+observed; the catalog's "No errors found on a clean tree" is descriptive
+prose, not command output); `npm run --silent
+boundaries` — `139 modules, 412 dependencies cruised`, 0 violations;
+`node scripts/check-docs-assurance.mjs` — 6 documents/2 SVG/4 Mermaid/3
+advisory external links/0 errors/0 warnings; `check-capability-transparency` —
+6 documents; `check-catalog` — 15 checks/4 profiles/7 intentional
+differences/0 errors/0 warnings; `node scripts/check-evidence.mjs` (local-only
+catalog full/hook; skipped in CI) — 6 documents/0 errors/0
+warnings/detector `cf2e2e319d975a5b`; `validate-skills --root skills` — 18
+SKILL.md all clear; `eval.mjs check --root skills` — 137 cases (135 runnable,
+2 manual, 135 fixtures staged), no findings. After the single local commit,
+`node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0196-architecture-engineering-assessment-quality-attributes-and-staged-roadmap.md
+--base HEAD~1` exited 0 (`ok ... — contract holds`); `git diff --name-only
+HEAD~1` listed exactly the five declared files above; the normal pre-commit
+hook passed; the worktree was clean; no push/tag was made.
+
+**Review remediation (same 5-file scope):** corrected all five review findings:
+(1) removed the stale "dependency-free `selftest`" claim and classified it as
+needs-reconciliation (package `selftest` includes `scripts/lib/release-archive.test.mjs`
+whose `writeRuntimeCheckout(REPO, ...)` at `:49,62` requires the installed
+Commander closure and Python sensor parity; pipeline `selftest` only adds
+local-store `check-evidence` relative to package `selftest`), reporting the same undeclared stale wording in
+`ADR-0008:67`, `CONTRIBUTING.md:888-889`, `typescript-migration-rules.md:233`
+and `scripts/lib/check-catalog.mjs:33` as a gap without editing them; (2)
+corrected the check-evidence CI claim: catalog profiles are `full`/`hook`,
+`skipRules` skips `ci`, CI does not run it, and missing-store warning is
+local-only (`--strict` fatal); (3) corrected the startup comparison against
+`docs/evals/cli-commander-pilot.md:161-165`: aligned rows are static root help
+25.377 ms, pilot capability help 59.661 ms, pilot invalid capability 60.019
+ms, no prior `--version` row; pre-change base `6cc2440` rows 25.974/28.3 ms are
+not code-equivalent; (4) recorded `tsc --noEmit` actual output as exit 0 with
+empty stdout/stderr instead of catalog prose "No errors found"; (5) corrected
+the evals breakdown to 17 `cases.md` + 493 fixture files + 4 workspace/baseline
+inputs = 514 (`evals/corpus-baseline.json` plus 3 files under
+`evals/rust-luminary/workspaces/above-root-embed/`). Declared gates and
+`spec-check --base HEAD~1` were rerun after the amended local commit.
+
+**Honest limits:** single macOS arm64 host; no Linux/Windows local run (Windows
+unsupported), no live CI/release/admin or external consumer, no paid/model/
+network/behavioural draw, no scanner/SBOM/attestation claim, no power-loss/
+hostile-race or multi-host performance proof; stale historical/analysis docs
+were reported as findings and not rewritten.
