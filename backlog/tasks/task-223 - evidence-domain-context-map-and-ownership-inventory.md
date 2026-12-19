@@ -1,9 +1,10 @@
 ---
 id: TASK-223
 title: 'evidence: domain context map and ownership inventory'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-19T23:26:00Z'
 labels:
   - v2
   - architecture
@@ -31,5 +32,5 @@ Origin: #121 slice A (V2.29.0). Deliver docs/analysis/evidence/domain-context-ma
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0197 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; evidence-grounded actual-vs-proposed context map/ownership/consumers/duplication with honest unknowns and no code/schema/policy/diagram change.
+- [x] #1 #1 SPEC-0197 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; evidence-grounded actual-vs-proposed context map/ownership/consumers/duplication with honest unknowns and no code/schema/policy/diagram change.
 <!-- AC:END -->
