@@ -1,9 +1,10 @@
 ---
 id: TASK-214
 title: 'docs: README redesign and consumer documentation information architecture'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T20:35:00Z'
+updated_date: '2026-12-19T02:23:00Z'
 labels:
   - v2
   - documentation
@@ -29,5 +30,5 @@ Origin: #113 P1 PROD5 (V2.26.0; depends TASK-212 + TASK-213). Reshape README tow
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0188 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; README concise credible verified snippets/navigation/limitations/claims truthful, detailed history preserved in canonical owners with backlinks/render+findability evidence.
+- [x] #1 SPEC-0188 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; README concise credible verified snippets/navigation/limitations/claims truthful, detailed history preserved in canonical owners with backlinks/render+findability evidence.
 <!-- AC:END -->

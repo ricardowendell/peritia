@@ -171,7 +171,7 @@ Skills work when a host loads `SKILL.md`; no repository layout change is require
 
 ## Documentation
 
-Start at the [documentation map](docs/README.md) (its V2.26.0 current-state update is closure bookkeeping) and the [diagram registry](docs/diagrams/README.md).
+Start at the [documentation map](docs/README.md) and the [diagram registry](docs/diagrams/README.md).
 
 - **Tutorials / getting started:** [Getting started](docs/guides/getting-started.md), [use cases](docs/guides/use-cases/README.md), [adaptive discovery](docs/guides/use-cases/adaptive-discovery.md), [verified change](docs/guides/use-cases/verified-change.md).
 - **How-to guides:** [release archive and consumer smoke](docs/guides/release-archive.md), [use-case walkthroughs](docs/guides/use-cases/README.md), [OpenCode integration](docs/integrations/opencode.md).

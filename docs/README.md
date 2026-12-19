@@ -12,58 +12,37 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.23.0` (activation recovery integrity and production check catalog/CI
-horizon closed: observed verified-restoration vs `recovery-required` reporting
-for failed apply/rollback with v1 compatibility, plus one static data-only
-model-free check catalog/parity validator with mandatory CI typecheck and
-NUL-safe explicit-base changed-spec enforcement, on top of V2.22.0 schema/typing
-inventory and schema-tooling evaluation: read-only evidence/contract
-inventory/ownership policy and isolated A/B/C schema tooling/canonicalization
-spike with no-adopt recommendation/draft ADR, on top of V2.21
-project-local activation apply/rollback, on top of V2.20 evidence integrity:
-explicit enforced review boundary/provenance/authority, relevant evidence
-binding and schema/lineage parity, and collector path/read/fingerprint/effect
-hardening, on top of V2.19 first-run installation experience: explicit non-interactive
-`peritia init` profile writer and project-focused read-only `peritia doctor`
-with refreshed onboarding docs and truthful capability claims, on top of V2.18 exploratory activity contracts/adaptive routing, portable
-experiment contract with pure model-free structural verifier, and explicit
-exploration disposition/promotion protocol, on top of V2.17 bounded
-audit/architecture-docs assurance, evolutionary gate lifecycle plus unapplied
-Peritia proposal, reproducible ambiguous-feature model-free E1 journey
-walkthrough, V2.16 declarative Capability profile model and pure deterministic
-resolver, thin read-only CLI capability list/show/doctor and activation plan,
-V2.15 static capability/evidence transparency, activation trial retaining
-manual symlinks and measured onboarding across OpenCode -> GitHub Copilot CLI
--> Claude, V2.14 micro-decision-first discovery, proposal-only capture/handoff,
-minimal evaluation/promotion protocol and model-free discovery DX evaluation,
-the V2.13 pinned dependency-cruiser boundary gate, narrow pure-kernel parser
-extraction, V2.12 architecture baseline/ADR-0007 and bounded TypeScript pilot,
-evidence contracts, review gate, bootstrap, spec/decision contracts and
-CLI0–CLI4 read-only operations). `V2.21.0` closed on 2026-12-18; `V2.22.0` closed on 2026-12-18
-after delivering schema/typing inventory and tooling evaluation (SPEC-0177–SPEC-0178, #106/#108); `V2.23.0` closed on 2026-12-18 after delivering
-activation recovery integrity and the model-free check catalog/CI enforcement
-(SPEC-0179–SPEC-0180, #109/#110); `V2.24.0` closed on 2026-12-18 after
-delivering the security baseline, durable activation recovery protocol and
-cooperative project lock/race hardening (SPEC-0181–SPEC-0183, #111/#109);
-`V2.25.0` closed on 2026-12-18 after delivering portable release
-readiness (SPEC-0184–SPEC-0185, #71/#110/#111/#116 first slices); `V2.26.0` is
-the active public docs and contributor experience horizon (SPEC-0186–SPEC-0188,
-#114 slice A/#115/#113) with capabilities `pipeline`, `evidence` and `evals`.
-The product
-vision, principles, service blueprint and focused guides are an explicit
-proposed baseline for maintainer review, not policy or a release claim. The
-local CLI is delivered through CLI3 read-only/evaluation operations;
-authority/apply operations and CLI4 profiles/activation remain deferred
-(#88/#89). `docs/roadmap.md` is the working plan, `docs/milestones/` is the
-horizon catalog and `docs/decisions/` holds accepted decisions.
+through `V2.26.0`. The latest horizons closed on 2026-12-18: `V2.26.0`
+delivered canonical baseline diagrams (D1 product-model SVG; D2/D3 architecture
+and D5 evidence-lifecycle Mermaid), the diagram registry, mandatory model-free
+docs-assurance checks (`npm run docs:check`; catalog 15 checks/4 profiles),
+reproducible public contributor onboarding/templates/support (`CONTRIBUTING.md`,
+`AGENTS.md`, `SUPPORT.md`, `CODE_OF_CONDUCT.md`) and the concise README/consumer
+documentation information architecture with relocated detail, backlinks and
+verified snippets (SPEC-0186–SPEC-0188, #114 slice A/#115/#113); `V2.25.0`
+closed portable release readiness (SPEC-0184–SPEC-0185, #71/#110/#111/#116
+first slices); `V2.24.0` closed the security baseline, durable activation
+recovery protocol and cooperative project lock/race hardening
+(SPEC-0181–SPEC-0183, #111/#109). Earlier delivered horizons through
+`V2.23.0` include activation recovery integrity and model-free check
+catalog/CI enforcement, schema/typing inventory and tooling evaluation,
+project-local activation apply/rollback, evidence integrity, first-run
+`init`/`doctor`, exploratory contracts, static capability/evidence
+transparency, discovery, dependency-boundary and architecture baselines, and
+CLI0–CLI4 operations including project-local profiles and activation
+plan/apply/rollback. The next horizon awaits a human policy commit. The
+product vision, principles, service blueprint and focused guides are an
+explicit proposed baseline for maintainer review, not policy or a release
+claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
+catalog and `docs/decisions/` holds accepted decisions.
 
 ## Map
 
 | Path | Holds |
 | --- | --- |
 | `product/` | proposed product/service-design baseline: vision, principles, service blueprint with service-category map and value/evidence model |
-| `guides/` | focused consumer guides (getting started, use cases); the detailed manual stays in README and CONTRIBUTING |
-| `diagrams/` | editable diagram sources and accessible text ownership |
+| `guides/` | focused consumer guides (getting started, use cases, release archive, manual fallback/recovery); the former README reference/history detail lives in canonical `guides/`, `cli.md`, `capabilities.md` and `roadmap.md` owners |
+| `diagrams/` | canonical baseline diagram sources (D1 editable product-model SVG; D2/D3/D5 Mermaid owned by `architecture.md` and `contracts/evidence/README.md`), [`README.md`](diagrams/README.md) registry with accessible text and regeneration/review metadata, checked by `npm run docs:check` |
 | `architecture.md` | canonical normative architecture rules for this repository's code (modular monolith, narrow pure kernel, purity/effects, thin CLI, dependency direction, portability) |
 | `capabilities.md` | canonical static capability value sheets: problem, when to use, neural judgment, symbolic constraints, verification, result, limitations and evidence links |
 | `glossary.md` | accepted domain terms, including Capability, Engineering capability and Service category |
@@ -76,9 +55,10 @@ horizon catalog and `docs/decisions/` holds accepted decisions.
 | `specs/active/` | the pdlc work queue; `plan`, `prompt`, `verify` and `merge` read here |
 | `analysis/` | the instruments: the data-pipeline defect and contract corpus, the frozen prose corpus the semantic-preservation oracle reads, and the controlled-language arm corpus the #26 screen consumes |
 | `prompts/` | implementation prompts generated from `ready` specs |
-| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and the V2 evidence pages (`architecture-core.md`, `architecture-tooling.md`, `architecture-boundaries.md`, `architecture-kernel.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`) |
+| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and V2 evidence pages including `architecture-*.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`, `diagrams-assurance.md`, `contributor-onboarding.md` and `readme-information-architecture.md` |
 | `../evals/` | the case corpus: `evals/<id>/cases.md` and `evals/<id>/fixtures/<n>/`, beside the skill roots and never staged |
-| `cli.md` | local composable Peritia CLI contract (CLI0–CLI3), entry-point inventory, paid/read-only boundaries and migration map |
+| `cli.md` | local composable Peritia CLI contract (CLI0–CLI4, including project-local activation plan/apply/rollback), entry-point inventory, paid/read-only and authority boundaries and migration map |
+| `../CONTRIBUTING.md`, `../AGENTS.md`, `../SUPPORT.md`, `../CODE_OF_CONDUCT.md`, `../SECURITY.md` | public contributor onboarding and agent router, solo-maintainer support/conduct routes, and private vulnerability reporting |
 | `../scripts/eval.mjs` | the one eval CLI: `list`, `check`, `run`, `compare`, `inspect` |
 | `integrations/` | how each agent host is wired; `opencode.md` is this kit's canonical-vs-link map and `datacontract.md` records the measured companion |
 | `../runs/` | pdlc run records, one per verified cycle |
@@ -107,6 +87,10 @@ horizon ([`milestones/README.md`](milestones/README.md)); `pdlc plan` sees only
 that queue and schedules only the active horizon. After `verify` and `merge`,
 the task closes and the run record lands in `runs/`. Specs already implemented
 move to `specs/` as the durable record, untouched by the cycle.
+`npm run docs:check` (`scripts/check-docs-assurance.mjs`) is the model-free
+docs gate for relative links/anchors/images, the diagram registry, SVG
+accessibility/security and Mermaid structure; external links are advisory and
+never fetched.
 
 ## Where to start
 
@@ -118,8 +102,10 @@ move to `specs/` as the durable record, untouched by the cycle.
    [`product/service-blueprint.md`](product/service-blueprint.md) — focused
    onboarding and the proposed product/service-design baseline.
 4. [`cli.md`](cli.md) — the local CLI contract and boundaries.
-5. [`CONTRIBUTING.md`](../CONTRIBUTING.md) — adding a skill or a case, and how to
-   measure it.
+5. [`CONTRIBUTING.md`](../CONTRIBUTING.md) — clean-checkout path, contributor
+   paths, actual model-free commands and PR expectations, with
+   [`SUPPORT.md`](../SUPPORT.md), [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md)
+   and [`SECURITY.md`](../SECURITY.md).
 6. [`evals/coverage.md`](evals/coverage.md) — which cases exist and which have
    evidence.
 7. [`evals/review-code-matrix.md`](evals/review-code-matrix.md),
@@ -128,4 +114,7 @@ move to `specs/` as the durable record, untouched by the cycle.
    and [`evals/pipeline-bookends-matrix.md`](evals/pipeline-bookends-matrix.md)
    — the published matrices.
 8. [`architecture.md`](architecture.md) — how this repository's code is
-   organized and which dependency/purity rules apply.
+   organized and which dependency/purity rules apply (D2/D3 diagrams).
+9. [`diagrams/README.md`](diagrams/README.md) — the diagram registry (D1 product
+   model, D2/D3 architecture, D5 evidence lifecycle, retained blueprint) and
+   accessible text ownership.
