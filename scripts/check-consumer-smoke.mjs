@@ -3,12 +3,16 @@
 //
 // Builds or accepts a verified deterministic release archive, extracts it
 // safely into a fresh temp directory, and proves the extracted archive and a
-// fresh runtime-only checkout copy (no node_modules, .git, backlog or dev
-// tooling) can run the public peritia CLI and skills under an isolated HOME,
-// project and temp directory with deterministic cleanup. It also exercises
-// standalone skill copy, archive copy/symlink consumption, skill symlink
-// consumption, upgrade/rollback between two temp extracted versions and
-// unsupported archive format-version refusal.
+// fresh runtime-only checkout copy (no .git, backlog, evals or dev tooling)
+// can run the public peritia CLI (including the Commander capability pilot)
+// and skills under an isolated HOME, project, temp and minimal PATH with
+// deterministic cleanup. The fresh checkout stages exactly the allowlisted
+// installed runtime dependency closure (node_modules/commander from the
+// already `npm ci`'d checkout; no dev dependencies); smoke itself uses no npm,
+// network or global tools. It also exercises standalone skill copy,
+// archive copy/symlink consumption, skill symlink consumption, upgrade/rollback
+// between two temp extracted versions and unsupported archive format-version
+// refusal.
 //
 // Node built-ins only; direct argv (no shell), no model, network, global or
 // real user-project mutation. Temp fixtures are created under the OS temp
@@ -35,6 +39,8 @@ import { basename, delimiter, dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   ArchiveError,
+  RUNTIME_DEPENDENCY,
+  RUNTIME_DEPENDENCY_FILES,
   buildReleaseArchive,
   encodeArchive,
   safeExtractArchive,
@@ -52,12 +58,16 @@ const USAGE = `Usage: node scripts/check-consumer-smoke.mjs [options]
 Build (or accept) a deterministic release archive, verify manifest/checksum
 before use, safely extract it into a fresh temp directory, and run model-free
 clean-consumer smoke from the extracted archive and a fresh runtime-only
-checkout copy without node_modules/dev tooling. Isolated HOME/project/temp;
-public peritia version/help/capability/doctor, init -> doctor -> activation
-plan -> apply --plan-digest <digest> --yes -> rollback, standalone skill copy,
-archive copy/symlink, skill symlink, upgrade/rollback between two temp
-extracted versions and unsupported format-version refusal. No model, network,
-shell, global mutation or user-project writes; temp workspaces are cleaned.
+checkout copy without dev tooling or npm/network. The extracted archive and
+checkout contain exactly the allowlisted commander runtime dependency closure
+(staged from the already npm ci'd checkout for the runtime-only copy; no dev
+dependencies are copied). Isolated HOME/project/temp and minimal PATH with
+failing npm/npx stubs; public peritia version/help/capability/doctor, init ->
+doctor -> activation plan -> apply --plan-digest <digest> --yes -> rollback,
+standalone skill copy, archive copy/symlink, skill symlink, upgrade/rollback
+between two temp extracted versions and unsupported format-version refusal.
+No model, network, shell, global mutation or user-project writes; temp
+workspaces are cleaned.
 
 Options:
   --repo <dir>        repository checkout root (default: this checkout)
@@ -112,8 +122,18 @@ function snapshotTree(dir) {
 function makeIsolatedEnv(base) {
   const home = join(base, "home")
   const tmp = join(base, "tmp")
+  const bin = join(base, "bin")
   mkdirSync(home, { recursive: true })
   mkdirSync(tmp, { recursive: true })
+  mkdirSync(bin, { recursive: true })
+  const forbiddenLog = join(base, "forbidden-tools.log")
+  for (const tool of ["npm", "npx"]) {
+    writeFileSync(
+      join(bin, tool),
+      `#!/bin/sh\necho "${tool} $*" >> "${forbiddenLog}"\nexit 99\n`,
+      { mode: 0o755 },
+    )
+  }
   const env = {
     ...process.env,
     HOME: home,
@@ -123,6 +143,7 @@ function makeIsolatedEnv(base) {
     TMPDIR: tmp,
     TMP: tmp,
     TEMP: tmp,
+    PATH: bin,
     NO_COLOR: "1",
   }
   for (const key of Object.keys(env)) {
@@ -130,7 +151,58 @@ function makeIsolatedEnv(base) {
   }
   delete env.NODE_OPTIONS
   delete env.NODE_PATH
-  return { home, tmp, env }
+  return { home, tmp, bin, forbiddenLog, env }
+}
+
+function verifyRuntimeDependencyClosure(entryDir, context = {}) {
+  const nodeModules = join(entryDir, "node_modules")
+  if (!existsSync(nodeModules)) {
+    throw new SmokeError(`runtime dependency closure is missing node_modules: ${entryDir}`, context)
+  }
+  const topLevel = readdirSync(nodeModules).sort(compareText)
+  if (JSON.stringify(topLevel) !== JSON.stringify(["commander"])) {
+    throw new SmokeError(`node_modules must contain only the allowlisted commander closure: ${entryDir}`, {
+      ...context,
+      found: topLevel,
+    })
+  }
+  const packageFile = join(nodeModules, "commander", "package.json")
+  if (!existsSync(packageFile)) {
+    throw new SmokeError(`commander package.json is missing: ${entryDir}`, context)
+  }
+  const pkg = JSON.parse(readFileSync(packageFile, "utf8"))
+  if (
+    pkg.name !== RUNTIME_DEPENDENCY.name ||
+    pkg.version !== RUNTIME_DEPENDENCY.version ||
+    pkg.license !== RUNTIME_DEPENDENCY.license
+  ) {
+    throw new SmokeError(`unexpected commander metadata in ${entryDir}`, {
+      ...context,
+      found: { name: pkg.name, version: pkg.version, license: pkg.license },
+    })
+  }
+  const expected = new Set(RUNTIME_DEPENDENCY_FILES)
+  for (const rel of expected) {
+    if (!existsSync(join(entryDir, rel))) {
+      throw new SmokeError(`allowlisted runtime dependency file is missing: ${rel}`, context)
+    }
+  }
+  const found = []
+  const walk = (current, rel) => {
+    for (const item of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, item.name)
+      const path = rel ? `${rel}/${item.name}` : item.name
+      if (item.isDirectory()) walk(full, path)
+      else found.push(path)
+    }
+  }
+  walk(nodeModules, "node_modules")
+  for (const path of found) {
+    if (!expected.has(path)) {
+      throw new SmokeError(`unexpected file in runtime node_modules closure: ${path}`, context)
+    }
+  }
+  return { topLevel, files: found.sort(compareText) }
 }
 
 export function runCommand(script, args, { cwd, env, timeout = 120000 } = {}) {
@@ -282,6 +354,23 @@ export function runPeritiaSmoke({
       })
     }
     checks.push("capability-doctor")
+
+    const capabilityShow = parseJson(
+      run("capability-show", ["capability", "show", "review-code", "--project", project, "--json"]),
+      "capability-show",
+      context,
+    )
+    if (
+      capabilityShow.command !== "show" ||
+      !Array.isArray(capabilityShow.skills) ||
+      !capabilityShow.skills.some((skill) => skill.id === "review-code")
+    ) {
+      throw new SmokeError('consumer smoke step "capability-show" did not resolve review-code', {
+        ...context,
+        stdout: JSON.stringify(capabilityShow),
+      })
+    }
+    checks.push("capability-show")
 
     const init = parseJson(run("init", ["init", "--project", project, "--json"]), "init", context)
     if (init.ok !== true || init.action !== "created") {
@@ -451,7 +540,14 @@ export function runPeritiaSmoke({
         afterHome,
       })
     }
+    if (existsSync(join(workspace, "forbidden-tools.log"))) {
+      throw new SmokeError(`consumer smoke invoked a forbidden global tool for ${label}`, {
+        ...context,
+        log: readFileSync(join(workspace, "forbidden-tools.log"), "utf8"),
+      })
+    }
     checks.push("isolated-home-unchanged")
+    checks.push("no-npm-or-global-tools")
     return {
       ok: true,
       label,
@@ -554,13 +650,17 @@ export function runConsumerSmoke({
       checksumPath: checksumFile,
       dest: extracted,
     })
-    if (existsSync(join(extracted, "node_modules"))) {
-      throw new SmokeError("extracted archive unexpectedly contains node_modules")
+    const extractedClosure = verifyRuntimeDependencyClosure(extracted, {
+      label: "extracted-archive",
+    })
+    if (!existsSync(join(extracted, "node_modules", "commander", "LICENSE"))) {
+      throw new SmokeError("extracted archive is missing the commander LICENSE")
     }
     if (existsSync(join(extracted, ".git"))) {
       throw new SmokeError("extracted archive unexpectedly contains .git")
     }
     checks.push("archive-extracted-safely")
+    checks.push("archive:allowlisted-runtime-dependency-closure")
 
     const archiveSmoke = runPeritiaSmoke({
       entryDir: extracted,
@@ -575,18 +675,29 @@ export function runConsumerSmoke({
       "archive:init-doctor-plan-apply-rollback",
     )
 
-    // Fresh runtime-only checkout copy (no node_modules/.git/dev tooling).
+    // Fresh runtime-only checkout copy: no .git/backlog/evals/dev tooling; it
+    // stages exactly the allowlisted installed runtime dependency closure from
+    // this already `npm ci`'d checkout (no dev dependencies, no network/npm at
+    // smoke time).
     const checkout = join(workspace, "fresh-checkout")
     writeRuntimeCheckout(repo, checkout)
+    const checkoutClosure = verifyRuntimeDependencyClosure(checkout, {
+      label: "fresh-checkout",
+    })
     const checkoutMode = {
-      noNodeModules: !existsSync(join(checkout, "node_modules")),
+      noDevDependencies:
+        !existsSync(join(checkout, "node_modules", "typescript")) &&
+        !existsSync(join(checkout, "node_modules", "dependency-cruiser")) &&
+        !existsSync(join(checkout, "node_modules", ".bin")),
+      runtimeDependencyOnly: checkoutClosure.topLevel.length === 1 && checkoutClosure.topLevel[0] === "commander",
       hasGit: existsSync(join(checkout, ".git")),
       hasBacklog: existsSync(join(checkout, "backlog")),
       hasEvals: existsSync(join(checkout, "evals")),
     }
-    if (!checkoutMode.noNodeModules || checkoutMode.hasGit || checkoutMode.hasBacklog || checkoutMode.hasEvals) {
-      throw new SmokeError("fresh runtime-only checkout copy contains forbidden dev paths", { details: checkoutMode })
+    if (!checkoutMode.noDevDependencies || !checkoutMode.runtimeDependencyOnly || checkoutMode.hasGit || checkoutMode.hasBacklog || checkoutMode.hasEvals) {
+      throw new SmokeError("fresh runtime-only checkout copy contains forbidden dev paths or missing runtime closure", { details: checkoutMode })
     }
+    checks.push("fresh-checkout:staged-runtime-dependency-closure")
     const checkoutSmoke = runPeritiaSmoke({
       entryDir: checkout,
       label: "fresh-checkout",
@@ -825,6 +936,21 @@ export function runConsumerSmoke({
     if (!incompatible.refused) throw new SmokeError("incompatible archive format was not refused")
     checks.push("format:unsupported-version-refusal")
 
+    const forbiddenLogs = []
+    const findForbiddenLogs = (dir) => {
+      for (const item of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, item.name)
+        if (item.isDirectory()) findForbiddenLogs(full)
+        else if (item.name === "forbidden-tools.log") forbiddenLogs.push(full)
+      }
+    }
+    findForbiddenLogs(workspace)
+    if (forbiddenLogs.length > 0) {
+      throw new SmokeError("consumer smoke invoked npm/npx or another forbidden global tool", {
+        forbiddenLogs: forbiddenLogs.map((file) => readFileSync(file, "utf8")),
+      })
+    }
+
     if (!archiveSmoke.homeUnchanged || !checkoutSmoke.homeUnchanged) {
       throw new SmokeError("consumer smoke did not preserve an isolated HOME")
     }
@@ -844,9 +970,15 @@ export function runConsumerSmoke({
         source: manifest.source,
         sha256: verification.sha256,
         bytes: built ? built.archiveBytes.length : null,
+        dependency: manifest.dependencies,
       },
       modes: {
-        archive: { noNodeModules: !existsSync(join(extracted, "node_modules")), checks: archiveSmoke.checks },
+        archive: {
+          runtimeDependencyOnly: true,
+          noDevDependencies: true,
+          dependencyClosure: extractedClosure,
+          checks: archiveSmoke.checks,
+        },
         "fresh-checkout": { ...checkoutMode, checks: checkoutSmoke.checks },
       },
       isolatedHomeUnchanged: true,

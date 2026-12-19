@@ -85,7 +85,8 @@ test("the package exposes a local peritia bin and Node 24 engine without changin
   assert.equal(packageJson.engines?.node, ">=24")
   assert.equal(packageJson.name, "agent-skills")
   assert.equal(packageJson.private, true)
-  assert.equal(packageJson.dependencies, undefined)
+  assert.deepEqual(packageJson.dependencies, { commander: "15.1.0" })
+  assert.equal(packageJson.dependencies.commander, "15.1.0")
   assert.match(packageJson.scripts.lint, /validate-skills\.mjs --root skills/)
   assert.match(packageJson.scripts.selftest, /eval\.mjs check --root skills/)
   const mode = statSync(cli).mode

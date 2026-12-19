@@ -290,6 +290,13 @@ test("package and pipeline declarations preserve legacy aliases and add only che
     "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs",
   )
   assert.deepEqual(pkg.devDependencies, TOOL_PREREQUISITES.devDependencies)
+  assert.deepEqual(pkg.dependencies, TOOL_PREREQUISITES.dependencies)
+  assert.deepEqual(pkg.dependencies, { commander: "15.1.0" })
+  assert.equal(TOOL_PREREQUISITES.runtimeDependency.name, "commander")
+  assert.equal(TOOL_PREREQUISITES.runtimeDependency.version, "15.1.0")
+  assert.equal(TOOL_PREREQUISITES.runtimeDependency.license, "MIT")
+  assert.match(TOOL_PREREQUISITES.runtimeDependency.archivePolicy, /allowlisted closure/)
+  assert.match(TOOL_PREREQUISITES.runtimeDependency.archivePolicy, /offline/)
 
   const pipeline = parsePipelineGates(readFileSync(join(REPO, "docs/pipeline.md"), "utf8"))
   assert.equal(
@@ -374,6 +381,26 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
           "        run: node scripts/check-consumer-smoke.mjs\n"
         assert.ok(text.includes(step), "fixture precondition: release smoke step missing from workflow")
         writeFileSync(file, text.replace(step, ""))
+      },
+    },
+    {
+      name: "runtime dependency version drift",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.dependencies.commander = "^15.1.0"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
+      },
+    },
+    {
+      name: "unexpected runtime dependency",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.dependencies.extra = "1.0.0"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
       },
     },
     {

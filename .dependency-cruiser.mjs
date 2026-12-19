@@ -41,6 +41,14 @@ export default {
       },
     },
     {
+      name: "cli-library-confinement",
+      comment:
+        "ADR-0011: the one approved runtime CLI dependency (commander) may be imported only from src/cli/**; kernel, capabilities, adapters, scripts, bin and skills may not import it.",
+      severity: "error",
+      from: { pathNot: "^src/cli/" },
+      to: { path: "^node_modules/commander(/|$)" },
+    },
+    {
       name: "no-circular",
       comment:
         "docs/architecture.md fitness invariant: the production dependency graph has no cycles.",
@@ -133,18 +141,11 @@ export default {
     parser: "swc",
     tsPreCompilationDeps: false,
     exclude: {
-      path: [
-        "\\.test\\.(mjs|js|ts)$",
-        "/fixtures/",
-        "/templates/",
-        "^evals/",
-        "^docs/",
-        "^backlog/",
-        "^runs/",
-        "^\\.lane/",
-        "^\\.pdlc/",
-        "node_modules",
-      ],
+      // Single regex string (normalized as-is by dependency-cruiser) preserving
+      // the canonical exclusion patterns. `node_modules(?!\/commander...)` keeps
+      // every node_modules path excluded except the allowlisted commander runtime
+      // closure so cli-library-confinement can see and forbid that import edge.
+      path: "\\.test\\.(mjs|js|ts)$|/fixtures/|/templates/|^evals/|^docs/|^backlog/|^runs/|^\\.lane/|^\\.pdlc/|node_modules(?!\\/commander(?:\\/|$))",
     },
   },
 }

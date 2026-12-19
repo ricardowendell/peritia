@@ -82,7 +82,8 @@ the reverse.
 %% diagram-id: D3
 flowchart LR
     subgraph Current["Current baseline (shipped)"]
-        Entry["CLI and wrappers<br/>bin/peritia.mjs thin dispatch<br/>scripts/*.mjs CLIs and legacy wrappers"]
+        Entry["CLI and wrappers<br/>bin/peritia.mjs thin launcher<br/>scripts/*.mjs CLIs and legacy wrappers"]
+        TypedCli["Typed CLI pilot src/cli/*.ts<br/>Commander capability list|show|doctor<br/>parser/handlers only; ADR-0011"]
         TypedCaps["Typed capability modules (current)<br/>src/capabilities/evidence/tdd-signature.ts<br/>src/capabilities/exploration/experiment-contract.ts<br/>src/capabilities/profiles/*"]
         Domain["Capability and domain modules<br/>scripts/lib/*.mjs<br/>evidence-contract, review-gate, spec-contract, implementation-contract, implementation-receipt, decision-frontier, domain-projection, capability-transparency, check-catalog"]
         Adapters["Explicit effect adapters<br/>scripts/lib/review-collector.mjs, backlog-tasks.mjs<br/>local model clients and FS/process entry points"]
@@ -93,9 +94,10 @@ flowchart LR
     subgraph Proposed["Proposed direction only (ADR-0007 / ADR-0008; not shipped)"]
         ProposedCaps["src/capabilities/{capability}/ shared domain moves"]
         ProposedAdapters["src/adapters/ shared effects only with reuse"]
-        ProposedCli["src/cli/ only if static dispatch outgrows wrapper"]
     end
     Entry -->|"imports or static dispatch"| TypedCaps
+    Entry -->|"lazy import of bounded pilot"| TypedCli
+    TypedCli -->|"imports commander only here"| Commander["Runtime dependency commander@15.1.0<br/>MIT; src/cli/** only"]
     Entry -->|"imports"| Domain
     Entry -->|"assembles effects"| Adapters
     Domain -->|"imports"| TypedCaps
@@ -195,16 +197,27 @@ flowchart TD
   findings or gate decisions from explicit inputs; they do not write state,
   flip statuses, infer approval, or turn `unknown` into `pass`/`0`.
 
-### 4. Thin CLI
+### 4. Thin CLI and CLI-library confinement
 
-- `bin/peritia.mjs` is a thin adapter: static dispatch, wrapper-owned help and
-  usage errors, and unchanged argv/stdout/stderr/exit/signal forwarding. It
-  contains no business rules, no shell, no flag rewriting and no JSON envelope.
-  Wrapper errors exit 2 without starting a child.
+- `bin/peritia.mjs` is a thin adapter: static dispatch for non-pilot command
+  families, a lazy import of the bounded `src/cli/` pilot for the read-only
+  `capability list|show|doctor` family, wrapper-owned help and usage errors,
+  and unchanged argv/stdout/stderr/exit/signal forwarding. It contains no
+  business rules, no shell, no flag rewriting and no JSON envelope. Wrapper
+  errors exit 2 without starting a child.
+- Commander (`commander@15.1.0`, MIT) is the single approved runtime CLI
+  dependency (`ADR-0011`) and is imported only under `src/cli/**`, enforced by
+  the `cli-library-confinement` dependency-cruiser rule. Typed command
+  definitions and handlers validate/translate argv and delegate to existing
+  legacy behavior with no domain, filesystem, process, network, model or trust
+  policy; parsing uses `exitOverride`/configured output rather than
+  `process.exit`. The frozen `cli-contract-v1` fixture/tests remain the oracle,
+  and no new verbs, options, aliases or help/UX changes are allowed without a
+  human decision.
 - New CLI operations map to an existing or newly declared script/module whose
   contract is tested directly. If dispatch/help grows too large, extract a
   table or helper only with behavior-parity evidence; do not create a generic
-  CLI framework.
+  CLI framework or migrate additional command families without a bounded spec.
 - Legacy `scripts/*.mjs` entry points remain authoritative until a bounded
   migration replaces them behind a thin compatibility wrapper.
 
@@ -218,7 +231,9 @@ flowchart TD
   modules; adapters implement effects used by capabilities/entry points; the
   evaluation lab may depend on kernel but not the reverse. A domain module must
   not import an entry point, a skill-local implementation detail or the
-  evaluation lab. Pure modules must not pull in effectful modules.
+  evaluation lab. Pure modules must not pull in effectful modules. The one
+  approved runtime CLI library (`commander`) may be imported only from
+  `src/cli/**`; no other layer imports it.
 - Skill-local helpers under `skills/*/scripts/` are portable skill files. They
   must not import repository-only paths (`scripts/`, `bin/`, `docs/`) or assume
   the repository root as cwd; if a skill needs shared behavior, either keep the
@@ -303,10 +318,11 @@ This document records the architecture contract those rules implement:
   `evals/*/fixtures/**` are data, not tests.
 - **Preserve the boundaries.** Keep kernel purity/inward-only, no cycles,
   domain-no-eval-lab, portable-skill self-containment, repo-runtime-no-skills
-  and explicit effect adapters; add no new debt edges. Future CLI-only runtime
-  library confinement (for example after `#122`/`ADR-0011`) stays inside
-  `src/cli/` and is review-checked until an explicit rule covers it. Do not
-  add a bespoke AST scanner, analyzer or threshold framework.
+  and explicit effect adapters; add no new debt edges. CLI-only runtime library
+  confinement is enforced for the approved `commander` dependency: only
+  `src/cli/**` may import it (`cli-library-confinement`, `ADR-0011`), with
+  positive/negative fixtures in `scripts/lib/cli-pilot.test.mjs`. Do not add a
+  bespoke AST scanner, analyzer or threshold framework.
 - **Exceptions are explicit.** Every exception uses the taxonomy in the
   analysis page — legacy maintained `.mjs`, compatibility wrapper, portable
   skill, frozen corpus/fixture, generated/template — with an owner, reason and
@@ -332,12 +348,13 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 | Kernel stays narrow and inward | `src/kernel/` imports only kernel-internal modules and the allowed deterministic built-ins; capability/CLI/adapters may import kernel | Kernel rules are strict in the boundary gate; admission requires ≥2 consumers or debt removal (ADR-0008) |
 | Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt after `SPEC-0156`: `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (3 lab edges; the five `speccheck.mjs` edges were removed by the kernel parser slice) |
 | Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
-| CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding | Holds; static dispatch over existing scripts |
-| Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests; keep testing on new commands |
-| Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds by convention for wrapped helpers; no generic schema check yet |
-| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Runtime dependencies remain zero; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is recorded in the package manifest/lockfile and the boundary-gate evidence; ADR-0008 adopts `dependency-cruiser` as the gate |
+| CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding; `src/cli/**` Commander definitions/handlers only validate/translate argv and delegate | Holds: static dispatch for non-pilot families; bounded typed Commander pilot for `capability list|show|doctor` with no domain/fs/process/trust policy; frozen `cli-contract-v1` oracle passes |
+| Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests and CLI4/pilot read-only snapshots; keep testing on new commands |
+| Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds: frozen `cli-contract-v1` fixture/tests guard the CLI contract; legacy wrappers keep direct parity tests |
+| Dependencies are justified | No new runtime dependency without an ADR and lockfile review | One exact-pinned runtime dependency `commander@15.1.0` (MIT, zero transitive runtime deps) per ADR-0011, confined to `src/cli/**` and shipped only as the allowlisted archive closure; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is development-only |
+| CLI library confinement | Only `src/cli/**` imports `commander`; kernel/capabilities/adapters/scripts/bin/skills do not | Enforced by the strict `cli-library-confinement` dependency-cruiser rule with positive/negative fixtures |
 | Strict TypeScript baseline stays enforceable | `src/**/*.ts` stays strict/NodeNext/erasable/`noEmit` under `tsconfig.json`; new shared code defaults to strict TypeScript and exceptions are explicit | `npm run typecheck` is required in the catalog fast/full/ci profiles and CI; the migration guardrail test verifies config, gates and bounded fixtures; migration/escape discipline is review-checked |
-| Boundary and exception debt stays explicit | New effect/eval-lab/cycle/skill boundary edges fail the boundary gate; existing debt edges are per-edge allowlists with removal notes | 9 strict error rules in `.dependency-cruiser.mjs` (4 explicit baseline debt edges); the guardrail fixture proves valid imports pass and forbidden shapes fail |
+| Boundary and exception debt stays explicit | New effect/eval-lab/cycle/skill boundary edges fail the boundary gate; existing debt edges are per-edge allowlists with removal notes | 10 strict error rules in `.dependency-cruiser.mjs` (including `cli-library-confinement`; 4 explicit baseline debt edges); the guardrail/pilot fixtures prove valid imports pass and forbidden shapes fail |
 | No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules); the boundary gate enforces no cycles over the current production graph |
 
 ## Change checklist
@@ -349,7 +366,8 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
   skill helper importing repository paths, and no kernel module importing
   anything outside kernel/allowed built-ins.
 - Keep CLI changes model-free thin forwarding; prove parity and read-only
-  behavior when touching `bin/peritia.mjs`.
+  behavior when touching `bin/peritia.mjs`, and keep `commander` imports inside
+  `src/cli/**` with the `cli-library-confinement` rule green.
 - Prefer a bounded migration behind a legacy `.mjs` wrapper over a big-bang
   move. Follow the migration protocol in `ADR-0007` and record old/new
   behavior in evidence.
@@ -386,5 +404,8 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
   local evidence store layout, lifecycle and deterministic root/path contract
   (`src/capabilities/evidence/store.ts`); a storage contract, not a new
   architecture layer, and the rules above remain unchanged.
+- [`ADR-0011`](decisions/ADR-0011-commander-cli-runtime-dependency.md) — one
+  exact-pinned Commander runtime CLI dependency confined to `src/cli/**` and
+  the self-contained allowlisted archive closure.
 - [`docs/evals/architecture-core.md`](evals/architecture-core.md) —
   reproducible inventory and baseline behind this document.

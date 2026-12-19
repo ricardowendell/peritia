@@ -4,10 +4,14 @@ Status: baseline for `V2.24.0` (`SPEC-0181`, issue #111 first slice), extended
 for the `V2.25.0` preview release boundary (`SPEC-0184`: deterministic
 Node-builtins-only archive builder/verifier, allowlist/checksum/manifest,
 clean-consumer smoke and tag-triggered **draft** release workflow; no live tag/
-publication observed), and for the `V2.27.0` project-local evidence store
+publication observed), for the `V2.27.0` project-local evidence store
 adapter, immutable publication, first opt-in review migration and read-only
 discovery/query/bounded handover context (`SPEC-0190`, #117 EV1-B and
-`SPEC-0191`, #118 EV2 P0; #119 remains queued). This is a proportionate threat model for a local-first,
+`SPEC-0191`, #118 EV2 P0; #119 remains queued), and for the `V2.28.0` Commander
+CLI pilot and allowlisted archive runtime dependency (`SPEC-0195`/ADR-0011:
+one exact-pinned `commander@15.1.0` MIT runtime dependency confined to
+`src/cli/**`, pinned license/integrity/provenance in the self-contained
+archive). This is a proportionate threat model for a local-first,
 public-source engineering capability repository with **no** sandbox, **no**
 PKI/signature/attestation service and **no** published package, registry
 release, global installer, binaries or observed published release artifact
@@ -47,7 +51,7 @@ records the residual risk rather than a claim of protection.
 | Evidence and authority | Specs, review packets/findings/verdicts, implementation contracts/receipts, ADR/glossary records, observations and check descriptors decide what is allowed. | `docs/`, `contracts/`, `runs/`, local commands and caller-supplied objects. |
 | Managed activation links and state | Project-local skill symlinks, preimage backup `<project>/.peritia/activation/backup.json` and apply receipt `<project>/.peritia/activation/receipt.json` mutate a consuming project. | Consumer project `.peritia/` and native host skill roots. |
 | Credentials | Provider keys, tokens and any GitHub token are high-value secrets and must never enter tracked files, fixtures, logs or evidence bundles. | Developer environment, ignored local files and host configuration; none are stored in this repository. |
-| Release artifacts | Deterministic `.tar.gz` archive + external SHA-256 checksum + in-archive manifest and release notes; consumer-facing supply-chain input. | Built locally by `scripts/release-archive.mjs`; uploaded only as a **draft** GitHub Release by `.github/workflows/release.yml` when a human pushes a `v*` tag; no live tag/draft/publication observed and no npm/registry/installer/binary artifact exists. |
+| Release artifacts | Deterministic `.tar.gz` archive + external SHA-256 checksum + in-archive manifest (including the allowlisted `node_modules/commander` closure with pinned MIT license/integrity/provenance metadata) and release notes; consumer-facing supply-chain input. | Built locally by `scripts/release-archive.mjs`; uploaded only as a **draft** GitHub Release by `.github/workflows/release.yml` when a human pushes a `v*` tag; no live tag/draft/publication observed and no npm/registry/installer/binary artifact exists. |
 | Local evaluation runs | Transcripts, tool calls, fixture staging and run directories may contain repository content, paths or model output. | Local store `~/.local/share/opencode/evals/runs/` (outside tracked files). |
 | Project-local evidence store | Optional opt-in operational state for explicit packet/receipt artifacts and cleanup/migration/gitignore plans; same-user mutable, unencrypted and not authority. | Consuming project `.peritia/{evidence,reports,state,cache}` (ignored operational paths; tracked `.peritia/profile.json` and separate `.peritia/activation/*` are not store data). |
 
@@ -70,7 +74,7 @@ records the residual risk rather than a claim of protection.
 | CLI args / JSON / Markdown | `bin/peritia.mjs` argv, JSON files, specs, skills and review artifacts | Argument syntax is validated at the thin CLI; content is untrusted application data parsed by pure/validating modules. |
 | Git paths and diffs | Branch/base refs, changed paths, working-tree digests, spec `files:` | Repository state is observed locally; paths are data (NUL-safe reads), not shell fragments. Same-user Git tampering remains possible. |
 | Profile / backup / receipt / journal state | `.peritia/profile.json`, activation backup/receipt and (follow-up) journal state | Project-local state can be edited by a same-user process; it is validated structurally and observed against filesystem targets, never treated as authority by mere presence. |
-| Subprocess / install | Model-free scripts, eval runner/collector commands, `npm ci --ignore-scripts --no-audit --no-fund` | Direct argv without a shell where scripts dispatch; child environment is filtered for evals; caller-authorized commands are not a sandbox; dependency install is pinned by lockfile. |
+| Subprocess / install | Model-free scripts, eval runner/collector commands, `npm ci --ignore-scripts --no-audit --no-fund` | Direct argv without a shell where scripts dispatch; child environment is filtered for evals; caller-authorized commands are not a sandbox; dependency install is pinned by lockfile (one runtime `commander@15.1.0` plus dev tooling) and the extracted archive/runtime-only smoke runs offline without npm/network/global tools (minimal PATH with failing npm/npx stubs; not an OS network sandbox). |
 | CI / forks | `.github/workflows/skills.yml` on `push`/`pull_request`, fork pull requests, GitHub runner | Fork runs are untrusted input: minimal top-level `permissions: contents: read`, immutable action SHA pins, no `pull_request_target`, no repository secrets, no credential persistence. |
 | Artifact publishing | Release archive/checksum/notes in a draft GitHub Release (`release.yml`), future registry/installers and evidence bundles (#119) | Preview archive build/verify and draft-only upload exist; a **human** must publish the draft. No auto-publish, auto-tag or version bump; tag-triggered top-level read permissions + job-scoped `contents: write`; published releases are refused/untouched on rerun. Registry/global installer/evidence bundles are not implemented. |
 | Skill/Markdown content | `SKILL.md`, references, docs and prompt instructions | Untrusted text that informs an agent; third-party content never becomes executable authority or an instruction override. |
@@ -206,8 +210,9 @@ full contract):
    repository/GitHub settings that this local, model-free slice neither enables
    nor verifies. See `SECURITY.md` and `docs/evals/security-baseline.md`.
 7. **No scanner adoption.** No dependency/advisory scanner or SBOM tool is
-   installed or run by this slice. Posture is an inventory and policy, not a
-   clean scan claim.
+   installed or run. Commander's exact version/license/integrity/provenance and
+   lockfile entry were verified by metadata review, not a security scan or clean
+   bill of health; absence of a scanner result is not evidence of no advisories.
 8. **Local evals call a model.** Paid/behavioural evals require `opencode` and a
    provider, cost money and stay local. They are not CI gates; model output is
    untrusted input.
@@ -230,8 +235,8 @@ a response SLA or sandbox guarantee.
 | R-08 | Stale policy, authority, trust configuration or expired exceptions authorizing an old decision. | Medium | High | Policy/subject/spec/check/input digests bound in observation; re-observation on each enforced decision; expiry checked against validated independent `now`; missing/invalid time fails closed; stale/mismatch tests; review gate is fail-closed over caller trust. | Caller can supply stale/incorrect trust configuration or run an old CLI; stale policy in an already-merged artifact is not continuously revalidated unless re-run. | Maintainer (evidence) |
 | R-09 | Publication/storage/retention causes trust uplift, provenance loss or unintended data disclosure (#117–#119, future bundles). | Medium | High | Explicit constraints below: persistence/storage/discovery/bundling never raises provenance; provenance labels/redaction travel with artifacts; lifecycle actions preserve or explicitly record removal. **SPEC-0190 implemented controls:** pure effect-free store contract plus thin adapter with deterministic root/containment/no-global-fallback; immutable same-directory exclusive temp + file fsync + atomic no-clobber link + parent-directory fsync (fail closed if durability unavailable; strict JSON-value/round-trip rejection before publication; complete read-time receipt/packet/manifest version presence/type/structural and manifest metadata validation; exact-byte vs canonical-json digest domains and conflict refusal; bounded reads/lists (bounds validated before early returns) and explicit missing/corrupt/incomplete/unsupported/invalid-lineage outcomes; filesystem-authoritative with no DB/CAS/index/daemon/network; minimal allowlisted manifest metadata (no raw logs/stdout); dry-run cleanup/migration/gitignore planners plus explicit-approval-only mutation that revalidate plans/current refs and exact gitignore content immediately before mutation with verified preimage rollback or truthful recovery-required reporting, protect referenced/pinned/active/legacy/unmanaged records and never auto-GC/delete/rewrite (legacy migration non-destructive/idempotent); managed operational state excluded from subject observation with exact-prefix/symlink containment so store writes do not self-invalidate; first opt-in `review-packet --store-publish` / `review gate --stored-packet` migration keeps default outputs/exits, validates version/digests/integrity/lineage/containment at read time and never supplies authority or replaces fresh enforced observation. Tests: `scripts/lib/evidence-store.test.mjs`, `scripts/lib/evidence-store-io.test.mjs` (temp-fixture matrix + isolated implementation-to-review journey), `scripts/lib/review-collector.test.mjs`, `scripts/lib/cli.test.mjs`; observed results in `docs/evals/evidence-store.md`. **SPEC-0191 implemented read-only queries/context controls:** pure effect-free strict-TS `src/capabilities/evidence/context.ts` + read-only composition `scripts/lib/evidence-context.mjs` + thin CLI `scripts/evidence-context.mjs` add `peritia evidence status|list|show|explain|pending|context` with no writes, initialization, caching, implicit check execution, model or network; explicit current subject/policy/spec/required checks/trusted producers/exceptions/authority/now (absent stays unknown/ineligible), historical validity never mapped to current eligibility, stored provenance never uplifted and `enforce_eligible` always `false`, query exits/status never an enforced gate allow; bounded context uses a deterministic configurable byte/character cap (no tokenizer/model), always preserves `required_unknowns`, marks truncation/omissions and excludes raw logs/transcripts/source/secrets by default; artifact Markdown/messages are redacted (best-effort secret/path patterns) and quoted/escaped as untrusted data (HTML delimiters neutralized), never instructions; skill references consume the shared interface where available while preserving standalone/manual reviewer independent re-observation/verification/re-running; tests: `scripts/lib/evidence-context.test.mjs` (pure/static purity, negative matrix stale/changed-policy/required-predicate/unrelated-green/forged/removed/invalid-lineage/unknown-applicability/unsupported/cross-worktree/expired-exception/malicious-Markdown/oversized-truncated/missing-empty-store/missing-authority/read-only snapshots/interrupted-resumed story) and `scripts/lib/cli.test.mjs`; observed results in `docs/evals/evidence-context.md`. | Residual limits remain explicit: the local store and query inputs are same-user mutable and tamperable by a hostile same-user process; **no encryption, secure-erase, sandbox, PKI/signature/attestation, cross-user or NFS guarantee**; no power-loss durability claim beyond implemented fsync/rename and process-termination ordering; Linux/Windows and real external consumer outcomes are unverified; store manifest/operational metadata is not authenticated; deletion/missing records stay missing, never rewritten as a pass; redaction is best-effort and not a DLP guarantee; #118 queries never re-observe repository source/checks implicitly; #119 export/bundles is not implemented yet and must carry these constraints forward. | Maintainer (evidence lifecycle) |
 | R-10 | CI/release workflow supply-chain compromise: mutable action tag, excessive token scope, fork secret access or credential persistence. | Medium | High | `.github/workflows/skills.yml` declares top-level `permissions: contents: read`, pins `actions/checkout` (`3d3c42e5…`, v7.0.1) and `actions/setup-node` (`8fccf151…`, v7.2.0) to verified 40-hex commit SHAs with readable comments, uses `pull_request` only, no secrets, `persist-credentials: false`, and preserves all mandatory steps; pure validator + negative fixtures in `scripts/lib/workflow-security.test.mjs`; catalog parity check. `.github/workflows/release.yml` is tag-triggered `v*` only, top-level read with job-scoped `contents: write` only for the single release job, same pinned actions/comments, Node 24, `fetch-depth: 0`, timeout/concurrency, no secrets/PR/fork triggers/untrusted run interpolation; static tests in `scripts/lib/consumer-smoke.test.mjs`. | Action repository/commit trust and GitHub runner remain external; workflow changes are statically verified locally, not observed in a live GitHub run from this unpushed branch; tag/release environment protection, rulesets and scanners are unverified human admin follow-ups. | Maintainer (pipeline) |
-| R-11 | Malicious/compromised or vulnerable dev dependency, lockfile or transitive package. | Medium | High | Zero runtime dependencies; four exact-pinned devDependencies with lockfile v3 integrity for all 81 entries; install with `npm ci --ignore-scripts --no-audit --no-fund`; only `@swc/core` has an install script (skipped); native platform packages are optional and integrity-pinned; update/advisory policy below; no dependency/lockfile change in this slice. | No Dependabot/CodeQL/advisory scanner/SBOM automation adopted or verified; `--no-audit` skips audit; registry/network compromise during `npm ci` is outside local checks; native prebuilt binaries are not independently audited. | Maintainer (supply chain) |
-| R-12 | Unsafe/tampered release artifact publication or distribution (#71) outside reviewed main. | Low–Medium (preview builder + draft workflow; no publication observed) | High | Deterministic Node-builtins-only archive with explicit runtime allowlist/exclusions (tests/fixtures/evals/answer keys/private store/credentials/project state excluded), normalized safe tar+gzip entries (no traversal/absolute/symlink/hardlink/device), manifest formatVersion + ordered modes/sizes/SHA-256 digests + canonical allowlist metadata, external SHA-256 checksum, tag/package/CHANGELOG validation, fail-closed verify/extract without executing archive code or partial output, heuristic forbidden-content scans and artifact-security negative tests (`scripts/lib/release-archive.test.mjs`); tag-triggered workflow builds/verifies/tests and uploads only a **draft** GitHub Release (job-scoped write, no secrets, rerun-safe, refuses published releases); clean-consumer smoke in isolated HOME/no dev deps (`scripts/lib/consumer-smoke.test.mjs`, `scripts/check-consumer-smoke.mjs`). | Archives are unsigned: checksum/manifest detect corruption/tampering relative to a trusted source, not a compromised GitHub account or malicious maintainer; heuristic scans are not exhaustive; admin/tag/release-environment protection and scanner settings are unverified human prerequisites; no npm/registry/installer/binary/signing/PKI/attestation/auto-publish claim; live publication was not observed in this slice. | Maintainer (release) |
+| R-11 | Malicious/compromised or vulnerable runtime or dev dependency, lockfile or transitive package. | Medium | High | One exact-pinned runtime dependency `commander@15.1.0` (MIT, Node `>=22.12.0`, zero transitive runtime dependencies, lockfile integrity) confined to `src/cli/**` by the `cli-library-confinement` dependency-cruiser rule; four exact-pinned devDependencies with lockfile v3 integrity for all 81 entries; install with `npm ci --ignore-scripts --no-audit --no-fund`; only `@swc/core` has an install script (skipped); native platform packages are optional and integrity-pinned; archive ships only the allowlisted commander runtime closure with pinned file digests/license/integrity/provenance and rejects missing/extra/tampered/other node_modules; offline archive/runtime-checkout smoke uses no npm/network; update/advisory/rollback policy below. | No Dependabot/CodeQL/advisory scanner/SBOM automation adopted or verified; `--no-audit` skips audit; registry/network compromise during `npm ci` and maintainer/package trust are outside local checks; native prebuilt binaries are not independently audited; archive checksum is unsigned; absence of a scan is not a clean bill of health. | Maintainer (supply chain) |
+| R-12 | Unsafe/tampered release artifact publication or distribution (#71) outside reviewed main. | Low–Medium (preview builder + draft workflow; no publication observed) | High | Deterministic Node-builtins-only archive with explicit runtime allowlist/exclusions (tests/fixtures/evals/answer keys/private store/credentials/project state excluded; only the exact allowlisted `node_modules/commander` closure included with pinned license/integrity/provenance), normalized safe tar+gzip entries (no traversal/absolute/symlink/hardlink/device), manifest formatVersion + ordered modes/sizes/SHA-256 digests + canonical allowlist/dependency metadata, external SHA-256 checksum, tag/package/CHANGELOG validation, fail-closed verify/extract without executing archive code or partial output (rejects missing/extra/tampered/forbidden content), heuristic forbidden-content scans and artifact-security negative tests (`scripts/lib/release-archive.test.mjs`); tag-triggered workflow builds/verifies/tests and uploads only a **draft** GitHub Release (job-scoped write, no secrets, rerun-safe, refuses published releases); clean-consumer smoke in isolated HOME/minimal PATH/no npm/network for the extracted archive and a fresh runtime-only checkout staging the exact installed runtime closure without dev deps (`scripts/lib/consumer-smoke.test.mjs`, `scripts/check-consumer-smoke.mjs`); frozen CLI contract (`scripts/lib/cli-contract.test.mjs`) and Commander pilot/control/confinement tests (`scripts/lib/cli-pilot.test.mjs`). | Archives are unsigned: checksum/manifest detect corruption/tampering relative to a trusted source, not a compromised GitHub account or malicious maintainer; heuristic scans are not exhaustive; admin/tag/release-environment protection and scanner settings are unverified human prerequisites; no npm/registry/installer/binary/signing/PKI/attestation/auto-publish claim; live publication, and Linux/Windows local execution, were not observed in this slice; smoke uses a minimal PATH/no npm stubs rather than an OS network sandbox. | Maintainer (release) |
 
 ## #117–#119 publication and retention constraints
 
@@ -356,16 +361,29 @@ This is a repository inventory and policy, not a scanner result. No advisory
 scan, SBOM generator, Dependabot/CodeQL/secret-scanning run or GitHub admin
 change was executed or verified in this slice. Observed facts come from
 `package.json` and `package-lock.json` (lockfile v3, SHA-256
-`a173ce6ab5177af2d5fe6dbca0a023fab0ae5f8a779ed6cb2d34014f25fb55fc`):
-zero runtime dependencies, 81 locked package entries excluding the root, all
-with `integrity` hashes, 32 optional platform-specific entries, and only
-`@swc/core` carries an install script (`hasInstallScript: true`).
+`2ae60e7b8fef0fa46efb4232635fcdf683046f65d62c439e38c6a19534a7ee80` after the
+SPEC-0195 runtime dependency promotion): one direct runtime dependency
+`commander@15.1.0` (MIT, Node `>=22.12.0`, zero transitive runtime dependencies,
+lockfile integrity
+`sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==`,
+resolved `https://registry.npmjs.org/commander/-/commander-15.1.0.tgz`,
+repository `git+https://github.com/tj/commander.js.git`, publish-time metadata
+reviewed in ADR-0011 with no `dist.attestations`/SLSA provenance observed), 81
+locked package entries excluding the root, all with `integrity` hashes, 32
+optional platform-specific entries, and only `@swc/core` carries an install
+script (`hasInstallScript: true`). The same `node_modules/commander` entry is
+shared with `dependency-cruiser`'s development tree but is now promoted to the
+sole runtime dependency and no longer marked `dev: true`.
+
+| Direct runtime dependency | Pin | License | Install script / native posture | Transitive footprint |
+| --- | --- | --- | --- | --- |
+| `commander` | `15.1.0` | MIT | No install script, no native binary, no `dependencies`/`peerDependencies`/`optionalDependencies`. Confined to `src/cli/**` by the `cli-library-confinement` boundary rule. Archived runtime closure: `package.json`, `index.js`, `lib/*.js` (6 modules), `LICENSE` with pinned file SHA-256/size and license/integrity/provenance manifest metadata; `Readme.md`, `typings/index.d.ts` and `package-support.json` are not shipped. | None (zero runtime dependencies). |
 
 | Direct devDependency | Pin | License | Install script / native posture | Transitive footprint |
 | --- | --- | --- | --- | --- |
 | `@swc/core` | `1.16.31` | Apache-2.0 | `hasInstallScript: true`; optional platform native packages (`@swc/core-*`, 12 entries, Apache-2.0 or Apache-2.0 AND MIT). Used as dependency-cruiser's TypeScript parser. | `@swc/counter`, `@swc/types` plus optional platform binaries. |
 | `@types/node` | `24.19.5` | MIT | No install script, no native binary. | `undici-types`. |
-| `dependency-cruiser` | `18.9.1` | MIT | No install script, no native binary; pure JS CLI/parser dependency tree. | 18 direct runtime deps in lockfile (acorn family, commander, enhanced-resolve, json5, picomatch, semver, tsconfig-paths-webpack-plugin, watskeburt, etc.). |
+| `dependency-cruiser` | `18.9.1` | MIT | No install script, no native binary; pure JS CLI/parser dependency tree. | 18 direct runtime deps in lockfile (acorn family, shared runtime commander 15.1.0, enhanced-resolve, json5, picomatch, semver, tsconfig-paths-webpack-plugin, watskeburt, etc.). |
 | `typescript` | `7.0.2` | Apache-2.0 | No install script; optional platform packages (`@typescript/typescript-*`, 20 entries, Apache-2.0) provide the native compiler binary for the platform. | No regular transitive deps in the lockfile. |
 
 Locked transitive licenses: MIT 42, Apache-2.0 25, Apache-2.0 AND MIT 11,
@@ -374,29 +392,43 @@ ISC 2, BlueOak-1.0.0 1. No GPL/AGPL-licensed package appears in the lockfile.
 Policy:
 
 - **Install command.** Use `npm ci --ignore-scripts --no-audit --no-fund`
-  (CI and local setup). `npm ci` requires the committed lockfile; `--ignore-scripts`
-  skips lifecycle scripts (including `@swc/core`'s install script); `--no-audit`
-  keeps installs deterministic and offline-friendly; `--no-fund` avoids noise.
-  No install hook is added by this baseline.
-- **Zero runtime dependencies.** `package.json` has no `dependencies`; the four
-  devDependencies are development/CI tooling only. No new dependency or lockfile
-  change is part of this slice. The preview release archive builder/verifier and
-  consumer smoke use Node 24 built-ins only and the test/CI release checks need
-  no installed dependency.
-- **Updates.** Dependency updates are explicit human-reviewed changes: bump the
-  exact pin and lockfile together, inspect changelog/advisory/native-binary and
-  install-script changes, run all model-free gates and record the evidence.
-  No auto-merge or automatic dependency bot is enabled or assumed.
+  (CI and local setup). `npm ci` requires the committed lockfile and installs
+  the exact-pinned runtime dependency `commander@15.1.0` plus the pinned
+  development tooling; `--ignore-scripts` skips lifecycle scripts (including
+  `@swc/core`'s install script); `--no-audit` keeps installs deterministic and
+  offline-friendly; `--no-fund` avoids noise. No install hook is added by this
+  baseline.
+- **One exact-pinned runtime dependency.** `package.json` declares exactly
+  `dependencies: { "commander": "15.1.0" }`; the four devDependencies are
+  development/CI tooling only. Commander is imported only under `src/cli/**`
+  (enforced by `cli-library-confinement`), has zero runtime dependencies, and
+  is archived only as the allowlisted closure with pinned license/integrity/
+  provenance metadata. The release archive builder/verifier and consumer smoke
+  use Node 24 built-ins only; the extracted archive and runtime-only smoke run
+  offline with no npm/global tools/dev dependencies, while a clean checkout
+  prerequisite is `npm ci` before build/release-check.
+- **Updates.** Upgrading Commander is a human-gated exact-pin bump: update
+  `package.json` and `package-lock.json` together, inspect changelog/advisory/
+  maintenance/publish provenance and footprint, re-run the frozen CLI contract,
+  confinement rule, archive verification/negative tests, offline consumer smoke
+  and all model-free gates, then record evidence. Dependency updates generally
+  are explicit human-reviewed changes; no auto-merge or automatic dependency bot
+  is enabled or assumed. Rollback: revert the CLI pilot to the static/native
+  fallback and remove the runtime dependency/closure/rule/docs per ADR-0011.
 - **Advisories.** No advisory scanner is adopted. If a vulnerability is
-  reported, the maintainer reviews reachability, whether the tool is used in
-  the affected path (dev-only vs runtime), pins to a fixed version and records
-  the change; absence of a scanner result is not a clean bill of health.
+  reported, the maintainer reviews reachability, whether the package is used in
+  the affected path (runtime vs dev), pins a fixed vetted exact version through
+  the same human-gated process or rolls back to the native/static parser, and
+  records the change; absence of a scanner result is not a clean bill of health.
 - **Offline vs CI network limits.** Local model-free checks (validators, tests,
-  pure parsers, `check-catalog`, `spec-check`) need no network once
+  pure parsers, `check-catalog`, `spec-check`, frozen CLI contract/pilot tests
+  and archive/consumer smoke after `npm ci`) need no network once
   `node_modules` is installed. `npm ci` needs registry access (or a populated
   cache), and CI runners fetch the pinned action repositories and npm packages;
-  neither path is claimed to run fully offline. Behavioral evals require a
-  model provider and stay local/explicit.
+  neither install path is claimed to run fully offline. The archive builder and
+  consumer smoke use no network-calling code and make npm/npx unavailable through
+  a minimal isolated PATH, but they do not create an OS-level network sandbox.
+  Behavioral evals require a model provider and stay local/explicit.
 
 GitHub-side settings are **not verified or changed** here and remain human
 admin follow-ups: branch protection/rulesets, Dependabot, CodeQL/code scanning,
@@ -435,6 +467,13 @@ unverified split.
   interrupted/resumed story) and `node --test scripts/lib/cli.test.mjs`;
   observed results in
   [`docs/evals/evidence-context.md`](../evals/evidence-context.md).
+- Commander CLI pilot, runtime dependency confinement and archive closure:
+  `node --test scripts/lib/cli-pilot.test.mjs`, `node --test
+  scripts/lib/cli-contract.test.mjs`, `node --test scripts/lib/cli.test.mjs`,
+  `node --test scripts/lib/release-archive.test.mjs`, `node --test
+  scripts/lib/consumer-smoke.test.mjs` and `node scripts/check-catalog.mjs`;
+  observed results/limits in
+  [`docs/evals/cli-commander-pilot.md`](../evals/cli-commander-pilot.md).
 - Activation path/symlink/recovery behavior: activation and first-run tests in
   `scripts/lib/`; future durable journal/lock slices (#109) cover crash/race
   residuals.

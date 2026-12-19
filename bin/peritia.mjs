@@ -10,6 +10,10 @@ import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
+// The capability list|show|doctor pilot family is parsed by the typed
+// Commander registry under src/cli (ADR-0011) and loaded lazily only when that
+// family is invoked; every other command keeps its static dispatch below.
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, "..")
 const EVAL_SCRIPT = resolve(REPO, "scripts", "eval.mjs")
@@ -29,7 +33,6 @@ const IMPLEMENTATION_RECEIPT_SCRIPT = resolve(REPO, "scripts", "implementation-r
 const BOOTSTRAP_DIR = resolve(REPO, "skills", "bootstrap-project-harness", "scripts")
 const HARNESS_STATE_SCRIPT = resolve(BOOTSTRAP_DIR, "harness-state.mjs")
 const BOOTSTRAP_RUST_SCRIPT = resolve(BOOTSTRAP_DIR, "bootstrap-rust.mjs")
-const CAPABILITY_DISCOVERY_SCRIPT = resolve(REPO, "scripts", "capability-discovery.mjs")
 const CAPABILITY_PROFILE_SCRIPT = resolve(REPO, "scripts", "capability-profile.mjs")
 const ACTIVATION_APPLY_SCRIPT = resolve(REPO, "scripts", "activation-apply.mjs")
 const ACTIVATION_ROLLBACK_SCRIPT = resolve(REPO, "scripts", "activation-rollback.mjs")
@@ -248,53 +251,6 @@ unchanged. Reads Cargo.toml and existing toolchain/hook/CI files; default prints
 the Rust profile summary, --json prints the RustProjectProfile, --plan prints a
 plan-only Rust bootstrap plan. Exit 0, 2 usage, 64 unreadable dir. Detection and
 planning never write, install, execute cargo or use the network.
-`
-
-const CAPABILITY_HELP = `Usage: peritia capability <verb> [options]
-
-Verbs:
-  list [options]       read-only inventory of indexed and observed skills
-  show <id> [options]  read-only detail for one skill
-  doctor [options]     read-only host, overlap, conflict and readiness findings
-
-Run 'peritia capability <verb> --help' for options. All three forward to
-scripts/capability-discovery.mjs unchanged: read-only native project/global root
-discovery (priority OpenCode -> GitHub Copilot CLI -> Claude) with no writes,
-apply, installer, shell, model, network or global mutation. Other capability
-verbs exit 2 without a child.
-`
-
-const CAPABILITY_LIST_HELP = `Usage: peritia capability list [options]
-
-Forwarded to scripts/capability-discovery.mjs unchanged. Read-only inventory of
-indexed skills and observed project/global native roots. Options: --project
-<dir>, --host <list>, --skill <id>, --skills <dir>, --skills-index <path>,
---json. Exit 0 no errors, 1 findings/conflicts/unsupported hosts, 2 usage/read/
-parse error. Reports paths/source, installed/discoverable, managed/unmanaged
-ownership, shadows/duplicates/cross-host overlaps, host availability/version/
-unsupported and readiness/recovery; unknown telemetry stays unknown. Never
-writes, applies, installs or mutates global roots.
-`
-
-const CAPABILITY_SHOW_HELP = `Usage: peritia capability show <id> [options]
-       peritia capability show --skill <id> [options]
-
-Forwarded to scripts/capability-discovery.mjs unchanged. Read-only detail for
-one skill: occurrences, resolved path/source, ownership, shadows/duplicates,
-prerequisites, readiness and recovery. Options: --project <dir>, --host <list>,
---skill <id>, --skills <dir>, --skills-index <path>, --json. A missing skill is
-a finding (exit 1); unknown telemetry is never reported as ready. Never writes,
-applies, installs or mutates global roots.
-`
-
-const CAPABILITY_DOCTOR_HELP = `Usage: peritia capability doctor [options]
-
-Forwarded to scripts/capability-discovery.mjs unchanged. Read-only host, root,
-overlap, conflict, prerequisite and readiness findings with actionable recovery
-text. Options: --project <dir>, --host <list>, --skill <id>, --skills <dir>,
---skills-index <path>, --json. Exit 0 no errors, 1 findings/conflicts/unsupported
-hosts, 2 usage/read/parse error. Never writes, applies, installs, removes,
-calls a model/network or mutates global roots.
 `
 
 const ACTIVATION_HELP = `Usage: peritia activation <verb> [options]
@@ -1043,42 +999,18 @@ async function main(argv) {
   }
 
   if (noun === "capability") {
-    if (rest.length === 0) return fail("capability needs a verb: list, show or doctor")
-    if (rest[0] === "--help" || rest[0] === "-h") return print(CAPABILITY_HELP)
-    const verb = rest[0]
-    const args = rest.slice(1)
-    const table = {
-      list: [CAPABILITY_DISCOVERY_SCRIPT, CAPABILITY_LIST_HELP],
-      show: [CAPABILITY_DISCOVERY_SCRIPT, CAPABILITY_SHOW_HELP],
-      doctor: [CAPABILITY_DISCOVERY_SCRIPT, CAPABILITY_DOCTOR_HELP],
+    // Bounded Commander pilot (SPEC-0195 / ADR-0011): the typed registry under
+    // src/cli validates/parses this read-only family; it returns frozen help,
+    // a wrapper usage diagnostic or the unchanged capability-discovery forward
+    // request. No capability command/help/option definitions live here.
+    const { runCapabilityCli } = await import("../src/cli/main.ts")
+    const outcome = runCapabilityCli(rest)
+    if (outcome.kind === "output") {
+      if (outcome.output.stdout) process.stdout.write(outcome.output.stdout)
+      if (outcome.output.stderr) process.stderr.write(outcome.output.stderr)
+      return outcome.output.exitCode
     }
-    if (!hasOwn(table, verb)) {
-      return fail(`unknown capability verb '${verb}' (CLI4 read-only supports list, show and doctor only)`)
-    }
-    if (args.includes("--help") || args.includes("-h")) return print(table[verb][1])
-    if (verb === "show") {
-      let hasSkill = false
-      for (let i = 0; i < args.length; i += 1) {
-        const arg = args[i]
-        if (arg === "--skill") {
-          const value = args[i + 1]
-          if (value === undefined || value.startsWith("--")) return fail("--skill requires a skill id")
-          hasSkill = true
-          i += 1
-          continue
-        }
-        if (arg === "--project" || arg === "--host" || arg === "--skills" || arg === "--skills-index") {
-          const value = args[i + 1]
-          if (value === undefined || value.startsWith("--")) return fail(`${arg} requires a value`)
-          i += 1
-          continue
-        }
-        if (arg === "--json" || arg.startsWith("-")) continue
-        hasSkill = true
-      }
-      if (!hasSkill) return fail("capability show requires a skill id")
-    }
-    const exit = await forward(table[verb][0], [verb, ...args])
+    const exit = await forward(resolve(REPO, outcome.script), outcome.args)
     if (exit !== null) process.exitCode = exit
     return
   }

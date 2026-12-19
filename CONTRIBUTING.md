@@ -10,7 +10,8 @@ detailed maintainer/eval/PDLC reference below so historical guidance and
 provenance links remain available.
 
 The package identity is `agent-skills@1.0.0` (MIT, see [`LICENSE`](LICENSE)),
-with zero runtime dependencies and the pinned development tooling in
+with one exact-pinned runtime dependency (`commander@15.1.0`, MIT, confined to
+`src/cli/**` per ADR-0011) and the pinned development tooling in
 [`package.json`](package.json)/`package-lock.json`. **Status:** the project is
 used from a local checkout today. There is no npm package, registry
 publication, global installer, binary distribution or claimed published release
@@ -27,23 +28,28 @@ publishes a draft (see [`docs/guides/release-archive.md`](docs/guides/release-ar
   24 is required for ESM, native type stripping and the pinned tooling; older
   Node versions fail or lack required features.
 - **Git** (clone, base refs for changed-spec checks and pre-commit hooks).
-- **Zero runtime dependencies.** Install the four exact-pinned development
-  dependencies (`typescript`, `@types/node`, `dependency-cruiser`, `@swc/core`)
-  from the committed lockfile:
+- **One exact-pinned runtime dependency.** `commander@15.1.0` (MIT, Node
+  `>=22.12.0`, zero transitive runtime dependencies, lockfile integrity) is the
+  only runtime dependency, confined to `src/cli/**` by ADR-0011 and enforced by
+  the `cli-library-confinement` boundary rule. Install it and the four
+  exact-pinned development dependencies (`typescript`, `@types/node`,
+  `dependency-cruiser`, `@swc/core`) from the committed lockfile:
 
   ```sh
   npm ci --ignore-scripts --no-audit --no-fund
   ```
 
   Do not add a dependency, change the lockfile, or install a global tool for a
-  contribution; the pinned dev tooling is enough for every model-free check.
+  contribution; the pinned runtime dependency plus dev tooling is enough for
+  every model-free check. Development tooling stays dev-only and is never
+  required by the extracted release archive or the runtime-only checkout.
 - Optional local hook (not required for CI or a PR):
 
   ```sh
   git config core.hooksPath .githooks
   ```
 
-  The hook runs the local subset and installs the pinned dev dependencies only
+  The hook runs the local subset and installs the pinned dependencies only
   when `node_modules/.bin/depcruise` is absent.
 - **No paid or model credentials are required** for ordinary contributions or
   the model-free checks below. Behavioural evals are the only part that needs
@@ -56,7 +62,7 @@ publishes a draft (see [`docs/guides/release-archive.md`](docs/guides/release-ar
 ## Five-minute clean-checkout path
 
 From a clean checkout (network is needed only to clone and install the pinned
-dev dependencies; the remaining commands are model-free and offline):
+dependencies; the remaining commands are model-free and offline):
 
 ```sh
 git clone https://github.com/ricardowendell/peritia.git
@@ -107,10 +113,10 @@ missing store is only a warning. `node scripts/check-changed-specs.mjs --base
 | `npm run lint` (`node scripts/validate-skills.mjs --root skills`) | Every `SKILL.md` frontmatter, id shape, description budget, YAML quoting, consent clauses, broken symlinks and cross-tree drift. | Runtime behavior, eval quality or model output. | Read-only. |
 | `npm run selftest` | `eval.mjs check` (parses/validates cases and stages fixtures), `scripts/lib/evals/*.test.mjs`, `scripts/lib/*.test.mjs`, bootstrap skill script tests and JS/Python docs-check sensor parity. | Typecheck, boundaries, docs assurance, catalog parity, release smoke or local evidence citations. | Stages temporary fixtures under the OS temp directory; tests clean up their temp dirs. No model/network call. |
 | `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over `src/**/*.ts` with the configured Node 24 NodeNext/erasable flags; no emit/build step. | Runtime behavior, legacy `.mjs` semantics or review-only typing conventions (for example no new `any`, `as`, non-null or `@ts-ignore`/`@ts-expect-error` escapes). | Read-only. |
-| `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, kernel purity/inward, dependency direction, cycles, eval-lab/skill boundaries and explicit per-edge debt exceptions (ADR-0007/ADR-0008). | Semantic correctness, runtime value flow or conventions without a rule. | Read-only. |
+| `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, kernel purity/inward, dependency direction, cycles, eval-lab/skill boundaries, CLI-only Commander confinement and explicit per-edge debt exceptions (ADR-0007/ADR-0008/ADR-0011). | Semantic correctness, runtime value flow or conventions without a rule. | Read-only. |
 | `npm run check:catalog` | Static check catalog integrity and parity with package scripts, CI workflow, pre-commit hook and pipeline gates. | It never executes any check or proves a check passes. | Read-only. |
 | `npm run docs:check` (`node scripts/check-docs-assurance.mjs`) | Internal relative links, anchors and images in the six scoped canonical documents, diagram registry metadata, SVG accessibility/security, Mermaid structure and obsolete commands. External links are advisory only and are not fetched. | Historical specs/runs/evals (provenance exempt), external link health or semantic truth of prose. | Read-only. |
-| `npm run release:check` (`node scripts/check-consumer-smoke.mjs`) | Deterministic allowlisted release archive build/verify, safe extraction and clean-consumer smoke under isolated HOME/project/temp directories, including the public CLI and skill consumption. | A live tag, GitHub workflow run, human publication or npm/registry install. | Temp-write under an isolated workspace, cleaned in `finally`; no network/model call or global mutation. |
+| `npm run release:check` (`node scripts/check-consumer-smoke.mjs`) | Deterministic allowlisted release archive build/verify (including the exact `commander@15.1.0` MIT runtime closure with pinned license/integrity/provenance), safe extraction and clean-consumer smoke under isolated HOME/project/temp and minimal PATH with no npm/global tools: extracted archive and a fresh runtime-only checkout staging the exact installed runtime closure from `npm ci` (no dev dependencies). | A live tag, GitHub workflow run, human publication or npm/registry install; an OS-level network sandbox. | Temp-write under an isolated workspace, cleaned in `finally`; no network/model call or global mutation. |
 | `node --test scripts/lib/*.test.mjs` (and the evals/bootstrap globs) | Repository library, eval-harness and bootstrap-script tests, including negative/positive fixtures. | Paid behavioural evals. | Temporary fixture repos/dirs, cleaned by tests. |
 | `node scripts/check-evidence.mjs` | Every run-directory citation in `docs/evals/coverage.md`, `discriminating-cases.md` and `*-matrix.md` against the local store. | CI (no eval store) or uncited prose. | Local evidence read; missing store is a warning. |
 | `node scripts/check-changed-specs.mjs --base <ref>` | Changed specs under `docs/specs*` against an explicit valid base via `spec-check.mjs` (PR-only in CI; local pre-merge gate). | A push to `main` (no per-spec base) or external PRs without a local spec. | Read-only. |
@@ -125,7 +131,7 @@ outside that catalog and CI.
 
 ## Troubleshooting
 
-- **Missing pinned dev tooling** (`tsc`/`depcruise` not found, `npm run
+- **Missing pinned tooling** (`tsc`/`depcruise`/`commander` not found, `npm run
   typecheck` or `npm run boundaries` fails): run
   `npm ci --ignore-scripts --no-audit --no-fund` again from the repository
   root. Do not install global substitutes or edit `package.json`/
@@ -134,7 +140,10 @@ outside that catalog and CI.
   run the commands with Node 24 rather than a system default if several
   versions are installed.
 - **Offline / temp directories:** after `npm ci`, all canonical checks are
-  offline. Tests create temporary directories under the OS temp directory
+  offline. `release:check` and the extracted archive use no npm/network/global
+  tools and stage only the allowlisted runtime dependency closure for the
+  runtime-only checkout (`npm ci` has already installed it; dev dependencies are
+  not copied). Tests create temporary directories under the OS temp directory
   (`TMPDIR`); make sure it is writable and not set to a path you cannot clean.
   `release:check` uses an isolated temp workspace and cleans it in `finally`.
 - **`check-evidence` warning/error:** a missing local eval store is only a
@@ -330,10 +339,13 @@ When contributing:
   [`docs/guides/release-archive.md`](docs/guides/release-archive.md); run
   `node --test scripts/lib/release-archive.test.mjs scripts/lib/consumer-smoke.test.mjs`
   and `node scripts/check-consumer-smoke.mjs`.
-- Dependencies stay zero-runtime and lockfile-pinned; do not add a dependency,
-  lockfile change or scanner/GitHub-admin automation without a human decision.
-  Install with `npm ci --ignore-scripts --no-audit --no-fund`. No advisory scan,
-  SBOM, Dependabot, CodeQL, secret scanning or ruleset setting is claimed by a
+- Dependencies stay exact-pinned and lockfile-pinned: the sole runtime
+  dependency is `commander@15.1.0` (MIT, confined to `src/cli/**`, ADR-0011)
+  plus the four pinned devDependencies; do not add a dependency, lockfile
+  change or scanner/GitHub-admin automation without a human decision. Install
+  with `npm ci --ignore-scripts --no-audit --no-fund`. Upgrading Commander is a
+  human-gated exact-pin bump/rollback per ADR-0011. No advisory scan, SBOM,
+  Dependabot, CodeQL, secret scanning or ruleset setting is claimed by a
   repository change; those remain human GitHub admin follow-ups.
 - Model-free security commands, observed results, verified vs human admin items
   and residual risks are in
@@ -847,8 +859,10 @@ steps in the existing `validate` job without `continue-on-error`; the catalog
 validator exits 1 on drift, missing check/script/empty glob, duplicate ID,
 unknown profile or a required check downgraded to advisory, and never executes
 checks. The consumer smoke builds/verifies the deterministic allowlisted release
-archive and exercises the extracted archive and a fresh runtime-only checkout
-under isolated HOME/project/temp directories; the tag-triggered
+archive (including the exact `commander@15.1.0` runtime closure and license/
+provenance) and exercises the extracted archive and a fresh runtime-only
+checkout under isolated HOME/project/temp and minimal PATH with no npm/network;
+the tag-triggered
 `.github/workflows/release.yml` uploads only a **draft** GitHub Release for a
 human to publish (no auto-publish/tag/version bump/secrets; see
 [`docs/guides/release-archive.md`](docs/guides/release-archive.md)).
@@ -869,7 +883,7 @@ subset without typecheck, catalog validation, release smoke or changed-spec
 enforcement, and legacy `lint`/`selftest`/`typecheck`/`boundaries` aliases are
 preserved (only `check:catalog`, `release:check` and `docs:check` were added to
 `package.json`). `.githooks/pre-commit` mirrors the
-local subset with `set -e` and installs the pinned dev dependencies only when
+local subset with `set -e` and installs the pinned dependencies only when
 `node_modules/.bin/depcruise` is absent; `docs/pipeline.md`'s `lint` also runs
 the boundary check with a self-contained `npm ci`, while its `selftest` stays
 dependency-free and includes `check-evidence`. Behavioural/paid evals stay

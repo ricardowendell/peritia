@@ -10,14 +10,22 @@ workflow evidence is in [`release-archive.md`](release-archive.md). Extended for
 `V2.26.0` (`SPEC-0186`) with the `docs-check` catalog entry, package
 `docs:check` script and mandatory validate-job docs-assurance step; diagram and
 docs-assurance evidence is in [`diagrams-assurance.md`](diagrams-assurance.md).
-No new runner, dependency, lockfile, policy change, paid/model/network draw,
-release tag or extra CI job beyond the release workflow was added.
+Extended for `V2.28.0` (`SPEC-0195`/ADR-0011) with the catalog's truthful
+tooling prerequisite for the one exact pinned runtime dependency
+`commander@15.1.0` (MIT, confined to `src/cli/**`), the allowlisted
+self-contained archive closure/license/provenance and the offline
+extracted-archive/runtime-only consumer smoke; no new runner, package script,
+CI job or catalog check was added (the catalog remains 15 checks, 4 profiles and
+7 intentional differences; the validator stays static and never executes a
+check).
 
 Environment: macOS arm64, Node `v24.22.3`, npm `11.19.1`, TypeScript `7.0.2`
-(pinned dev tooling, zero runtime dependency), package `agent-skills@1.0.0`
-from the worktree. `npm ci --ignore-scripts --no-audit --no-fund` installed
-51 packages in 481 ms locally; `node_modules/` and `package-lock.json` stayed
-unchanged/ignored.
+(pinned dev tooling plus one exact pinned runtime dependency,
+`commander@15.1.0` MIT), package `agent-skills@1.0.0` from the worktree.
+`npm ci --ignore-scripts --no-audit --no-fund` installed 51 packages (runtime
+`commander` plus pinned dev tooling); `node_modules/` is ignored and
+`package-lock.json` holds the exact commander runtime entry (integrity preserved,
+no `dev: true`, root `dependencies` matching `package.json`).
 
 ## Catalog, profiles and intentional differences
 
@@ -52,6 +60,19 @@ semantics, skip rules and its intentional differences. Behavioural/paid evals
 `modality: paid-model`, `runs: local-only` and `requiredInCi: false`; they are
 never catalog checks or CI gates.
 
+`TOOL_PREREQUISITES` records the exact dependency inventory: `node: ">=24"`,
+`dependencies: { commander: "15.1.0" }` with `runtimeDependency` metadata
+(Commander, `15.1.0`, MIT, Node `>=22.12.0`, allowlisted self-contained archive
+closure + offline smoke) and the unchanged four pinned `devDependencies`.
+`validateCatalog` checks `package.json` `dependencies` and `devDependencies`
+against these exact pins and reports `package-drift` for missing, changed
+(including a range) or unexpected runtime/dev dependencies. `release-check`
+describes the deterministic Node-builtins-only archive build/verify including
+the exact commander closure/license/integrity/provenance, and its prerequisites
+record that `npm ci --ignore-scripts --no-audit --no-fund` completed before
+`release:check` so the runtime closure is installed for archive/checkout
+staging; its effect remains `temp-fixture-write` with no npm/network in smoke.
+
 | Intentional difference | Observable rule |
 | --- | --- |
 | `check-evidence-local-only` | runs in local full/hook and pipeline `selftest`; absent from package scripts and CI workflow (no eval store) |
@@ -71,8 +92,8 @@ never catalog checks or CI gates.
 | `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 15`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
 | `npx tsc --noEmit` | exit 0 — no type errors (`SPEC-0186` rerun with pinned dev tooling) |
-| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (129 modules, 385 dependencies cruised)` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 547`, `pass 547`, `fail 0` (`SPEC-0186` rerun after docs-assurance review follow-up tests added) |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (139 modules, 412 dependencies cruised)` (`SPEC-0195` rerun including `cli-library-confinement`) |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 648`, `pass 648`, `fail 0` (`SPEC-0195` rerun including pilot/archive/consumer-smoke tests; single observed run) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
 | `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) |
@@ -97,7 +118,9 @@ uses temporary fixture roots and in-memory catalog mutations (cleaned up in
   (`unknown-profile`), required check downgraded to advisory
   (`required-advisory-downgrade`), removed required check
   (`missing-required-check`/`unknown-check`);
-- repository parity: changed/removed package script (`package-drift`), removed
+- repository parity: changed/removed package script (`package-drift`), changed
+  or unexpected runtime dependency pin (`package-drift`, added for the SPEC-0195
+  Commander pin), removed
   or `continue-on-error` workflow step (`workflow-drift`), missing required
   `release` smoke step and `release:check` script drift (`workflow-drift`/
   `package-drift`), missing docs-assurance workflow step, `continue-on-error`
@@ -124,7 +147,8 @@ uses temporary fixture roots and in-memory catalog mutations (cleaned up in
   newline and a rename intact.
 
 The tests do not modify the real repository, CI configuration, dependencies or
-the local evidence store.
+the local evidence store; dependency-drift scenarios mutate only temporary
+fixture copies.
 
 ## CI wiring and changed-spec enforcement
 
@@ -155,9 +179,12 @@ It reuses `scripts/spec-check.mjs` and duplicates none of its logic.
 `package.json` only gains `"check:catalog": "node scripts/check-catalog.mjs"`,
 (for `SPEC-0184`) `"release:check": "node scripts/check-consumer-smoke.mjs"`
 and (for `SPEC-0186`) `"docs:check": "node scripts/check-docs-assurance.mjs"`.
-No dependency, devDependency, `package-lock.json`, `docs/pipeline.md`,
+No new package script, CI job or catalog check was added; `SPEC-0195` adds only
+the declared exact `dependencies: { "commander": "15.1.0" }` entry and matching
+`package-lock.json` root/commander runtime metadata (no package scripts,
+devDependencies or workflows change). No `docs/pipeline.md`,
 `scripts/spec-check.mjs`, eval harness, contract, CLI or frozen artifact was
-changed. `.github/workflows/skills.yml` adds the mandatory
+changed except the declared SPEC-0195 26-file scope. `.github/workflows/skills.yml` adds the mandatory
 `node scripts/check-consumer-smoke.mjs` validate step (SPEC-0184) and
 `node scripts/check-docs-assurance.mjs` validate step (SPEC-0186) without
 `continue-on-error`; the separate tag-triggered draft workflow and its static

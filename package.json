@@ -25,6 +25,9 @@
     "docs:check": "node scripts/check-docs-assurance.mjs",
     "release:check": "node scripts/check-consumer-smoke.mjs"
   },
+  "dependencies": {
+    "commander": "15.1.0"
+  },
   "devDependencies": {
     "@swc/core": "1.16.31",
     "@types/node": "24.19.5",

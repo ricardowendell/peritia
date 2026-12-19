@@ -130,12 +130,99 @@ export const RUNTIME_LIBRARY_FILES = Object.freeze([
   "scripts/lib/tdd-signature.mjs",
 ])
 
+export const RUNTIME_DEPENDENCY = Object.freeze({
+  name: "commander",
+  version: "15.1.0",
+  license: "MIT",
+  integrity:
+    "sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==",
+  resolved: "https://registry.npmjs.org/commander/-/commander-15.1.0.tgz",
+  registry: "https://registry.npmjs.org",
+  repository: "git+https://github.com/tj/commander.js.git",
+  engines: Object.freeze({ node: ">=22.12.0" }),
+  adr: "docs/decisions/ADR-0011-commander-cli-runtime-dependency.md",
+  files: Object.freeze([
+    Object.freeze({
+      path: "node_modules/commander/LICENSE",
+      size: 1098,
+      sha256: "04512a63dce4d2d506ad612dc0bd7681ccf6e3655f7b6eaef7dfac8323d1ec0b",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/index.js",
+      size: 697,
+      sha256: "732a09a62a766dabc012a5edc592c2f9866f1a2028763b9319e44ac0313e3225",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/lib/argument.js",
+      size: 3134,
+      sha256: "a86c43174d904198b92ece266e97b6b711e640f3b89ac45291b682a753e145e4",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/lib/command.js",
+      size: 88266,
+      sha256: "99cecd3ca1720f9a9ae06c150a3b25e210d80713ae28591916b120319c228c2b",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/lib/error.js",
+      size: 1089,
+      sha256: "98ac5e1b63894792fa7740e5fb2b79ef8c016d94fc41e55bb6ff85fff3346e72",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/lib/help.js",
+      size: 20942,
+      sha256: "e3c4c079a2596b233a38c1d57b52e08408da0adb258369487ce4d69b87fb7941",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/lib/option.js",
+      size: 10251,
+      sha256: "94c2b305718c5fcf222d2977505ff320f2b6d6b76e629e4ddcff8708c9c32371",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/lib/suggestSimilar.js",
+      size: 2735,
+      sha256: "eaa0c4bd9f4d51259c9107e65173f7de37a5413cbd5de39a5795d83d3c7deb3f",
+    }),
+    Object.freeze({
+      path: "node_modules/commander/package.json",
+      size: 1668,
+      sha256: "130b7d64b2681da74e60757da092067ec3b69315acbb4549c79f9f0e1d13a40d",
+    }),
+  ]),
+})
+
+export const RUNTIME_DEPENDENCY_FILES = Object.freeze(
+  RUNTIME_DEPENDENCY.files.map((file) => file.path),
+)
+
+const RUNTIME_DEPENDENCY_FILE_SET = new Set(RUNTIME_DEPENDENCY_FILES)
+
+const KNOWN_NON_RUNTIME_DEPENDENCY_FILES = new Set([
+  "Readme.md",
+  "package-support.json",
+  "typings/index.d.ts",
+])
+
+export function canonicalRuntimeDependencyMetadata() {
+  return {
+    name: RUNTIME_DEPENDENCY.name,
+    version: RUNTIME_DEPENDENCY.version,
+    license: RUNTIME_DEPENDENCY.license,
+    integrity: RUNTIME_DEPENDENCY.integrity,
+    resolved: RUNTIME_DEPENDENCY.resolved,
+    registry: RUNTIME_DEPENDENCY.registry,
+    repository: RUNTIME_DEPENDENCY.repository,
+    engines: { ...RUNTIME_DEPENDENCY.engines },
+    adr: RUNTIME_DEPENDENCY.adr,
+    files: RUNTIME_DEPENDENCY.files.map(({ path, size, sha256 }) => ({ path, size, sha256 })),
+  }
+}
+
 export const RUNTIME_ALLOWLIST = Object.freeze([
   Object.freeze({
     path: "bin/peritia.mjs",
     kind: "file",
     rationale:
-      "public peritia CLI entry point (static dispatch, help/version, init/doctor/capability/activation commands)",
+      "public peritia CLI entry point (thin launcher routing the capability Commander pilot through src/cli plus static dispatch, help/version and other commands)",
   }),
   Object.freeze({
     path: "src",
@@ -174,7 +261,8 @@ export const RUNTIME_ALLOWLIST = Object.freeze([
   Object.freeze({
     path: "package.json",
     kind: "file",
-    rationale: "package identity, version and bin metadata read by peritia --version and CLI scripts",
+    rationale:
+      "package identity, version, one exact pinned runtime dependency and bin metadata read by peritia --version and CLI scripts",
   }),
   Object.freeze({
     path: "LICENSE",
@@ -196,12 +284,22 @@ export const RUNTIME_ALLOWLIST = Object.freeze([
     kind: "file",
     rationale: "release notes source and release tag/version validation input",
   }),
+  Object.freeze({
+    path: "node_modules/commander",
+    kind: "directory",
+    rationale:
+      "exact allowlisted runtime dependency closure for commander@15.1.0 (package.json, index.js, lib/*.js, LICENSE) with pinned license/provenance/integrity; every other node_modules path is excluded",
+  }),
 ])
 
 export const RUNTIME_EXCLUSIONS = Object.freeze([
   Object.freeze({ pattern: ".git/", rationale: "VCS history and credentials/config state" }),
-  Object.freeze({ pattern: "node_modules/", rationale: "installed development dependencies are not runtime" }),
-  Object.freeze({ pattern: "package-lock.json", rationale: "development lockfile; zero runtime dependencies" }),
+  Object.freeze({ pattern: "node_modules/", rationale: "installed development dependencies and any other node_modules content are not runtime; only the exact allowlisted node_modules/commander closure ships" }),
+  Object.freeze({
+    pattern: "package-lock.json",
+    rationale:
+      "development lockfile not shipped; the single runtime dependency integrity/provenance is recorded in the archive manifest",
+  }),
   Object.freeze({ pattern: "tsconfig.json", rationale: "development TypeScript tooling configuration" }),
   Object.freeze({ pattern: ".dependency-cruiser.mjs", rationale: "development boundary tooling configuration" }),
   Object.freeze({ pattern: ".github/", rationale: "CI workflows belong to the repository, not the runtime archive" }),
@@ -244,10 +342,15 @@ export const REQUIRED_RUNTIME_FILES = Object.freeze([
     "scripts/eval.mjs",
     "scripts/validate-skills.mjs",
     ...RUNTIME_LIBRARY_FILES,
+    ...RUNTIME_DEPENDENCY_FILES,
     "src/capabilities/profiles/first-run.ts",
     "src/capabilities/profiles/resolver.ts",
     "src/capabilities/profiles/model.ts",
     "src/capabilities/profiles/activation.ts",
+    "src/cli/main.ts",
+    "src/cli/registry.ts",
+    "src/cli/errors.ts",
+    "src/cli/commands/capabilities.ts",
     "skills/review-code/SKILL.md",
   ]),
 ])
@@ -342,10 +445,15 @@ export function isSafeArchivePath(path) {
 export function isForbiddenPath(path) {
   if (typeof path !== "string" || path.length === 0) return true
   const normalized = path.replace(/\\/g, "/")
+  if (RUNTIME_DEPENDENCY_FILE_SET.has(normalized)) return false
   const segments = normalized.split("/")
   if (FORBIDDEN_ROOT_SEGMENTS.has(segments[0])) return true
   if (segments.some((segment) => FORBIDDEN_ANYWHERE_SEGMENTS.has(segment))) return true
   return FORBIDDEN_PATH_REGEXES.some((re) => re.test(normalized))
+}
+
+export function isAllowedRuntimeDependencyPath(path) {
+  return typeof path === "string" && RUNTIME_DEPENDENCY_FILE_SET.has(path.replace(/\\/g, "/"))
 }
 
 export function isAllowedRuntimePath(path) {
@@ -354,6 +462,7 @@ export function isAllowedRuntimePath(path) {
   if (isForbiddenPath(path)) return false
   if (TOP_LEVEL_FILES.has(path)) return true
   if (path === "bin/peritia.mjs") return true
+  if (isAllowedRuntimeDependencyPath(path)) return true
   if (path.startsWith("src/")) return true
   if (/^scripts\/[^/]+\.mjs$/.test(path)) return RUNTIME_SCRIPT_FILES.includes(path)
   if (path.startsWith("scripts/lib/")) return RUNTIME_LIBRARY_SET.has(path)
@@ -367,6 +476,7 @@ export function canonicalAllowlistMetadata() {
     policy: "explicit-runtime-allowlist",
     entries: RUNTIME_ALLOWLIST.map(({ path, kind, rationale }) => ({ path, kind, rationale })),
     libraryFiles: [...RUNTIME_LIBRARY_FILES],
+    dependencyFiles: [...RUNTIME_DEPENDENCY_FILES],
     exclusions: RUNTIME_EXCLUSIONS.map(({ pattern, rationale }) => ({ pattern, rationale })),
   }
 }
@@ -793,6 +903,132 @@ function walkRuntimeRoot(root, relRoot, findings, files) {
   }
 }
 
+function collectRuntimeDependencyFiles(repoRoot, findings, files) {
+  const dependencyDir = `node_modules/${RUNTIME_DEPENDENCY.name}`
+  const absoluteDir = join(repoRoot, dependencyDir)
+  const expectedByPath = new Map(
+    RUNTIME_DEPENDENCY.files.map((file) => [file.path, file]),
+  )
+  if (!existsSync(absoluteDir)) {
+    for (const file of RUNTIME_DEPENDENCY.files) {
+      findings.push({
+        rule: "missing-required-runtime-file",
+        level: "error",
+        message: `required runtime dependency file is missing from the allowlist source: ${file.path}`,
+      })
+    }
+    return
+  }
+  const dirStat = lstatSync(absoluteDir)
+  if (dirStat.isSymbolicLink()) {
+    findings.push({
+      rule: "unsafe-symlink-source",
+      level: "error",
+      message: `symlink is not allowed inside the runtime allowlist: ${dependencyDir}`,
+    })
+    return
+  }
+  if (!dirStat.isDirectory()) {
+    findings.push({
+      rule: "unexpected-dependency-file",
+      level: "error",
+      message: `runtime dependency path is not a directory: ${dependencyDir}`,
+    })
+    return
+  }
+  const seen = new Set()
+  const walk = (currentAbs, currentRel) => {
+    const names = readdirSync(currentAbs, { withFileTypes: true })
+      .map((entry) => entry.name)
+      .sort(compareText)
+    for (const name of names) {
+      const rel = `${currentRel}/${name}`
+      const full = join(currentAbs, name)
+      const stat = lstatSync(full)
+      if (stat.isSymbolicLink()) {
+        findings.push({
+          rule: "unsafe-symlink-source",
+          level: "error",
+          message: `symlink is not allowed inside the runtime dependency allowlist: ${rel}`,
+        })
+        continue
+      }
+      if (stat.isDirectory()) {
+        walk(full, rel)
+        continue
+      }
+      if (!stat.isFile()) {
+        findings.push({
+          rule: "unexpected-dependency-file",
+          level: "error",
+          message: `non-regular file is not allowed inside the runtime dependency allowlist: ${rel}`,
+        })
+        continue
+      }
+      const expected = expectedByPath.get(rel)
+      if (!expected) {
+        const packageRelative = rel.slice(`${dependencyDir}/`.length)
+        if (KNOWN_NON_RUNTIME_DEPENDENCY_FILES.has(packageRelative)) continue
+        findings.push({
+          rule: "unexpected-dependency-file",
+          level: "error",
+          message: `file is outside the allowlisted commander runtime closure: ${rel}`,
+        })
+        continue
+      }
+      seen.add(rel)
+      const data = readFileSync(full)
+      if (data.length !== expected.size || sha256Hex(data) !== expected.sha256) {
+        findings.push({
+          rule: "dependency-file-integrity-mismatch",
+          level: "error",
+          message: `${rel} does not match the pinned ${RUNTIME_DEPENDENCY.name}@${RUNTIME_DEPENDENCY.version} closure digest/size`,
+        })
+      }
+      files.set(rel, { path: rel, data, mode: normalizedMode(stat) })
+    }
+  }
+  walk(absoluteDir, dependencyDir)
+  for (const expected of RUNTIME_DEPENDENCY.files) {
+    if (!seen.has(expected.path)) {
+      findings.push({
+        rule: "missing-required-runtime-file",
+        level: "error",
+        message: `required runtime dependency file is missing from the allowlist source: ${expected.path}`,
+      })
+    }
+  }
+  const packageData = files.get(`${dependencyDir}/package.json`)?.data
+  if (packageData) {
+    try {
+      const pkg = JSON.parse(packageData.toString("utf8"))
+      const metadataValid =
+        pkg &&
+        typeof pkg === "object" &&
+        pkg.name === RUNTIME_DEPENDENCY.name &&
+        pkg.version === RUNTIME_DEPENDENCY.version &&
+        pkg.license === RUNTIME_DEPENDENCY.license &&
+        pkg.dependencies === undefined &&
+        pkg.peerDependencies === undefined &&
+        pkg.optionalDependencies === undefined &&
+        pkg.engines?.node === RUNTIME_DEPENDENCY.engines.node
+      if (!metadataValid) {
+        findings.push({
+          rule: "dependency-metadata-mismatch",
+          level: "error",
+          message: `archived dependency metadata must be ${RUNTIME_DEPENDENCY.name}@${RUNTIME_DEPENDENCY.version} ${RUNTIME_DEPENDENCY.license} Node ${RUNTIME_DEPENDENCY.engines.node} with zero runtime dependencies`,
+        })
+      }
+    } catch (error) {
+      findings.push({
+        rule: "dependency-metadata-mismatch",
+        level: "error",
+        message: `cannot parse commander package.json: ${error?.message ?? error}`,
+      })
+    }
+  }
+}
+
 export function collectRuntimeFiles(root) {
   const repoRoot = resolve(root)
   if (!existsSync(repoRoot)) {
@@ -818,6 +1054,7 @@ export function collectRuntimeFiles(root) {
   for (const dir of ["bin", "src", "scripts", "skills", "contracts"]) {
     walkRuntimeRoot(repoRoot, dir, findings, files)
   }
+  collectRuntimeDependencyFiles(repoRoot, findings, files)
 
   // Remove any file that is not actually allowlisted (e.g. scripts/lib helper
   // excluded by exact name) before required checks.
@@ -844,6 +1081,22 @@ export function collectRuntimeFiles(root) {
     }
     if (!packageJson || typeof packageJson !== "object" || typeof packageJson.name !== "string" || typeof packageJson.version !== "string") {
       throw new ArchiveError("package.json must declare string name and version", { exitCode: 2 })
+    }
+    const declaredDependencies = packageJson.dependencies
+    const declaredDependencyEntries =
+      declaredDependencies && typeof declaredDependencies === "object" && !Array.isArray(declaredDependencies)
+        ? Object.entries(declaredDependencies)
+        : []
+    if (
+      declaredDependencyEntries.length !== 1 ||
+      declaredDependencyEntries[0]?.[0] !== RUNTIME_DEPENDENCY.name ||
+      declaredDependencyEntries[0]?.[1] !== RUNTIME_DEPENDENCY.version
+    ) {
+      findings.push({
+        rule: "dependency-metadata-mismatch",
+        level: "error",
+        message: `package.json must declare exactly one runtime dependency ${RUNTIME_DEPENDENCY.name}@${RUNTIME_DEPENDENCY.version}`,
+      })
     }
   }
 
@@ -976,6 +1229,7 @@ export function buildReleaseArchive({ root, tag = null, sourceCommit = null, arc
     format: ARCHIVE_FORMAT,
     package: { name: pkg.name, version: pkg.version },
     source,
+    dependencies: canonicalRuntimeDependencyMetadata(),
     entries,
     allowlist: canonicalAllowlistMetadata(),
     archive: {
@@ -1186,6 +1440,15 @@ export function verifyArchiveBytes(
     add("manifest-allowlist-mismatch", "manifest allowlist/exclusions metadata differs from the canonical runtime allowlist")
   }
   if (
+    !manifest.dependencies ||
+    JSON.stringify(manifest.dependencies) !== JSON.stringify(canonicalRuntimeDependencyMetadata())
+  ) {
+    add(
+      "manifest-dependency-metadata-mismatch",
+      "manifest dependency license/provenance/integrity metadata differs from the canonical allowlisted runtime dependency",
+    )
+  }
+  if (
     !manifest.archive ||
     manifest.archive.manifestPath !== MANIFEST_PATH ||
     JSON.stringify(manifest.archive.gzip) !== JSON.stringify(GZIP_SETTINGS) ||
@@ -1283,6 +1546,21 @@ export function verifyArchiveBytes(
   for (const required of REQUIRED_RUNTIME_FILES) {
     if (!manifestByPath.has(required) || !byPath.has(required)) {
       add("missing-required-runtime-file", `required runtime file is missing from the archive: ${required}`, required)
+    }
+  }
+
+  for (const expectedDependencyFile of RUNTIME_DEPENDENCY.files) {
+    const actual = byPath.get(expectedDependencyFile.path)
+    if (!actual) continue
+    if (
+      actual.size !== expectedDependencyFile.size ||
+      sha256Hex(actual.data) !== expectedDependencyFile.sha256
+    ) {
+      add(
+        "dependency-file-integrity-mismatch",
+        `${expectedDependencyFile.path} does not match the pinned ${RUNTIME_DEPENDENCY.name}@${RUNTIME_DEPENDENCY.version} closure digest/size`,
+        expectedDependencyFile.path,
+      )
     }
   }
 

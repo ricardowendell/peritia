@@ -9,6 +9,7 @@ import {
   readdirSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
@@ -22,11 +23,14 @@ import {
   MAX_DECOMPRESSED_BYTES,
   REQUIRED_RUNTIME_FILES,
   RUNTIME_ALLOWLIST,
+  RUNTIME_DEPENDENCY,
+  RUNTIME_DEPENDENCY_FILES,
   RUNTIME_EXCLUSIONS,
   RUNTIME_LIBRARY_FILES,
   RUNTIME_SCRIPT_FILES,
   ArchiveError,
   buildReleaseArchive,
+  canonicalRuntimeDependencyMetadata,
   collectRuntimeFiles,
   createDeterministicGzip,
   encodeArchive,
@@ -102,6 +106,13 @@ test("build produces byte-identical deterministic archive, sorted manifest entri
   assert.equal(manifest.format, "peritia-release-archive")
   assert.deepEqual(manifest.package, { name: "agent-skills", version: "1.0.0" })
   assert.deepEqual(manifest.source, { tag: null, commit: null, validated: false })
+  assert.deepEqual(manifest.dependencies, canonicalRuntimeDependencyMetadata())
+  assert.equal(manifest.dependencies.name, "commander")
+  assert.equal(manifest.dependencies.version, "15.1.0")
+  assert.equal(manifest.dependencies.license, "MIT")
+  assert.equal(manifest.dependencies.integrity, RUNTIME_DEPENDENCY.integrity)
+  assert.match(manifest.dependencies.integrity, /^sha512-[A-Za-z0-9+/=]+$/)
+  assert.equal(manifest.dependencies.files.length, 9)
   assert.deepEqual(manifest.archive.gzip, GZIP_SETTINGS)
   assert.equal(manifest.archive.manifestPath, MANIFEST_PATH)
   assert.deepEqual(manifest.allowlist.entries, RUNTIME_ALLOWLIST)
@@ -112,6 +123,14 @@ test("build produces byte-identical deterministic archive, sorted manifest entri
   assert.equal(new Set(paths).size, paths.length)
   assert.equal(paths.includes(MANIFEST_PATH), false)
   for (const required of REQUIRED_RUNTIME_FILES) assert.ok(paths.includes(required), `missing ${required}`)
+  const dependencyPaths = paths.filter((path) => path.startsWith("node_modules/"))
+  assert.deepEqual(dependencyPaths, [...RUNTIME_DEPENDENCY_FILES].sort())
+  for (const dependencyFile of RUNTIME_DEPENDENCY.files) {
+    const entry = manifest.entries.find((item) => item.path === dependencyFile.path)
+    assert.ok(entry, `missing dependency entry ${dependencyFile.path}`)
+    assert.equal(entry.size, dependencyFile.size)
+    assert.equal(entry.sha256, dependencyFile.sha256)
+  }
   for (const expected of [
     "bin/peritia.mjs",
     "package.json",
@@ -179,7 +198,18 @@ test("runtime allowlist excludes dev tooling, tests, fixtures, state, private st
     "contracts/evidence/fixtures/valid-receipt.json",
   ]
   for (const path of excluded) assert.equal(paths.includes(path), false, `excluded path leaked: ${path}`)
-  assert.equal(paths.some((path) => path.includes("/node_modules/")), false)
+  const nodeModulesPaths = paths.filter((path) => path.includes("node_modules"))
+  assert.deepEqual(nodeModulesPaths, [...RUNTIME_DEPENDENCY_FILES].sort())
+  for (const nonRuntimeCommanderFile of [
+    "node_modules/commander/Readme.md",
+    "node_modules/commander/typings/index.d.ts",
+    "node_modules/commander/package-support.json",
+    "node_modules/typescript/package.json",
+    "node_modules/dependency-cruiser/package.json",
+    "node_modules/.bin/depcruise",
+  ]) {
+    assert.equal(paths.includes(nonRuntimeCommanderFile), false, `non-runtime dependency file leaked: ${nonRuntimeCommanderFile}`)
+  }
   assert.equal(paths.some((path) => path.endsWith(".test.mjs")), false)
   assert.equal(paths.some((path) => path.includes("/fixtures/")), false)
   assert.equal(paths.some((path) => path.startsWith("scripts/check-catalog.mjs")), false)
@@ -221,6 +251,166 @@ function runtimeImportClosure() {
   for (const root of roots) visit(root)
   return { libraries: [...libraries].sort(), allVisited: [...allVisited].sort(), missing }
 }
+
+test("allowlisted commander closure rejects missing, tampered, unexpected or non-runtime dependency content and metadata drift", () => {
+  const base = buildReleaseArchive({ root: REPO })
+  const fixture = runtimeFixture("release-dependency-negative-")
+  try {
+    // Legitimate non-runtime package files are ignored, not archived.
+    writeFileSync(join(fixture, "node_modules", "commander", "Readme.md"), "readme\n")
+    writeFileSync(join(fixture, "node_modules", "commander", "package-support.json"), "{}\n")
+    mkdirSync(join(fixture, "node_modules", "commander", "typings"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", "commander", "typings", "index.d.ts"), "export {}\n")
+    const withMetadata = buildReleaseArchive({ root: fixture })
+    assert.deepEqual(
+      withMetadata.manifest.entries
+        .map((entry) => entry.path)
+        .filter((path) => path.startsWith("node_modules/")),
+      [...RUNTIME_DEPENDENCY_FILES].sort(),
+    )
+
+    // Unexpected file inside the dependency closure fails closed.
+    writeFileSync(join(fixture, "node_modules", "commander", "lib", "extra.js"), "export {}\n")
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) =>
+        error instanceof ArchiveError &&
+        error.findings.some((finding) => finding.rule === "unexpected-dependency-file"),
+    )
+    rmSync(join(fixture, "node_modules", "commander", "lib", "extra.js"))
+
+    // Symlink inside the dependency closure fails closed.
+    try {
+      const outside = join(fixture, "outside-commander.js")
+      writeFileSync(outside, "outside\n")
+      symlinkSync(outside, join(fixture, "node_modules", "commander", "lib", "link.js"))
+      assert.throws(
+        () => buildReleaseArchive({ root: fixture }),
+        (error) =>
+          error instanceof ArchiveError &&
+          error.findings.some((finding) => finding.rule === "unsafe-symlink-source"),
+      )
+      rmSync(join(fixture, "node_modules", "commander", "lib", "link.js"))
+    } catch (error) {
+      if (!(error && typeof error === "object" && error.code === "EEXIST")) throw error
+    }
+
+    // Tampered runtime file fails pinned digest/size verification.
+    const indexFile = join(fixture, "node_modules", "commander", "index.js")
+    const originalIndex = readFileSync(indexFile)
+    writeFileSync(indexFile, Buffer.concat([originalIndex, Buffer.from("// tampered\n")]))
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) =>
+        error instanceof ArchiveError &&
+        error.findings.some((finding) => finding.rule === "dependency-file-integrity-mismatch"),
+    )
+    writeFileSync(indexFile, originalIndex)
+
+    // Missing required runtime dependency file fails closed.
+    const licenseFile = join(fixture, "node_modules", "commander", "LICENSE")
+    const originalLicense = readFileSync(licenseFile)
+    rmSync(licenseFile)
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) =>
+        error instanceof ArchiveError &&
+        error.findings.some((finding) => finding.rule === "missing-required-runtime-file"),
+    )
+    writeFileSync(licenseFile, originalLicense)
+
+    // Root package.json must declare exactly the one pinned runtime dependency.
+    const rootPackagePath = join(fixture, "package.json")
+    const originalPackage = readFileSync(rootPackagePath, "utf8")
+    const drifted = JSON.parse(originalPackage)
+    drifted.dependencies = { commander: "15.1.0", extra: "1.0.0" }
+    writeFileSync(rootPackagePath, `${JSON.stringify(drifted, null, 2)}\n`)
+    assert.throws(
+      () => buildReleaseArchive({ root: fixture }),
+      (error) =>
+        error instanceof ArchiveError &&
+        error.findings.some((finding) => finding.rule === "dependency-metadata-mismatch"),
+    )
+    writeFileSync(rootPackagePath, originalPackage)
+
+    // Archive manifest license/provenance drift fails verification.
+    const metadataDrift = structuredClone(base.manifest)
+    metadataDrift.dependencies.license = "GPL-3.0"
+    const driftArchive = encodeArchive({ manifest: metadataDrift, files: base.files, archiveName: base.filename })
+    const driftResult = verifyArchiveBytes(driftArchive.archiveBytes, { checksumText: driftArchive.checksumText })
+    assert.equal(driftResult.ok, false)
+    assert.ok(
+      driftResult.findings.some((finding) => finding.rule === "manifest-dependency-metadata-mismatch"),
+      JSON.stringify(driftResult.findings),
+    )
+
+    // Archive commander file tamper with matching manifest entry digest still
+    // fails the pinned closure integrity check.
+    const tamperedFile = Buffer.from("tampered commander index\n")
+    const tamperedFiles = base.files.map((file) =>
+      file.path === "node_modules/commander/index.js" ? { ...file, data: tamperedFile } : file,
+    )
+    const tamperedManifest = structuredClone(base.manifest)
+    const tamperedEntry = tamperedManifest.entries.find((entry) => entry.path === "node_modules/commander/index.js")
+    assert.ok(tamperedEntry)
+    tamperedEntry.size = tamperedFile.length
+    tamperedEntry.sha256 = sha256Hex(tamperedFile)
+    const tamperedArchive = encodeArchive({
+      manifest: tamperedManifest,
+      files: tamperedFiles,
+      archiveName: base.filename,
+    })
+    const tamperedResult = verifyArchiveBytes(tamperedArchive.archiveBytes, {
+      checksumText: tamperedArchive.checksumText,
+    })
+    assert.equal(tamperedResult.ok, false)
+    assert.ok(
+      tamperedResult.findings.some((finding) => finding.rule === "dependency-file-integrity-mismatch"),
+      JSON.stringify(tamperedResult.findings),
+    )
+
+    // Extra commander metadata file and any other node_modules path are forbidden.
+    for (const extraPath of ["node_modules/commander/typings/index.d.ts", "node_modules/other/index.js"]) {
+      const extraData = Buffer.from("extra dependency file\n")
+      const files = [...base.files, { path: extraPath, data: extraData, mode: 0o644 }]
+      const manifest = structuredClone(base.manifest)
+      manifest.entries.push({
+        path: extraPath,
+        type: "file",
+        mode: 0o644,
+        modeOctal: "0644",
+        size: extraData.length,
+        sha256: sha256Hex(extraData),
+      })
+      manifest.entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+      const archive = encodeArchive({ manifest, files, archiveName: base.filename })
+      const result = verifyArchiveBytes(archive.archiveBytes, { checksumText: archive.checksumText })
+      assert.equal(result.ok, false, extraPath)
+      assert.ok(
+        result.findings.some(
+          (finding) => finding.rule === "forbidden-path" || finding.rule === "not-allowlisted-path",
+        ),
+        `${extraPath}: ${JSON.stringify(result.findings)}`,
+      )
+    }
+
+    // Missing required commander file when manifest and archive agree.
+    const prunedManifest = structuredClone(base.manifest)
+    prunedManifest.entries = prunedManifest.entries.filter(
+      (entry) => entry.path !== "node_modules/commander/LICENSE",
+    )
+    const prunedFiles = base.files.filter((file) => file.path !== "node_modules/commander/LICENSE")
+    const pruned = encodeArchive({ manifest: prunedManifest, files: prunedFiles, archiveName: base.filename })
+    const prunedResult = verifyArchiveBytes(pruned.archiveBytes, { checksumText: pruned.checksumText })
+    assert.equal(prunedResult.ok, false)
+    assert.ok(
+      prunedResult.findings.some((finding) => finding.rule === "missing-required-runtime-file"),
+      JSON.stringify(prunedResult.findings),
+    )
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+  }
+})
 
 test("runtime library allowlist is the explicit public-CLI import closure with no unreachable dev modules", () => {
   const closure = runtimeImportClosure()
@@ -459,7 +649,12 @@ test("negative security fixtures reject credentials, forbidden paths, unsafe ent
     const clean = buildReleaseArchive({ root: fixture })
     const cleanPaths = clean.manifest.entries.map((entry) => entry.path)
     assert.equal(cleanPaths.some((path) => path.startsWith("evals/") || path.startsWith("runs/")), false)
-    assert.equal(cleanPaths.some((path) => path.includes("node_modules")), false)
+    assert.deepEqual(
+      cleanPaths.filter((path) => path.startsWith("node_modules/")),
+      [...RUNTIME_DEPENDENCY_FILES].sort(),
+      "only the allowlisted commander closure may ship from node_modules",
+    )
+    assert.equal(cleanPaths.includes("node_modules/pkg/index.js"), false)
 
     // Missing runtime file fails closed.
     rmSync(join(fixture, "bin", "peritia.mjs"))
@@ -758,7 +953,13 @@ test("safe extraction verifies checksum/manifest first and writes no partial out
     assert.deepEqual(extracted.sha256, base.checksum)
     assert.equal(existsSync(join(dest, "bin", "peritia.mjs")), true)
     assert.equal(existsSync(join(dest, MANIFEST_PATH)), true)
-    assert.equal(existsSync(join(dest, "node_modules")), false)
+    assert.equal(existsSync(join(dest, "package.json")), true)
+    assert.deepEqual(readdirSync(join(dest, "node_modules")), ["commander"])
+    for (const dependencyFile of RUNTIME_DEPENDENCY_FILES) {
+      assert.equal(existsSync(join(dest, dependencyFile)), true, `extracted dependency file ${dependencyFile}`)
+    }
+    assert.equal(existsSync(join(dest, "node_modules", "commander", "Readme.md")), false)
+    assert.equal(existsSync(join(dest, "node_modules", "commander", "typings")), false)
     assert.equal(statSync(join(dest, "package.json")).isFile(), true)
 
     // Tampered archive: extraction refuses and creates no destination.

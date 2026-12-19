@@ -1,7 +1,7 @@
 ---
 id: SPEC-0195
 title: Commander TypeScript CLI pilot and self-contained archive distribution
-status: ready
+status: implemented
 priority: high
 milestone: V2.28.0
 capabilities:
@@ -489,5 +489,77 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.28.0
-implementation and review.
+Implemented in `V2.28.0` as the bounded `SPEC-0195` slice over base `6cc2440`
+(Node `v24.22.3`, npm `11.19.1`, macOS 27.2.1 arm64/Apple M4 Max; exactly the
+26 declared files changed; no push/tag/publication). Evidence page:
+[`docs/evals/cli-commander-pilot.md`](../../evals/cli-commander-pilot.md).
+
+- **Dependency and lockfile (OB-1):** `package.json` adds exactly
+  `dependencies: { "commander": "15.1.0" }`; `package-lock.json` root
+  dependencies and `node_modules/commander` entry are consistent (version
+  `15.1.0`, MIT, engines `>=22.12.0`, integrity
+  `sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==`,
+  no `dev: true`); metadata/license/engines/zero runtime deps/no install script
+  re-verified from lock/installed package and cached tarball SHA-512; no other
+  dependency, package script, CI, identity or devDependency change. Installed
+  archive closure is 9 files / 129,880 bytes (full package 12 files / 207,052
+  bytes); runtime dependencies 1, transitive runtime deps 0.
+- **Strict TS Commander pilot and confinement (OB-2/OB-4):**
+  `src/cli/{main,registry,errors,commands/capabilities}.ts` (strict Node 24
+  erasable TS, 510 lines / 17,511 bytes) define the single typed `capability
+  list|show|doctor` Commander program with `exitOverride`/captured
+  `configureOutput`, no `process.exit`/direct writes, pure handlers that
+  validate/translate typed options and forward original argv unchanged, and no
+  domain/fs/process/network/trust policy. `bin/peritia.mjs` (1,126 → 1,058
+  lines) lazily imports the pilot only for `capability` and removes duplicate
+  capability definitions while all other commands/help/dispatch stay static.
+  `.dependency-cruiser.mjs` adds strict `cli-library-confinement` (commander only
+  from `src/cli/**`) and preserves rules/debt/options (node_modules exclusion
+  refined only for the allowlisted closure); positive/negative temp-fixture
+  evidence passes.
+- **Contract and tests (OB-3/OB-5):** the frozen `cli-contract-v1` fixture is
+  unchanged (SHA-256 `1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955`;
+  43 help/88 errors/12 golden/37 parity) and `cli-contract.test.mjs` passes
+  unmodified (9/9). New `scripts/lib/cli-pilot.test.mjs` (6/6) compares the
+  pilot against independent `node:util` `parseArgs`/static control (35 cases),
+  checks the frozen fixture oracle, traps `process.exit`/stream writes, proves
+  no child on wrapper errors/help, exact child argv, handler purity,
+  source/static confinement, boundary rule fixtures, read-only snapshots and
+  temp cleanup. `cli.test.mjs` passes (32/32); full lib suite 648/648;
+  `tsc --noEmit` clean; boundaries 139 modules/412 deps clean.
+- **Archive and offline consumer smoke (OB-6/OB-7):**
+  `scripts/lib/release-archive.mjs` allowlists exactly the 9-file Commander
+  closure (`package.json`, `index.js`, `lib/*.js`, `LICENSE`), pins
+  license/version/integrity/registry provenance/file digests and rejects
+  missing/extra/tampered/unexpected/other node_modules/dev-dependency content
+  while preserving deterministic build/manifest/checksum/extraction
+  (633,078 bytes, 232 manifest entries/233 tar entries, SHA-256
+  `9f83433b80d33985827c825be0094cd2e9aafc05c1aadeb5dc459ae9b2d508ae`,
+  byte-identical same-host rebuild). `release-archive.test.mjs` passes 15/15.
+  `check-consumer-smoke.mjs`/tests (5/5) run extracted archive and fresh
+  runtime-only checkout (exact staged installed runtime closure, no dev deps)
+  under isolated HOME/project/temp and minimal PATH with failing npm/npx stubs;
+  checks pass (17 top-level checks; capability list/show/doctor plus
+  init/doctor/plan/apply/rollback, standalone/copy/symlink/upgrade/format) with
+  isolated HOME unchanged and workspace cleaned.
+- **Catalog and truthful docs (OB-8):** `check-catalog` records the exact
+  runtime dependency/archive prerequisites and validates dependency pin drift
+  while staying 15 checks/4 profiles/7 intentional differences, static
+  (11/11 tests). Updated README, CONTRIBUTING, SECURITY, threat model,
+  release-archive guide, architecture, CLI contract and check-catalog evidence
+  for one pinned MIT dependency, archive closure/license/provenance, offline
+  smoke prerequisites/limits, CLI confinement and residual supply-chain/
+  scanner/update/rollback limits; no publication claim. Historical/undeclared
+  docs outside the 26-file scope were left untouched and are noted in the
+  evidence limits. `docs/evals/cli-commander-pilot.md` records exact commands,
+  counts, dependency/archive metadata, measured cold startup/typecheck/
+  boundaries/test samples under the #116 protocol (single host, raw samples, no
+  threshold/superiority claim, archive bytes/footprint, owned parser delta) and
+  observed-vs-unverified limits (no Linux/Windows local, no live release/
+  publication, no full CLI migration, no scanner clean claim, no OS network
+  namespace/signal test).
+- **Non-goals preserved (OB-9/OB-10):** no other command-family migration, UX/
+  help/option/verb drift, second dependency/script/CI/bundler/tag/publish,
+  schema/authority/activation/evidence/review/policy/agent change, historical
+  evidence rewrite, `docs/README.md` edit or paid/model/network draw; local
+  Conventional Commit only, no push.

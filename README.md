@@ -91,10 +91,16 @@ Expected: the host loads the skill, inspects existing files, asks one material q
 
 ### 5. Local preview archive (not a published release)
 
-There is no npm/registry package, published tarball or global installer. The deterministic preview archive builder/verifier and safe extractor are local maintainer tooling (Node built-ins only); full commands are in the [release archive guide](docs/guides/release-archive.md#commands-all-model-free).
+There is no npm/registry package, published tarball or global installer. The
+deterministic preview archive builder/verifier and safe extractor are local
+maintainer tooling (Node built-ins only); one exact-pinned runtime dependency
+(`commander@15.1.0`, MIT, confined to `src/cli`) is installed by `npm ci` and
+included in the archive as an allowlisted runtime closure with its license and
+pinned provenance. Full commands are in the [release archive guide](docs/guides/release-archive.md#commands-all-model-free).
 
 ```sh
 SRC="${SRC:-$HOME/src/peritia}"
+cd "$SRC" && npm ci --ignore-scripts --no-audit --no-fund
 TMP=$(mktemp -d)
 node "$SRC/scripts/release-archive.mjs" build --root "$SRC" --tag v1.0.0 \
   --source-commit "$(git -C "$SRC" rev-parse HEAD)" \
@@ -167,7 +173,7 @@ Skills work when a host loads `SKILL.md`; no repository layout change is require
 
 ## Package identity and distribution
 
-`package.json` keeps the compatibility name/version `agent-skills@1.0.0` (`private: true`) with `bin.peritia` -> `bin/peritia.mjs` and Node `>=24` ([ADR-0001](docs/decisions/ADR-0001-peritia-identity.md)); runtime dependencies are zero and pinned dev tooling is development-only. The repository is the only source: no published release artifact, npm/registry package, published tarball, global installer or automated publication exists. Local preview archive build/verify/extract and the draft GitHub Release workflow with a human publication gate are documented in the [release archive guide](docs/guides/release-archive.md#package-identity-and-distribution); package identity detail and distribution status live there and in the [roadmap](docs/roadmap.md).
+`package.json` keeps the compatibility name/version `agent-skills@1.0.0` (`private: true`) with `bin.peritia` -> `bin/peritia.mjs` and Node `>=24` ([ADR-0001](docs/decisions/ADR-0001-peritia-identity.md)); it declares one exact-pinned runtime dependency, `commander@15.1.0` (MIT, zero transitive runtime dependencies, lockfile integrity, confined to `src/cli/**` by [ADR-0011](docs/decisions/ADR-0011-commander-cli-runtime-dependency.md) for the bounded read-only `capability list|show|doctor` CLI pilot), and pinned dev tooling that remains development-only. The preview release archive remains self-contained and offline after extraction with no npm install: it includes only the allowlisted `node_modules/commander` runtime closure (`package.json`, `index.js`, `lib/*.js`, `LICENSE`) with pinned license/integrity/provenance metadata, and the clean-consumer smoke stages the same runtime-only closure from an `npm ci` checkout without dev dependencies. The repository is the only source: no published release artifact, npm/registry package, published tarball, global installer or automated publication exists. Local preview archive build/verify/extract and the draft GitHub Release workflow with a human publication gate are documented in the [release archive guide](docs/guides/release-archive.md#package-identity-and-distribution); package identity detail and distribution status live there and in the [roadmap](docs/roadmap.md).
 
 ## Documentation
 

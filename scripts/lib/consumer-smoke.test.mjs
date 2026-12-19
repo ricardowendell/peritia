@@ -41,8 +41,15 @@ test("clean consumer smoke passes from extracted archive and fresh runtime-only 
   const result = runConsumerSmoke({ repoRoot: REPO })
   assert.equal(result.ok, true, JSON.stringify(result.findings ?? []))
   assert.deepEqual(result.findings, [])
-  assert.equal(result.modes.archive.noNodeModules, true)
-  assert.equal(result.modes["fresh-checkout"].noNodeModules, true)
+  assert.equal(result.modes.archive.runtimeDependencyOnly, true)
+  assert.equal(result.modes.archive.noDevDependencies, true)
+  assert.deepEqual(result.modes.archive.dependencyClosure.topLevel, ["commander"])
+  assert.equal(result.modes.archive.dependencyClosure.files.length, 9)
+  assert.ok(
+    result.modes.archive.dependencyClosure.files.includes("node_modules/commander/LICENSE"),
+  )
+  assert.equal(result.modes["fresh-checkout"].runtimeDependencyOnly, true)
+  assert.equal(result.modes["fresh-checkout"].noDevDependencies, true)
   assert.equal(result.modes["fresh-checkout"].hasGit, false)
   assert.equal(result.modes["fresh-checkout"].hasBacklog, false)
   assert.equal(result.modes["fresh-checkout"].hasEvals, false)
@@ -52,13 +59,23 @@ test("clean consumer smoke passes from extracted archive and fresh runtime-only 
   assert.equal(result.archive.formatVersion, 1)
   assert.equal(result.archive.package.name, "agent-skills")
   assert.equal(result.archive.package.version, "1.0.0")
+  assert.equal(result.archive.dependency.name, "commander")
+  assert.equal(result.archive.dependency.version, "15.1.0")
+  assert.equal(result.archive.dependency.license, "MIT")
+  assert.match(result.archive.dependency.integrity, /^sha512-[A-Za-z0-9+/=]+$/)
   assert.ok(result.archive.sha256.match(/^[0-9a-f]{64}$/))
   assert.ok(result.archive.bytes > 1000)
+  for (const label of ["capability-list", "capability-show", "capability-doctor", "no-npm-or-global-tools"]) {
+    assert.ok(result.modes.archive.checks.includes(label), `archive smoke missing ${label}`)
+    assert.ok(result.modes["fresh-checkout"].checks.includes(label), `fresh-checkout smoke missing ${label}`)
+  }
 
   for (const label of [
+    "archive:allowlisted-runtime-dependency-closure",
     "archive:peritia-version-and-help",
     "archive:capability-read-only",
     "archive:init-doctor-plan-apply-rollback",
+    "fresh-checkout:staged-runtime-dependency-closure",
     "fresh-checkout:peritia-version-and-help",
     "fresh-checkout:capability-read-only",
     "fresh-checkout:init-doctor-plan-apply-rollback",

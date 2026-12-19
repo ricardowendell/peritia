@@ -146,11 +146,20 @@ This is a solo-maintained project with best-effort support; there is no SLA,
   draft reruns. A human publishes the draft. Admin protection settings (tag/
   release environment protection, rulesets, Dependabot/CodeQL/secret scanning)
   are proposed/unverified human follow-ups, not auto-configured here.
-- **Supply chain:** zero runtime dependencies; four exact-pinned devDependencies
-  with a committed lockfile and `npm ci --ignore-scripts --no-audit --no-fund`;
-  the release archive uses Node built-ins only and changes no dependency or
-  lockfile. No dependency/advisory scanner is adopted and no clean scan is
-  claimed. GitHub admin/scanner settings remain human follow-ups.
+- **Supply chain:** one exact-pinned runtime dependency `commander@15.1.0`
+  (MIT, Node `>=22.12.0`, zero transitive runtime dependencies, lockfile
+  integrity, confined to `src/cli/**` by dependency-cruiser
+  `cli-library-confinement` and ADR-0011) plus four exact-pinned devDependencies
+  with a committed lockfile and `npm ci --ignore-scripts --no-audit --no-fund`.
+  The release archive builder/verifier uses Node built-ins only and ships only
+  the allowlisted commander runtime closure (`package.json`, `index.js`,
+  `lib/*.js`, `LICENSE`) with pinned license/integrity/provenance metadata; no
+  other node_modules or dev dependency is copied. No dependency/advisory scanner
+  is adopted and no clean scan or network guarantee is claimed; the archive is
+  unsigned and registry/network compromise during `npm ci` plus maintenance
+  trust remain residual risks. Updating Commander is a human-gated exact-pin
+  bump (or rollback) with the frozen CLI contract, confinement, archive and
+  smoke tests re-run. GitHub admin/scanner settings remain human follow-ups.
 - **Publication/retention:** persisting, indexing or bundling evidence must not
   raise its provenance or drop redaction/retention constraints (#117–#119).
   Release publication remains human-gated: no artifact is published by CI and
@@ -170,6 +179,10 @@ This is a solo-maintained project with best-effort support; there is no SLA,
   [`scripts/lib/consumer-smoke.test.mjs`](scripts/lib/consumer-smoke.test.mjs),
   [`docs/guides/release-archive.md`](docs/guides/release-archive.md) and
   [`docs/evals/release-archive.md`](docs/evals/release-archive.md).
+- Commander CLI pilot/confinement tests:
+  [`scripts/lib/cli-pilot.test.mjs`](scripts/lib/cli-pilot.test.mjs),
+  [`scripts/lib/cli-contract.test.mjs`](scripts/lib/cli-contract.test.mjs) and
+  [`docs/evals/cli-commander-pilot.md`](docs/evals/cli-commander-pilot.md).
 - Threat model, risk register, supply-chain policy and #117–#119 constraints:
   [`docs/security/threat-model.md`](docs/security/threat-model.md).
 - Model-free commands, observed results, verified vs human admin items and

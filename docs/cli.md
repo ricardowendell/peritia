@@ -14,12 +14,17 @@ CLI3 (`V2.11.0`, issue #88), CLI2 (`V2.11.0`, issue #87), CLI1 (`V2.10.0`, issue
 commands `peritia init` and `peritia doctor` (`SPEC-0172`), plus the `V2.20.0`
 explicit enforced review boundary behind `peritia review gate --enforce`
 (`SPEC-0173`). One local,
-dependency-free entry point forwarding existing evaluation/model-free and
+thin entry point forwarding existing evaluation/model-free and
 explicit paid/model operations, evidence/review operations, read-only
 spec/implementation/decision/helper and bootstrap inspection operations,
 read-only capability discovery/doctor and plan-only activation planning,
 first-run project profile writing/project doctor, and explicit authorized
-project-local activation apply/rollback to the existing scripts. The
+project-local activation apply/rollback to the existing scripts. The bounded
+read-only `capability list|show|doctor` family is parsed through the typed
+Commander registry in `src/cli/**` (`SPEC-0195`/ADR-0011) and `bin/peritia.mjs`
+is its thin launcher plus static dispatch for every other command; no other
+command family is migrated and the frozen `cli-contract-v1` behavior is
+unchanged. The
 legacy `scripts/*.mjs` entry points remain authoritative; global installer,
 sync, npm/registry packaging, automated publication and other authority
 operations remain deferred/unavailable (the preview deterministic release
@@ -35,11 +40,18 @@ page.
 ## Runtime and entry point
 
 - Node 24 ESM (same as CI; `package.json` `engines.node: ">=24"`; tested on
-  v24.22.3). No runtime dependencies, npm/registry release, global install or
-  claimed published artifact; the preview release archive builder/verifier and
-  draft workflow are documented in
+  v24.22.3). One exact-pinned runtime dependency, `commander@15.1.0` (MIT,
+  Node `>=22.12.0`, zero transitive runtime dependencies, lockfile integrity),
+  is imported only under `src/cli/**` for the bounded `capability
+  list|show|doctor` CLI pilot (ADR-0011, enforced by the
+  `cli-library-confinement` boundary rule); there is no other runtime
+  dependency and no npm/registry release, global install or claimed published
+  artifact. The preview release archive includes only the allowlisted Commander
+  runtime closure (`package.json`, `index.js`, `lib/*.js`, `LICENSE`) with
+  pinned license/provenance metadata and runs offline without npm install; its
+  builder/verifier and draft workflow are documented in
   [`guides/release-archive.md`](guides/release-archive.md) and are not
-  `peritia` CLI verbs.
+  `peritia` CLI verbs. Pinned development tooling remains development-only.
 - Entry point: `bin/peritia.mjs`, exposed in the local package as
   `bin.peritia`. In a checkout run it with `./bin/peritia.mjs` or
   `node bin/peritia.mjs`.
@@ -90,7 +102,9 @@ page.
   bootstrap skill's `harness-state.mjs`/`bootstrap-rust.mjs`); no shell, no
   string interpolation, no flag rewriting, no JSON wrapper. Child stdout/stderr
   are inherited unchanged; child exit codes are preserved; a child signal is
-  re-raised on the wrapper.
+  re-raised on the wrapper. For the Commander `capability` pilot the typed
+  definitions in `src/cli/**` validate/translate argv and return the unchanged
+  `[verb, ...args]` forward request; no other command family uses Commander.
 - **Output:** help/version and successful child output go to stdout; wrapper
   diagnostics go to stderr. No banner, ANSI, prompt or extra JSON wrapper; no
   fake JSON on operations without a verified machine contract.
@@ -342,6 +356,21 @@ project-local write operations in this slice.
 | `peritia activation plan [options]` | `scripts/capability-profile.mjs [...]` | **plan-only** resolution of `.peritia/profile.json` v1 over indexed skill metadata and observed project-local native roots; shares the activation observation/managed-ownership model (reads prior receipt/backup read-only) so its digest matches authorized fresh/replace/repeat apply flows; never takes the activation lock; flags `--profile <path>`, `--project <dir>`, `--skills <dir>`, `--skills-index <path>`, `--host <list>`, `--json`; deterministic plan with no writes/apply/install/remove/global mutation; exits 0 no blocking findings, 1 findings/conflicts, 2 usage/read/JSON parse error |
 | `peritia activation apply [options]` | `scripts/activation-apply.mjs [...]` | **explicit authorized project-local activation apply**; requires exact `--plan-digest <sha256:...>` plus `--yes`, refuses stale/mismatched/blocking/conflict/unsafe/drifted plans and incomplete/interrupted journals (exit 1, zero writes, no automatic retry) with zero writes; holds the cooperative exclusive project lock `.peritia/activation/lock/owner.json` (versioned owner metadata/token; live/unreadable/malformed/unknown-version lock refuses exit 1 with zero writes; verified stale locks reclaimed with atomic claim/recheck/restore; only own token released in finally), revalidates ancestor path chain/exact target immediately before every mutation/state write/compensation with no-clobber create-link and fail-closed race refusals; flags `--project <dir>`, `--plan-digest <digest>`, `--yes`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; writes only bounded durable `.peritia/activation/journal.json` (kind/schema version/phase/ordered operation expectations/digest) then `.peritia/activation/backup.json` before mutation using same-directory exclusive temp + file fsync + atomic rename + parent-directory fsync where supported (fails closed before mutation if durability cannot be established), exact native project-root symlinks (`.opencode/skills`, `.github/skills`, `.claude/skills`), and `.peritia/activation/receipt.json` schema `1.0.0`; repeats/skip-only plans are no-ops; on failure attempts compensation only on matching produced state, observes every transaction target via lstat/readlink and reports verified restoration only when every touched target matches its expected preimage, otherwise `recovery-required` with expected/observed state, affected targets, deduplicated original/compensation errors and next steps; prior applied receipt/backup restored on verified failure or preserved in journal `previous` on recovery-required; failure-receipt write errors are diagnostics without masking the outcome; exits 0 applied/no-op, 1 refused/failed (including lock-busy/lock-malformed/lock-incompatible/lock-unsafe/lock-unreadable, revalidation race, incomplete journal, `recovery-required` or verified restoration), 2 usage/read/parse/version-incompatible/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
 | `peritia activation rollback [options]` | `scripts/activation-rollback.mjs [...]` | **drift-refusing project-local rollback/recovery** of the latest transaction; holds the same cooperative exclusive project lock for the invocation with live/unreadable/malformed/unknown-version refusal, safe stale reclaim and own-token finally release; flags `--project <dir>`, `--profile <path>`, `--skills <dir>`, `--skills-index <path>`, `--created-at <iso>`, `--json`; reads receipt/backup/journal, observes every transaction target, revalidates ancestor chain/target immediately before every unlink/mutation/rename/state write/compensation, verifies matching preimage/applied postimage, reconciles/restores only matching targets for interrupted transactions (including rolling-back recovery), restores/continues prior rollback ownership, marks receipt `rolled_back` and finalizes journal, repeats as verified idempotent no-op, and refuses missing/non-applied/malformed/version-incompatible/incomplete-required/drift/unexpected/unreadable state with zero removals; on failure attempts compensation only on matching attempted-rollback state, observes every transaction target against the applied postimage and reports verified prior-state recovery or `recovery-required` with expected/observed state, affected targets, deduplicated errors and next steps, never claiming unverified reversion and keeping the applied receipt/backup; exits 0 rolled_back/noop, 1 lock-busy/lock-malformed/lock-incompatible/lock-unsafe/lock-unreadable, missing/non-applied/incomplete-journal/drift/revalidation race/failure (verified recovery or recovery-required), 2 usage/read/parse/malformed/version-incompatible/invalid timestamp; wrapper validates option syntax/help/usage exit 2 without a child |
+
+**Commander capability pilot (`SPEC-0195`, ADR-0011).**
+`peritia capability list|show|doctor` is parsed by a single typed Commander
+definition in `src/cli/` (`registry.ts`, `commands/capabilities.ts`,
+`errors.ts`, `main.ts`) with `exitOverride`/captured `configureOutput` and no
+`process.exit`, filesystem or policy effects; `bin/peritia.mjs` lazily imports
+it only for this family and remains a thin launcher. Help/usage/version text,
+wrapper exit-2 errors with empty stdout, no-child behavior, JSON/comma/path/`--`
+handling, duplicate/option syntax errors and child stdout/stderr/exit
+passthrough are preserved exactly against the frozen `cli-contract-v1`
+fixture/tests; the handler forwards the original verb argv unchanged to
+`scripts/capability-discovery.mjs` and adds no verbs/options/aliases/UX or
+trust. Commander is imported only under `src/cli/**` and enforced by the
+`cli-library-confinement` dependency-cruiser rule. Full command-family
+migration remains deferred; other command families retain static dispatch.
 
 **CLI4 authority boundary.** Capability discovery/list/show/doctor and activation
 plan are strictly read-only/plan-only: they never write files, apply or sync
@@ -657,7 +686,7 @@ plan-only capability helpers described above.
 | CLI1 | #86 | shipped in `V2.10.0` | `peritia review packet`, `peritia review gate`, `peritia evidence run`, `peritia evidence audit` with verified file/JSON contracts | `review-packet`, `check-review-gate`, `check-eval-run`, `check-evidence` |
 | CLI2 | #87 | shipped in `V2.11.0` | `peritia eval run`, `peritia eval compare`, `peritia eval inspect`, `peritia eval economics` with explicit paid/model boundaries and verified legacy flags/contracts | `eval.mjs` run/compare/inspect, `audit-eval-economics.mjs` |
 | CLI3 | #88 | read-only slice shipped in `V2.11.0` (this slice; authority/apply deferred, #88 open) | `peritia spec check/contract/frontier/project`, `peritia implementation contract/receipt`, `peritia bootstrap state --json` and `bootstrap rust` read-only/plan-only | `spec-check`, `spec-contract`, `decision-frontier`, `domain-projection`, `implementation-contract`, `implementation-receipt`, `harness-state`, `bootstrap-rust` |
-| CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
+| CLI4 | #89 | read-only slice delivered in the `V2.16.0` horizon; `capability list|show|doctor` now uses the bounded typed Commander pilot (`SPEC-0195`/ADR-0011) | `peritia capability list/show/doctor` (read-only discovery/doctor) and `peritia activation plan` (plan-only) | `capability-discovery.mjs` (new read-only entry point), `capability-profile.mjs` (SPEC-0164) |
 | First-run | SPEC-0172 | delivered in `V2.19.0` (explicit project profile writer + read-only project doctor) | `peritia init` and `peritia doctor` | `profile-init.mjs`, `project-doctor.mjs` |
 | Activation apply/rollback | #89/#69 (SPEC-0176, SPEC-0179 recovery integrity, SPEC-0182 durable journal/recovery status, SPEC-0183 exclusive lock/race hardening) | delivered in `V2.21.0` with `V2.23.0` observed recovery reporting and `V2.24.0` bounded durable intent journal/reconciliation + read-only doctor status + cooperative exclusive project lock/stale-lock safety/path-target revalidation (explicit authorized project-local apply/rollback with journal+preimage backup before mutation, fsync/atomic-rename ordering where supported, schema 1.0.0 receipt, verified restoration vs `recovery-required` with next steps, drift refusal, prior ownership preservation and idempotent recovery; lock-busy/malformed/unknown/permission refusal exit 1 zero writes, safe stale reclaim and no-clobber/fail-closed races; POSIX macOS/Linux cooperative scope with documented same-user residual limits; process-termination vs power-loss limits documented; no new recovery CLI; global installer/npm/registry/automated publication/#70 remain planned or separate preview release tooling) | `peritia activation apply`, `peritia activation rollback` and read-only `peritia doctor` activation status | `activation-apply.mjs`, `activation-rollback.mjs`, `project-doctor.mjs` (+ `scripts/lib/activation-io.mjs`, pure `src/capabilities/profiles/activation.ts`, `first-run.ts`) |
 
@@ -688,12 +717,18 @@ npm run release:check
 ```
 
 `verify`/`extract` exit 0 valid, 1 verification/security/tamper/tag/version/
-CHANGELOG/unsupported-format mismatch, 2 usage/read/parse error; verification
-does not execute archive code and extraction verifies before writing to a fresh
-destination. `check-consumer-smoke` builds/accepts the archive, safely extracts
-it, runs isolated-HOME public CLI `init`/`doctor`/`activation plan`/`apply`/
-`rollback`, standalone skill copy, copy/symlink and upgrade/rollback checks
-without `node_modules`/dev tooling. `.github/workflows/release.yml` is triggered
+CHANGELOG/unsupported-format/dependency-provenance mismatch, 2 usage/read/parse
+error; verification does not execute archive code and extraction verifies
+before writing to a fresh destination. `check-consumer-smoke` builds/accepts the
+archive (after `npm ci --ignore-scripts --no-audit --no-fund` installed the
+pinned runtime `commander@15.1.0` closure and dev tooling), safely extracts it,
+verifies the extracted archive contains exactly the allowlisted
+`node_modules/commander` closure, and runs isolated-HOME/minimal-PATH public CLI
+`capability list|show|doctor`, `init`/`doctor`/`activation plan`/`apply`/
+`rollback`, standalone skill copy, copy/symlink and upgrade/rollback checks with
+no npm/global tools/network in smoke and without dev dependencies; the fresh
+runtime-only checkout stages the exact installed runtime closure.
+`.github/workflows/release.yml` is triggered
 by `v*` tags, has top-level read and job-scoped `contents: write` only for the
 release job, pinned actions, no secrets/PR/fork triggers, and uploads only a
 **draft** GitHub Release for human publication (never auto-publishes/auto-tags/

@@ -2,7 +2,9 @@
 
 Status: **V2.25.0 preview release-readiness slice** (`SPEC-0184`; issue #71
 first slice, coordinating #110 consumer smoke and #111 release-artifact
-security). This guide documents the deterministic, model-free release archive
+security), extended by `V2.28.0` `SPEC-0195`/ADR-0011 with the exact-pinned
+allowlisted `commander@15.1.0` runtime dependency closure (offline zero-install
+consumption preserved). This guide documents the deterministic, model-free release archive
 builder/verifier, its explicit runtime allowlist and exclusions, the clean
 consumer smoke, and the tag-triggered **draft** GitHub Release workflow. It is
 a local preview: there is no npm package, registry publication, global
@@ -28,23 +30,33 @@ recorded in [`ADR-0001`](../decisions/ADR-0001-peritia-identity.md): renaming
 published package/command surfaces is deferred until external-consumer evidence
 justifies a breaking change. The repository is the only source; there is no
 registry package, global installer, marketplace distribution or claimed
-published release artifact. Runtime dependencies remain zero.
+published release artifact. The single runtime dependency is one exact pin,
+`commander@15.1.0` (MIT, zero transitive runtime dependencies, lockfile
+integrity), confined to `src/cli/**` by ADR-0011 and shipped in the archive as
+the allowlisted runtime closure with pinned license/provenance; there is no
+consumer npm install or network requirement at runtime.
 
-Development-only tooling is pinned separately: V2.12.0 added
+Pinned development tooling is separate: V2.12.0 added
 `typescript`/`@types/node` for the bounded TypeScript core pilot (and the
 later typed profile/activation core), and V2.13.0 added
 `dependency-cruiser` with `@swc/core` as its TypeScript parser for the
 architecture boundary gate. V2.25.0 added this deterministic Node-builtins-only
 preview archive builder/verifier, clean-consumer smoke and tag-triggered
 **draft** GitHub Release workflow with a human publication gate (no npm
-publication, registry release, tarball distribution or automatic publish). The
-[roadmap](../roadmap.md) tracks horizon status and history.
+publication, registry release, tarball distribution or automatic publish).
+V2.28.0 (`SPEC-0195`) promoted `commander@15.1.0` to the sole exact runtime
+dependency for the bounded read-only `capability list|show|doctor` CLI pilot;
+`npm ci --ignore-scripts --no-audit --no-fund` installs it with the pinned dev
+tooling, and `scripts/lib/release-archive.mjs` archives only its allowlisted
+runtime closure. The [roadmap](../roadmap.md) tracks horizon status and history.
 
 ## What the archive is
 
 `node scripts/release-archive.mjs build` writes a deterministic `.tar.gz` and an
-external SHA-256 checksum file using **Node built-ins only** (no system `tar`,
-no shell, no model, no network, no runtime dependency):
+external SHA-256 checksum file using **Node built-ins only** for the builder
+(no system `tar`, no shell, no model, no network; the builder has no runtime
+dependency of its own, independent of the allowlisted Commander closure it
+ships):
 
 - **Normalized ustar tar + fixed-header gzip.** Entries are sorted
   lexicographically by relative POSIX path; only regular files are allowed;
@@ -58,11 +70,15 @@ no shell, no model, no network, no runtime dependency):
 - **In-archive manifest** `release-manifest.json` (at archive root, sorted with
   the other entries) with `formatVersion: 1`, format
   `peritia-release-archive`, package `name`/`version`, `source` metadata
-  (`tag`, `commit`, `validated`), ordered `entries` (`path`, `type`, `mode`,
+  (`tag`, `commit`, `validated`), additive `dependencies` metadata for the
+  allowlisted runtime dependency (name, exact version, MIT license, lockfile
+  integrity, registry/resolved/repository/engines/ADR provenance and ordered
+  pinned file digests/sizes), ordered `entries` (`path`, `type`, `mode`,
   `modeOctal`, `size`, `sha256`), canonical `allowlist` metadata
-  (entries + exclusions + rationale) and archive gzip/normalization/limits
-  metadata. The manifest does not list its own digest; verification requires
-  exactly one manifest entry and compares every other archive entry to it.
+  (entries + dependency file allowlist + exclusions + rationale) and archive
+  gzip/normalization/limits metadata. The manifest does not list its own digest;
+  verification requires exactly one manifest entry and compares every other
+  archive entry to it.
 - **External checksum** `<archive>.sha256` in the standard
   `<64-hex-sha256>  <filename>` single-line format.
 - **Release tag and notes validation.** A release tag must be `vX.Y.Z`
@@ -79,20 +95,21 @@ and public metadata:
 
 | Included path/root | Why |
 | --- | --- |
-| `bin/peritia.mjs` | Public CLI entry point (static dispatch, help/version, init/doctor/capability/activation commands). |
-| `src/` | Strict TypeScript capability/profile/contract runtime imported by CLI scripts through Node 24 type stripping. |
+| `bin/peritia.mjs` | Public CLI entry point (thin launcher routing the `capability` Commander pilot through `src/cli/**` plus static dispatch/help/version for other commands; source-built at release from an `npm ci` checkout because the Commander closure is archived). |
+| `src/` | Strict TypeScript capability/profile/contract runtime plus the confined `src/cli/**` Commander pilot imported by CLI scripts through Node 24 type stripping. |
 | `scripts/` (`RUNTIME_SCRIPT_FILES`: 19 wrapped public CLI scripts; `RUNTIME_LIBRARY_FILES`: the explicit 37-module transitive import closure under `scripts/lib`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
 | `skills/` | First-party authored skills, references, bundled skill-local scripts and templates. Tests, eval corpora and fixture trees are excluded. |
 | `contracts/` | Public evidence/review contract READMEs and JSON schema; fixture and E3 experimental corpora are excluded. |
-| `skills.index.json`, `companion-skills.json`, `package.json` | Profile/init/doctor/capability metadata and the package name/version read by `peritia --version`. |
+| `skills.index.json`, `companion-skills.json`, `package.json` | Profile/init/doctor/capability metadata and the package name/version/one pinned runtime dependency read by `peritia --version` and CLI scripts. |
 | `LICENSE`, `README.md`, `SECURITY.md`, `CHANGELOG.md` | Public license, overview, security policy and release-notes source. |
+| `node_modules/commander/{package.json,index.js,lib/*.js,LICENSE}` | Exact allowlisted runtime dependency closure for `commander@15.1.0` (MIT, zero transitive runtime deps): 9 files with pinned SHA-256/size, license, lockfile integrity and registry/repository provenance in the manifest. `Readme.md`, `typings/index.d.ts`, `package-support.json` and every other `node_modules`/dev dependency are excluded. |
 
 Explicit exclusions (documented with reasons in manifest metadata and matched
 by path/content rules):
 
 | Excluded | Why |
 | --- | --- |
-| `.git/`, `node_modules/`, `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`, `.github/`, `.githooks/`, `.opencode/`, `.peritia/`, `.pdlc/`, `.lane/` | VCS/development tooling and local repository/project state are not consumer runtime. |
+| `.git/`, `node_modules/` (except the exact allowlisted Commander closure), `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`, `.github/`, `.githooks/`, `.opencode/`, `.peritia/`, `.pdlc/`, `.lane/` | VCS/development tooling and local repository/project state are not consumer runtime; the lockfile is not shipped and its single runtime dependency integrity/provenance is recorded in the archive manifest. |
 | `backlog/`, `runs/`, `evals/`, `docs/` | Working queue, local run/private store, eval answer keys/fixtures and repository docs/evidence are not needed by the consumer CLI/skills. |
 | `**/*.test.*`, `**/fixtures/**`, `**/__pycache__/**`, `skills/**/evals/**`, `contracts/review/e3/**`, `scripts/lib/*` outside `RUNTIME_LIBRARY_FILES` | Tests, fixture trees, bytecode caches, experimental answer-key corpora, unreachable dev/maintainer helpers and release tooling itself are development-only. |
 | `.env*`, `credentials*`, `secrets*`, `answers*`, `cases.md`, `references/evals.md`, `*.pem`, `*.key` and credential-like content heuristics | Answer-key/credential material must never ship; builds and verification fail closed on credential-like content (`PRIVATE KEY` headers, AWS/GitHub/API/Slack-style tokens, credential assignments). |
@@ -114,6 +131,13 @@ unbounded allocation. Verification also enforces canonical file modes
 the fixed gzip header bytes.
 
 ## Commands (all model-free)
+
+**Prerequisite for `build`/`release:check`:** run
+`npm ci --ignore-scripts --no-audit --no-fund` once in the checkout so the
+exact runtime `commander@15.1.0` closure and pinned dev tooling are installed.
+The archive builder/verifier and smoke then run offline with Node built-ins
+only; the runtime-only checkout stages the already-installed runtime closure
+and never copies dev dependencies or runs npm/network in smoke.
 
 ```sh
 # Validate a release tag against package.json and CHANGELOG.md
@@ -174,18 +198,30 @@ in `finally` (`--keep` retains it for inspection).
 5. Skills can be consumed by copying a standalone skill directory (for example
    `skills/review-code`) into a host skill root, or by symlinking the extracted
    skill directory into a project-local native root. The archive is
-   self-contained without `node_modules`, `.git`, `backlog` or dev tooling.
+   self-contained without a full `node_modules` tree, `.git`, `backlog` or dev
+   tooling: it contains only the exact allowlisted `node_modules/commander`
+   runtime closure (`package.json`, `index.js`, `lib/*.js`, `LICENSE`).
 
 `scripts/check-consumer-smoke.mjs` proves these flows model-free:
 
 - extracts the archive into a fresh temp directory after checksum/manifest
-  verification;
-- runs `peritia --version`/`--help`, read-only `capability list`/`doctor`, and
-  a temp project `init` -> `doctor` -> `activation plan` ->
+  verification and asserts the exact allowlisted Commander closure (no
+  `Readme.md`/typings/dev dependencies or other `node_modules`);
+- runs `peritia --version`/`--help`, read-only `capability list`/`show`/`doctor`,
+  and a temp project `init` -> `doctor` -> `activation plan` ->
   `apply --plan-digest <digest> --yes --created-at ...` -> `rollback` with
   actual exit/stdout/JSON/state-file assertions;
 - repeats the same smoke from a fresh **runtime-only checkout copy** (no
-  `node_modules`/`.git`/`backlog`/`evals`), not just the extracted archive;
+  `.git`/`backlog`/`evals`/dev tooling) that stages exactly the installed
+  runtime dependency closure from the already-`npm ci`'d checkout; no dev
+  dependencies are copied;
+- uses isolated `HOME`/`XDG_*`/`TMPDIR`/project directories and a minimal
+  isolated `PATH` containing only failing `npm`/`npx` stubs, so smoke proves no
+  global tools/npm are invoked (the stubs log and fail closed if called); it
+  snapshots the isolated HOME before/after and asserts it is unchanged (no
+  global/personal root mutation, no real user project touched); temp workspaces
+  are removed in `finally`. This is offline execution of network-free commands,
+  not an OS-level network namespace/sandbox claim;
 - copies a standalone skill and runs `skill lint` / `capability show`, consumes
   the extracted archive via copy and via symlink, and consumes a skill via a
   project-local host-root symlink;
@@ -197,7 +233,7 @@ in `finally` (`--keep` retains it for inspection).
   verification reports `unsupported-format-version`, and confirms safe
   extraction refuses without creating output;
 - uses isolated `HOME`/`XDG_*`/`TMPDIR`/project directories, snapshots the
-  isolated HOME before/after, and asserts it is unchanged (no global/personal
+  isolated HOME before/after and asserts it is unchanged (no global/personal
   root mutation, no real user project touched). Temp workspaces are removed in
   `finally`.
 
@@ -218,7 +254,10 @@ are refused before extraction; there is no migration or auto-upgrade.
 ## Supported runtime and platforms
 
 - Node 24+ (uses ESM, `node:zlib`, `node:crypto`, `node:fs`; verified locally on
-  macOS arm64 Node `v24.22.3`, CI pinned to `ubuntu-24.04`/Node 24).
+  macOS arm64 Node `v24.22.3`, CI pinned to `ubuntu-24.04`/Node 24). The
+  extracted archive ships the allowlisted `commander@15.1.0` MIT closure
+  (engines Node `>=22.12.0`) at `node_modules/commander`; no other runtime
+  dependency exists.
 - POSIX-like local filesystems (macOS/Linux); no Windows-specific path,
   ACL/xattr, NFS/cross-user/distributed lock or network filesystem guarantee is
   claimed. No platform binaries, native adapters, npm/registry package or
@@ -272,10 +311,13 @@ human-published GitHub Release plus checksum comparison and this verifier.
   `extra-entry`, `entry-digest-mismatch`, `entry-mode-mismatch`,
   `non-canonical-mode`, `archive-entry-order`, `gzip-header-mismatch`,
   `decompressed-size-exceeded`, `entry-count-exceeded`, `size-limit-exceeded`,
-  `total-size-exceeded`, `missing-required-runtime-file`: the archive is
-  tampered, incomplete, non-normalized or from an unsupported format; rebuild
-  from the tagged source. Gzip/tar parse failures on junk/corrupt/truncated
-  input exit `2`.
+  `total-size-exceeded`, `missing-required-runtime-file`,
+  `manifest-dependency-metadata-mismatch`, `dependency-metadata-mismatch`,
+  `dependency-file-integrity-mismatch`, `unexpected-dependency-file`: the
+  archive is tampered, incomplete, non-normalized, has dependency
+  license/version/provenance or file digest drift, or is from an unsupported
+  format; rebuild from the exact pinned `commander@15.1.0` `npm ci` checkout.
+  Gzip/tar parse failures on junk/corrupt/truncated input exit `2`.
 - `unsafe-path`, `unsafe-entry-type`, `archive-metadata-unnormalized`,
   `forbidden-path`, `forbidden-content`, `not-allowlisted-path`: refuse the
   archive; it contains a path/entry/content outside the runtime allowlist or
@@ -292,10 +334,17 @@ human-published GitHub Release plus checksum comparison and this verifier.
 
 - No npm package, registry release, global installer, native binary or
   marketplace distribution; no typed-core replacement or architecture redesign
-  (#113/#115/#70 remain out of scope).
+  (#113/#115/#70 remain out of scope). Only the confined read-only
+  `capability list|show|doctor` family uses the Commander pilot; no other CLI
+  family is migrated.
 - No cryptographic signing, PKI, attestation, provenance service or SBOM; the
   checksum/manifest detect accidental corruption/tampering relative to the
-  trusted source, not a compromised GitHub account or same-user process.
+  trusted source, not a compromised GitHub account or same-user process. The
+  pinned Commander license/integrity/registry metadata is review evidence, not
+  a scanner clean bill of health.
+- Offline smoke means network-free model-free commands with no npm/global tools
+  on an isolated PATH; it does not create an OS network namespace/sandbox and
+  does not test every host integration or Linux/Windows locally.
 - Heuristic credential/content scans are high-confidence but not exhaustive;
   human review remains required before publication.
 - Admin settings (tag/release environment protection, rulesets, scanners) are

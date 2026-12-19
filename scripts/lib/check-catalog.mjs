@@ -38,6 +38,17 @@ export const EFFECT_CLASSES = ["read-only", "local-evidence-read", "temp-fixture
 
 export const TOOL_PREREQUISITES = {
   node: ">=24",
+  dependencies: {
+    commander: "15.1.0",
+  },
+  runtimeDependency: {
+    name: "commander",
+    version: "15.1.0",
+    license: "MIT",
+    engines: ">=22.12.0",
+    archivePolicy:
+      "self-contained allowlisted closure (package.json, index.js, lib/*.js, LICENSE) with pinned integrity/license/provenance metadata; offline smoke with no npm/network",
+  },
   devDependencies: {
     "@swc/core": "1.16.31",
     "@types/node": "24.19.5",
@@ -70,12 +81,14 @@ export const CHECKS = [
     id: "boundaries",
     title: "Architecture dependency-cruiser boundary gate",
     description:
-      "Enforces the executable architecture rules in .dependency-cruiser.mjs over src, scripts, bin and skills/*/scripts.",
+      "Enforces the executable architecture rules in .dependency-cruiser.mjs over src, scripts, bin and skills/*/scripts, including CLI-only commander confinement.",
     modality: "model-free",
     argv: ["depcruise", "--config", ".dependency-cruiser.mjs", "src", "scripts", "bin", "skills/*/scripts"],
     profiles: ["fast", "full", "ci", "hook"],
     classification: "required",
-    prerequisites: ["node_modules installed via npm ci (pinned dependency-cruiser and @swc/core)"],
+    prerequisites: [
+      "node_modules installed via npm ci (pinned dependency-cruiser, @swc/core and runtime commander)",
+    ],
     effect: "read-only",
     timeoutSeconds: 120,
     exitCodes: { 0: "no dependency violations", 1: "boundary violations" },
@@ -133,7 +146,7 @@ export const CHECKS = [
     id: "lib-tests",
     title: "Repository library node:test suite",
     description:
-      "Runs scripts/lib/*.test.mjs, including contract, CLI, capability and check-catalog tests; temporary fixtures only.",
+      "Runs scripts/lib/*.test.mjs, including contract, CLI pilot/CLI, archive/consumer-smoke and check-catalog tests; temporary fixtures only.",
     modality: "model-free",
     argv: ["node", "--test", "scripts/lib/*.test.mjs"],
     profiles: ["full", "ci", "hook"],
@@ -230,12 +243,12 @@ export const CHECKS = [
   {
     id: "typecheck",
     title: "TypeScript strict typecheck",
-    description: "Runs tsc --noEmit over tsconfig.json with the pinned TypeScript toolchain.",
+    description: "Runs tsc --noEmit over tsconfig.json with the pinned TypeScript toolchain (including strict src/cli modules).",
     modality: "model-free",
     argv: ["tsc", "--noEmit"],
     profiles: ["fast", "full", "ci"],
     classification: "required",
-    prerequisites: ["node_modules installed via npm ci (pinned typescript and @types/node)"],
+    prerequisites: ["node_modules installed via npm ci (pinned typescript, @types/node and runtime commander typings)"],
     effect: "read-only",
     timeoutSeconds: 120,
     exitCodes: { 0: "no type errors", 1: "type errors", 2: "usage or config error" },
@@ -368,13 +381,14 @@ export const CHECKS = [
     id: "release-check",
     title: "Portable release archive and clean-consumer smoke",
     description:
-      "Builds or verifies the deterministic Node-builtins-only release archive from the explicit runtime allowlist and runs clean-consumer smoke from the extracted archive and a fresh runtime-only checkout without node_modules or dev dependencies, under isolated HOME/project/temp directories.",
+      "Builds or verifies the deterministic Node-builtins-only release archive from the explicit runtime allowlist (including the exact commander@15.1.0 MIT runtime closure with pinned license/integrity/provenance) and runs clean-consumer smoke from the extracted archive and a fresh runtime-only checkout (exact installed runtime closure staged, no dev dependencies) with isolated HOME/project/temp, minimal PATH and no npm/network.",
     modality: "model-free",
     argv: ["node", "scripts/check-consumer-smoke.mjs"],
     profiles: ["full", "ci"],
     classification: "required",
     prerequisites: [
       "node>=24",
+      "npm ci --ignore-scripts --no-audit --no-fund completed before release-check (commander runtime closure installed for archive/runtime-checkout staging)",
       "writable temporary directory for isolated archive/extraction/smoke fixtures",
     ],
     effect: "temp-fixture-write",
@@ -1068,6 +1082,22 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
   for (const name of Object.keys(actualDevDependencies)) {
     if (!(name in expectedDevDependencies)) {
       add("package-drift", `devDependencies.${name}`, `unexpected development dependency ${name}`)
+    }
+  }
+  const actualDependencies = sources.packageJson?.dependencies ?? {}
+  const expectedDependencies = toolPrerequisites.dependencies ?? {}
+  for (const [name, expected] of Object.entries(expectedDependencies)) {
+    if (actualDependencies[name] !== expected) {
+      add(
+        "package-drift",
+        `dependencies.${name}`,
+        `expected pinned "${expected}", found "${actualDependencies[name] ?? ""}"`,
+      )
+    }
+  }
+  for (const name of Object.keys(actualDependencies)) {
+    if (!(name in expectedDependencies)) {
+      add("package-drift", `dependencies.${name}`, `unexpected runtime dependency ${name}`)
     }
   }
 
