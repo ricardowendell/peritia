@@ -1,9 +1,10 @@
 ---
 id: TASK-218
 title: 'architecture: TypeScript migration rules and boundary ratchet baseline'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T16:16:00Z'
+updated_date: '2026-12-19T18:18:00Z'
 labels:
   - v2
   - architecture
@@ -27,5 +28,5 @@ Origin: #91 P0 ARCH2 first bounded slice (V2.28.0). Establish normative TypeScri
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0192 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; rules/inventory/guardrail fixtures factual and enforceable with no new dependency/policy or source migration.
+- [x] #1 SPEC-0192 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; rules/inventory/guardrail fixtures factual and enforceable with no new dependency/policy or source migration.
 <!-- AC:END -->

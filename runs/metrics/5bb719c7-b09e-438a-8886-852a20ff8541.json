@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "5bb719c7-b09e-438a-8886-852a20ff8541",
+  "slug": "SPEC-0192-typescript-migration-rules-and-boundary-ratchet-baseline",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T17:32:55.477Z",
+      "ended_at": "2026-12-19T17:32:57.589Z",
+      "duration_ms": 2112,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "e50da2eade6761f8cddda17aaad9cfc4f025166075a01b3b0916d21ada7749bf",
+        "head_sha": "5b7beadef958d6267e056c68e77e7d7172ba083b",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-19T18:17:20.068Z",
+      "ended_at": "2026-12-19T18:17:20.228Z",
+      "duration_ms": 160,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "e50da2eade6761f8cddda17aaad9cfc4f025166075a01b3b0916d21ada7749bf",
+        "head_sha": "8042e31a35cd06e801d17942123c90d72d17e78f",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T18:17:20.482Z",
+      "ended_at": "2026-12-19T18:17:21.991Z",
+      "duration_ms": 1509,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "e50da2eade6761f8cddda17aaad9cfc4f025166075a01b3b0916d21ada7749bf",
+        "head_sha": "8042e31a35cd06e801d17942123c90d72d17e78f",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T18:17:21.994Z",
+      "ended_at": "2026-12-19T18:18:43.445Z",
+      "duration_ms": 81451,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "e50da2eade6761f8cddda17aaad9cfc4f025166075a01b3b0916d21ada7749bf",
+        "head_sha": "8042e31a35cd06e801d17942123c90d72d17e78f",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T18:17:20.365Z",
+      "ended_at": "2026-12-19T18:18:43.656Z",
+      "duration_ms": 83291,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "e50da2eade6761f8cddda17aaad9cfc4f025166075a01b3b0916d21ada7749bf",
+        "head_sha": "8042e31a35cd06e801d17942123c90d72d17e78f",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T18:18:44.697Z",
+      "ended_at": "2026-12-19T18:18:45.506Z",
+      "duration_ms": 809,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "e50da2eade6761f8cddda17aaad9cfc4f025166075a01b3b0916d21ada7749bf",
+        "head_sha": "290a2d89f3a25ebc62ff7218122c515c5a93e048",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    }
+  ]
+}
