@@ -12,8 +12,22 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.27.0`. The latest horizons closed on 2026-12-19: `V2.27.0`
-delivered the truthful evidence producer/consumer inventory, accepted
+through `V2.28.0`. The latest horizons closed on 2026-12-19: `V2.28.0`
+delivered the engineering foundation — TypeScript migration rules, reproducible
+typed/legacy/exception inventory and model-free guardrail fixtures
+(SPEC-0192, #91), an independent activation-domain characterization oracle and
+bounded timing baseline without production edits (SPEC-0193, #120 slice 1), a
+frozen `cli-contract-v1` golden contract and human-approved `ADR-0011` for one
+exact-pinned MIT runtime dependency (`commander@15.1.0`) and self-contained
+allowlisted archive distribution (SPEC-0194, #122 slices 1 + decision), the
+bounded strict-TS `src/cli` Commander pilot for `capability list|show|doctor`
+with thin launcher, CLI-only confinement, 9-file archive closure/provenance/
+license/tamper tests/deterministic rebuild and offline consumer smoke
+(SPEC-0195, #122 slices 2–3), and a read-only engineering assessment,
+quality-attribute scenarios, truthful readiness matrix and staged unapproved
+roadmap (SPEC-0196, #112; 49 declared files across the five specs; reviewer
+rejection rounds fixed fixture/inventory/claim/base/coverage/validator/
+assessment issues). `V2.27.0` delivered the truthful evidence producer/consumer inventory, accepted
 `ADR-0010` project-local evidence layout/authority/tracking decisions, pure
 strict-TS store/root/scope contract, thin shared pure/effect evidence-store
 adapter with immutable no-clobber publication/bounded reads/
@@ -43,11 +57,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. `V2.28.0` is the active engineering foundation horizon
-(SPEC-0192–SPEC-0196, #91 TS migration rules/baseline, #120 activation
-characterization, #122 frozen CLI contract + Commander ADR/pilot/self-contained
-archive distribution, and #112 read-only architecture assessment/readiness
-roadmap; no bulk migration/refactor). The product
+plan/apply/rollback. The next horizon awaits a human policy commit. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
@@ -69,11 +79,11 @@ catalog and `docs/decisions/` holds accepted decisions.
 | `inbox/` | raw analyses, processed in place (`status: processed`) |
 | `specs/` | `SPEC-NNNN-*.md` — the durable record of why the harness changed |
 | `specs/active/` | the pdlc work queue; `plan`, `prompt`, `verify` and `merge` read here |
-| `analysis/` | the instruments: the data-pipeline defect and contract corpus, the frozen prose corpus the semantic-preservation oracle reads, and the controlled-language arm corpus the #26 screen consumes |
+| `analysis/` | the instruments (data-pipeline defect/contract corpus, frozen prose corpus, controlled-language arm corpus) and architecture analyses (`analysis/architecture/`: TypeScript migration rules/baseline, activation characterization, CLI contract inventory, engineering assessment, quality attributes/readiness) |
 | `prompts/` | implementation prompts generated from `ready` specs |
-| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and V2 evidence pages including `architecture-*.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`, `diagrams-assurance.md`, `contributor-onboarding.md`, `readme-information-architecture.md`, `evidence-lifecycle.md`, `evidence-store.md`, `evidence-context.md` and the refreshed `controlled-language.md` |
+| `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and V2 evidence pages including `architecture-*.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`, `diagrams-assurance.md`, `contributor-onboarding.md`, `readme-information-architecture.md`, `evidence-lifecycle.md`, `evidence-store.md`, `evidence-context.md`, `typescript-migration-rules.md`, `activation-characterization.md`, `cli-contract-inventory.md`, `cli-commander-pilot.md`, `architecture-assessment.md` and the refreshed `controlled-language.md` |
 | `../evals/` | the case corpus: `evals/<id>/cases.md` and `evals/<id>/fixtures/<n>/`, beside the skill roots and never staged |
-| `cli.md` | local composable Peritia CLI contract (CLI0–CLI4, including project-local activation plan/apply/rollback and additive read-only `evidence status|list|show|explain|pending|context` queries), entry-point inventory, paid/read-only and authority boundaries and migration map |
+| `cli.md` | local composable Peritia CLI contract (CLI0–CLI4, including project-local activation plan/apply/rollback, additive read-only `evidence status|list|show|explain|pending|context` queries and the bounded `capability list|show|doctor` Commander pilot in `src/cli` with one exact-pinned runtime dependency), entry-point inventory, paid/read-only and authority boundaries and migration map |
 | `../CONTRIBUTING.md`, `../AGENTS.md`, `../SUPPORT.md`, `../CODE_OF_CONDUCT.md`, `../SECURITY.md` | public contributor onboarding and agent router, solo-maintainer support/conduct routes, and private vulnerability reporting |
 | `../scripts/eval.mjs` | the one eval CLI: `list`, `check`, `run`, `compare`, `inspect` |
 | `integrations/` | how each agent host is wired; `opencode.md` is this kit's canonical-vs-link map and `datacontract.md` records the measured companion |
@@ -96,7 +106,10 @@ The process policy is [`pipeline.md`](pipeline.md): mode, release tier, retry
 budget and the `lint`/`selftest` gates. The `lint` gate runs
 `validate-skills` followed by a self-contained `npm ci` and `npm run
 boundaries`, which enforces the declarative architecture rules in
-`.dependency-cruiser.mjs` (ADR-0008); `selftest` stays dependency-free. A spec enters the queue as
+`.dependency-cruiser.mjs` (ADR-0008); `selftest` runs eval check, eval-harness/
+lib/bootstrap tests and sensor parity (the pipeline `selftest` adds local
+`check-evidence`) and requires the installed pinned dependencies for archive/
+runtime-checkout tests plus Python for sensor parity. A spec enters the queue as
 `specs/active/SPEC-NNNN-*.md` with `status: ready`, a `task:` binding and a
 `files:` list, plus `milestone:` and `capabilities:` under the active release
 horizon ([`milestones/README.md`](milestones/README.md)); `pdlc plan` sees only
