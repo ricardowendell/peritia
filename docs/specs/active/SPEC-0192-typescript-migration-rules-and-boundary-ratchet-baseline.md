@@ -1,7 +1,7 @@
 ---
 id: SPEC-0192
 title: TypeScript migration rules and boundary/type-ratchet baseline
-status: ready
+status: implemented
 priority: high
 milestone: V2.28.0
 capabilities:
@@ -373,5 +373,112 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.28.0
-implementation and review.
+Implemented in `V2.28.0` as the bounded SPEC-0192 slice (base
+`5b7beadef958d6267e056c68e77e7d7172ba083b`; Node `v24.22.3`, npm `11.19.1`,
+macOS 27.2.1 arm64; pinned development tooling only: `typescript@7.0.2`,
+`@types/node@24.19.5`, `dependency-cruiser@18.9.1`, `@swc/core@1.16.31`; zero
+runtime dependencies).
+
+- **Analysis and rules
+  (`docs/analysis/architecture/typescript-migration-rules.md`):** reproducible
+  model-free inventory at the baseline: 11 maintained strict-TS modules under
+  `src/**/*.ts` (10 capabilities + 1 kernel), 108 legacy repo-side production
+  `.mjs` modules (`bin/peritia.mjs` 1 + top-level `scripts/*.mjs` 48 +
+  `scripts/lib/*.mjs` 35 + `scripts/lib/evals/*.mjs` 24), 2 compatibility
+  wrappers (`scripts/lib/tdd-signature.mjs`, `scripts/lib/evals/speccheck.mjs`),
+  82 tracked `.test.mjs` modules (72 under `scripts/` including the new
+  guardrail + 10 skill tests: 9 bootstrap wired + 1 `rust-luminary` tracked
+  but not wired into any gate; zero discoverable `.test.ts`), 17 non-test
+  portable skill helpers (7 `.mjs` + 10 `.py`), frozen `evals/` corpus (514
+  files: 17 `cases.md`, 493 fixtures incl. 2 `.test.ts` + 10 `.test.js` fixture
+  inputs), 36 other frozen fixture files, 237 tracked `runs/` files, 153
+  `docs/evals/*.md` + 196 specs + 11 `docs/decisions/*.md` (10 ADRs +
+  README), and 46 bootstrap template files + 3 issue templates + 1 PR template.
+  Ten of the 11 typed modules have direct production `.mjs` importers
+  (`builtins.ts` is reached through typed `resolver.ts`/`first-run.ts` and
+  tests). Verified `tsconfig.json` flags/include
+  (`strict`, NodeNext, `noEmit`, `verbatimModuleSyntax`,
+  `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
+  `erasableSyntaxOnly`, `noImplicitOverride`, `noFallthroughCasesInSwitch`,
+  `forceConsistentCasingInFileNames`, `allowImportingTsExtensions`;
+  `include: ["src/**/*.ts"]`), Node 24 native `.ts` execution with no
+  build/bundler, mandatory `typecheck`/`boundaries` wiring in
+  `.github/workflows/skills.yml` and `scripts/lib/check-catalog.mjs`, and 9
+  strict error dependency-cruiser rules with 4 explicit per-edge debt exceptions
+  (3 lab edges + 1 reverse skill edge) and removal notes. Normative rules cover
+  new strict TS default, coherent-slice wrapper parity migration, prohibited
+  new unchecked `any`/blanket `@ts-ignore`/`@ts-expect-error`/non-null/`as`
+  escapes and explicit boundary validation, truthful `.mjs`-only test discovery
+  (no typed test auto-discovery), preserved kernel/eval-lab/cycle/skill
+  boundaries and future CLI-only confinement, exception taxonomy
+  (owner/reason/removal), and deferred Biome/lint-format, #123
+  property/mutation, coverage and arbitrary quotas.
+- **Architecture/contributor links:** `docs/architecture.md` adds concise
+  TypeScript adoption/migration/exception rules, invariant rows, checklist
+  items and related-record links; `CONTRIBUTING.md` adds a concise
+  contributor migration/typing subsection, checklist item and clarified
+  typecheck/boundaries rows, without a new policy layer, agent or invented
+  command.
+- **Guardrail test (`scripts/lib/typescript-migration-rules.test.mjs`):**
+  model-free 7-test suite (temp fixtures only with `t.after` cleanup; no
+  network/npx/model/repo/global writes) verifies actual tsconfig flags/include
+  and 11-module discovery, mandatory typecheck/boundaries package/CI/catalog
+  wiring + catalog parity, truthful `.mjs` test discovery, legacy/wrapper/debt
+  config+source exception consistency, pinned local `tsc` positive and
+  negative fixtures (TS2322/TS1294/TS1484), native Node 24 `.ts` execution
+  (temp fixture and actual kernel module) without build, and pinned
+  dependency-cruiser positive + 6 negative fixtures (kernel effect,
+  domain-eval-lab, disallowed debt target, cycle, repo->skill reverse,
+  resolved skill->repo self-containment with resolved-edge and no-raw-relative
+  assertions). Discovery assertions confirm `scripts/check-staleness.test.mjs`
+  and `skills/rust-luminary/scripts/scan.test.mjs` are tracked standalone tests
+  not wired into any gate.
+- **Evidence (`docs/evals/typescript-migration-rules.md`):** exact commands,
+  results, inventory counts, fixture outcomes, executable-vs-review-only rules,
+  observed-vs-unverified limits (single macOS host, no Linux/Windows, no CI/
+  clean-clone run, no paid/model draw, review-only escape rules not faked as
+  tsc failures) and scope confirmation. No production `.mjs` source/config/test
+  migration, dependency/lockfile/package-script/CI-workflow/catalog-policy/
+  schema/skill/contract/historical-evidence change and no `docs/README.md` edit.
+- **Gates (all exit 0, final worktree):**
+  - `node --test scripts/lib/typescript-migration-rules.test.mjs` — 7 tests,
+    7 pass, 0 fail (`5321.5925 ms`).
+  - `node --test scripts/lib/*.test.mjs` — 624 tests, 624 pass, 0 fail
+    (`72734.946959 ms`).
+  - `npx tsc --noEmit` — `TypeScript: No errors found`.
+  - `npm run --silent boundaries` — `✔ no dependency violations found (134
+    modules, 404 dependencies cruised)`.
+  - `node scripts/check-docs-assurance.mjs` — 6 documents, 2 SVG, 4 Mermaid,
+    3 external advisory, 0 errors, 0 warnings.
+  - `node scripts/check-capability-transparency.mjs` — 6 documents checked.
+  - `node scripts/check-catalog.mjs` — 15 checks, 4 profiles, 7 intentional
+    differences, 0 errors, 0 warnings.
+  - `node scripts/check-evidence.mjs` — 6 documents, 0 errors, 0 warnings.
+  - `node scripts/validate-skills.mjs --root skills` — 18 SKILL.md, all clear.
+  - `node scripts/eval.mjs check --root skills` — 137 cases (135 runnable, 2
+    manual; 135 fixtures staged), no findings.
+  - `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0192-typescript-migration-rules-and-boundary-ratchet-baseline.md --base 5b7bead`
+    — contract holds; `git diff --name-only 5b7bead` is exactly the 6 declared
+    files (`docs/analysis/architecture/typescript-migration-rules.md`,
+    `scripts/lib/typescript-migration-rules.test.mjs`,
+    `docs/evals/typescript-migration-rules.md`, `docs/architecture.md`,
+    `CONTRIBUTING.md`, this spec), committed locally with Conventional Commit;
+    no push or tag.
+- **Review remediation (follow-up to findings on `bb376d1`):** corrected the
+  discovery inventory to mark `skills/rust-luminary/scripts/scan.test.mjs` and
+  `scripts/check-staleness.test.mjs` as tracked but not wired into any package
+  script, CI workflow, pre-commit hook, pipeline gate or catalog entry (removed
+  rust from the architecture discovery claim and added regression assertions
+  that gate text/config does not reference them); fixed the `skill-imports-repo`
+  fixture import to `../../../scripts/lib/domain.mjs` and added resolved-edge
+  and no-raw-relative-path assertions across all boundary fixtures; clarified
+  10/11 typed modules have direct production `.mjs` importers (`builtins.ts`
+  via typed modules/tests); corrected the decisions count to 10 ADRs + README;
+  and documented the 101 observed `eval check` informational warnings across
+  seven skills. Re-ran all declared gates and the pre-commit hook green; still
+  exactly the 6 declared files vs `5b7bead`.
+- **Approval follow-up (after review of `b05ff833`):** fixed the evidence
+  remediation path typo to `skills/rust-luminary/scripts/scan.test.mjs` and
+  clarified the 101 `eval check` informational warnings as 52 `filematch`, 48
+  `file`, and 1 `dir` targets (all `unverified target: the draw must create
+  it`); reran gates/hook green with exactly the 6 declared files vs `5b7bead`.

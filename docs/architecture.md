@@ -264,6 +264,62 @@ flowchart TD
   Gate and review results remain assessments over caller-supplied trust and
   authorization inputs.
 
+### 9. TypeScript adoption, migration and exceptions
+
+The full baseline inventory, verified gate facts, exception taxonomy and
+normative rules live in
+[`docs/analysis/architecture/typescript-migration-rules.md`](analysis/architecture/typescript-migration-rules.md);
+model-free evidence is in
+[`docs/evals/typescript-migration-rules.md`](evals/typescript-migration-rules.md).
+This document records the architecture contract those rules implement:
+
+- **New code defaults to strict native erasable TypeScript.** New shared
+  domain logic, shared effect adapters with real reuse and CLI command
+  definitions use strict Node 24 native erasable TypeScript under
+  `src/capabilities/<capability>/` (`src/adapters/` only when reused,
+  `src/cli/` only when static dispatch outgrows the wrapper), following the
+  existing `tsconfig.json` NodeNext/`strict`/`noEmit`/`erasableSyntaxOnly`/
+  `verbatimModuleSyntax` flags. No build step, bundler or second runtime.
+- **Migrate legacy `.mjs` one coherent slice at a time.** Keep the legacy path
+  as a thin wrapper/re-export with old/new export, output, exit, JSON and
+  digest parity, characterized before the move per `ADR-0007`. Never combine a
+  behavior change with the typing/location change, never bulk-convert, and
+  restore the `.mjs` implementation if parity or native execution fails.
+- **Type and escape discipline.** Do not add unchecked `any`, blanket
+  `@ts-ignore`/`@ts-expect-error`, non-null assertion or `as` escape hatches in
+  new typed production code. Validate unknown/untrusted input at explicit
+  boundaries and use explicit discriminated/unknown states. Existing legacy
+  files and `.mjs` tests are exceptions, not precedent; do not sweep them.
+- **Test placement and truthful discovery.** Typed modules require model-free
+  `node:test` coverage. Current discovery is `.mjs` globs
+  (`scripts/lib/*.test.mjs`, `scripts/lib/evals/*.test.mjs`,
+  `skills/bootstrap-project-harness/scripts/*.test.mjs`);
+  `tsconfig.json` includes only `src/**/*.ts`. Tracked standalone tests not
+  matched by those globs (for example `scripts/check-staleness.test.mjs` and
+  `skills/rust-luminary/scripts/scan.test.mjs`) are not run by any package,
+  CI, hook, pipeline or catalog gate. `.ts` tests are not automatically
+  discovered or run; adding a typed test path requires a separate approved
+  script/CI/catalog change. Fixture `.test.ts` files under
+  `evals/*/fixtures/**` are data, not tests.
+- **Preserve the boundaries.** Keep kernel purity/inward-only, no cycles,
+  domain-no-eval-lab, portable-skill self-containment, repo-runtime-no-skills
+  and explicit effect adapters; add no new debt edges. Future CLI-only runtime
+  library confinement (for example after `#122`/`ADR-0011`) stays inside
+  `src/cli/` and is review-checked until an explicit rule covers it. Do not
+  add a bespoke AST scanner, analyzer or threshold framework.
+- **Exceptions are explicit.** Every exception uses the taxonomy in the
+  analysis page — legacy maintained `.mjs`, compatibility wrapper, portable
+  skill, frozen corpus/fixture, generated/template — with an owner, reason and
+  removal/exit condition. `Biome`/lint/format remains deferred per the
+  `SPEC-0153` pilot result; property/mutation tests (`#123`), coverage and
+  arbitrary line/type quotas remain deferred. Quality ratchets require a
+  measured baseline and human approval.
+- **Executable versus review-only.** `npm run typecheck` enforces compiler
+  flags/types/erasable syntax and `npm run boundaries` enforces the import
+  graph/exception rules; escape-hatch discipline, migration parity coherence
+  and deferred conventions are review-checked and must not be claimed as
+  automatically enforced.
+
 ## Architecture fitness invariants
 
 These are the invariants future changes should preserve. The baseline records
@@ -280,6 +336,8 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 | Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests; keep testing on new commands |
 | Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds by convention for wrapped helpers; no generic schema check yet |
 | Dependencies are justified | No new runtime dependency without an ADR and lockfile review | Runtime dependencies remain zero; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is recorded in the package manifest/lockfile and the boundary-gate evidence; ADR-0008 adopts `dependency-cruiser` as the gate |
+| Strict TypeScript baseline stays enforceable | `src/**/*.ts` stays strict/NodeNext/erasable/`noEmit` under `tsconfig.json`; new shared code defaults to strict TypeScript and exceptions are explicit | `npm run typecheck` is required in the catalog fast/full/ci profiles and CI; the migration guardrail test verifies config, gates and bounded fixtures; migration/escape discipline is review-checked |
+| Boundary and exception debt stays explicit | New effect/eval-lab/cycle/skill boundary edges fail the boundary gate; existing debt edges are per-edge allowlists with removal notes | 9 strict error rules in `.dependency-cruiser.mjs` (4 explicit baseline debt edges); the guardrail fixture proves valid imports pass and forbidden shapes fail |
 | No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules); the boundary gate enforces no cycles over the current production graph |
 
 ## Change checklist
@@ -295,6 +353,15 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 - Prefer a bounded migration behind a legacy `.mjs` wrapper over a big-bang
   move. Follow the migration protocol in `ADR-0007` and record old/new
   behavior in evidence.
+- Add new shared domain/effect-adapter/CLI code as strict Node 24 native
+  erasable TypeScript in the capability layout; follow the rules and exception
+  taxonomy in
+  [`docs/analysis/architecture/typescript-migration-rules.md`](analysis/architecture/typescript-migration-rules.md).
+- Keep new typed code free of unchecked `any`, blanket `@ts-ignore`/
+  `@ts-expect-error`, non-null assertion and `as` escape hatches; validate
+  unknown input at explicit boundaries. Current tests are `.mjs` only; typed
+  test paths are not auto-discovered. Run `npm run typecheck`,
+  `npm run boundaries` and the relevant model-free tests.
 - Do not add a generic abstraction, schema, framework or dependency without a
   concrete consumer, measured justification and an accepted decision record.
 - Preserve historical evidence and update docs that describe a changed status.
@@ -309,6 +376,12 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
   ESM, incremental strict TypeScript, alternatives and migration protocol.
 - [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) — narrow pure kernel,
   admission rules, boundary gate and migration sequence.
+- [`docs/analysis/architecture/typescript-migration-rules.md`](analysis/architecture/typescript-migration-rules.md)
+  — verified typed/legacy/exception inventory and normative migration,
+  typing, test-discovery, boundary and deferred-decision rules.
+- [`docs/evals/typescript-migration-rules.md`](evals/typescript-migration-rules.md)
+  — model-free commands, fixture outcomes and limits for the TypeScript
+  migration baseline.
 - [`ADR-0010`](decisions/ADR-0010-project-local-evidence-store.md) — project-
   local evidence store layout, lifecycle and deterministic root/path contract
   (`src/capabilities/evidence/store.ts`); a storage contract, not a new
