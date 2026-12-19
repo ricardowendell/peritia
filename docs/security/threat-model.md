@@ -5,8 +5,9 @@ for the `V2.25.0` preview release boundary (`SPEC-0184`: deterministic
 Node-builtins-only archive builder/verifier, allowlist/checksum/manifest,
 clean-consumer smoke and tag-triggered **draft** release workflow; no live tag/
 publication observed), and for the `V2.27.0` project-local evidence store
-adapter, immutable publication and first opt-in review migration (`SPEC-0190`,
-#117 EV1-B; #118/#119 remain queued). This is a proportionate threat model for a local-first,
+adapter, immutable publication, first opt-in review migration and read-only
+discovery/query/bounded handover context (`SPEC-0190`, #117 EV1-B and
+`SPEC-0191`, #118 EV2 P0; #119 remains queued). This is a proportionate threat model for a local-first,
 public-source engineering capability repository with **no** sandbox, **no**
 PKI/signature/attestation service and **no** published package, registry
 release, global installer, binaries or observed published release artifact
@@ -20,8 +21,8 @@ Related records: [`SECURITY.md`](../../SECURITY.md),
 [`ADR-0008`](../decisions/ADR-0008-narrow-pure-kernel.md),
 [`docs/analysis/evidence/enforcement-boundary.md`](../analysis/evidence/enforcement-boundary.md),
 [`docs/evals/security-baseline.md`](../evals/security-baseline.md) and
-[`docs/pipeline.md`](../pipeline.md). Evidence lifecycle/store/discovery/bundle
-follow-ups are tracked by #117–#119; distribution is tracked by #71.
+[`docs/pipeline.md`](../pipeline.md). Evidence lifecycle/store/discovery/query follow-ups are tracked by
+#117–#118 and bundle/export follow-ups by #119; distribution is tracked by #71.
 
 ## Scope and trust posture
 
@@ -227,7 +228,7 @@ a response SLA or sandbox guarantee.
 | R-06 | Forged or replayed receipts/evidence accepted as current authorization (packet-embedded or copied local files). | Medium | High | ADR-0009 enforced boundary requires fresh local observation and protected handover; provenance levels explicit; allowlist not authentication; stale/mismatched/removed-check/recomputed-packet denies; expiry requires validated independent `now`; forge/replay/expiry tests in review-gate/enforcement suites. | Equal filesystem/process permissions allow same-user forgery/tampering or adapter invocation; no PKI/attestation/signature and no cross-host proof. | Maintainer (evidence) |
 | R-07 | Logs, transcripts or artifacts leak secrets, PII, paths or sensitive content. | Medium | Medium | Local store outside tracked tree; run leak detector and `check-eval-run` findings; synthetic fixtures; CI has no eval store and does not run paid evals; evidence docs cite run dirs without copying secrets; no credentials in tracked files. | Transcripts/model output can contain content the detector does not know is sensitive; local store retention is user-managed and not encrypted/redacted wholesale. | Maintainer (evidence) |
 | R-08 | Stale policy, authority, trust configuration or expired exceptions authorizing an old decision. | Medium | High | Policy/subject/spec/check/input digests bound in observation; re-observation on each enforced decision; expiry checked against validated independent `now`; missing/invalid time fails closed; stale/mismatch tests; review gate is fail-closed over caller trust. | Caller can supply stale/incorrect trust configuration or run an old CLI; stale policy in an already-merged artifact is not continuously revalidated unless re-run. | Maintainer (evidence) |
-| R-09 | Publication/storage/retention causes trust uplift, provenance loss or unintended data disclosure (#117–#119, future bundles). | Medium | High | Explicit constraints below: persistence/storage/discovery/bundling never raises provenance; provenance labels/redaction travel with artifacts; lifecycle actions preserve or explicitly record removal. **SPEC-0190 implemented controls:** pure effect-free store contract plus thin adapter with deterministic root/containment/no-global-fallback; immutable same-directory exclusive temp + file fsync + atomic no-clobber link + parent-directory fsync (fail closed if durability unavailable; strict JSON-value/round-trip rejection before publication; complete read-time receipt/packet/manifest version presence/type/structural and manifest metadata validation; exact-byte vs canonical-json digest domains and conflict refusal; bounded reads/lists (bounds validated before early returns) and explicit missing/corrupt/incomplete/unsupported/invalid-lineage outcomes; filesystem-authoritative with no DB/CAS/index/daemon/network; minimal allowlisted manifest metadata (no raw logs/stdout); dry-run cleanup/migration/gitignore planners plus explicit-approval-only mutation that revalidate plans/current refs and exact gitignore content immediately before mutation with verified preimage rollback or truthful recovery-required reporting, protect referenced/pinned/active/legacy/unmanaged records and never auto-GC/delete/rewrite (legacy migration non-destructive/idempotent); managed operational state excluded from subject observation with exact-prefix/symlink containment so store writes do not self-invalidate; first opt-in `review-packet --store-publish` / `review gate --stored-packet` migration keeps default outputs/exits, validates version/digests/integrity/lineage/containment at read time and never supplies authority or replaces fresh enforced observation. Tests: `scripts/lib/evidence-store.test.mjs`, `scripts/lib/evidence-store-io.test.mjs` (temp-fixture matrix + isolated implementation-to-review journey), `scripts/lib/review-collector.test.mjs`, `scripts/lib/cli.test.mjs`; observed results in `docs/evals/evidence-store.md`. | Residual limits remain explicit: the local store is same-user mutable and tamperable by a hostile same-user process; **no encryption, secure-erase, sandbox, PKI/signature/attestation, cross-user or NFS guarantee**; no power-loss durability claim beyond implemented fsync/rename and process-termination ordering; Linux/Windows and real external consumer outcomes are unverified; store manifest/operational metadata is not authenticated; deletion/missing records stay missing, never rewritten as a pass; #118 discovery/query and #119 export/bundles are not implemented yet and must carry these constraints forward. | Maintainer (evidence lifecycle) |
+| R-09 | Publication/storage/retention causes trust uplift, provenance loss or unintended data disclosure (#117–#119, future bundles). | Medium | High | Explicit constraints below: persistence/storage/discovery/bundling never raises provenance; provenance labels/redaction travel with artifacts; lifecycle actions preserve or explicitly record removal. **SPEC-0190 implemented controls:** pure effect-free store contract plus thin adapter with deterministic root/containment/no-global-fallback; immutable same-directory exclusive temp + file fsync + atomic no-clobber link + parent-directory fsync (fail closed if durability unavailable; strict JSON-value/round-trip rejection before publication; complete read-time receipt/packet/manifest version presence/type/structural and manifest metadata validation; exact-byte vs canonical-json digest domains and conflict refusal; bounded reads/lists (bounds validated before early returns) and explicit missing/corrupt/incomplete/unsupported/invalid-lineage outcomes; filesystem-authoritative with no DB/CAS/index/daemon/network; minimal allowlisted manifest metadata (no raw logs/stdout); dry-run cleanup/migration/gitignore planners plus explicit-approval-only mutation that revalidate plans/current refs and exact gitignore content immediately before mutation with verified preimage rollback or truthful recovery-required reporting, protect referenced/pinned/active/legacy/unmanaged records and never auto-GC/delete/rewrite (legacy migration non-destructive/idempotent); managed operational state excluded from subject observation with exact-prefix/symlink containment so store writes do not self-invalidate; first opt-in `review-packet --store-publish` / `review gate --stored-packet` migration keeps default outputs/exits, validates version/digests/integrity/lineage/containment at read time and never supplies authority or replaces fresh enforced observation. Tests: `scripts/lib/evidence-store.test.mjs`, `scripts/lib/evidence-store-io.test.mjs` (temp-fixture matrix + isolated implementation-to-review journey), `scripts/lib/review-collector.test.mjs`, `scripts/lib/cli.test.mjs`; observed results in `docs/evals/evidence-store.md`. **SPEC-0191 implemented read-only queries/context controls:** pure effect-free strict-TS `src/capabilities/evidence/context.ts` + read-only composition `scripts/lib/evidence-context.mjs` + thin CLI `scripts/evidence-context.mjs` add `peritia evidence status|list|show|explain|pending|context` with no writes, initialization, caching, implicit check execution, model or network; explicit current subject/policy/spec/required checks/trusted producers/exceptions/authority/now (absent stays unknown/ineligible), historical validity never mapped to current eligibility, stored provenance never uplifted and `enforce_eligible` always `false`, query exits/status never an enforced gate allow; bounded context uses a deterministic configurable byte/character cap (no tokenizer/model), always preserves `required_unknowns`, marks truncation/omissions and excludes raw logs/transcripts/source/secrets by default; artifact Markdown/messages are redacted (best-effort secret/path patterns) and quoted/escaped as untrusted data (HTML delimiters neutralized), never instructions; skill references consume the shared interface where available while preserving standalone/manual reviewer independent re-observation/verification/re-running; tests: `scripts/lib/evidence-context.test.mjs` (pure/static purity, negative matrix stale/changed-policy/required-predicate/unrelated-green/forged/removed/invalid-lineage/unknown-applicability/unsupported/cross-worktree/expired-exception/malicious-Markdown/oversized-truncated/missing-empty-store/missing-authority/read-only snapshots/interrupted-resumed story) and `scripts/lib/cli.test.mjs`; observed results in `docs/evals/evidence-context.md`. | Residual limits remain explicit: the local store and query inputs are same-user mutable and tamperable by a hostile same-user process; **no encryption, secure-erase, sandbox, PKI/signature/attestation, cross-user or NFS guarantee**; no power-loss durability claim beyond implemented fsync/rename and process-termination ordering; Linux/Windows and real external consumer outcomes are unverified; store manifest/operational metadata is not authenticated; deletion/missing records stay missing, never rewritten as a pass; redaction is best-effort and not a DLP guarantee; #118 queries never re-observe repository source/checks implicitly; #119 export/bundles is not implemented yet and must carry these constraints forward. | Maintainer (evidence lifecycle) |
 | R-10 | CI/release workflow supply-chain compromise: mutable action tag, excessive token scope, fork secret access or credential persistence. | Medium | High | `.github/workflows/skills.yml` declares top-level `permissions: contents: read`, pins `actions/checkout` (`3d3c42e5…`, v7.0.1) and `actions/setup-node` (`8fccf151…`, v7.2.0) to verified 40-hex commit SHAs with readable comments, uses `pull_request` only, no secrets, `persist-credentials: false`, and preserves all mandatory steps; pure validator + negative fixtures in `scripts/lib/workflow-security.test.mjs`; catalog parity check. `.github/workflows/release.yml` is tag-triggered `v*` only, top-level read with job-scoped `contents: write` only for the single release job, same pinned actions/comments, Node 24, `fetch-depth: 0`, timeout/concurrency, no secrets/PR/fork triggers/untrusted run interpolation; static tests in `scripts/lib/consumer-smoke.test.mjs`. | Action repository/commit trust and GitHub runner remain external; workflow changes are statically verified locally, not observed in a live GitHub run from this unpushed branch; tag/release environment protection, rulesets and scanners are unverified human admin follow-ups. | Maintainer (pipeline) |
 | R-11 | Malicious/compromised or vulnerable dev dependency, lockfile or transitive package. | Medium | High | Zero runtime dependencies; four exact-pinned devDependencies with lockfile v3 integrity for all 81 entries; install with `npm ci --ignore-scripts --no-audit --no-fund`; only `@swc/core` has an install script (skipped); native platform packages are optional and integrity-pinned; update/advisory policy below; no dependency/lockfile change in this slice. | No Dependabot/CodeQL/advisory scanner/SBOM automation adopted or verified; `--no-audit` skips audit; registry/network compromise during `npm ci` is outside local checks; native prebuilt binaries are not independently audited. | Maintainer (supply chain) |
 | R-12 | Unsafe/tampered release artifact publication or distribution (#71) outside reviewed main. | Low–Medium (preview builder + draft workflow; no publication observed) | High | Deterministic Node-builtins-only archive with explicit runtime allowlist/exclusions (tests/fixtures/evals/answer keys/private store/credentials/project state excluded), normalized safe tar+gzip entries (no traversal/absolute/symlink/hardlink/device), manifest formatVersion + ordered modes/sizes/SHA-256 digests + canonical allowlist metadata, external SHA-256 checksum, tag/package/CHANGELOG validation, fail-closed verify/extract without executing archive code or partial output, heuristic forbidden-content scans and artifact-security negative tests (`scripts/lib/release-archive.test.mjs`); tag-triggered workflow builds/verifies/tests and uploads only a **draft** GitHub Release (job-scoped write, no secrets, rerun-safe, refuses published releases); clean-consumer smoke in isolated HOME/no dev deps (`scripts/lib/consumer-smoke.test.mjs`, `scripts/check-consumer-smoke.mjs`). | Archives are unsigned: checksum/manifest detect corruption/tampering relative to a trusted source, not a compromised GitHub account or malicious maintainer; heuristic scans are not exhaustive; admin/tag/release-environment protection and scanner settings are unverified human prerequisites; no npm/registry/installer/binary/signing/PKI/attestation/auto-publish claim; live publication was not observed in this slice. | Maintainer (release) |
@@ -236,10 +237,11 @@ a response SLA or sandbox guarantee.
 
 #117–#119 cover the evidence lifecycle/store, discovery and bundles. `SPEC-0190`
 implements the #117 store adapter, immutable publication, explicit-approval
-planners and the first opt-in review producer/consumer migration; #118
-discovery/query/context and #119 portable bundles/export remain queued. The
-following constraints are part of this baseline and must not be violated by
-those slices or by ad-hoc local artifacts:
+planners and the first opt-in review producer/consumer migration; `SPEC-0191`
+implements #118 read-only discovery/queries/bounded handover context; #119
+portable bundles/export remains queued. The following constraints are part of
+this baseline and must not be violated by those slices or by ad-hoc local
+artifacts:
 
 - **No trust uplift from persistence or location.** Storing, indexing,
   discovering or bundling a receipt/artifact does not change its provenance
@@ -305,6 +307,48 @@ those slices or by ad-hoc local artifacts:
   operational metadata, not an authenticated schema; deletion leaves missing
   records missing rather than rewriting history. Verification commands and
   measured limits are recorded in `docs/evals/evidence-store.md`.
+
+### Implemented read-only discovery/query/context controls and tests (SPEC-0191)
+
+- **Read-only boundary:** `src/capabilities/evidence/context.ts` is strict
+  TypeScript, import-free and effect-free; `scripts/lib/evidence-context.mjs`
+  composes only read-only store-adapter functions (`listRuns`, `getRecord`,
+  `loadStoredReviewPacket`) with existing evidence-contract/review-gate/store
+  validation/provenance (no new schema or duplicated rules); the thin CLI
+  `scripts/evidence-context.mjs` and `bin/peritia.mjs` add
+  `status|list|show|explain|pending|context` without writes, initialization,
+  caching, implicit check execution, shell, model or network and preserve
+  legacy `evidence run`/`evidence audit` and invalid-verb exit 2.
+- **Assessment vs enforced boundary:** current subject/policy/spec/required
+  checks/trusted producers/exceptions/authority/now are explicit caller inputs;
+  absent context stays unknown/ineligible and malformed supplied context is a
+  finding. Stored receipts keep original provenance and `enforce_eligible:
+  false`; `explain` traces both directions with ineligibility reasons; `pending`
+  requires manual confirmed bindings (`confirmed: true` + `confirmed_by`) and
+  never invents obligations/authorization/model verdicts; scoped exceptions
+  yield `requires_approval` (never `allow`) for a failed predicate, never waive
+  missing observations (which remain missing findings, exit 1), and
+  expired/mismatched exceptions are findings. Missing stores, requested missing
+  `--run`, unmatched filters and listing-limit findings are explicit (a
+  present empty store is exit 0 for `status`/`list`/`context` with
+  `store-empty`, and exit 1 for `pending`/missing `--run`); wrapper verb lookup
+  is own-property-only so inherited prototype keys exit 2 without a child.
+  Query exits 0/1/2 are not gate decisions and cannot override an enforced
+  review boundary or fresh re-observation.
+- **Untrusted artifact handling and bounded context:** artifact Markdown/
+  messages are quoted/escaped as untrusted data with HTML delimiters
+  neutralized, best-effort secret/PEM/auth/path redaction and bounded length;
+  raw logs/transcripts/source are never read by queries. Context cap is
+  deterministic byte/character (default 4096 bytes, no tokenizer/model),
+  preserves `required_unknowns` always, and marks `truncated`/omissions/
+  `cap_exceeded` explicitly; truncation is never a finding or approval.
+- **Residual limits:** best-effort redaction is not exhaustive; same-user
+  mutable store/input files remain forgeable; explicit current facts are not
+  independently observed by queries; no sandbox/PKI/encryption/cross-user/
+  durable power-loss claim; Linux/Windows and real external consumer outcomes
+  are unverified; #119 export/bundles remain planned. Tests and observed
+  measurements are recorded in
+  [`docs/evals/evidence-context.md`](../evals/evidence-context.md).
 
 ## Supply-chain inventory and policy
 
@@ -385,6 +429,12 @@ unverified split.
   input/symlink containment), `node --test scripts/lib/cli.test.mjs` (help/
   parity/default/invalid-usage/opt-in forwarding); observed results in
   [`docs/evals/evidence-store.md`](../evals/evidence-store.md).
+- Read-only evidence discovery/queries/bounded handover context:
+  `node --test scripts/lib/evidence-context.test.mjs` (pure/static purity,
+  negative matrix, read-only snapshots, untrusted Markdown, truncated context,
+  interrupted/resumed story) and `node --test scripts/lib/cli.test.mjs`;
+  observed results in
+  [`docs/evals/evidence-context.md`](../evals/evidence-context.md).
 - Activation path/symlink/recovery behavior: activation and first-run tests in
   `scripts/lib/`; future durable journal/lock slices (#109) cover crash/race
   residuals.

@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { buildActivationLockOwner } from "../../src/capabilities/profiles/activation.ts"
 import { digestOf, findingsDigest } from "./review-gate.mjs"
+import { publishReviewPacket } from "./evidence-store-io.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "..", "..")
@@ -18,6 +19,7 @@ const reviewPacketScript = join(repo, "scripts", "review-packet.mjs")
 const reviewGateScript = join(repo, "scripts", "check-review-gate.mjs")
 const checkEvalRunScript = join(repo, "scripts", "check-eval-run.mjs")
 const checkEvidenceScript = join(repo, "scripts", "check-evidence.mjs")
+const evidenceContextScript = join(repo, "scripts", "evidence-context.mjs")
 const specCheckScript = join(repo, "scripts", "spec-check.mjs")
 const specContractScript = join(repo, "scripts", "spec-contract.mjs")
 const decisionFrontierScript = join(repo, "scripts", "decision-frontier.mjs")
@@ -217,6 +219,39 @@ test("invalid wrapper usage fails on stderr with exit 2 and never starts a child
     assert.equal(result.status, 2, args.join(" "))
     assert.equal(result.stdout, "", args.join(" "))
     assert.match(result.stderr, /^peritia: /, args.join(" "))
+  }
+})
+
+test("prototype-key verbs are rejected with exit 2 and no child across wrapper dispatch", () => {
+  const keys = ["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf", "prototype"]
+  for (const key of keys) {
+    for (const args of [
+      ["evidence", key],
+      ["evidence", key, "--help"],
+      ["evidence", key, "--json"],
+    ]) {
+      const result = runCli(args)
+      assert.equal(result.status, 2, `${args.join(" ")}: ${result.stderr}`)
+      assert.equal(result.stdout, "", `${args.join(" ")} stdout`)
+      assert.match(result.stderr, /^peritia: unknown evidence verb/, `${args.join(" ")} stderr`)
+      assert.doesNotMatch(
+        result.stderr,
+        /Cannot find module|TypeError|at Module|at Object|evidence-context:/,
+        `${args.join(" ")} must not start a child`,
+      )
+    }
+  }
+  for (const args of [
+    ["eval", "constructor"],
+    ["spec", "constructor"],
+    ["implementation", "constructor"],
+    ["capability", "constructor"],
+  ]) {
+    const result = runCli(args)
+    assert.equal(result.status, 2, `${args.join(" ")}: ${result.stderr}`)
+    assert.equal(result.stdout, "", `${args.join(" ")} stdout`)
+    assert.match(result.stderr, /^peritia: /, `${args.join(" ")} stderr`)
+    assert.doesNotMatch(result.stderr, /Cannot find module|TypeError|at Module|at Object/, args.join(" "))
   }
 })
 
@@ -2206,6 +2241,98 @@ test("review gate opt-in stored packet resolves through shared adapter with dire
       assert.equal(wrapperBad.stdout, "")
     }
     assert.deepEqual(snapshotTree(base), treeBeforeGate, "gate never writes repository state")
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+    rmSync(side, { recursive: true, force: true })
+  }
+})
+
+test("evidence status/list/show/explain/pending/context forward read-only queries with parity, help and invalid usage", () => {
+  const base = tempRoot("peritia evidence context ")
+  const side = tempRoot("peritia evidence context side ")
+  try {
+    const fixture = JSON.parse(
+      readFileSync(join(repo, "contracts", "review", "fixtures", "healthy-diff.json"), "utf8"),
+    )
+    const packet = JSON.parse(JSON.stringify(fixture.packet))
+    const published = publishReviewPacket({ project: base, packet, runId: "cli-evidence-run" })
+    assert.equal(published.ok, true, published.detail ?? "")
+    const currentPath = join(side, "current.json")
+    writeFileSync(
+      currentPath,
+      JSON.stringify(
+        {
+          subject: packet.subject,
+          policy_digest: packet.policy_digest,
+          spec: { id: packet.spec.id, digest: packet.spec.digest, scope: packet.spec.scope },
+          trusted_producers: ["gate-runner@1.0.0"],
+          required_checks: ["lint"],
+          authorized_exceptions: [],
+          now: "2026-12-19T00:00:00.000Z",
+          obligations: [{ id: "AC-1", kind: "AC" }],
+          bindings: [{ obligation: "AC-1", predicate: "lint", confirmed: true, confirmed_by: "caller" }],
+        },
+        null,
+        2,
+      ),
+    )
+    const before = snapshotTree(join(base, ".peritia"))
+    const helpCases = [
+      [["evidence", "--help"], /status \[options\][\s\S]*context \[options\][\s\S]*never approval/],
+      [["evidence", "status", "--help"], /Usage: peritia evidence status/],
+      [["evidence", "list", "--help"], /Usage: peritia evidence list/],
+      [["evidence", "show", "--help"], /Usage: peritia evidence show/],
+      [["evidence", "explain", "--help"], /Usage: peritia evidence explain/],
+      [["evidence", "pending", "--help"], /Usage: peritia evidence pending/],
+      [["evidence", "context", "--help"], /Usage: peritia evidence context/],
+      [["evidence", "run", "--help"], /Usage: peritia evidence run/],
+      [["evidence", "audit", "--help"], /Usage: peritia evidence audit/],
+    ]
+    for (const [args, pattern] of helpCases) {
+      const result = runCli(args)
+      assert.equal(result.status, 0, `${args.join(" ")}: ${result.stderr}`)
+      assert.equal(result.stderr, "")
+      assert.match(result.stdout, pattern)
+    }
+    for (const verb of ["status", "list", "show", "explain", "pending", "context"]) {
+      const args = ["--project", base, "--current", currentPath, "--json"]
+      if (verb === "show" || verb === "explain") args.push("--run", "cli-evidence-run")
+      if (verb === "context") args.push("--max-bytes", "7000")
+      const direct = run(evidenceContextScript, [verb, ...args])
+      const wrapper = runCli(["evidence", verb, ...args])
+      assertParity(wrapper, direct, `evidence ${verb}`)
+      assert.equal(wrapper.status, 0, `evidence ${verb}: ${wrapper.stderr}`)
+      const parsed = JSON.parse(wrapper.stdout)
+      assert.equal(parsed.kind, verb)
+      assert.equal(parsed.query_only, true)
+      assert.doesNotMatch(wrapper.stdout, /"enforce_eligible":true/)
+      const markdownArgs = args.filter((arg) => arg !== "--json")
+      const markdownDirect = run(evidenceContextScript, [verb, ...markdownArgs])
+      const markdownWrapper = runCli(["evidence", verb, ...markdownArgs])
+      assertParity(markdownWrapper, markdownDirect, `evidence ${verb} markdown`)
+      assert.equal(markdownWrapper.status, 0, `evidence ${verb} markdown: ${markdownWrapper.stderr}`)
+    }
+    for (const badArgs of [
+      ["status", "--bogus"],
+      ["status", "--project"],
+      ["show"],
+      ["show", "--run", "bad/id"],
+      ["context", "--max-bytes", "0"],
+      ["context", "--max-bytes", "999999999"],
+      ["list", "--limit", "0"],
+      ["status", "--project", base, "--current", join(side, "missing.json")],
+    ]) {
+      const direct = run(evidenceContextScript, badArgs)
+      const wrapper = runCli(["evidence", ...badArgs])
+      assertParity(wrapper, direct, `evidence invalid ${badArgs.join(" ")}`)
+      assert.equal(wrapper.status, 2, badArgs.join(" "))
+      assert.equal(wrapper.stdout, "", badArgs.join(" "))
+      assert.match(wrapper.stderr, /evidence-context:/, badArgs.join(" "))
+    }
+    assert.equal(runCli(["evidence", "wat"]).status, 2)
+    assert.equal(runCli(["evidence", "lint"]).status, 2)
+    assert.deepEqual(snapshotTree(join(base, ".peritia")), before, "read-only evidence queries leave store unchanged")
+    assert.equal(existsSync(join(base, "src")), false)
   } finally {
     rmSync(base, { recursive: true, force: true })
     rmSync(side, { recursive: true, force: true })

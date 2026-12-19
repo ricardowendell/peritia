@@ -241,11 +241,52 @@ evidence schema.
   correctness. No PKI/signature/attestation, encryption, secure-erase, sandbox
   or cross-user protection is claimed; the local store is same-user mutable and
   unencrypted.
-- **Planned / not implemented:** read-only discovery/query/bounded handover
-  context (`#118`, `SPEC-0191`) and portable export/bundles/import (`#119`)
-  remain queued; eval-lab/historical `runs/`, frozen fixtures, activation,
-  bootstrap and authored knowledge are not migrated. Real external consumer
-  outcomes and Linux/Windows behavior remain unverified.
+- **Read-only discovery, assurance queries and bounded handover context
+  (actual, `SPEC-0191` / #118):** additive
+  `peritia evidence status|list|show|explain|pending|context` (thin
+  `scripts/evidence-context.mjs` + read-only
+  `scripts/lib/evidence-context.mjs` + pure effect-free strict-TS
+  `src/capabilities/evidence/context.ts`) project the store through the existing
+  read-only adapter and validation/provenance rules; they never write,
+  initialize, cache, execute checks or call a model/network. One shared
+  interface replaces per-skill directory walking; existing `evidence run` and
+  `evidence audit` behavior/args/exits are unchanged and unknown evidence verbs
+  still exit 2 without a child. Stable ids/order/filters/limits/dedupe/conflict
+  diagnostics are deterministic; historical validity never becomes current
+  eligibility. Current subject/policy/spec/required checks/trusted producers/
+  exceptions/authority/now must be explicitly supplied (absent stays
+  unknown/ineligible); stored receipts keep original provenance,
+  `enforce_eligible` stays `false`, and no query result is an enforced gate
+  allow. `explain` traces obligation -> binding -> predicate ->
+  observation/execution -> receipt -> assessment both ways with ineligibility
+  reasons (no graph DB/DSL); `pending` uses existing AC/OB/REASONS-style
+  obligations plus first-slice manual confirmed bindings (`confirmed: true` +
+  `confirmed_by`; absent binding unresolved; no invented requirement,
+  authorization or model verdict), scoped exceptions and explicit
+  red/missing/stale/unknown/ineligible/unresolved/requires_approval states. A
+  valid scoped exception for a failed predicate yields `requires_approval`
+  (never allow) but never waives a missing observation (which stays a
+  `missing_predicate_evidence` finding, exit 1); missing stores, requested
+  missing `--run` and unmatched filters are explicit findings, a present empty
+  store is exit 0 with `store-empty` for `status`/`list`/`context` and exit 1
+  for `pending`/missing `--run`, and listing-limit truncation preserves store
+  presence (`list_limit_exceeded`, not `store_missing`/`store-empty`). Wrapper
+  verb dispatch uses own-property lookup so inherited prototype keys exit 2
+  without a child. `context` applies a deterministic configurable byte/character cap (no
+  tokenizer/model) that always preserves `required_unknowns`, marks
+  truncation/omissions, and excludes raw logs/transcripts/source/secrets by
+  default; artifact Markdown is redacted and quoted/escaped as untrusted data,
+  never instructions. These are best-effort redaction and same-user mutable
+  local queries: no sandbox, encryption, secure erase, PKI/signature/
+  attestation or trust uplift is claimed. Skill references/guidance consume the
+  shared interface only where available and preserve standalone/manual paths;
+  independent reviewer re-observation/verification/re-running remains
+  required.
+- **Planned / not implemented:** portable export/bundles/import, deterministic
+  CI summary and external consumer publishing (`#119`) remain queued; eval-lab/
+  historical `runs/`, frozen fixtures, activation, bootstrap and authored
+  knowledge are not migrated. Real external consumer outcomes and Linux/Windows
+  behavior remain unverified.
 
 ## Legacy advisory limits and relevance
 

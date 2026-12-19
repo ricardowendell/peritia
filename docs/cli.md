@@ -7,7 +7,8 @@ slice (`SPEC-0176`, failure reporting observed/recovery-required qualified by
 `SPEC-0179`, bounded durable journal/reconciliation and read-only doctor
 activation status added by `SPEC-0182`, cooperative exclusive project lock,
 stale-lock safety and race-hardened path/target revalidation added by
-`SPEC-0183`), after
+`SPEC-0183`), plus the `V2.27.0` additive read-only evidence discovery/query
+and bounded handover context verbs (`SPEC-0191`, issue #118), after
 CLI3 (`V2.11.0`, issue #88), CLI2 (`V2.11.0`, issue #87), CLI1 (`V2.10.0`, issue
 #86) and CLI0 (`V2.7.0`, issue #85), plus the `V2.19.0` **first-run** top-level
 commands `peritia init` and `peritia doctor` (`SPEC-0172`), plus the `V2.20.0`
@@ -48,7 +49,9 @@ page.
   - `peritia eval --help`, `peritia eval list --help`, `peritia eval check --help`, `peritia eval run --help`, `peritia eval compare --help`, `peritia eval inspect --help`, `peritia eval economics --help`
   - `peritia skill --help`, `peritia skill lint --help`
   - `peritia review --help`, `peritia review packet --help`, `peritia review gate --help`
-  - `peritia evidence --help`, `peritia evidence run --help`, `peritia evidence audit --help`
+  - `peritia evidence --help`, `peritia evidence run --help`, `peritia evidence audit --help`,
+    `peritia evidence status --help`, `peritia evidence list --help`, `peritia evidence show --help`,
+    `peritia evidence explain --help`, `peritia evidence pending --help`, `peritia evidence context --help`
   - `peritia spec --help`, `peritia spec check --help`, `peritia spec contract --help`, `peritia spec frontier --help`, `peritia spec project --help`
   - `peritia implementation --help`, `peritia implementation contract --help`, `peritia implementation receipt --help`
   - `peritia bootstrap --help`, `peritia bootstrap state --help`, `peritia bootstrap rust --help`
@@ -222,6 +225,51 @@ tooling with a human publish gate; see
 | `peritia review gate [options]` | `scripts/check-review-gate.mjs [...]` | **assessment or explicit enforced review boundary**. Assessment (default) computes the pure `ReviewGateDecision` (`allow`, `deny`, `incomplete`, `requires_approval`) from `--input <fixture>` (assessment-only) or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`; exit 0 for any valid assessment result, 2 for usage/read/JSON/argument errors; embedded fixture `gateOptions` are assessment-only. Explicit opt-in stored packet: `--stored-packet <run-id>/<artifact-ref>` replaces `--packet` with one exact stored reference resolved through the shared adapter (assessment requires `--store-project <dir>`; `--enforce` defaults to the `--repo` project root and refuses a mismatch when both are supplied; no implicit lookup/glob/guess/fallback); manifest/packet/receipt version, digest, integrity, lineage and containment are validated and missing/corrupt/conflicting/unsupported data exits 2 deterministically with identical decision/output/exit/authority semantics to the equivalent file and no writes/trust uplift. `--enforce` adds `--repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>` plus optional `--required-check <id>`; it freshly observes current subject/spec/policy/check/input facts locally through the protected caller-controlled adapter/handover (reusing collector helpers; no separate observation JSON authority file), treats packet receipts as claims, takes trusted producers/exceptions/required checks/`--now` only from the caller, and exits 0 only for `allow`, 1 for `deny`/`incomplete`/`requires_approval`, 2 for invalid invocation/read/observation error. `--now` is validated whenever supplied; an expiring exception requires a valid independent `--now` in enforced mode. A decision is policy data, never semantic approval, write or merge authorization |
 | `peritia evidence run <run-dir>...` | `scripts/check-eval-run.mjs [...]` | **read-only assessment** of eval run directories (leaks, contamination, lost gate, provenance, aborted/incomplete runs); not a gate or permission; exits 0/1/2 preserved |
 | `peritia evidence audit [options]` | `scripts/check-evidence.mjs [...]` | **read-only assessment** of evidence citations in coverage/matrix docs and the local store; `--store`, `--strict`, `--json`; not a gate or permission; exits 0/1/2 preserved |
+| `peritia evidence status [options]` | `scripts/evidence-context.mjs status [...]` | **read-only query** over `.peritia/evidence` + explicit current context; `--project <dir>`, `--current <file>`, `--json`; missing/empty store explicit, no writes/init/check execution/model/network; current subject/policy/spec/required checks/trusted producers/exceptions/time absent -> unknown/ineligible; exits 0/1/2 (see exit table below) |
+| `peritia evidence list [options]` | `scripts/evidence-context.mjs list [...]` | **read-only stored-run listing**; `--project`, `--current`, `--run <id>`, `--spec <id>`, `--limit <n>` (1..5000), `--json`; stable ids/ordering, bounded list limit, read-time artifact validation; no writes/model/network |
+| `peritia evidence show [options]` | `scripts/evidence-context.mjs show [...]` | **read-only run detail** (`--run <id>` required); `--project`, `--current`, `--json`; manifest/packet/receipts/predicates/lineage/provenance/eligibility/claims, untrusted artifact Markdown redacted/escaped; no writes/model/network |
+| `peritia evidence explain [options]` | `scripts/evidence-context.mjs explain [...]` | **read-only bidirectional trace** (`--run <id>` required); `--obligation <id>`, `--predicate <id>`, `--current`, `--project`, `--json`; obligation -> binding -> predicate -> observation/execution -> receipt -> assessment plus reverse traversal and ineligibility reasons; no graph DB/query DSL |
+| `peritia evidence pending [options]` | `scripts/evidence-context.mjs pending [...]` | **read-only pending obligations**; `--project`, `--current`, `--run`, `--spec`, `--task`, `--obligation`, `--predicate`, `--json`; explicit AC/OB/REASONS-style obligations and first-slice manual confirmed bindings (`confirmed: true` + `confirmed_by`), absent binding unresolved; scoped exceptions/next steps; no invented requirement/authorization/model verdict |
+| `peritia evidence context [options]` | `scripts/evidence-context.mjs context [...]` | **read-only bounded handover context**; `--project`, `--current`, `--run`, `--spec`, `--task`, `--obligation`, `--predicate`, `--max-bytes <n>` (default 4096), `--max-chars <n>`, `--json`; deterministic cap, required unknowns always preserved, explicit truncation/omissions, verified vs pending, rationale/next steps; raw logs/transcripts/source/secrets excluded by default; artifact Markdown treated as untrusted data |
+
+#### Read-only evidence queries (V2.27.0, `SPEC-0191`)
+
+`peritia evidence status|list|show|explain|pending|context` are additive
+read-only queries over the project-local store and explicitly supplied current
+facts; existing `evidence run`/`evidence audit` behavior, args and exits are
+unchanged, and unsupported evidence verbs exit 2 without a child. They never
+write, initialize `.peritia`, cache, execute checks, call a model/network or
+change policy. They reuse existing store/evidence-contract/review-gate
+validation and ADR-0009 assessment vs enforced boundary separation; stored
+receipts keep original provenance and `enforce_eligible: false` (never an
+enforced gate allow). Current subject/policy/spec/required checks/trusted
+producers/exceptions/authority/now come only from explicit `--current <json>`
+(no implicit git/collector/check observation); absent/malformed context stays
+unknown/ineligible. Historical validity never becomes current eligibility.
+`pending` uses explicit AC/OB/REASONS obligations and first-slice manual
+confirmed bindings; absent binding is unresolved and no requirement,
+authorization or model verdict is invented. `context` enforces a
+deterministic byte/character cap (no tokenizer/model), always preserves
+`required_unknowns`, marks truncation/omissions, keeps `verified` vs `pending`
+and excludes raw logs/transcripts/source/secrets by default; artifact Markdown
+is redacted/quoted as untrusted data. See
+[`analysis/evidence/discovery-and-handover.md`](analysis/evidence/discovery-and-handover.md)
+and the [evidence lifecycle consumer guide](guides/evidence-lifecycle.md).
+
+Exit semantics (documented and tested; never an approval/gate allow):
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | Query completed with no structural/availability findings; explicit `unknown`/`stale`/`pending`/`unresolved`/`ineligible`/`requires_approval` states, present-empty-store `status`/`list`/`context` results (explicit `store-empty` unknown, no finding), bounded-context cap truncation and `assessment_eligible` data are data only |
+| `1` | Explicit findings: missing store (`store_missing`), requested run/object not present (`run_missing`, including on a present empty store), pending with no obligations (`missing_obligations`), corrupt/unsupported/invalid-lineage/invalid-packet/invalid-receipt, duplicate/conflict, red/missing required predicate (a valid scoped exception for a failed predicate yields `requires_approval` data without waiving missing observations), expired/mismatched/invalid exception, invalid supplied current context, missing required check definition, unmatched filter (`filter_no_match`) or store listing limit/size finding (`list_limit_exceeded`) |
+| `2` | Usage/read/parse error: unknown verb/option, missing value/run, invalid limit/cap, unreadable/invalid current JSON, invalid `now`, unreadable project/root/IO error |
+
+A present empty store is exit `0` with explicit `store-empty` for
+`status`/`list`/`context`, exit `1` for `pending` (`missing_obligations`) or any
+explicit missing `--run` (`run_missing`); listing-limit truncation preserves
+store presence (`list_limit_exceeded`, never false `store_missing`/`store-empty`).
+A valid scoped exception never waives a missing observation, which stays
+`missing` with a `missing_predicate_evidence` finding and exit `1`.
 
 ### CLI2 commands
 
@@ -262,7 +310,11 @@ add a cost report or change legacy artifacts.
 
 **Assessment vs explicit gate.** `review packet` only collects evidence;
 `evidence run` and `evidence audit` report read-only findings/assessments and
-never authorize anything. `review gate` assessment computes the fail-closed
+never authorize anything; `evidence status/list/show/explain/pending/context`
+are read-only query/context projections over stored artifacts plus explicit
+current facts and likewise never authorize, execute checks or become an
+enforced gate allow (their documented 0/1/2 exits are query outcomes, not
+`ReviewGateDecision` values). `review gate` assessment computes the fail-closed
 decision over supplied artifacts using caller-supplied trust/exceptions and is
 useful for frozen fixtures/E3 replay; it is not current authorization. The
 separate `review gate --enforce` mode freshly observes current facts locally
@@ -413,6 +465,32 @@ observation; the gate remains read-only. Managed operational paths
 observation so publication does not self-invalidate, while tracked/ignored
 policy/config/dependency/fixture changes still invalidate as before.
 
+Read-only evidence discovery, pending obligations and bounded handover context
+(no model/network/writes; explicit current context JSON contains subject,
+policy/spec digests, trusted producers, required checks, exceptions, now,
+obligations and first-slice manual confirmed bindings):
+
+```sh
+node bin/peritia.mjs evidence status --project . --json
+node bin/peritia.mjs evidence list --project . --run <run-id> --spec SPEC-0000 --json
+node bin/peritia.mjs evidence show --project . --run <run-id> --current current.json --json
+node bin/peritia.mjs evidence explain --project . --run <run-id> --obligation AC-1 --current current.json --json
+node bin/peritia.mjs evidence pending --project . --run <run-id> --current current.json --json
+node bin/peritia.mjs evidence context --project . --run <run-id> --current current.json --max-bytes 4096 --json
+```
+
+The six verbs are read-only assessment data, never approval or an enforced gate
+allow; missing stores are explicit findings (`store_missing`, exit 1), a
+present empty store is explicit (`store-empty`) with `status`/`list`/`context`
+exit 0 and `pending`/missing-`--run` findings exit 1, queries never initialize
+the store or execute checks, and absent current context stays
+unknown/ineligible. `pending`
+reports pending/stale/unknown/ineligible/unresolved/red/missing states with
+reasons and suggestions; `context` preserves required unknowns under its
+deterministic cap and treats artifact Markdown as quoted/redacted untrusted
+data. Exit `0` query completed (explicit states are data), `1` explicit
+findings/missing/corrupt/invalid, `2` usage/read/parse error.
+
 CLI2 model-free evaluation operations (no model or network):
 
 ```sh
@@ -520,7 +598,12 @@ V2.21.0 (SPEC-0176) adds two thin project-local activation effect entry points:
 approved managed project-local links and `.peritia/activation` journal/backup/
 receipt state (bounded durable intent journal before mutation; read-only doctor
 status), never global roots or unmanaged entries.
-`check-staleness.test.mjs` is the one
+V2.27.0 (`SPEC-0191`) adds the thin read-only
+`evidence-context.mjs` query entry point (wrapped as
+`peritia evidence status|list|show|explain|pending|context`) plus its read-only
+composition library `scripts/lib/evidence-context.mjs` and pure projection
+module `src/capabilities/evidence/context.ts`; it writes nothing and executes no
+checks. `check-staleness.test.mjs` is the one
 top-level `*.test.mjs` and is a node:test file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;
 **maintainer** = repository publication/CI/inventory/analysis helper;
