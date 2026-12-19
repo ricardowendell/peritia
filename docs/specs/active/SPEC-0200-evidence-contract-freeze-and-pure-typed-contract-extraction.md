@@ -1,7 +1,7 @@
 ---
 id: SPEC-0200
 title: Evidence contract freeze and pure typed evidence contract extraction
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -104,3 +104,69 @@ None.
 - **Approach:** Read the declared source docs and current implementation, implement only this bounded slice, validate with isolated model-free fixtures and the declared gates, record exact evidence/results/limits, update this spec's Results and `status: implemented`, and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve compatibility, wire/digest/schema/authority/behavior contracts and existing tests; isolate temp fixtures, clean up, no global/real-project mutation, and distinguish observed from unverified claims.
 - **Safeguards:** Never edit files outside the 6 declared files, change unapproved behavior/dependencies/policy/authority/CI, weaken tests, fabricate results/coverage/security claims, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+
+## Results
+
+Implemented for `V2.29.0` (`TASK-226`, issue `#121` slice B) with exactly the six
+declared files changed against base
+`c54c2948adba61239779ad535cc71f9d3d63c48d`:
+`src/capabilities/evidence/contract.ts` (458 lines),
+`src/capabilities/evidence/eligibility.ts` (648 lines),
+`scripts/lib/evidence-contract.mjs` (35-line compatibility re-export),
+`scripts/lib/evidence-contract-typed.test.mjs` (12 model-free tests),
+`docs/evals/evidence-contract-extraction.md` and this spec. No schema, version,
+field, canonical-JSON/JCS, error-code, authority, policy, dependency, package,
+lock, CI, historical evidence/spec/ADR, `docs/README.md` or skill change was
+made; `scripts/lib/evidence-contract.test.mjs` and downstream tests are
+unmodified and green.
+
+- **Freeze and extraction:** pre-extraction `evidence-contract.mjs` SHA-256
+  `77b3d4ed855c872279eb9166be0bb0845e7e60d3f43e267cd2bcedb012ab2926`
+  (547 lines, zero imports); schema `967e8554…`, `schema-parity.json`
+  `da1bb124…`, existing test `4de44bfa…`, ADR-0009 `2d19a3a3…`, domain map
+  `9f474e1b…`. Structural constants/types/canonical/structural validation and
+  shared predicates live in import-free strict `contract.ts`; semantic
+  caller-context validation, gate, regrade, module-private handover and
+  provenance classification live in `eligibility.ts`, which imports only
+  `./contract.ts`. Wrapper re-exports the exact 21 frozen names from the single
+  typed source with no implementation or effects; `Object.isFrozen` constant
+  identity, timestamp regex, error/return shapes and behavior are preserved.
+- **Evidence and negative coverage:** `evidence-contract-typed.test.mjs` (12/12)
+  freezes fixture/schema/source/ADR/domain-map/review-fixture hashes, all 8
+  receipt fixture canonical length/SHA-256 values, 17 golden canonical vectors,
+  16 schema-parity cases and 2 regrade cases, explicit
+  unknown/fail/not_applicable/error/approval/duplicate outcomes, structural and
+  context error codes/fields/messages, forged plain handover/allowlist
+  non-uplift, canonical/JCS edge cases, regrade refusals and isolated temp
+  direct-vs-stored packet equivalence (`sha256:110a602f…` canonical, stored
+  exact-byte `sha256:18aa1d89…`, both `allow`; untrusted both deny
+  identically), tampered (`digest-mismatch`/`corrupt`), unsupported
+  (`unsupported-version`) and removed (`missing`) stored artifacts, plus
+  import/effect/escape/cycle checks. No repo-global or temp leftover writes; no
+  network/npx/model/paid draw.
+- **Observed model-free gates:** `evidence-contract.test.mjs` 13/13;
+  `evidence-contract-typed.test.mjs` 12/12; `evidence-adapter.test.mjs` 3/3;
+  `evidence-store-io.test.mjs` 19/19; `review-gate.test.mjs` 15/15;
+  `review-collector.test.mjs` 22/22; `implementation-receipt.test.mjs` 9/9;
+  `evidence-context.test.mjs` 20/20; `spec-contract.test.mjs` 14/14;
+  `node --test scripts/lib/*.test.mjs` 664/664; `npx tsc --noEmit` no errors;
+  `npm run --silent boundaries` no violations (151 modules, 472 dependencies);
+  docs assurance, capability transparency, catalog (15 checks/4 profiles/7
+  differences), check-evidence and validate-skills (18) all clear; eval check
+  137 cases (135 runnable, 2 manual) no findings; sensor parity 2/2; `lint`
+  green; full `selftest` green (exit 0); `git diff --check` clean;
+  `spec-check --base HEAD~1` exit 0 (0 errors; one pre-existing
+  `depends_on-asymmetric` warning for unmodified SPEC-0197) in one local commit
+  with the normal hook; exactly the six files changed and worktree clean. No
+  push or tag.
+- **Limits:** observed on Darwin arm64 with Node `v24.22.3`; Linux/Windows,
+  external consumers, production bundles, a full collector/reviewer journey,
+  formal property/mutation suites (`SPEC-0203/0206`) and behavioural/paid evals
+  were not run/verified. Canonical JSON remains the frozen pre-existing custom
+  serializer (not a new full RFC 8785 claim); protected handover remains a
+  process-local WeakMap boundary, not signatures/PKI/sandbox; `context.ts` query
+  rendering stays separate. Remaining semantic/context-policy seam and full
+  hashes/counts/limits are recorded in
+  [`docs/evals/evidence-contract-extraction.md`](../../evals/evidence-contract-extraction.md);
+  fixed `node_modules` was installed only locally via the pipeline's
+  `npm ci --ignore-scripts` and is ignored/uncommitted.
