@@ -12,7 +12,20 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.28.0`. The latest horizons closed on 2026-12-19: `V2.28.0`
+through `V2.28.0`. `V2.29.0` is the active **Typed domain rehabilitation**
+horizon (SPEC-0197–SPEC-0206; #120 slices 2–4 activation pure decomposition,
+typed effect adapters and independent differential oracle; #121 slices A–D
+evidence domain context map, pure typed evidence contract extraction, assurance/
+review-gate and implementation-receipt predicates, review collector/store IO
+typed adapters and end-to-end implementation-to-review/resumed-agent journey
+with direct-versus-stored equivalence and cost evidence; #123 slices 1–3
+deterministic property invariants with exact-pinned dev-only `fast-check@5.0.1`,
+seeded-mutation controls, storage properties, targeted survivor/exclusion report
+and optional `@stryker-mutator/core@10.2.0` dev-only evaluation with no automatic
+adoption; and minimal #114 D3/D4/D5/D6/D8 diagram/architecture refresh —
+preserving behavior/schema/format/authority/CLI contracts with no bulk rewrite,
+runtime dependency beyond ADR-0011, mandatory mutation gate, tag or paid draw;
+10 specs/10 tasks). The latest horizons closed on 2026-12-19: `V2.28.0`
 delivered the engineering foundation — TypeScript migration rules, reproducible
 typed/legacy/exception inventory and model-free guardrail fixtures
 (SPEC-0192, #91), an independent activation-domain characterization oracle and
@@ -57,7 +70,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The next horizon awaits a human policy commit. The product
+plan/apply/rollback. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
@@ -79,7 +92,7 @@ catalog and `docs/decisions/` holds accepted decisions.
 | `inbox/` | raw analyses, processed in place (`status: processed`) |
 | `specs/` | `SPEC-NNNN-*.md` — the durable record of why the harness changed |
 | `specs/active/` | the pdlc work queue; `plan`, `prompt`, `verify` and `merge` read here |
-| `analysis/` | the instruments (data-pipeline defect/contract corpus, frozen prose corpus, controlled-language arm corpus) and architecture analyses (`analysis/architecture/`: TypeScript migration rules/baseline, activation characterization, CLI contract inventory, engineering assessment, quality attributes/readiness) |
+| `analysis/` | the instruments (data-pipeline defect/contract corpus, frozen prose corpus, controlled-language arm corpus) and architecture analyses (`analysis/architecture/`: TypeScript migration rules/baseline, activation characterization, CLI contract inventory, engineering assessment, quality attributes/readiness) and evidence inventory (`analysis/evidence/`: lifecycle inventory) |
 | `prompts/` | implementation prompts generated from `ready` specs |
 | `evals/` | the `review-code`, `implement-from-prompt`, `write-implementation-prompt` and `pipeline-bookends` matrices, experiment records, `discriminating-cases.md`, `coverage.md`, `visual-corpus.md`, `provider-aborts.md` and V2 evidence pages including `architecture-*.md`, `implementation-contracts.md`, `implementation-receipts.md`, `spec-contracts.md`, `decision-*.md`, `bootstrap-*.md`, `cli-*.md`, `diagrams-assurance.md`, `contributor-onboarding.md`, `readme-information-architecture.md`, `evidence-lifecycle.md`, `evidence-store.md`, `evidence-context.md`, `typescript-migration-rules.md`, `activation-characterization.md`, `cli-contract-inventory.md`, `cli-commander-pilot.md`, `architecture-assessment.md` and the refreshed `controlled-language.md` |
 | `../evals/` | the case corpus: `evals/<id>/cases.md` and `evals/<id>/fixtures/<n>/`, beside the skill roots and never staged |
