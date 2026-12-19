@@ -55,7 +55,7 @@ tests:
   - node scripts/check-capability-transparency.mjs
   - node scripts/check-catalog.mjs
   - node scripts/check-evidence.mjs
-  - node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md --base HEAD~1
+  - node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md --base main
 ---
 
 # SPEC-0194: Frozen CLI contract inventory and Commander runtime dependency/distribution decision
@@ -239,7 +239,7 @@ package/lockfile/runtime import/archive behavior changes yet.
    boundaries`, `node scripts/check-docs-assurance.mjs`, `node
    scripts/check-capability-transparency.mjs`, `node scripts/check-catalog.mjs`,
    `node scripts/check-evidence.mjs` and `node scripts/spec-check.mjs --spec
-   docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md --base HEAD~1`
+   docs/specs/active/SPEC-0194-cli-contract-inventory-and-commander-runtime-dependency-decision.md --base main`
    pass.
 
 ## Open Questions
@@ -334,7 +334,7 @@ None.
   and write accepted ADR-0011 + index; write golden fixture/test red-first
   where feasible and run cli-contract/cli/full tests. Step 3 write analysis/
   evidence exact commands/results/coverage/limits; update spec Results/status
-  implemented; run all declared gates/spec-check `--base HEAD~1`; confirm only
+  implemented; run all declared gates/spec-check `--base main`; confirm only
   7 declared files changed; commit locally Conventional Commit; no push/tag.
 - Norms: Freeze behavior before change, truthful inventory/golden cases,
   human-approved exact-pin distribution decision, preserve existing CLI/legacy/

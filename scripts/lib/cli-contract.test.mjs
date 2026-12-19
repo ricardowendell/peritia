@@ -457,7 +457,7 @@ test("frozen golden outputs match current wrapper and direct legacy script parit
     }
   }
 
-  // The two mutating init cases may create only the explicit project profile.
+  // The three mutating init cases may create only the explicit project profile.
   assert.deepEqual(readdirSync(join(workspace.base, "init project with spaces")), [".peritia"])
   assert.deepEqual(readdirSync(join(workspace.base, "init project with spaces", ".peritia")), ["profile.json"])
   assert.deepEqual(readdirSync(join(workspace.base, "duplicate a")), [])
