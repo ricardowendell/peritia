@@ -20,11 +20,18 @@ import {
   workingTreeDigest,
 } from "./lib/review-collector.mjs"
 import { createReceiptHandover } from "./lib/evidence-contract.mjs"
+import { parseStoredPacketReference } from "../src/capabilities/evidence/store.ts"
 
 const USAGE = `Usage: node scripts/check-review-gate.mjs (--input <fixture.json> | --packet <file> --findings <file> --verdict <file>)
+  [--stored-packet <run-id>/<artifact-ref> [--store-project <dir>]]
   [--trusted-producer <name@version>]... [--authorized-exception <file>]...
   [--now <iso>] [--json]
        node scripts/check-review-gate.mjs --enforce --packet <file> --findings <file> --verdict <file>
+  --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>
+  [--trusted-producer <name@version>]... [--authorized-exception <file>]...
+  [--required-check <id>]... [--now <iso>] [--json]
+       node scripts/check-review-gate.mjs --enforce --stored-packet <run-id>/<artifact-ref>
+  [--store-project <dir>] --findings <file> --verdict <file>
   --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>
   [--trusted-producer <name@version>]... [--authorized-exception <file>]...
   [--required-check <id>]... [--now <iso>] [--json]
@@ -32,6 +39,17 @@ const USAGE = `Usage: node scripts/check-review-gate.mjs (--input <fixture.json>
 Assessment (default) reads a ReviewPacket, ReviewFindings and ReviewVerdict and
 prints the pure fail-closed ReviewGateDecision. Exit 0 for any valid assessment
 result, 2 for usage, read, JSON or argument errors; --input is assessment-only.
+
+--stored-packet is the explicit opt-in that resolves one exact stored packet
+reference (<run-id>/<artifact-ref>) through the shared project-local store
+adapter instead of --packet: in assessment mode --store-project <dir> is
+required; in --enforce mode it defaults to the --repo project root and must
+match when both are supplied. The stored manifest/packet/receipt artifacts are
+validated for version, exact/canonical digest, integrity, lineage and path
+containment; missing/corrupt/conflicting/unsupported data fails deterministically
+with exit 2. There is no implicit lookup, glob, guess or fallback, no write and
+no trust uplift: caller-supplied authority, trusted producers, exceptions,
+required checks and now keep exactly the same semantics as a direct file.
 
 --enforce freshly observes current facts locally through the protected
 caller-controlled adapter/handover using caller-supplied check descriptors,
@@ -50,6 +68,8 @@ function parseArgs(argv) {
     json: false,
     input: null,
     packet: null,
+    storedPacket: null,
+    storeProject: null,
     findings: null,
     verdict: null,
     now: null,
@@ -62,6 +82,8 @@ function parseArgs(argv) {
   const single = new Set([
     "--input",
     "--packet",
+    "--stored-packet",
+    "--store-project",
     "--findings",
     "--verdict",
     "--now",
@@ -97,7 +119,12 @@ function parseArgs(argv) {
     else if (arg === "--authorized-exception") options.authorizedExceptions.push(value)
     else if (arg === "--required-check") options.requiredChecks.push(value)
     else {
-      const key = arg.slice(2)
+      const key =
+        arg === "--stored-packet"
+          ? "storedPacket"
+          : arg === "--store-project"
+            ? "storeProject"
+            : arg.slice(2)
       if (options[key] !== null) throw new Error(`${arg} specified more than once`)
       options[key] = value
     }
@@ -118,12 +145,25 @@ function parseArgs(argv) {
   if (options.now !== null && !isValidReviewTimestamp(options.now)) {
     throw new Error("--now must be a valid ISO timestamp")
   }
+  if (options.storedPacket !== null && options.packet !== null) {
+    throw new Error("use either --packet or --stored-packet")
+  }
+  if (options.storeProject !== null && options.storedPacket === null) {
+    throw new Error("--store-project requires --stored-packet")
+  }
+  if (options.storedPacket !== null) {
+    const parsed = parseStoredPacketReference(options.storedPacket)
+    if (!parsed.ok) throw new Error(`--stored-packet: ${parsed.detail}`)
+  }
+  if (options.storedPacket !== null && !options.enforce && options.storeProject === null) {
+    throw new Error("--stored-packet in assessment mode requires --store-project <dir>")
+  }
   if (options.enforce) {
     if (options.input !== null) {
       throw new Error("--input is assessment-only and cannot be used with --enforce")
     }
-    if (!(options.packet && options.findings && options.verdict)) {
-      throw new Error("--enforce requires --packet, --findings and --verdict")
+    if (!((options.packet || options.storedPacket) && options.findings && options.verdict)) {
+      throw new Error("--enforce requires --packet or --stored-packet, --findings and --verdict")
     }
     if (!(options.repo && options.base && options.head && options.spec && options.checks)) {
       throw new Error("--enforce requires --repo, --base, --head, --spec and --checks")
@@ -131,12 +171,42 @@ function parseArgs(argv) {
     return options
   }
   const hasInput = options.input !== null
-  const hasParts = options.packet !== null || options.findings !== null || options.verdict !== null
-  if (hasInput && hasParts) throw new Error("use either --input or --packet/--findings/--verdict")
-  if (!hasInput && !(options.packet && options.findings && options.verdict)) {
-    throw new Error("provide --input or all of --packet, --findings and --verdict")
+  const hasParts =
+    options.packet !== null ||
+    options.storedPacket !== null ||
+    options.findings !== null ||
+    options.verdict !== null
+  if (hasInput && hasParts) throw new Error("use either --input or --packet/--stored-packet/--findings/--verdict")
+  if (!hasInput && !((options.packet || options.storedPacket) && options.findings && options.verdict)) {
+    throw new Error("provide --input or all of --packet/--stored-packet, --findings and --verdict")
   }
   return options
+}
+
+async function loadStoredPacket(options, repoRoot = null) {
+  const project = options.storeProject ?? repoRoot
+  if (!project) throw new Error("--stored-packet requires --store-project")
+  // Loaded lazily only for the explicit stored-packet opt-in so default file
+  // reads keep their behavior and import closure.
+  const { loadStoredReviewPacket, observeProjectRoot } = await import("./lib/evidence-store-io.mjs")
+  if (repoRoot && options.storeProject) {
+    const storeObserved = observeProjectRoot({ explicitProject: options.storeProject })
+    const repoObserved = observeProjectRoot({ explicitProject: repoRoot })
+    if (!storeObserved.ok) {
+      throw new Error(`stored packet store project: ${storeObserved.reason}: ${storeObserved.detail}`)
+    }
+    if (!repoObserved.ok) {
+      throw new Error(`stored packet repo project: ${repoObserved.reason}: ${repoObserved.detail}`)
+    }
+    if (storeObserved.root !== repoObserved.root) {
+      throw new Error("--store-project does not match the --repo project root")
+    }
+  }
+  const loaded = loadStoredReviewPacket({ project, reference: options.storedPacket })
+  if (!loaded.ok) {
+    throw new Error(`stored packet ${loaded.reason}: ${loaded.detail}`)
+  }
+  return loaded.packet
 }
 
 function readJson(file) {
@@ -232,14 +302,17 @@ function printResult(result, json, enforced) {
   process.stdout.write(`disclosures: ${disclosureCodes.length ? disclosureCodes.join(", ") : "none"}\n`)
 }
 
-function main(argv) {
+async function main(argv) {
   const options = parseArgs(argv)
   if (options.help) {
     process.stdout.write(USAGE)
     return 0
   }
   if (options.enforce) {
-    const packet = readJson(options.packet)
+    const packet =
+      options.storedPacket !== null
+        ? await loadStoredPacket(options, resolve(options.repo))
+        : readJson(options.packet)
     const findings = readJson(options.findings)
     const verdict = readJson(options.verdict)
     const authorized = readExceptions(options.authorizedExceptions)
@@ -278,7 +351,8 @@ function main(argv) {
     verdict = fixture.verdict
     gateOptions = fixture.gateOptions ?? {}
   } else {
-    packet = readJson(options.packet)
+    packet =
+      options.storedPacket !== null ? await loadStoredPacket(options, null) : readJson(options.packet)
     findings = readJson(options.findings)
     verdict = readJson(options.verdict)
   }
@@ -310,7 +384,7 @@ function main(argv) {
 }
 
 try {
-  process.exitCode = main(process.argv.slice(2))
+  process.exitCode = await main(process.argv.slice(2))
 } catch (error) {
   process.stderr.write(`check-review-gate: ${error.message}\n`)
   process.exitCode = 2

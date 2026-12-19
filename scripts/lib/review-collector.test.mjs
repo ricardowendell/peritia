@@ -1104,3 +1104,140 @@ test("working-tree hashing reads full reproducible bytes and measures finite lat
     rmSync(fixture.temp, { recursive: true, force: true })
   }
 })
+
+test("managed operational state writes do not self-invalidate subject observation", () => {
+  const fixture = makeRepo()
+  try {
+    const checks = [nodeCheck("lint", "process.exit(0)", { effect_class: "read_only" })]
+    const beforeDigest = workingTreeDigest(fixture.repo)
+    const beforeDiff = diffFiles(fixture.repo, fixture.base, fixture.head)
+    const beforeRun = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-managed-state-001",
+    })
+    assert.equal(beforeRun.collection.status, "complete")
+
+    const managed = [
+      [".peritia/evidence/runs/run-1/manifest.json", '{"layout_version":"1.0.0"}\n'],
+      [".peritia/evidence/runs/run-1/artifacts/packet.json", '{"packet":true}\n'],
+      [".peritia/evidence/runs/run-1/receipts/receipt-check-lint.json", '{"id":"r"}\n'],
+      [".peritia/reports/summary.json", '{"report":1}\n'],
+      [".peritia/state/last.json", '{"state":1}\n'],
+      [".peritia/cache/entry.bin", "cache"],
+    ]
+    for (const [rel, content] of managed) {
+      const file = join(fixture.repo, rel)
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, content)
+    }
+    assert.equal(workingTreeDigest(fixture.repo), beforeDigest)
+    assert.deepEqual(diffFiles(fixture.repo, fixture.base, fixture.head), beforeDiff)
+    const scan = scanWorkingTree(fixture.repo)
+    for (const [rel] of managed) {
+      assert.equal(scan.paths.includes(rel), false, rel)
+      assert.equal(scan.entries.some((entry) => entry[0] === rel), false, rel)
+    }
+    const afterRun = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-managed-state-001",
+    })
+    assert.equal(afterRun.collection.status, "complete")
+    assert.equal(afterRun.packet.subject.working_tree_digest, beforeRun.packet.subject.working_tree_digest)
+    assert.equal(afterRun.packet.subject.reviewed_subject_digest, beforeRun.packet.subject.reviewed_subject_digest)
+    assert.deepEqual(afterRun.packet, beforeRun.packet)
+
+    // Ignored store paths are also excluded from the ignored snapshot, while a
+    // relevant ignored config file remains snapshotted.
+    writeFileSync(join(fixture.repo, ".gitignore"), "ignored/\n*.log\n.peritia/evidence/\n")
+    const ignoredFile = join(fixture.repo, "ignored", "config.json")
+    mkdirSync(dirname(ignoredFile), { recursive: true })
+    writeFileSync(ignoredFile, '{"relevant":1}\n')
+    const ignoredBefore = scanIgnored(fixture.repo)
+    assert.equal(
+      ignoredBefore.paths.some((path) => path.startsWith(".peritia/evidence/")),
+      false,
+    )
+    assert.equal(ignoredBefore.paths.includes("ignored/config.json"), true)
+    const digestWithIgnored = workingTreeDigest(fixture.repo)
+    writeFileSync(ignoredFile, '{"relevant":2}\n')
+    assert.equal(workingTreeDigest(fixture.repo), digestWithIgnored)
+    const ignoredAfter = scanIgnored(fixture.repo)
+    assert.notEqual(ignoredAfter.digest, ignoredBefore.digest)
+
+    // Relevant tracked/unmanaged/config changes still invalidate.
+    writeFileSync(join(fixture.repo, "src/a.js"), "export const a = 9\n")
+    assert.notEqual(workingTreeDigest(fixture.repo), digestWithIgnored)
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("managed-state exclusion is exact-prefix and containment safe (no false prefix, traversal or symlink escape)", () => {
+  const fixture = makeRepo()
+  try {
+    const baseDigest = workingTreeDigest(fixture.repo)
+    // False prefixes and unmanaged/activation/profile paths remain subject.
+    for (const [rel, content] of [
+      [".peritia/profile.json", '{"version":1}\n'],
+      [".peritia/activation/backup.json", '{"activation":1}\n'],
+      [".peritia/evidence-other/entry.json", "{}\n"],
+      [".peritia/evidencex/file.txt", "x"],
+      [".peritia/reports-old/x.json", "{}\n"],
+      [".peritia/statex/y", "y"],
+    ]) {
+      const file = join(fixture.repo, rel)
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, content)
+      const nextDigest = workingTreeDigest(fixture.repo)
+      assert.notEqual(nextDigest, baseDigest, rel)
+      assert.equal(scanWorkingTree(fixture.repo).paths.includes(rel), true, rel)
+      unlinkSync(file)
+    }
+    assert.equal(workingTreeDigest(fixture.repo), baseDigest)
+
+    // A symlink at a managed path or ancestor is never excluded from subject.
+    const outside = join(fixture.temp, "outside")
+    mkdirSync(join(outside, "evidence"), { recursive: true })
+    writeFileSync(join(outside, "evidence", "x.json"), "{}\n")
+    mkdirSync(join(fixture.repo, ".peritia"), { recursive: true })
+    const linkPath = join(fixture.repo, ".peritia", "evidence")
+    symlinkSync(join(outside, "evidence"), linkPath)
+    const withSymlinkDigest = workingTreeDigest(fixture.repo)
+    assert.notEqual(withSymlinkDigest, baseDigest)
+    const symlinkScan = scanWorkingTree(fixture.repo)
+    assert.equal(symlinkScan.paths.includes(".peritia/evidence"), true)
+    assert.equal(symlinkScan.entries.some((entry) => entry[0] === ".peritia/evidence" && entry[1] === "symlink"), true)
+    // Changing the symlink target changes the subject digest.
+    unlinkSync(linkPath)
+    symlinkSync(outside, linkPath)
+    assert.notEqual(workingTreeDigest(fixture.repo), withSymlinkDigest)
+
+    // A symlinked `.peritia` ancestor cannot hide a managed-prefix path.
+    unlinkSync(linkPath)
+    rmSync(join(fixture.repo, ".peritia"), { recursive: true, force: true })
+    const fakePeritia = join(fixture.temp, "fake-peritia")
+    mkdirSync(join(fakePeritia, "evidence"), { recursive: true })
+    writeFileSync(join(fakePeritia, "evidence", "hidden.json"), "{}\n")
+    symlinkSync(fakePeritia, join(fixture.repo, ".peritia"))
+    const withAncestorLink = workingTreeDigest(fixture.repo)
+    assert.notEqual(withAncestorLink, baseDigest)
+    assert.equal(
+      scanWorkingTree(fixture.repo).entries.some((entry) => entry[0] === ".peritia" && entry[1] === "symlink"),
+      true,
+    )
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})

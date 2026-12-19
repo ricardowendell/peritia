@@ -582,10 +582,32 @@ not a gate decision or merge approval. Legacy options: --repo <dir>, --base <rev
 --id <packet-id>, --json. Relative paths resolve from the caller's cwd. The
 wrapper adds no trust and no filesystem/model/network behavior; check descriptors
 are handled by the legacy collector exactly as before. Legacy exit codes remain.
+
+Explicit opt-in project-local store publication: --store-publish (optional
+--store-run-id <run-id>) additionally publishes the exact collected packet and
+its embedded receipt artifacts under .peritia/evidence/runs/<run-id>/
+{manifest.json,artifacts/packet.json,receipts/} derived from --repo through the
+shared immutable evidence store adapter. Without --store-publish nothing is
+written and stdout/stderr/exits are byte-for-byte unchanged. Publication is
+deterministic, no-clobber/conflict-refusing, and fails closed (exit 2, no
+partial trusted publication) on conflicts, unsafe paths, read-only filesystems
+or unsupported durability; the run id defaults to the packet digest. A
+deterministic publication line goes to stderr; the packet output is unchanged.
 `
 
+
 const REVIEW_GATE_HELP = `Usage: peritia review gate [options]
+       peritia review gate --stored-packet <run-id>/<artifact-ref> --store-project <dir>
+         --findings <file> --verdict <file>
+         [--trusted-producer <name@version>]... [--authorized-exception <file>]...
+         [--now <iso>] [--json]
        peritia review gate --enforce --packet <file> --findings <file> --verdict <file>
+         --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path>
+         --checks <descriptor-json> [--trusted-producer <name@version>]...
+         [--authorized-exception <file>]... [--required-check <id>]...
+         [--now <iso>] [--json]
+       peritia review gate --enforce --stored-packet <run-id>/<artifact-ref>
+         [--store-project <dir>] --findings <file> --verdict <file>
          --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path>
          --checks <descriptor-json> [--trusted-producer <name@version>]...
          [--authorized-exception <file>]... [--required-check <id>]...
@@ -598,6 +620,19 @@ deny, incomplete, requires_approval) from --input <fixture.json> (assessment-
 only) or --packet/--findings/--verdict. Assessment exits 0 for any valid gate
 result and 2 for usage/read/JSON/argument errors; --input fixture gateOptions
 remain assessment-only and never supply enforcement authority.
+
+Explicit opt-in stored packet: --stored-packet <run-id>/<artifact-ref> replaces
+--packet with one exact stored reference resolved through the shared
+project-local evidence store adapter (no implicit lookup, glob, guess or
+fallback). Assessment requires --store-project <dir>; --enforce uses --repo as
+the project root when --store-project is omitted and refuses a mismatch when
+both are supplied. The stored manifest/packet/receipt artifacts are validated
+for schema/layout version, exact-byte and canonical-json digests, integrity,
+embedded-receipt lineage and path containment; missing/corrupt/conflicting/
+unsupported data exits 2 deterministically. Decisions, outputs, exits and
+caller authority/trusted-producer/exception/required-check/--now/findings/
+verdict semantics are identical to the equivalent direct file; storage never
+uplifts trust or replaces fresh observation. The gate never writes.
 
 --enforce adds the explicit enforced review boundary: it freshly observes
 current subject/spec/policy/required-check/input facts locally through the

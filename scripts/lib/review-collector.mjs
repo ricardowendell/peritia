@@ -16,6 +16,7 @@ import { spawnSync } from "node:child_process"
 import { EVIDENCE_BASES, validateReceipt } from "./evidence-contract.mjs"
 import { digestOf, validatePacket } from "./review-gate.mjs"
 import { asListForCorpus, parseFrontmatter, section } from "../../src/kernel/contracts/markdown.ts"
+import { classifySubjectObservationPath } from "../../src/capabilities/evidence/store.ts"
 
 export const COLLECTOR_VERSION = "1.0.0"
 export const PRODUCER = Object.freeze({ name: "review-collector", version: COLLECTOR_VERSION })
@@ -123,6 +124,36 @@ function isInside(root, path) {
   if (path === root) return true
   const prefix = root.endsWith(sep) ? root : root + sep
   return path.startsWith(prefix)
+}
+
+// Managed operational project-local state (`.peritia/evidence`, reports,
+// state, cache) is excluded from subject observation so store reads/writes do
+// not self-invalidate. The check is exact-prefix and containment-safe: the
+// pure store contract classifies only managed operational paths, and any
+// symlink in the path components prevents exclusion so a symlinked directory
+// cannot hide subject files. Activation/profile/unmanaged paths are untouched.
+function hasSymlinkOrUnverifiableComponent(rootReal, rel) {
+  let current = rootReal
+  for (const part of rel.split("/")) {
+    current = join(current, part)
+    let stat
+    try {
+      stat = lstatSync(current)
+    } catch (error) {
+      if (isMissingError(error)) return false
+      return true
+    }
+    if (stat.isSymbolicLink()) return true
+  }
+  return false
+}
+
+function isExcludedManagedState(rootReal, rel) {
+  if (typeof rel !== "string" || !rel.startsWith(".peritia/")) return false
+  const classified = classifySubjectObservationPath(rel)
+  if (!classified.ok || !classified.excluded) return false
+  if (hasSymlinkOrUnverifiableComponent(rootReal, rel)) return false
+  return isInside(rootReal, join(rootReal, rel))
 }
 
 function realRoot(repoRoot) {
@@ -282,12 +313,18 @@ function recordEntryProblem(problems, kind, rel, code) {
 // inputs are distinguished from missing and reported to the caller.
 export function scanWorkingTree(repoRoot) {
   const root = realRoot(repoRoot)
-  const tracked = splitNul(git(root, ["ls-files", "-z"]))
-  const untracked = splitNul(git(root, ["ls-files", "--others", "--exclude-standard", "-z"]))
+  const tracked = splitNul(git(root, ["ls-files", "-z"])).filter(
+    (rel) => !isExcludedManagedState(root, rel),
+  )
+  const untracked = splitNul(git(root, ["ls-files", "--others", "--exclude-standard", "-z"])).filter(
+    (rel) => !isExcludedManagedState(root, rel),
+  )
   const stageRecords = parseStageRecords(git(root, ["ls-files", "--stage", "-z"]))
   const gitlinks = new Map()
   for (const record of stageRecords) {
-    if (record.mode === "160000") gitlinks.set(record.path, record.sha)
+    if (record.mode === "160000" && !isExcludedManagedState(root, record.path)) {
+      gitlinks.set(record.path, record.sha)
+    }
   }
   const paths = sortPaths([...new Set([...tracked, ...untracked])])
   const entries = []
@@ -387,7 +424,9 @@ export function workingTreeDigest(repoRoot) {
 export function scanIgnored(repoRoot) {
   const root = realRoot(repoRoot)
   const paths = sortPaths(
-    splitNul(git(root, ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"])),
+    splitNul(git(root, ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"])).filter(
+      (rel) => !isExcludedManagedState(root, rel),
+    ),
   )
   const snapshot = new Map()
   const entries = []
@@ -481,7 +520,11 @@ export function diffFiles(repoRoot, base, head) {
   const range = splitNul(git(root, ["diff", "--name-only", "-z", base, head]))
   const working = splitNul(git(root, ["diff", "--name-only", "-z", head]))
   const untracked = splitNul(git(root, ["ls-files", "--others", "--exclude-standard", "-z"]))
-  return sortPaths(new Set([...range, ...working, ...untracked]))
+  return sortPaths(
+    new Set(
+      [...range, ...working, ...untracked].filter((rel) => !isExcludedManagedState(root, rel)),
+    ),
+  )
 }
 
 export function reviewedSubjectDigest({ base, head, workingTree, files }) {

@@ -218,8 +218,8 @@ tooling with a human publish gate; see
 
 | Command | Forwards to | Boundary and notes |
 | --- | --- | --- |
-| `peritia review packet [options]` | `scripts/review-packet.mjs [...]` | evidence collection only, not a gate or merge approval; forwards `--repo`, `--base`, `--head`, `--spec`, `--checks`, `--receipt`, `--trusted-producer`, `--created-at`, `--id`, `--json`; caller-supplied check descriptors are handled by the legacy collector and the wrapper adds no trust |
-| `peritia review gate [options]` | `scripts/check-review-gate.mjs [...]` | **assessment or explicit enforced review boundary**. Assessment (default) computes the pure `ReviewGateDecision` (`allow`, `deny`, `incomplete`, `requires_approval`) from `--input <fixture>` (assessment-only) or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`; exit 0 for any valid assessment result, 2 for usage/read/JSON/argument errors; embedded fixture `gateOptions` are assessment-only. `--enforce` adds `--repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>` plus optional `--required-check <id>`; it freshly observes current subject/spec/policy/check/input facts locally through the protected caller-controlled adapter/handover (reusing collector helpers; no separate observation JSON authority file), treats packet receipts as claims, takes trusted producers/exceptions/required checks/`--now` only from the caller, and exits 0 only for `allow`, 1 for `deny`/`incomplete`/`requires_approval`, 2 for invalid invocation/read/observation error. `--now` is validated whenever supplied; an expiring exception requires a valid independent `--now` in enforced mode. A decision is policy data, never semantic approval, write or merge authorization |
+| `peritia review packet [options]` | `scripts/review-packet.mjs [...]` | evidence collection only, not a gate or merge approval; forwards `--repo`, `--base`, `--head`, `--spec`, `--checks`, `--receipt`, `--trusted-producer`, `--created-at`, `--id`, `--json`; caller-supplied check descriptors are handled by the legacy collector and the wrapper adds no trust. Explicit opt-in project-local publication: `--store-publish` (optional `--store-run-id <run-id>`) additionally publishes the exact collected packet and embedded receipt artifacts under `.peritia/evidence/runs/<run-id>/{manifest.json,artifacts/packet.json,receipts/}` derived from `--repo` through the shared immutable store adapter; absent the flag stdout/stderr/exits are unchanged and nothing is written; publication is deterministic/no-clobber and fails closed exit 2 on conflict/unsafe/read-only/unsupported input (a deterministic `store: created|idempotent ...` line goes to stderr) |
+| `peritia review gate [options]` | `scripts/check-review-gate.mjs [...]` | **assessment or explicit enforced review boundary**. Assessment (default) computes the pure `ReviewGateDecision` (`allow`, `deny`, `incomplete`, `requires_approval`) from `--input <fixture>` (assessment-only) or `--packet/--findings/--verdict`, `--trusted-producer`, `--authorized-exception`, `--now`, `--json`; exit 0 for any valid assessment result, 2 for usage/read/JSON/argument errors; embedded fixture `gateOptions` are assessment-only. Explicit opt-in stored packet: `--stored-packet <run-id>/<artifact-ref>` replaces `--packet` with one exact stored reference resolved through the shared adapter (assessment requires `--store-project <dir>`; `--enforce` defaults to the `--repo` project root and refuses a mismatch when both are supplied; no implicit lookup/glob/guess/fallback); manifest/packet/receipt version, digest, integrity, lineage and containment are validated and missing/corrupt/conflicting/unsupported data exits 2 deterministically with identical decision/output/exit/authority semantics to the equivalent file and no writes/trust uplift. `--enforce` adds `--repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>` plus optional `--required-check <id>`; it freshly observes current subject/spec/policy/check/input facts locally through the protected caller-controlled adapter/handover (reusing collector helpers; no separate observation JSON authority file), treats packet receipts as claims, takes trusted producers/exceptions/required checks/`--now` only from the caller, and exits 0 only for `allow`, 1 for `deny`/`incomplete`/`requires_approval`, 2 for invalid invocation/read/observation error. `--now` is validated whenever supplied; an expiring exception requires a valid independent `--now` in enforced mode. A decision is policy data, never semantic approval, write or merge authorization |
 | `peritia evidence run <run-dir>...` | `scripts/check-eval-run.mjs [...]` | **read-only assessment** of eval run directories (leaks, contamination, lost gate, provenance, aborted/incomplete runs); not a gate or permission; exits 0/1/2 preserved |
 | `peritia evidence audit [options]` | `scripts/check-evidence.mjs [...]` | **read-only assessment** of evidence citations in coverage/matrix docs and the local store; `--store`, `--strict`, `--json`; not a gate or permission; exits 0/1/2 preserved |
 
@@ -371,6 +371,47 @@ node bin/peritia.mjs review gate --enforce --repo <dir> --base <rev> --head <rev
   [--authorized-exception <authorized.json>] [--required-check <id>] \
   [--now <iso>] --json
 ```
+
+Explicit opt-in project-local evidence store publication/consumption
+(`SPEC-0190`; additive flags, no new verbs, default behavior unchanged):
+
+```sh
+# default: stdout-only collection, no writes
+node bin/peritia.mjs review packet --repo <dir> --base <rev> --head <rev> \
+  --spec <repo-relative-path> --checks <descriptor-json> --created-at <iso> --json
+
+# explicit opt-in publication of the exact packet + embedded receipt artifacts
+node bin/peritia.mjs review packet --repo <dir> --base <rev> --head <rev> \
+  --spec <repo-relative-path> --checks <descriptor-json> --created-at <iso> \
+  --id <packet-id> --json --store-publish [--store-run-id <run-id>]
+
+# explicit opt-in assessment / enforced load of one stored packet reference
+node bin/peritia.mjs review gate --stored-packet <run-id>/packet.json \
+  --store-project <dir> --findings <findings.json> --verdict <verdict.json> \
+  [--trusted-producer <name@version>]... [--now <iso>] --json
+node bin/peritia.mjs review gate --enforce --stored-packet <run-id>/packet.json \
+  [--store-project <dir>] --findings <findings.json> --verdict <verdict.json> \
+  --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> \
+  --checks <descriptor-json> [--trusted-producer <name@version>]... \
+  [--required-check <id>] [--now <iso>] --json
+```
+
+Publication writes only `.peritia/evidence/runs/<run-id>/{manifest.json,artifacts/packet.json,receipts/<id>.json}`
+(manifest last; same-directory exclusive temp + file fsync + atomic no-clobber
+link + parent-directory fsync where supported, fail closed if durability is
+unavailable), derives the run id deterministically from the packet digest when
+`--store-run-id` is omitted, is idempotent for identical content and refuses
+same-run/different-content conflicts without clobbering. The store manifest is
+store operational metadata (layout version `1.0.0`); it is not an EvidenceReceipt
+or ReviewPacket schema change. The stored packet loader validates manifest
+schema/version, packet schema version, exact-byte and canonical-json digests of
+the packet and every embedded receipt artifact, lineage and path containment;
+missing/corrupt/conflicting/unsupported data exits 2 deterministically. Storage
+never raises provenance, supplies caller authority, or replaces fresh enforced
+observation; the gate remains read-only. Managed operational paths
+(`.peritia/evidence`, `reports`, `state`, `cache`) are excluded from subject
+observation so publication does not self-invalidate, while tracked/ignored
+policy/config/dependency/fixture changes still invalidate as before.
 
 CLI2 model-free evaluation operations (no model or network):
 

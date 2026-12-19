@@ -15,10 +15,17 @@ import { fileURLToPath } from "node:url"
 import {
   ACTIVATION_ROOT,
   CACHE_ROOT,
+  DEFAULT_MAX_LIST_ENTRIES,
+  DEFAULT_MAX_READ_BYTES,
+  DIGEST_DOMAINS,
   EVIDENCE_ROOT,
   INCOMPLETE_RUN_MARKER,
   LIFECYCLE_CLASSES,
+  MANAGED_OPERATIONAL_IGNORE_RULES,
+  MANAGED_OPERATIONAL_ROOTS,
   MAX_KEY_BYTES,
+  MAX_LIST_ENTRIES_LIMIT,
+  MAX_READ_BYTES_LIMIT,
   MAX_RUN_ID_BYTES,
   MAX_SEGMENT_BYTES,
   MAX_STORE_PATH_BYTES,
@@ -27,22 +34,42 @@ import {
   STATE_ROOT,
   STORE_CONTRACT_VERSION,
   STORE_LAYOUT_VERSION,
+  STORE_MANIFEST_KIND,
   SUPPORTED_LAYOUT_VERSIONS,
+  TEMP_FILE_PREFIX,
   TRACKED_CONFIG_PATH,
   UNSUPPORTED_LAYOUT_MARKER,
+  buildCleanupPlan,
   cachePath,
+  classifyDigestEquality,
   classifyLayoutVersion,
+  classifyLifecycleRecord,
+  classifyListBound,
   classifyProjectPath,
+  classifyReadSize,
+  classifyRecordLineage,
   classifyRunCompletion,
+  classifyStoreManifest,
+  classifyStoredRecord,
+  classifySubjectObservationPath,
+  decideLegacyMigration,
+  decidePublication,
+  isManagedOperationalPath,
   isPathContainedIn,
+  parseStoredPacketReference,
+  planGitignoreUpdate,
   reportPath,
   resolveProjectRoot,
   runArtifactPath,
   runManifestPath,
   runReceiptPath,
   statePath,
+  storeReferencePath,
   validateBoundedKey,
+  validateDigestPair,
+  validateDigestValue,
   validateRunId,
+  validateStoreRecordKind,
   validateStoreRelativePath,
 } from "../../src/capabilities/evidence/store.ts"
 
@@ -676,4 +703,539 @@ test("strict TypeScript store contract is static-pure and effect-free", () => {
   assert.doesNotMatch(source, /\b(?:fs|child_process|http|https|net|tls|dgram|os|worker_threads|cluster|timers|vm|crypto)\b/)
   assert.match(source, /export function resolveProjectRoot\(/)
   assert.match(source, /export function validateStoreRelativePath\(/)
+})
+
+// --- SPEC-0190 pure extension tests ---------------------------------------
+
+test("subject observation excludes only exact managed operational state", () => {
+  for (const [path, area] of [
+    [".peritia/evidence", "evidence"],
+    [".peritia/evidence/runs/r1/manifest.json", "evidence"],
+    [".peritia/reports/summary.json", "reports"],
+    [".peritia/state/last.json", "state"],
+    [".peritia/cache/entry.bin", "cache"],
+  ]) {
+    const result = classifySubjectObservationPath(path)
+    assert.equal(result.ok, true, path)
+    assert.equal(result.excluded, true, path)
+    assert.equal(result.kind, "operational", path)
+    assert.equal(result.area, area, path)
+    assert.equal(isManagedOperationalPath(path), true, path)
+  }
+  for (const path of [
+    ".peritia",
+    ".peritia/profile.json",
+    ".peritia/activation/backup.json",
+    ".peritia/evidence-other/file.json",
+    ".peritia/evidencex",
+    ".peritia/reports-old/x",
+    ".peritia/unknown.json",
+    "docs/specs/SPEC-0190.md",
+    "src/.peritia/evidence/x",
+  ]) {
+    const result = classifySubjectObservationPath(path)
+    assert.equal(result.excluded, false, path)
+    assert.equal(isManagedOperationalPath(path), false, path)
+  }
+  for (const [bad, reason] of [
+    ["/abs/.peritia/evidence/x", "absolute-path"],
+    [".peritia/evidence/../profile.json", "traversal-segment"],
+    [".peritia/evidence\0x", "nul-byte"],
+  ]) {
+    const result = classifySubjectObservationPath(bad)
+    assert.equal(result.ok, false, bad)
+    assert.equal(result.excluded, false, bad)
+    assert.equal(result.reason, reason, bad)
+  }
+  assert.deepEqual(MANAGED_OPERATIONAL_ROOTS, [
+    ".peritia/evidence",
+    ".peritia/reports",
+    ".peritia/state",
+    ".peritia/cache",
+  ])
+})
+
+test("digest domains, validation and exact-vs-canonical equality are distinct", () => {
+  const a = `sha256:${"a".repeat(64)}`
+  const b = `sha256:${"b".repeat(64)}`
+  assert.deepEqual(validateDigestValue(a), { ok: true, digest: a })
+  for (const bad of [null, "", "sha256:xyz", a.toUpperCase(), `sha1:${"a".repeat(40)}`]) {
+    const result = validateDigestValue(bad)
+    assert.equal(result.ok, false, String(bad))
+    assert.equal(result.reason, "invalid-digest")
+  }
+  assert.deepEqual(validateDigestPair({ exactBytes: a, canonicalJson: b }), {
+    ok: true,
+    exactBytesDigest: a,
+    canonicalJsonDigest: b,
+  })
+  assert.equal(validateDigestPair({ exactBytes: a, canonicalJson: "bad" }).reason, "invalid-canonical-json-digest")
+  assert.equal(validateDigestPair({ exactBytes: "bad", canonicalJson: b }).reason, "invalid-exact-bytes-digest")
+
+  assert.deepEqual(classifyDigestEquality({ exactBytesLeft: a, exactBytesRight: a, canonicalJsonLeft: b, canonicalJsonRight: b }), {
+    ok: true,
+    exactEqual: true,
+    canonicalEqual: true,
+    identical: true,
+  })
+  const canonicalSameExactDiff = classifyDigestEquality({
+    exactBytesLeft: a,
+    exactBytesRight: b,
+    canonicalJsonLeft: a,
+    canonicalJsonRight: a,
+  })
+  assert.equal(canonicalSameExactDiff.ok, true)
+  assert.equal(canonicalSameExactDiff.exactEqual, false)
+  assert.equal(canonicalSameExactDiff.canonicalEqual, true)
+  assert.equal(canonicalSameExactDiff.identical, false)
+  assert.deepEqual(DIGEST_DOMAINS, ["exact-bytes-sha256", "canonical-json-sha256"])
+})
+
+test("publication decisions cover create, idempotent, conflict and unsafe targets", () => {
+  const d1 = `sha256:${"1".repeat(64)}`
+  const d2 = `sha256:${"2".repeat(64)}`
+  const base = {
+    path: ".peritia/evidence/runs/run-1/artifacts/a.json",
+    managed: true,
+    byteLength: 10,
+    maxBytes: 100,
+    newExactBytesDigest: d1,
+    newCanonicalJsonDigest: d2,
+  }
+  const create = decidePublication({ ...base, target: "missing" })
+  assert.equal(create.ok, true)
+  assert.equal(create.action, "create")
+  assert.equal(create.reason, "create")
+  const idempotent = decidePublication({
+    ...base,
+    target: "regular-file",
+    existingExactBytesDigest: d1,
+    existingCanonicalJsonDigest: d2,
+  })
+  assert.equal(idempotent.ok, true)
+  assert.equal(idempotent.action, "idempotent")
+  assert.equal(idempotent.reason, "identical-content")
+  const conflict = decidePublication({
+    ...base,
+    target: "regular-file",
+    existingExactBytesDigest: d1,
+    existingCanonicalJsonDigest: d1,
+  })
+  assert.equal(conflict.ok, false)
+  assert.equal(conflict.reason, "content-conflict")
+  assert.equal(conflict.marker, "conflict")
+  // Same canonical content, different exact bytes is still immutable conflict.
+  const exactDiff = decidePublication({
+    ...base,
+    target: "regular-file",
+    existingExactBytesDigest: d2,
+    existingCanonicalJsonDigest: d2,
+  })
+  assert.equal(exactDiff.ok, false)
+  assert.equal(exactDiff.reason, "content-conflict")
+
+  for (const [overrides, reason] of [
+    [{ path: ".peritia/profile.json", target: "missing" }, "unmanaged-target"],
+    [{ path: ".peritia/activation/receipt.json", target: "missing" }, "unmanaged-target"],
+    [{ path: "/tmp/outside.json", target: "missing" }, "invalid-path"],
+    [{ path: ".peritia/evidence/../outside.json", target: "missing" }, "invalid-path"],
+    [{ managed: false, target: "missing" }, "unmanaged-target"],
+    [{ target: "symlink" }, "symlink-target"],
+    [{ target: "directory" }, "directory-target"],
+    [{ target: "other" }, "non-regular-target"],
+    [{ target: "unknown" }, "target-state-invalid"],
+    [{ target: "missing", byteLength: 101 }, "size-exceeded"],
+    [{ target: "missing", newExactBytesDigest: "bad" }, "invalid-digest"],
+    [{ target: "missing", maxBytes: 0 }, "size-exceeded"],
+  ]) {
+    const result = decidePublication({ ...base, ...overrides })
+    assert.equal(result.ok, false, JSON.stringify(overrides))
+    assert.equal(result.reason, reason, JSON.stringify(overrides))
+  }
+  const noState = decidePublication({ ...base })
+  assert.equal(noState.ok, false)
+  assert.equal(noState.reason, "target-state-invalid")
+})
+
+test("bounded read/list limits and store record error classification are explicit", () => {
+  assert.equal(DEFAULT_MAX_READ_BYTES > 0, true)
+  assert.equal(DEFAULT_MAX_LIST_ENTRIES > 0, true)
+  assert.deepEqual(classifyReadSize({ bytes: 10, maxBytes: 10 }), {
+    ok: true,
+    bytes: 10,
+    maxBytes: 10,
+    reason: "ok",
+    detail: "record is 10 bytes within 10",
+  })
+  assert.equal(classifyReadSize({ bytes: 11, maxBytes: 10 }).reason, "size-exceeded")
+  assert.equal(classifyReadSize({ bytes: 0, maxBytes: MAX_READ_BYTES_LIMIT + 1 }).reason, "invalid-limit")
+  assert.equal(classifyReadSize({ bytes: -1, maxBytes: 10 }).reason, "invalid-size")
+
+  assert.deepEqual(classifyListBound({ total: 2, limit: 2 }), {
+    ok: true,
+    limit: 2,
+    total: 2,
+    truncated: false,
+  })
+  const truncated = classifyListBound({ total: 3, limit: 2 })
+  assert.equal(truncated.ok, false)
+  assert.equal(truncated.reason, "list-limit-exceeded")
+  assert.equal(truncated.truncated, true)
+  assert.equal(classifyListBound({ total: 1, limit: MAX_LIST_ENTRIES_LIMIT + 1 }).reason, "invalid-limit")
+  assert.equal(classifyListBound({ total: -1, limit: 2 }).reason, "invalid-total")
+
+  const malformed = `sha256:${"f".repeat(64)}`
+  const expected = `sha256:${"a".repeat(64)}`
+  const cases = [
+    [{ present: false }, "missing"],
+    [{ present: true, regularFile: false }, "unsafe-path"],
+    [{ present: true, readable: false }, "unreadable"],
+    [{ present: true, byteLength: 5, maxBytes: 2 }, "size-exceeded"],
+    [{ present: true, parsed: false }, "corrupt"],
+    [{ present: true, checkLayoutVersion: true, layoutVersion: "9.0.0" }, "unsupported-version"],
+    [{ present: true, checkCompletion: true, completionStatus: "running" }, "incomplete-run"],
+    [{ present: true, checkCompletion: true, completionStatus: null }, "incomplete-run"],
+    [
+      {
+        present: true,
+        checkLineage: true,
+        lineageValue: { evidence_basis: "derived_grading", derived_from: null },
+      },
+      "invalid-lineage",
+    ],
+    [
+      {
+        present: true,
+        declaredExactBytesDigest: expected,
+        actualExactBytesDigest: malformed,
+      },
+      "digest-mismatch",
+    ],
+    [
+      {
+        present: true,
+        declaredCanonicalJsonDigest: expected,
+        actualCanonicalJsonDigest: `sha256:${"b".repeat(64)}`,
+      },
+      "digest-mismatch",
+    ],
+  ]
+  for (const [input, reason] of cases) {
+    const result = classifyStoredRecord({ ...input, present: input.present ?? true })
+    assert.equal(result.ok, false, JSON.stringify(input))
+    assert.equal(result.reason, reason, JSON.stringify(input))
+  }
+  const accepted = classifyStoredRecord({
+    present: true,
+    regularFile: true,
+    readable: true,
+    byteLength: 2,
+    maxBytes: 10,
+    parsed: true,
+    checkLayoutVersion: true,
+    layoutVersion: "1.0.0",
+    checkCompletion: true,
+    completionStatus: "completed",
+    checkLineage: true,
+    lineageValue: { evidence_basis: "execution", derived_from: null },
+    declaredExactBytesDigest: expected,
+    actualExactBytesDigest: expected,
+    declaredCanonicalJsonDigest: expected,
+    actualCanonicalJsonDigest: expected,
+  })
+  assert.equal(accepted.ok, true)
+  assert.equal(accepted.marker, null)
+})
+
+test("record lineage and manifest classification fail closed without a duplicate schema", () => {
+  const d = `sha256:${"c".repeat(64)}`
+  assert.equal(classifyRecordLineage({ plain: true }).ok, true)
+  assert.equal(classifyRecordLineage({ evidence_basis: "execution", derived_from: null }).ok, true)
+  assert.equal(classifyRecordLineage({ evidence_basis: "replay" }).ok, true)
+  const derivedOk = classifyRecordLineage({
+    evidence_basis: "derived_grading",
+    derived_from: { kind: "receipt", id: "parent-1", digest: d },
+  })
+  assert.equal(derivedOk.ok, true)
+  for (const bad of [
+    { evidence_basis: "derived_grading", derived_from: null },
+    { evidence_basis: "derived_grading", derived_from: { kind: "receipt", id: "p", digest: "bad" } },
+    { evidence_basis: "derived_grading", derived_from: { kind: "receipt", id: "p", digest: d, extra: 1 } },
+    { evidence_basis: "execution", derived_from: { kind: "receipt", id: "p", digest: d } },
+    { evidence_basis: 42 },
+  ]) {
+    const result = classifyRecordLineage(bad)
+    assert.equal(result.ok, false, JSON.stringify(bad))
+    assert.equal(result.reason, "invalid-lineage")
+    assert.equal(result.marker, "invalid-lineage")
+  }
+
+  const entry = (ref) => ({
+    ref,
+    exact_byte_digest: d,
+    canonical_json_digest: d,
+  })
+  const manifest = {
+    layout_version: "1.0.0",
+    kind: STORE_MANIFEST_KIND,
+    run_id: "run-1",
+    status: "completed",
+    collection_status: "complete",
+    created_at: "2026-12-19T00:00:00.000Z",
+    policy_digest: d,
+    subject_reviewed_digest: d,
+    packet: entry("packet.json"),
+    receipts: [{ id: "r1", ...entry("r1.json") }],
+  }
+  const ok = classifyStoreManifest(manifest, "run-1")
+  assert.equal(ok.ok, true)
+  assert.equal(ok.manifest.packet.ref, "packet.json")
+  assert.equal(ok.manifest.receipts.length, 1)
+
+  const incomplete = { ...manifest, status: "running", collection_status: "incomplete" }
+  assert.equal(classifyStoreManifest(incomplete, "run-1").reason, "incomplete-run")
+  const allowed = classifyStoreManifest(incomplete, "run-1", { allowIncomplete: true })
+  assert.equal(allowed.ok, true)
+  assert.equal(classifyStoreManifest({ ...manifest, layout_version: "2.0.0" }).reason, "unsupported-version")
+  assert.equal(classifyStoreManifest(manifest, "run-2").reason, "invalid-lineage")
+  assert.equal(classifyStoreManifest({ ...manifest, extra: true }).reason, "corrupt")
+  assert.equal(classifyStoreManifest({ ...manifest, status: "completed", collection_status: "incomplete" }).reason, "invalid-lineage")
+  assert.equal(
+    classifyStoreManifest({ ...manifest, receipts: [{ id: "r1", ...entry("r1.json") }, { id: "r1", ...entry("r1.json") }] }).reason,
+    "invalid-lineage",
+  )
+  assert.equal(
+    classifyStoreManifest({ ...manifest, receipts: [{ id: "r1", ...entry("r1.json"), extra: 1 }] }).reason,
+    "corrupt",
+  )
+  assert.equal(classifyStoreManifest({ ...manifest, packet: { ...entry("packet.json"), exact_byte_digest: "bad" } }).reason, "corrupt")
+  assert.equal(classifyStoreManifest({ ...manifest, run_id: "../escape" }).reason, "corrupt")
+})
+
+test("store record kinds, references and stored packet references are validated", () => {
+  assert.deepEqual(validateStoreRecordKind("artifact"), { ok: true, kind: "artifact" })
+  assert.equal(validateStoreRecordKind("index").ok, false)
+  assert.equal(validateStoreRecordKind("index").reason, "invalid-kind")
+
+  assert.equal(storeReferencePath("manifest", "run-1").path, ".peritia/evidence/runs/run-1/manifest.json")
+  assert.equal(storeReferencePath("receipt", "run-1", "r1.json").path, ".peritia/evidence/runs/run-1/receipts/r1.json")
+  assert.equal(storeReferencePath("artifact", "run-1", "packet.json").path, ".peritia/evidence/runs/run-1/artifacts/packet.json")
+  assert.equal(storeReferencePath("manifest", "run-1", "extra").ok, false)
+  assert.equal(storeReferencePath("manifest", "run-1", "extra").reason, "invalid-kind")
+  assert.equal(storeReferencePath("artifact", "run-1", null).ok, false)
+  assert.equal(storeReferencePath("receipt", "run-1", "../escape").reason, "traversal-segment")
+  assert.equal(storeReferencePath("bogus", "run-1", "x").reason, "invalid-kind")
+
+  assert.deepEqual(parseStoredPacketReference("run-1/packet.json"), {
+    ok: true,
+    runId: "run-1",
+    artifactRef: "packet.json",
+    value: "run-1/packet.json",
+  })
+  for (const bad of [
+    null,
+    "",
+    "run-1",
+    "/packet.json",
+    "run-1/",
+    "../escape/packet.json",
+    "run-1/../packet.json",
+    "run-1//packet.json",
+    "run 1/packet.json",
+  ]) {
+    const result = parseStoredPacketReference(bad)
+    assert.equal(result.ok, false, String(bad))
+    assert.equal(result.reason, "invalid-reference", String(bad))
+  }
+})
+
+test("lifecycle classification and cleanup plan protect referenced, pinned, active, legacy and unmanaged records", () => {
+  assert.equal(TEMP_FILE_PREFIX.startsWith("."), true)
+  const base = ".peritia/cache/entry.bin"
+  const cache = classifyLifecycleRecord({ path: base, lifecycle: "cache" })
+  assert.equal(cache.lifecycle, "cache")
+  assert.equal(cache.deletable, true)
+  assert.equal(cache.protected, false)
+  const temp = classifyLifecycleRecord({ path: ".peritia/evidence/runs/r1/.peritia-tmp-x", lifecycle: "temporary" })
+  assert.equal(temp.lifecycle, "temporary")
+  assert.equal(temp.deletable, true)
+  for (const [overrides, reason] of [
+    [{ referenced: true }, "referenced-protected"],
+    [{ pinned: true }, "pinned-protected"],
+    [{ active: true }, "active-protected"],
+    [{ legacy: true }, "legacy-protected"],
+    [{ published: true }, "published-retained"],
+    [{ lifecycle: "operational" }, "operational-retained"],
+  ]) {
+    const result = classifyLifecycleRecord({ path: base, lifecycle: "cache", ...overrides })
+    assert.equal(result.deletable, false, JSON.stringify(overrides))
+    assert.equal(result.protected, true, JSON.stringify(overrides))
+    assert.equal(result.reason, reason, JSON.stringify(overrides))
+  }
+  const unmanaged = classifyLifecycleRecord({ path: ".peritia/profile.json", lifecycle: "cache" })
+  assert.equal(unmanaged.lifecycle, "unmanaged")
+  assert.equal(unmanaged.deletable, false)
+  assert.equal(unmanaged.protected, true)
+  const symlinkManagedFalse = classifyLifecycleRecord({ path: base, lifecycle: "cache", managed: false })
+  assert.equal(symlinkManagedFalse.lifecycle, "unmanaged")
+  assert.equal(symlinkManagedFalse.deletable, false)
+  const invalid = classifyLifecycleRecord({ path: "../escape", lifecycle: "cache" })
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.deletable, false)
+
+  const plan = buildCleanupPlan([
+    { path: ".peritia/cache/b.bin", lifecycle: "cache" },
+    { path: ".peritia/evidence/runs/r1/.peritia-tmp-1", lifecycle: "temporary" },
+    { path: ".peritia/cache/a.bin", lifecycle: "cache", referenced: true },
+    { path: ".peritia/evidence/runs/r1/artifacts/packet.json", lifecycle: "operational" },
+  ])
+  assert.equal(plan.ok, true)
+  assert.equal(plan.dryRun, true)
+  assert.deepEqual(plan.candidates, [
+    ".peritia/cache/b.bin",
+    ".peritia/evidence/runs/r1/.peritia-tmp-1",
+  ])
+  assert.deepEqual(plan.retained, [
+    ".peritia/cache/a.bin",
+    ".peritia/evidence/runs/r1/artifacts/packet.json",
+  ])
+  assert.equal(plan.entries[0].path, ".peritia/cache/a.bin")
+  const duplicate = buildCleanupPlan([
+    { path: ".peritia/cache/a.bin", lifecycle: "cache" },
+    { path: ".peritia/cache/a.bin", lifecycle: "cache" },
+  ])
+  assert.equal(duplicate.ok, false)
+  assert.equal(duplicate.reason, "duplicate-path")
+  const invalidRecord = buildCleanupPlan([{ path: "../escape", lifecycle: "cache" }])
+  assert.equal(invalidRecord.ok, false)
+  assert.equal(invalidRecord.reason, "invalid-record")
+})
+
+test("legacy migration decisions copy, skip identical, conflict and refuse protected sources", () => {
+  const d1 = `sha256:${"1".repeat(64)}`
+  const d2 = `sha256:${"2".repeat(64)}`
+  const targetBase = {
+    path: ".peritia/evidence/runs/run-1/artifacts/legacy.json",
+    managed: true,
+    byteLength: 5,
+    maxBytes: 100,
+  }
+  const copy = decideLegacyMigration({
+    sourcePath: "legacy/evidence.json",
+    sourceExists: true,
+    sourceExactBytesDigest: d1,
+    sourceCanonicalJsonDigest: d2,
+    target: { ...targetBase, target: "missing" },
+  })
+  assert.deepEqual([copy.ok, copy.action, copy.reason], [true, "copy", "target-missing"])
+  const skip = decideLegacyMigration({
+    sourcePath: "legacy/evidence.json",
+    sourceExists: true,
+    sourceExactBytesDigest: d1,
+    sourceCanonicalJsonDigest: d2,
+    target: {
+      ...targetBase,
+      target: "regular-file",
+      existingExactBytesDigest: d1,
+      existingCanonicalJsonDigest: d2,
+    },
+  })
+  assert.deepEqual([skip.ok, skip.action, skip.reason], [true, "skip-identical", "target-identical"])
+  const conflict = decideLegacyMigration({
+    sourcePath: "legacy/evidence.json",
+    sourceExists: true,
+    sourceExactBytesDigest: d1,
+    sourceCanonicalJsonDigest: d2,
+    target: {
+      ...targetBase,
+      target: "regular-file",
+      existingExactBytesDigest: d2,
+      existingCanonicalJsonDigest: d2,
+    },
+  })
+  assert.deepEqual([conflict.ok, conflict.action, conflict.reason], [false, "conflict", "target-conflict"])
+  for (const [source, reason] of [
+    ["../escape.json", "source-invalid-path"],
+    ["/abs/legacy.json", "source-invalid-path"],
+    [".peritia/evidence/runs/r1/artifacts/a.json", "source-protected"],
+    [".peritia/activation/backup.json", "source-protected"],
+  ]) {
+    const result = decideLegacyMigration({
+      sourcePath: source,
+      sourceExists: true,
+      sourceExactBytesDigest: d1,
+      sourceCanonicalJsonDigest: d2,
+      target: { ...targetBase, target: "missing" },
+    })
+    assert.equal(result.ok, false, source)
+    assert.equal(result.action, "refuse", source)
+    assert.equal(result.reason, reason, source)
+  }
+  const missing = decideLegacyMigration({
+    sourcePath: "legacy/missing.json",
+    sourceExists: false,
+    sourceExactBytesDigest: d1,
+    sourceCanonicalJsonDigest: d2,
+    target: { ...targetBase, target: "missing" },
+  })
+  assert.equal(missing.action, "refuse")
+  assert.equal(missing.reason, "source-missing")
+})
+
+test("gitignore planning is idempotent, preserves existing rules and fails closed on hazards", () => {
+  assert.deepEqual([...MANAGED_OPERATIONAL_IGNORE_RULES], [
+    ".peritia/evidence/",
+    ".peritia/reports/",
+    ".peritia/state/",
+    ".peritia/cache/",
+  ])
+  const existing = "# keep me\nignored/\n*.log\n"
+  const first = planGitignoreUpdate({ existingText: existing })
+  assert.equal(first.ok, true)
+  assert.equal(first.changed, true)
+  assert.deepEqual(first.applied, [...MANAGED_OPERATIONAL_IGNORE_RULES])
+  assert.deepEqual(first.skipped, [])
+  assert.equal(first.text.startsWith(existing), true)
+  assert.match(first.text, /# keep me\nignored\/\n\*\.log\n\.peritia\/evidence\/\n/)
+  const second = planGitignoreUpdate({ existingText: first.text })
+  assert.equal(second.ok, true)
+  assert.equal(second.changed, false)
+  assert.equal(second.text, first.text)
+  assert.deepEqual(second.applied, [])
+  assert.deepEqual(second.skipped, [...MANAGED_OPERATIONAL_IGNORE_RULES])
+
+  const noTrailingNewline = planGitignoreUpdate({ existingText: "ignored/" })
+  assert.equal(noTrailingNewline.ok, true)
+  assert.match(noTrailingNewline.text, /^ignored\/\n\.peritia\/evidence\/\n/)
+  const crlf = planGitignoreUpdate({ existingText: "ignored/\r\n" })
+  assert.equal(crlf.ok, true)
+  assert.equal(crlf.text.startsWith("ignored/\r\n.peritia/evidence/\r\n"), true)
+  const partial = planGitignoreUpdate({ existingText: ".peritia/evidence\ndocs/\n" })
+  assert.equal(partial.ok, true)
+  assert.deepEqual(partial.skipped, [".peritia/evidence/"])
+  assert.deepEqual(partial.applied, [
+    ".peritia/reports/",
+    ".peritia/state/",
+    ".peritia/cache/",
+  ])
+  assert.equal(partial.text.startsWith(".peritia/evidence\ndocs/\n"), true)
+
+  for (const [text, reason] of [
+    ["/.peritia/evidence/\n", "anchored-rule-hazard"],
+    ["/.peritia/\n", "anchored-rule-hazard"],
+    ["!.peritia/evidence/\n", "conflicting-rule"],
+    ["!.peritia/profile.json\n", "conflicting-rule"],
+    [".peritia/\n", "conflicting-rule"],
+    [".peritia\n", "conflicting-rule"],
+    [".peritia/*\n", "conflicting-rule"],
+    [".peritia/evidence/sub\n", "conflicting-rule"],
+  ]) {
+    const result = planGitignoreUpdate({ existingText: text })
+    assert.equal(result.ok, false, text)
+    assert.equal(result.changed, false, text)
+    assert.equal(result.reason, reason, text)
+  }
+  assert.equal(planGitignoreUpdate({ existingText: null }).reason, "existing-unreadable")
+  assert.equal(planGitignoreUpdate({ existingText: "", rules: ["docs/"] }).reason, "invalid-rule")
+  assert.equal(planGitignoreUpdate({ existingText: "", rules: "not-array" }).reason, "invalid-rule")
 })

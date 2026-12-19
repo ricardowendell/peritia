@@ -1,7 +1,7 @@
 ---
 id: SPEC-0190
 title: Project-local evidence store adapter, immutable publication and first producer/consumer migration
-status: ready
+status: implemented
 priority: high
 milestone: V2.27.0
 capabilities:
@@ -498,5 +498,94 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.27.0
-implementation and review.
+Status: **implemented** (local worktree; not merged/pushed/tagged). All 16
+declared files and no others changed on top of base `9871729`:
+`src/capabilities/evidence/store.ts`, `scripts/lib/evidence-store-io.mjs`,
+`scripts/lib/evidence-store-io.test.mjs`, `scripts/lib/evidence-store.test.mjs`,
+`scripts/lib/review-collector.mjs`, `scripts/lib/review-collector.test.mjs`,
+`scripts/review-packet.mjs`, `scripts/check-review-gate.mjs`,
+`scripts/lib/cli.test.mjs`, `bin/peritia.mjs`, `docs/cli.md`,
+`docs/analysis/evidence/lifecycle-inventory.md`, `contracts/evidence/README.md`,
+`docs/security/threat-model.md`, `docs/evals/evidence-store.md` and this spec.
+No dependency/lockfile/package-script/CI/policy/agent/new-CLI-verb/DB/CAS/
+index/daemon/network/schema/authority change, no docs/README.md edit, no
+historical/eval-lab/activation/bootstrap migration, no auto-GC/delete/rewrite
+and no paid/model/network draw or real-repo/global mutation.
+
+Implemented:
+
+- **Pure contract extension (`src/capabilities/evidence/store.ts`):** strict,
+  import-free/effect-free subject-observation classification, digest-domain
+  and immutable publication decisions, bounded read/list limits, record/
+  manifest/lineage/reference validation, lifecycle/cleanup, migration and
+  gitignore plan decisions, deterministic ordering; SPEC-0189 APIs/tests
+  preserved.
+- **Thin effect adapter (`scripts/lib/evidence-store-io.mjs`):** deterministic
+  root observation (nested cwd/explicit/non-Git/linked worktree/nested repo/
+  submodule/whitespace/realpath containment/no global fallback), `putRecord/
+  getRecord/resolveRecord/listRecords/listRuns/listOrphans`, same-directory
+  exclusive temp + file fsync + atomic no-clobber link + parent-directory fsync
+  (fail closed `durability-unsupported`), exact-byte vs canonical-json digests,
+  idempotent identical/conflict same-ID refusal/unmanaged-symlink-directory
+  refusal, bounded/ENOSPC/EACCES/EROFS/partial-write handling, missing/corrupt/
+  truncated/incomplete/unsupported/invalid-lineage outcomes, filesystem
+  authoritative with no DB/CAS/index/daemon/network, dry-run cleanup/migration/
+  gitignore planners and explicit-approval-only application with plan
+  revalidation and protection of referenced/pinned/active/legacy/unmanaged
+  records (no automatic GC).
+- **Subject observation (`scripts/lib/review-collector.mjs`):** exact managed
+  operational paths `.peritia/{evidence,reports,state,cache}` excluded from
+  working-tree/diff/ignored subject observation with exact-prefix/symlink
+  containment safety; tracked/relevant ignored inputs and existing activation/
+  profile behavior preserved; #107/enforced fixtures and collector outputs green.
+- **First opt-in migration (`scripts/review-packet.mjs`,
+  `scripts/check-review-gate.mjs`, `bin/peritia.mjs`, `docs/cli.md`):**
+  producer `--store-publish [--store-run-id <run-id>]` publishes exact packet +
+  embedded receipt artifacts under `.peritia/evidence/runs/<run-id>/
+  {manifest.json,artifacts/packet.json,receipts/<receipt-id>.json}` derived from
+  `--repo` (default absent-flag stdout/stderr/0-1-2 unchanged, zero writes;
+  conflicts/unsafe/read-only/unsupported fail closed exit 2); consumer
+  `--stored-packet <run-id>/<artifact-ref>` with assessment `--store-project
+  <dir>` or enforce default `--repo` validates manifest/packet/receipt version,
+  digests, integrity, lineage and containment with deterministic errors and
+  identical decision/output/exit/caller-authority/fresh-observation semantics
+  to the direct file, never implicit/trust-uplifting/writing. CLI help/parity/
+  invalid-usage tests updated; no new CLI verbs/flag rewriting.
+- **Docs/evidence:** lifecycle inventory records the selected migration/status;
+  contracts/evidence D5/lifecycle text records actual store ownership/immutable
+  refs/read-time freshness/retention vs planned export; threat-model R-09 and
+  store constraints record implemented controls/tests/residual same-user/no-
+  encryption/no-secure-erase/no-sandbox limits; `docs/evals/evidence-store.md`
+  records exact commands/results, matrix, journey, layout/sample manifest,
+  #116-protocol raw samples/host/Node/version (no threshold) and honest
+  observed-vs-unverified limits.
+
+Verification observed (model-free, run from the worktree root):
+
+- `node --test scripts/lib/evidence-store-io.test.mjs`: 14 tests, 14 pass,
+  0 fail (includes the isolated temp-project implementation-to-review journey).
+- `node --test scripts/lib/evidence-store.test.mjs`: 24 tests, 24 pass, 0 fail.
+- `node --test scripts/lib/review-collector.test.mjs`: 22 tests, 22 pass, 0 fail.
+- `node --test scripts/lib/cli.test.mjs`: 30 tests, 30 pass, 0 fail.
+- `node --test scripts/lib/*.test.mjs`: 590 tests, 590 pass, 0 fail.
+- `npx tsc --noEmit`: exit 0, no diagnostics.
+- `npm run --silent boundaries`: no dependency violations (131 modules, 397
+  dependencies cruised).
+- `node scripts/check-docs-assurance.mjs`: 6 documents, 2 SVG, 4 Mermaid,
+  3 external links advisory, 0 errors/warnings.
+- `node scripts/check-capability-transparency.mjs`: 6 documents checked, ok.
+- `node scripts/check-catalog.mjs`: 15 checks, 4 profiles, 7 intentional
+  differences, 0 errors/warnings.
+- `node scripts/check-evidence.mjs`: 6 documents, 0 errors/warnings; detector
+  `cf2e2e319d975a5b`.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0190-project-local-evidence-store-adapter-and-first-migration.md --base HEAD~1`:
+  exit 0, `ok <resolved absolute spec path> — contract holds`.
+
+Residual/unverified limits are recorded in `docs/evals/evidence-store.md` and
+`docs/security/threat-model.md`: same-user mutable/unencrypted local store, no
+PKI/signature/attestation/encryption/secure-erase/sandbox, no power-loss
+durability claim beyond implemented fsync/rename/link ordering, Linux/Windows
+and real external consumer outcomes unverified, preview release archive
+allowlist unchanged (extracted-archive opt-in flags unmeasured), `#118`
+discovery/query and `#119` portable export/bundles remain queued, and no trust
+uplift/authority grant/production claim is made.

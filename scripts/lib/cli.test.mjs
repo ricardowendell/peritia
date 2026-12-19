@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { buildActivationLockOwner } from "../../src/capabilities/profiles/activation.ts"
+import { digestOf, findingsDigest } from "./review-gate.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "..", "..")
@@ -1904,5 +1905,309 @@ test("activation exclusive lock refusals have wrapper parity and plan/doctor sta
     }
   } finally {
     rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test("review packet/gate help documents explicit opt-in store flags without adding verbs", () => {
+  const cases = [
+    [["review", "packet", "--help"], /--store-publish[\s\S]*--store-run-id/],
+    [["review", "gate", "--help"], /--stored-packet[\s\S]*--store-project/],
+  ]
+  for (const [args, pattern] of cases) {
+    const result = runCli(args)
+    assert.equal(result.status, 0, args.join(" "))
+    assert.equal(result.stderr, "")
+    assert.match(result.stdout, pattern)
+    assert.doesNotMatch(result.stdout, /Usage: peritia evidence/)
+  }
+  const packetDirect = run(reviewPacketScript, ["--help"])
+  const gateDirect = run(reviewGateScript, ["--help"])
+  assert.equal(packetDirect.status, 0)
+  assert.equal(gateDirect.status, 0)
+  assert.match(packetDirect.stdout, /--store-publish/)
+  assert.match(gateDirect.stdout, /--stored-packet/)
+  assert.equal(runCli(["evidence", "store"]).status, 2, "no new evidence verb is added")
+})
+
+test("review packet opt-in store publication forwards flags with parity, default unchanged and conflict refusal", () => {
+  const base = tempRoot("peritia packet store ")
+  const side = tempRoot("peritia packet store side ")
+  try {
+    const { baseSha, headSha } = makePacketRepo(base)
+    rmSync(join(base, "checks.json"), { force: true })
+    const home = join(side, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home }
+    const checksPath = join(side, "checks.json")
+    writeFileSync(
+      checksPath,
+      JSON.stringify([
+        {
+          id: "lint",
+          command: process.execPath,
+          args: ["-e", "process.exit(0)"],
+          required: true,
+          effect_class: "read_only",
+        },
+      ]),
+    )
+    const common = [
+      "--repo", base,
+      "--base", baseSha,
+      "--head", headSha,
+      "--spec", "docs/specs/SPEC-0001-demo.md",
+      "--checks", checksPath,
+      "--trusted-producer", "review-collector@1.0.0",
+      "--created-at", "2026-12-19T00:00:00.000Z",
+      "--id", "cli-store-packet",
+      "--json",
+    ]
+    const beforeTree = snapshotTree(base)
+    const directDefault = run(reviewPacketScript, common, { cwd: base, env })
+    const wrapperDefault = runCli(["review", "packet", ...common], { cwd: base, env })
+    assertParity(wrapperDefault, directDefault, "review packet default store-absent")
+    assert.equal(directDefault.status, 0, directDefault.stderr)
+    assert.equal(directDefault.stderr, "")
+    assert.equal(existsSync(join(base, ".peritia", "evidence")), false)
+    assert.deepEqual(snapshotTree(base), beforeTree)
+
+    const publishArgs = [...common, "--store-publish", "--store-run-id", "cli-store-run"]
+    const directPublish = run(reviewPacketScript, publishArgs, { cwd: base, env })
+    rmSync(join(base, ".peritia"), { recursive: true, force: true })
+    const wrapperPublish = runCli(["review", "packet", ...publishArgs], { cwd: base, env })
+    assertParity(wrapperPublish, directPublish, "review packet store publish")
+    assert.equal(directPublish.status, 0, directPublish.stderr)
+    assert.equal(directPublish.stdout, directDefault.stdout)
+    assert.equal(
+      directPublish.stderr,
+      "store: created cli-store-run @ .peritia/evidence/runs/cli-store-run/manifest.json\n",
+    )
+    assert.equal(
+      existsSync(join(base, ".peritia", "evidence", "runs", "cli-store-run", "manifest.json")),
+      true,
+    )
+    assert.equal(
+      existsSync(join(base, ".peritia", "evidence", "runs", "cli-store-run", "artifacts", "packet.json")),
+      true,
+    )
+    assert.equal(
+      existsSync(
+        join(base, ".peritia", "evidence", "runs", "cli-store-run", "receipts", "receipt-check-lint.json"),
+      ),
+      true,
+    )
+    const afterPublish = snapshotTree(base)
+    const beforeNames = new Set(beforeTree.map((entry) => entry[0]))
+    for (const entry of afterPublish) {
+      if (beforeNames.has(entry[0])) continue
+      assert.equal(
+        entry[0] === ".peritia" ||
+          entry[0] === ".peritia/evidence" ||
+          entry[0] === ".peritia/evidence/runs" ||
+          entry[0].startsWith(".peritia/evidence/runs/cli-store-run"),
+        true,
+        `unexpected file after publication: ${entry[0]}`,
+      )
+    }
+
+    const repeat = runCli(["review", "packet", ...publishArgs], { cwd: base, env })
+    const repeatDirect = run(reviewPacketScript, publishArgs, { cwd: base, env })
+    assertParity(repeat, repeatDirect, "review packet store idempotent")
+    assert.equal(repeat.status, 0)
+    assert.equal(
+      repeat.stderr,
+      "store: idempotent cli-store-run @ .peritia/evidence/runs/cli-store-run/manifest.json\n",
+    )
+    assert.deepEqual(snapshotTree(base), afterPublish)
+
+    const manifestBefore = readFileSync(
+      join(base, ".peritia", "evidence", "runs", "cli-store-run", "manifest.json"),
+      "utf8",
+    )
+    const conflictArgs = common.map((arg) => (arg === "cli-store-packet" ? "cli-store-packet-conflict" : arg))
+    conflictArgs.push("--store-publish", "--store-run-id", "cli-store-run")
+    const directConflict = run(reviewPacketScript, conflictArgs, { cwd: base, env })
+    const wrapperConflict = runCli(["review", "packet", ...conflictArgs], { cwd: base, env })
+    assertParity(wrapperConflict, directConflict, "review packet store conflict")
+    assert.equal(wrapperConflict.status, 2)
+    assert.equal(wrapperConflict.stdout, "")
+    assert.match(wrapperConflict.stderr, /store publication failed: content-conflict:/)
+    assert.equal(
+      readFileSync(join(base, ".peritia", "evidence", "runs", "cli-store-run", "manifest.json"), "utf8"),
+      manifestBefore,
+    )
+
+    for (const badArgs of [
+      [...common, "--store-run-id", "orphan-run"],
+      [...common, "--store-publish", "--store-run-id", "../escape"],
+      [...common, "--store-publish", "--store-run-id", "a", "--store-run-id", "b"],
+      [...common, "--store-publish", "--bogus-flag"],
+    ]) {
+      const directBad = run(reviewPacketScript, badArgs, { cwd: base, env })
+      const wrapperBad = runCli(["review", "packet", ...badArgs], { cwd: base, env })
+      assertParity(wrapperBad, directBad, `review packet invalid store usage ${badArgs.slice(-2).join(" ")}`)
+      assert.equal(wrapperBad.status, 2)
+      assert.equal(wrapperBad.stdout, "")
+    }
+    assert.equal(
+      existsSync(join(base, ".peritia", "evidence", "runs", "orphan-run")),
+      false,
+    )
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+    rmSync(side, { recursive: true, force: true })
+  }
+})
+
+test("review gate opt-in stored packet resolves through shared adapter with direct-file and wrapper parity", () => {
+  const base = tempRoot("peritia gate store ")
+  const side = tempRoot("peritia gate store side ")
+  try {
+    const { baseSha, headSha } = makePacketRepo(base)
+    rmSync(join(base, "checks.json"), { force: true })
+    const home = join(side, "home")
+    mkdirSync(home, { recursive: true })
+    const env = { ...process.env, HOME: home }
+    const checksPath = join(side, "checks.json")
+    writeFileSync(
+      checksPath,
+      JSON.stringify([
+        {
+          id: "lint",
+          command: process.execPath,
+          args: ["-e", "process.exit(0)"],
+          required: true,
+          effect_class: "read_only",
+        },
+      ]),
+    )
+    const packetArgs = [
+      "--repo", base,
+      "--base", baseSha,
+      "--head", headSha,
+      "--spec", "docs/specs/SPEC-0001-demo.md",
+      "--checks", checksPath,
+      "--trusted-producer", "review-collector@1.0.0",
+      "--created-at", "2026-12-19T00:00:00.000Z",
+      "--id", "cli-gate-store-packet",
+      "--json",
+      "--store-publish",
+      "--store-run-id", "cli-gate-run",
+    ]
+    const produced = runCli(["review", "packet", ...packetArgs], { cwd: base, env })
+    assert.equal(produced.status, 0, produced.stderr)
+    const packet = JSON.parse(produced.stdout).packet
+    const packetPath = join(base, ".peritia", "evidence", "runs", "cli-gate-run", "artifacts", "packet.json")
+    const packetDigestValue = digestOf(packet)
+    const findings = {
+      schema_version: "1.0.0",
+      packet_digest: packetDigestValue,
+      findings: [],
+      criteria_coverage: [{ id: "AC-1", status: "satisfied", evidence_refs: ["lint"] }],
+    }
+    findings.findings_digest = findingsDigest(findings)
+    const verdict = {
+      schema_version: "1.0.0",
+      packet_digest: packetDigestValue,
+      findings_digest: findings.findings_digest,
+      semantic: "APPROVE",
+      rationale: "cli fixture",
+    }
+    const findingsPath = join(side, "findings.json")
+    const verdictPath = join(side, "verdict.json")
+    writeFileSync(findingsPath, JSON.stringify(findings))
+    writeFileSync(verdictPath, JSON.stringify(verdict))
+    const treeBeforeGate = snapshotTree(base)
+
+    const directPacket = run(
+      reviewGateScript,
+      ["--packet", packetPath, "--findings", findingsPath, "--verdict", verdictPath, "--trusted-producer", "review-collector@1.0.0", "--json"],
+      { cwd: base, env },
+    )
+    const storedDirect = run(
+      reviewGateScript,
+      ["--stored-packet", "cli-gate-run/packet.json", "--store-project", base, "--findings", findingsPath, "--verdict", verdictPath, "--trusted-producer", "review-collector@1.0.0", "--json"],
+      { cwd: base, env },
+    )
+    const storedWrapper = runCli(
+      ["review", "gate", "--stored-packet", "cli-gate-run/packet.json", "--store-project", base, "--findings", findingsPath, "--verdict", verdictPath, "--trusted-producer", "review-collector@1.0.0", "--json"],
+      { cwd: base, env },
+    )
+    assert.equal(directPacket.status, 0, directPacket.stderr)
+    assert.equal(JSON.parse(directPacket.stdout).decision, "allow")
+    assert.equal(storedDirect.status, 0, storedDirect.stderr)
+    assert.equal(storedDirect.stdout, directPacket.stdout)
+    assert.equal(storedDirect.stderr, directPacket.stderr)
+    assertParity(storedWrapper, storedDirect, "review gate stored packet wrapper parity")
+
+    // Untrusted authority is not uplifted by stored persistence.
+    const directUntrusted = run(
+      reviewGateScript,
+      ["--packet", packetPath, "--findings", findingsPath, "--verdict", verdictPath, "--json"],
+      { cwd: base, env },
+    )
+    const storedUntrusted = runCli(
+      ["review", "gate", "--stored-packet", "cli-gate-run/packet.json", "--store-project", base, "--findings", findingsPath, "--verdict", verdictPath, "--json"],
+      { cwd: base, env },
+    )
+    assert.equal(directUntrusted.status, 0)
+    assert.equal(storedUntrusted.status, 0)
+    assert.equal(storedUntrusted.stdout, directUntrusted.stdout)
+    assert.equal(JSON.parse(storedUntrusted.stdout).decision, "deny")
+
+    const enforceCommon = [
+      "--enforce",
+      "--repo", base,
+      "--base", baseSha,
+      "--head", headSha,
+      "--spec", "docs/specs/SPEC-0001-demo.md",
+      "--checks", checksPath,
+      "--findings", findingsPath,
+      "--verdict", verdictPath,
+      "--trusted-producer", "review-collector@1.0.0",
+      "--required-check", "lint",
+      "--json",
+    ]
+    const enforceDirect = run(
+      reviewGateScript,
+      ["--packet", packetPath, ...enforceCommon],
+      { cwd: base, env },
+    )
+    const enforceStored = run(
+      reviewGateScript,
+      ["--stored-packet", "cli-gate-run/packet.json", ...enforceCommon],
+      { cwd: base, env },
+    )
+    const enforceWrapper = runCli(
+      ["review", "gate", "--stored-packet", "cli-gate-run/packet.json", ...enforceCommon],
+      { cwd: base, env },
+    )
+    assert.equal(enforceDirect.status, enforceStored.status, `${enforceDirect.stderr} ${enforceStored.stderr}`)
+    assert.equal(enforceStored.stdout, enforceDirect.stdout)
+    assert.equal(enforceStored.stderr, enforceDirect.stderr)
+    assertParity(enforceWrapper, enforceStored, "review gate enforce stored wrapper parity")
+    assert.equal(enforceStored.status, 0, enforceStored.stderr)
+    assert.equal(JSON.parse(enforceStored.stdout).decision, "allow")
+
+    const invalidCases = [
+      ["--packet", packetPath, "--stored-packet", "cli-gate-run/packet.json", "--findings", findingsPath, "--verdict", verdictPath],
+      ["--stored-packet", "cli-gate-run/packet.json", "--findings", findingsPath, "--verdict", verdictPath],
+      ["--stored-packet", "cli-gate-run/packet.json", "--store-project", base, "--findings", findingsPath],
+      ["--store-project", base, "--packet", packetPath, "--findings", findingsPath, "--verdict", verdictPath],
+      ["--stored-packet", "cli-gate-run/../escape", "--store-project", base, "--findings", findingsPath, "--verdict", verdictPath],
+      ["--stored-packet", "missing-run/packet.json", "--store-project", base, "--findings", findingsPath, "--verdict", verdictPath],
+      ["--stored-packet", "cli-gate-run/packet.json", "--store-project", side, "--findings", findingsPath, "--verdict", verdictPath],
+    ]
+    for (const args of invalidCases) {
+      const directBad = run(reviewGateScript, args, { cwd: base, env })
+      const wrapperBad = runCli(["review", "gate", ...args], { cwd: base, env })
+      assertParity(wrapperBad, directBad, `review gate invalid stored usage ${args[0]}`)
+      assert.equal(wrapperBad.status, 2, `${args.join(" ")}: ${wrapperBad.stderr}`)
+      assert.equal(wrapperBad.stdout, "")
+    }
+    assert.deepEqual(snapshotTree(base), treeBeforeGate, "gate never writes repository state")
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+    rmSync(side, { recursive: true, force: true })
   }
 })

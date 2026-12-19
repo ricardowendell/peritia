@@ -30,6 +30,13 @@ flowchart TD
     Eligible --> Observed["Observed execution<br/>fresh current-subject facts or protected caller-controlled handover"]
     Observed --> Receipt["Observation or EvidenceReceipt<br/>execution_identity, grading_identity and predicate results"]
     Receipt --> Fresh["Freshness, relevance and lineage<br/>current subject, policy and inputs match; derived_grading names one immutable parent via derived_from"]
+    Receipt -.->|"explicit opt-in immutable publication (SPEC-0190)"| StoreData
+    subgraph Store["Project-local evidence store (ADR-0010, SPEC-0190; never trust uplift)"]
+        StoreData["Operational paths .peritia/evidence, reports, state, cache<br/>tracked profile.json stays config; exact-byte vs canonical-json digests; filesystem authoritative"]
+        StoreRetention["Read-time validation of manifest/packet/receipt version, digest, integrity, lineage, containment<br/>Retention: dry-run cleanup/migration/gitignore, explicit approval only, no auto-GC; export/bundles planned (#119)"]
+        StoreData --> StoreRetention
+    end
+    StoreData -.->|"stored packet read validated at read time; same caller authority and fresh observation"| Fresh
     Authority --> Fresh
     Fresh --> Assessment["Pure assessment gate<br/>evaluateReviewGate over supplied packet and findings; exits 0 or 2"]
     Fresh --> Enforced["Enforced review boundary<br/>fresh observation required; exits 0 allow, 1 deny or incomplete or requires_approval, 2 invalid"]
@@ -59,6 +66,13 @@ time and semantic judgments) is supplied separately from the packet or fixture
 and is never inferred from a structurally valid receipt. Missing, stale,
 mismatched or unknown evidence is withheld or fails closed, never a silent pass.
 No PKI, signature authority, sandbox or merge/approval authority is claimed.
+The project-local evidence store (ADR-0010, `SPEC-0190`) sits beside this flow
+as an explicit opt-in operational sink: publication and stored reads validate
+manifest/packet/receipt version, exact-byte and canonical-json digests,
+integrity, lineage and containment at read time, never raise provenance or
+supply caller authority, and never replace fresh observation in the enforced
+boundary; cleanup/migration/gitignore effects require explicit approval and no
+automatic GC or rewrite occurs.
 
 ## Shape and identity
 
@@ -162,6 +176,67 @@ explicit unknown execution identity (such as the existing
 readable but are ineligible for consequential reuse; nothing is silently
 rehashed or rewritten and the contract schema version stays `1.0.0` pending #106
 coordination.
+
+## Project-local evidence store (actual vs planned)
+
+`ADR-0010` and `SPEC-0190` define and implement the optional project-local
+evidence store; it is operational storage, not an authority or a second
+evidence schema.
+
+- **Ownership (actual):** `.peritia/profile.json` remains tracked project
+  configuration; `.peritia/evidence`, `.peritia/reports`, `.peritia/state` and
+  `.peritia/cache` are managed operational paths (ignored by ADR policy,
+  created only on explicit use, no empty speculative directories);
+  `.peritia/activation/*` keeps its existing separate activation context.
+  Project docs/specs/ADRs/`REASONS`/eval topics remain authored knowledge and
+  are never migrated into the store. The filesystem is authoritative: there is
+  no database, CAS, index, daemon or network service.
+- **Immutable publication (actual):** `scripts/lib/evidence-store-io.mjs`
+  publishes through same-directory exclusive temp + file fsync + atomic
+  no-clobber link + parent-directory fsync where supported (fail closed when
+  durability cannot be established). Exact-byte SHA-256 and canonical-json
+  SHA-256 are distinct domains; identical re-publication is idempotent and
+  same-ID/different-content is a conflict refused without clobbering unmanaged
+  or existing paths. Root/scope observation uses the pure contract (nested cwd,
+  explicit project, non-Git, linked worktree, nested repo, submodule,
+  whitespace, realpath/symlink containment, no global fallback). Bounded
+  reads/lists and explicit missing/corrupt/incomplete/unsupported/invalid-
+  lineage outcomes are returned, never trust uplift from structure,
+  persistence or producer name.
+- **First opt-in review migration (actual):** `scripts/review-packet.mjs
+  --store-publish [--store-run-id <run-id>]` publishes the exact collected
+  `ReviewPacket` and embedded receipt artifacts at
+  `.peritia/evidence/runs/<run-id>/{manifest.json,artifacts/packet.json,receipts/<receipt-id>.json}`
+  derived from `--repo`; `scripts/check-review-gate.mjs --stored-packet
+  <run-id>/<artifact-ref>` resolves one exact stored reference in assessment
+  (`--store-project <dir>`) or enforced (`--repo` root, optional matching
+  `--store-project`) mode with read-time validation and direct-file-equivalent
+  decisions/outputs/exits/caller authority. Default `--packet`/`--input` and
+  stdout-only packet collection are unchanged; no implicit lookup/write/fallback
+  exists. Managed operational state is excluded from subject observation with
+  exact-prefix/symlink containment safety so store writes do not self-invalidate,
+  while tracked/relevant ignored inputs still invalidate.
+- **Retention, cleanup and migration (actual planners, approval-only
+  mutation):** dry-run cleanup/migration/gitignore planners classify
+  temporary/cache/operational/referenced/pinned/published/unmanaged, protect
+  referenced/pinned/active/legacy/unmanaged records, preserve existing
+  `.gitignore` rules/comments and fail closed on unreadable/conflicting/anchored
+  or nested-rule hazards. Application APIs require explicit approval,
+  revalidate the current plan immediately before mutation, scope deletion to
+  owned paths and never run automatically. Legacy migration copies/adapts under
+  approval, is idempotent and never deletes historical sources; no automatic GC,
+  deletion or rewrite exists.
+- **Freshness, authority and trust limits (actual):** stored decisions remain
+  tied to the policy/spec/subject/time they observed; read-time validation only
+  proves store consistency and integrity, never authenticity or current
+  correctness. No PKI/signature/attestation, encryption, secure-erase, sandbox
+  or cross-user protection is claimed; the local store is same-user mutable and
+  unencrypted.
+- **Planned / not implemented:** read-only discovery/query/bounded handover
+  context (`#118`, `SPEC-0191`) and portable export/bundles/import (`#119`)
+  remain queued; eval-lab/historical `runs/`, frozen fixtures, activation,
+  bootstrap and authored knowledge are not migrated. Real external consumer
+  outcomes and Linux/Windows behavior remain unverified.
 
 ## Legacy advisory limits and relevance
 
