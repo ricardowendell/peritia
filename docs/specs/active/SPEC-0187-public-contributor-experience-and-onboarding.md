@@ -1,7 +1,7 @@
 ---
 id: SPEC-0187
 title: Public contributor experience, reproducible onboarding, templates and support workflow
-status: ready
+status: implemented
 priority: high
 milestone: V2.26.0
 capabilities:
@@ -380,5 +380,66 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.26.0
-implementation and review.
+Implemented in the 10 declared files on 2026-12-18; model-free evidence is in
+[`docs/evals/contributor-onboarding.md`](../../evals/contributor-onboarding.md).
+
+- **F0:** `CONTRIBUTING.md` now starts with prerequisites/setup (Node 24, Git,
+  `npm ci --ignore-scripts --no-audit --no-fund`, zero runtime dependencies,
+  package identity `agent-skills@1.0.0`/MIT, checkout/preview-archive status with
+  no npm/registry/global-installer/published-artifact claim), the reproducible
+  clean-checkout path using only actual `package.json` scripts and explicit raw
+  commands (`lint`, `selftest`, `typecheck`, `boundaries`, `check:catalog`,
+  `docs:check`, `release:check`, `node --test` groups and named scripts), a
+  check scope/effects/troubleshooting table, separate skill-author/runtime-tooling/
+  docs contributor paths, TDD red-green/characterization-differential/contract-
+  versioning-compatibility/authority-effects/evidence-honesty practice and public
+  PR steps (fork, design discussion/ADR proposal for substantial changes,
+  exact commands/current commit, independent human review, no fabricated internal
+  records, no paid/model credential requirement, private security route). All
+  historical eval CLI/measurement/backlog/spec-scope/publication/CI/third-party/
+  commit/maintainer details are preserved below as reference with provenance
+  links. `AGENTS.md` stays a short router distinguishing the external flow from
+  the internal governed pdlc workflow, keeps design discussion/ADR/independent
+  review for substantial changes, adds no agents/policy layer/merge authority
+  and keeps links valid. `SUPPORT.md` and `CODE_OF_CONDUCT.md` provide truthful
+  solo-maintainer best-effort routes via real GitHub issue/template/security
+  paths with no invented email/contact/SLA/external policy service or
+  multi-maintainer claim.
+- **F1:** Standard GitHub Markdown-frontmatter templates added for bug report
+  (version/commit, OS/Node/host, command, expected/actual, sanitized repro,
+  logs/exit/effects, regression, no-secrets checklist, SECURITY routing),
+  feature/architecture proposal (problem/consumer outcome, alternatives/tradeoffs,
+  scope/non-goals, constraints/ADR/contract/versioning/compatibility/
+  authority/effects/security, validation/evidence, no entitlement) and docs
+  feedback (location, confusing/incorrect claim, suggested correction,
+  evidence/link), plus `.github/PULL_REQUEST_TEMPLATE.md` (problem/scope/design,
+  contracts/compatibility/authority/effects/security, tests actually run/current
+  commit/results, TDD or characterization/differential/fixture evidence, known
+  limitations/docs, optional screenshots, no-secrets/public-fork/human-review
+  checklist, no forced fields for trivial changes). No CODEOWNERS or new GitHub
+  config/workflow was added.
+- **F2 / verification:** every documented command/alias exists in
+  `package.json`/catalog/workflow or is an existing script/raw test glob; local
+  links/anchors and template/AGENTS/SUPPORT/CODE_OF_CONDUCT/CONTRIBUTING
+  assertions pass (`ok contributor surfaces — 9 documents, 8 link-checked ...`).
+  Observed model-free gates: `node scripts/check-docs-assurance.mjs` (6 docs,
+  2 SVG, 4 Mermaid, 2 advisory external; 0 errors/0 warnings),
+  `node scripts/check-catalog.mjs` (15 checks/4 profiles/7 differences; 0/0),
+  `node scripts/check-capability-transparency.mjs` (6 documents; 0/0),
+  `node scripts/check-evidence.mjs` (6 documents; 0/0), `node --test
+  scripts/lib/*.test.mjs` (547/547), `npx tsc --noEmit` (exit 0), `npm run
+  --silent boundaries` (129 modules/385 deps, no violations), plus full
+  `npm run --silent selftest` (evals 575/575, lib 547/547, bootstrap 90/90,
+  sensor parity 2/2), `lint`, `check:catalog`, `docs:check` and `release:check`
+  in the current checkout and a cleaned disposable temp copy (`npm ci` installed
+  51 pinned packages; full path 80 s on this host); after the local commit,
+  `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0187-public-contributor-experience-and-onboarding.md
+  --base HEAD~1` exited 0 (`contract holds`) and `git diff --name-only HEAD~1`
+  listed exactly the 10 declared files. Only macOS arm64/Node
+  v24.22.3 was observed; fresh network clone, Linux CI, Windows, GitHub
+  rendering/admin settings, external links, paid/model evals and live release
+  artifacts remain unobserved, and a temp copy without `.git` fails only the
+  git-root spec-queue test as documented in the evidence. No dependency/lockfile/
+  package script/CI workflow/policy/agent/CODEOWNERS/README/docs-map/code/
+  contract/CLI/eval-harness/history/global state/tag was changed or mutated.

@@ -1,44 +1,293 @@
 # Contributing to Peritia
 
-Peritia (formerly `agent-skills`) ships authored agent skills and the harness
-that scores them, while V2 evolves the project toward a composable neuro-symbolic
-engineering capability library. The [README](README.md) is the consumer entry
-point and manual for install, the skill loop, the eval mechanism and every
-assertion kind; the [documentation map](docs/README.md) leads to focused
-guides, the proposed [product/service baseline](docs/product/vision.md),
-canonical [`docs/capabilities.md`](docs/capabilities.md),
-[`docs/architecture.md`](docs/architecture.md) and the glossary. The proposed V2
-direction is in [`docs/strategy/v2/`](docs/strategy/v2/agent-skills-reference-index.md);
-this file covers only what changes when you contribute to the current code.
+Peritia (formerly `agent-skills`) is a local-first, public-source engineering
+capability library: it ships authored agent skills and the deterministic harness
+that checks them. The [README](README.md) is the consumer overview, the
+[documentation map](docs/README.md) leads to the canonical guides, and this
+file is the contributor entry point. It starts with what an external contributor
+needs to build and verify a change without private tooling, then keeps the
+detailed maintainer/eval/PDLC reference below so historical guidance and
+provenance links remain available.
 
-## Setup
+The package identity is `agent-skills@1.0.0` (MIT, see [`LICENSE`](LICENSE)),
+with zero runtime dependencies and the pinned development tooling in
+[`package.json`](package.json)/`package-lock.json`. **Status:** the project is
+used from a local checkout today. There is no npm package, registry
+publication, global installer, binary distribution or claimed published release
+artifact; a preview deterministic release-archive builder/verifier and a
+tag-triggered **draft** GitHub Release workflow exist, and only a human
+publishes a draft (see [`docs/guides/release-archive.md`](docs/guides/release-archive.md),
+[`SECURITY.md`](SECURITY.md) and
+[`docs/evals/release-archive.md`](docs/evals/release-archive.md)).
 
-- Node 24 (same as CI). Runtime dependencies are zero; install the pinned
-  development tooling with `npm ci --ignore-scripts --no-audit --no-fund`.
-- Enable the committed hook once:
+## Prerequisites and setup
+
+- **Node 24** (`package.json` `engines.node: ">=24"`; CI pins Node 24 on
+  `ubuntu-24.04`; locally verified on macOS arm64 with Node `v24.22.3`). Node
+  24 is required for ESM, native type stripping and the pinned tooling; older
+  Node versions fail or lack required features.
+- **Git** (clone, base refs for changed-spec checks and pre-commit hooks).
+- **Zero runtime dependencies.** Install the four exact-pinned development
+  dependencies (`typescript`, `@types/node`, `dependency-cruiser`, `@swc/core`)
+  from the committed lockfile:
+
+  ```sh
+  npm ci --ignore-scripts --no-audit --no-fund
+  ```
+
+  Do not add a dependency, change the lockfile, or install a global tool for a
+  contribution; the pinned dev tooling is enough for every model-free check.
+- Optional local hook (not required for CI or a PR):
 
   ```sh
   git config core.hooksPath .githooks
   ```
 
-- Behavioural evals are the only part that needs `opencode` and a provider.
-  Have `opencode auth` configured (or the provider key exported): the child
-  process inherits your environment minus `OPENCODE*` and `AI_AGENT`, which the
-  runner strips so it attaches to the scratch dir instead of your session.
+  The hook runs the local subset and installs the pinned dev dependencies only
+  when `node_modules/.bin/depcruise` is absent.
+- **No paid or model credentials are required** for ordinary contributions or
+  the model-free checks below. Behavioural evals are the only part that needs
+  `opencode` and a model provider; they cost money, stay local, and are never
+  CI or PR gates. If you choose to run one, have `opencode auth` configured (or
+  the provider key exported): the child process inherits your environment minus
+  `OPENCODE*` and `AI_AGENT`, which the runner strips so it attaches to the
+  scratch dir instead of your session.
 
-## Security
+## Five-minute clean-checkout path
+
+From a clean checkout (network is needed only to clone and install the pinned
+dev dependencies; the remaining commands are model-free and offline):
+
+```sh
+git clone https://github.com/ricardowendell/peritia.git
+cd peritia
+node --version          # expect v24.x
+npm ci --ignore-scripts --no-audit --no-fund
+npm run lint
+npm run selftest
+npm run typecheck
+npm run boundaries
+npm run check:catalog
+npm run docs:check
+npm run release:check
+```
+
+Every `npm run` command above is an actual script in `package.json`. There are
+no other umbrella aliases: use only the scripts declared in `package.json` or
+the explicit raw commands in the table below. Do not assume a generic test or
+check alias from another project exists here.
+
+Targeted raw commands (useful while iterating; all model-free):
+
+```sh
+node scripts/validate-skills.mjs --root skills
+node scripts/eval.mjs check --root skills
+node --test scripts/lib/evals/*.test.mjs
+node --test scripts/lib/*.test.mjs
+node --test skills/bootstrap-project-harness/scripts/*.test.mjs
+node scripts/check-sensor-parity.mjs
+node scripts/check-docs-assurance.mjs
+node scripts/check-catalog.mjs
+node scripts/check-consumer-smoke.mjs
+node scripts/check-evidence.mjs
+node scripts/check-changed-specs.mjs --base main
+node scripts/spec-check.mjs --spec docs/specs/active/<slug>.md --base main
+```
+
+`node scripts/check-evidence.mjs` is local-only: it checks citations in
+`docs/evals/` against your local eval store
+(`~/.local/share/opencode/evals/runs/`); CI has no store, so CI omits it and a
+missing store is only a warning. `node scripts/check-changed-specs.mjs --base
+<ref>` is the PR-only spec-contract check; locally pass an explicit base.
+
+## What the checks cover
+
+| Command | What it checks | What it does not check | Effects |
+| --- | --- | --- | --- |
+| `npm run lint` (`node scripts/validate-skills.mjs --root skills`) | Every `SKILL.md` frontmatter, id shape, description budget, YAML quoting, consent clauses, broken symlinks and cross-tree drift. | Runtime behavior, eval quality or model output. | Read-only. |
+| `npm run selftest` | `eval.mjs check` (parses/validates cases and stages fixtures), `scripts/lib/evals/*.test.mjs`, `scripts/lib/*.test.mjs`, bootstrap skill script tests and JS/Python docs-check sensor parity. | Typecheck, boundaries, docs assurance, catalog parity, release smoke or local evidence citations. | Stages temporary fixtures under the OS temp directory; tests clean up their temp dirs. No model/network call. |
+| `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over the configured sources; no emit/build step. | Runtime behavior or JavaScript-only modules' semantics. | Read-only. |
+| `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, purity, dependency direction, cycles and kernel rules (ADR-0007/ADR-0008). | Semantic architecture correctness or tests. | Read-only. |
+| `npm run check:catalog` | Static check catalog integrity and parity with package scripts, CI workflow, pre-commit hook and pipeline gates. | It never executes any check or proves a check passes. | Read-only. |
+| `npm run docs:check` (`node scripts/check-docs-assurance.mjs`) | Internal relative links, anchors and images in the six scoped canonical documents, diagram registry metadata, SVG accessibility/security, Mermaid structure and obsolete commands. External links are advisory only and are not fetched. | Historical specs/runs/evals (provenance exempt), external link health or semantic truth of prose. | Read-only. |
+| `npm run release:check` (`node scripts/check-consumer-smoke.mjs`) | Deterministic allowlisted release archive build/verify, safe extraction and clean-consumer smoke under isolated HOME/project/temp directories, including the public CLI and skill consumption. | A live tag, GitHub workflow run, human publication or npm/registry install. | Temp-write under an isolated workspace, cleaned in `finally`; no network/model call or global mutation. |
+| `node --test scripts/lib/*.test.mjs` (and the evals/bootstrap globs) | Repository library, eval-harness and bootstrap-script tests, including negative/positive fixtures. | Paid behavioural evals. | Temporary fixture repos/dirs, cleaned by tests. |
+| `node scripts/check-evidence.mjs` | Every run-directory citation in `docs/evals/coverage.md`, `discriminating-cases.md` and `*-matrix.md` against the local store. | CI (no eval store) or uncited prose. | Local evidence read; missing store is a warning. |
+| `node scripts/check-changed-specs.mjs --base <ref>` | Changed specs under `docs/specs*` against an explicit valid base via `spec-check.mjs` (PR-only in CI; local pre-merge gate). | A push to `main` (no per-spec base) or external PRs without a local spec. | Read-only. |
+
+The single authority for deterministic checks, profiles (`fast`, `full`, `ci`,
+`hook`), effect classes and intentional differences is
+[`scripts/lib/check-catalog.mjs`](scripts/lib/check-catalog.mjs), validated by
+`npm run check:catalog` and documented in
+[`docs/evals/check-catalog.md`](docs/evals/check-catalog.md). Behavioural/paid
+evals (`eval.mjs run`, `eval.mjs compare`, `inspect --judge`) are deliberately
+outside that catalog and CI.
+
+## Troubleshooting
+
+- **Missing pinned dev tooling** (`tsc`/`depcruise` not found, `npm run
+  typecheck` or `npm run boundaries` fails): run
+  `npm ci --ignore-scripts --no-audit --no-fund` again from the repository
+  root. Do not install global substitutes or edit `package.json`/
+  `package-lock.json`.
+- **Node version floor:** check `node --version`. Node 24 or newer is required;
+  run the commands with Node 24 rather than a system default if several
+  versions are installed.
+- **Offline / temp directories:** after `npm ci`, all canonical checks are
+  offline. Tests create temporary directories under the OS temp directory
+  (`TMPDIR`); make sure it is writable and not set to a path you cannot clean.
+  `release:check` uses an isolated temp workspace and cleans it in `finally`.
+- **`check-evidence` warning/error:** a missing local eval store is only a
+  warning in a fresh checkout; errors mean a cited run directory is missing,
+  incomplete or inconsistent. Do not point it at a fabricated store; cite only
+  observed run directories.
+- **`docs:check` failures:** fix the internal link/anchor, registry row, SVG or
+  Mermaid structure in the owning canonical file; external links are advisory
+  and are never fetched. Historical specs, runs and `docs/evals/` are exempt
+  from the docs-assurance scope.
+- **PR-only spec check:** `check-changed-specs` needs an explicit valid base
+  (`--base main` locally, or the pull-request base SHA in CI). It runs only on
+  pull requests in CI; a push to `main` has no per-spec base and skips it. Pass
+  `--base <ref>` yourself when checking locally.
+- **Heavy or local-only steps:** `npm run selftest` is the full model-free
+  test set and may take a while; `check-evidence` and paid behavioural evals are
+  local-only/optional. Record which commands you actually ran and what you did
+  not run; never claim a check you did not observe.
+
+## Contributor paths
+
+Pick the smallest bounded slice that solves the issue. Each path is valid for an
+external pull request without creating internal backlog, spec or run artifacts.
+
+### Skill author
+
+- A skill lives in `skills/<id>/`: a lowercase kebab-case directory whose name
+  is the id, with `SKILL.md` YAML frontmatter (`name`, trigger-shaped
+  `description` under 500 characters, optional `stack-agnostic: true`) and
+  optional `references/` material loaded on demand (never the eval corpus and
+  never inside the skill's eval answer key).
+- Eval cases live outside the skill in `evals/<id>/cases.md`, with fixtures
+  under `evals/<id>/fixtures/<n>/` (or `git.json` for history). Keep prompts as
+  the whole input, keep `expect` human-checked, choose an assertion that can
+  fail, and never stage or distribute third-party skills.
+- Progressive disclosure: put only trigger/selection guidance in `SKILL.md`;
+  move detailed procedures or large references into `references/` so an agent
+  loads them only when needed. If a skill bundles `scripts/`, it is skill
+  content: no implicit dependency install, and exit status separates findings
+  from checks it could not run.
+- Smallest slice and tests: one skill directory and its cases/fixtures; run
+  `npm run lint` and `node scripts/eval.mjs check --root skills` (or
+  `npm run selftest` for the full model-free set). Do not run paid behavioural
+  evals unless requested; if you do, follow the measurement rules below and
+  record the run directory.
+
+See [`### Adding a skill`](#adding-a-skill), [`### Adding a case`](#adding-a-case)
+and the [eval CLI reference](#the-eval-cli) below for the detailed rules and
+current assertion list link.
+
+### Runtime and tooling contributor
+
+- Code layout follows [`docs/architecture.md`](docs/architecture.md) and
+  accepted decisions [`ADR-0007`](docs/decisions/ADR-0007-modular-node-typescript-core.md)
+  and [`ADR-0008`](docs/decisions/ADR-0008-narrow-pure-kernel.md): one Node 24
+  ESM package; capability/domain modules in `src/` and `scripts/lib/`; thin
+  entry points/wrappers in `bin/peritia.mjs` and `scripts/*.mjs`; explicit
+  effect adapters; the narrow pure kernel in `src/kernel/`; the isolated
+  evaluation lab in `scripts/lib/evals/`; portable skills under `skills/`.
+- Domain and kernel functions are pure and deterministic: they receive facts
+  and return decisions without filesystem, process, git, network, clock,
+  randomness or model access. Effects belong in explicit adapters/entry points,
+  never imported by pure modules. Dependency direction is entry points ->
+  capabilities/domain -> kernel; the eval lab may depend on kernel, never the
+  reverse; skill helpers never import repository-only paths.
+- Keep authority caller-supplied: validators/projections report readiness,
+  findings or gate decisions; they never infer approval, flip statuses or turn
+  `unknown` into a pass. New shared code needs a real consumer; do not add a
+  generic framework, policy engine or dependency without an accepted decision.
+- Smallest slice and tests: one focused module/function plus its tests (use
+  bounded migrations behind a legacy wrapper with parity evidence). Run
+  `npm run typecheck`, `npm run boundaries`, and the relevant
+  `node --test scripts/lib/*.test.mjs` or a narrower test file; run
+  `npm run check:catalog` if a check or script surface is involved.
+
+### Docs contributor
+
+- Canonical owners hold the facts: [`README.md`](README.md) (consumer overview),
+  [`docs/README.md`](docs/README.md) (documentation map),
+  [`docs/architecture.md`](docs/architecture.md),
+  [`docs/capabilities.md`](docs/capabilities.md),
+  [`docs/glossary.md`](docs/glossary.md),
+  [`docs/guides/`](docs/guides/getting-started.md),
+  [`docs/cli.md`](docs/cli.md), [`docs/security/threat-model.md`](docs/security/threat-model.md),
+  [`contracts/evidence/README.md`](contracts/evidence/README.md) and the
+  [`diagram registry`](docs/diagrams/README.md). Link to the canonical owner
+  instead of duplicating tables or claims.
+- Release and distribution docs must state the checkout/draft-archive status
+  truthfully (see [`docs/guides/release-archive.md`](docs/guides/release-archive.md)
+  and [`SECURITY.md`](SECURITY.md)); do not add npm/registry/global-installer
+  or published-artifact claims.
+- Diagrams: register canonical sources in [`docs/diagrams/README.md`](docs/diagrams/README.md)
+  with owner/status/model/regeneration/review/accessible-text metadata; SVGs
+  need a `viewBox`, `role="img"`, non-empty `<title>`/`<desc>` and no scripts,
+  event handlers, external references or data URIs; inline Mermaid blocks use
+  the registered `%% diagram-id: <ID>` marker and a direction/body.
+- Smallest slice and tests: update the owning file and its relative links and
+  claims; run `npm run docs:check` and
+  `node scripts/check-capability-transparency.mjs` when capability/claim text
+  changes, and `node scripts/check-evidence.mjs` only when evidence citations
+  change. Do not rewrite historical specs, run records or published evidence.
+  The `docs/README.md` map/owner structure stays authoritative; its broader
+  information-architecture update is owned by #113/SPEC-0188 after this slice.
+
+## Engineering practice
+
+- **TDD / red-green for behavior changes.** Add or adjust a failing test first,
+  observe it fail for the intended reason, make the smallest change, then
+  observe it pass. Do not claim TDD from a test written after the fix or omit
+  the red/green evidence; never weaken or delete an assertion merely to get
+  green.
+- **Characterization / differential tests before refactor.** For a
+  behavior-preserving change, capture current behavior/parity with fixtures or
+  a differential test first, then prove old and new behavior agree (use a
+  bounded migration behind a legacy wrapper where practical). Historical
+  evidence is provenance and is not rewritten.
+- **Contracts, versioning and compatibility.** Public contracts, manifests and
+  CLI/script behavior are versioned and change only with compatibility/parity
+  tests and explicit docs; a material architecture, security or contract change
+  needs design discussion/ADR proposal and independent review, not ritual for a
+  typo. Keep caller authority and read/write effects explicit.
+- **Authority, effects and security claims.** Read-only operations do no
+  writes and make no model/network calls; paid/model operations are explicit and
+  isolated. There is no sandbox, no signature/PKI/attestation and no defense
+  against a same-user hostile process; effect classes are labels, not
+  isolation. Report vulnerabilities privately per [`SECURITY.md`](SECURITY.md)
+  (never in a public issue or pull request with details), never include real
+  credentials, tokens, personal data, raw sessions or private paths in
+  fixtures/tests/logs/evidence, and keep security claims truthful (see
+  [`docs/security/threat-model.md`](docs/security/threat-model.md) and
+  [`docs/evals/security-baseline.md`](docs/evals/security-baseline.md)).
+- **Evidence honesty.** One non-deterministic verdict is one draw; 1–3/4 draws
+  are screening, five or more clean draws per arm are evidence and may be
+  published in `docs/evals/`. A clean measurement must name its run directory
+  and pass `node scripts/check-eval-run.mjs <dir>` with
+  `findings=0 warnings=0`; current/stale/historical evidence fences stay
+  explicit. No new measurement without a run directory, no fabricated run
+  record, and paid behavioural evals are never CI gates.
+
+### Security
 
 Vulnerability reports use the route documented in [`SECURITY.md`](SECURITY.md)
 (not public issues with exploit details); ordinary feature/bug support stays in
-normal GitHub issues. Before reporting a known limitation, check the
-[threat model and risk register](docs/security/threat-model.md) — it records the
-explicit same-user hostile-process, no-sandbox and no-PKI limits and the
+normal GitHub issues and templates. Before reporting a known limitation, check
+the [threat model and risk register](docs/security/threat-model.md) — it records
+the explicit same-user hostile-process, no-sandbox and no-PKI limits and the
 #117–#119 publication/retention constraints.
 
 When contributing:
 
-- Never put real credentials, tokens, personal data or private paths in
-  fixtures, tests, logs or evidence; use synthetic values only.
+- Never put real credentials, tokens, personal data, raw sessions or private
+  paths in fixtures, tests, logs, issues, pull requests or evidence; use
+  synthetic values only.
 - Workflow changes must preserve explicit top-level
   `permissions: contents: read` (no write scopes), immutable 40-hex
   commit-SHA-pinned actions with readable version comments, `pull_request`/
@@ -47,7 +296,7 @@ When contributing:
   without `continue-on-error` (including the model-free
   `node scripts/check-consumer-smoke.mjs` release check). Run
   `node --test scripts/lib/workflow-security.test.mjs` (included in the
-  `scripts/lib/*.test.mjs` gate) and `node scripts/check-catalog.mjs`.
+  `scripts/lib/*.test.mjs` gate) and `npm run check:catalog`.
 - Release workflow changes (`.github/workflows/release.yml`) must stay
   `v*`-tag-triggered only, top-level read-only with job-scoped
   `contents: write` only for the single release job, SHA-pinned actions with
@@ -68,6 +317,100 @@ When contributing:
   and residual risks are in
   [`docs/evals/security-baseline.md`](docs/evals/security-baseline.md).
 
+## Opening a public pull request
+
+1. **Fork and branch.** Fork the repository and work on a branch in your fork
+   (or work on a branch if you have access). You do not need to create internal
+   backlog tasks, specs or run records, and you must not fabricate them. Internal
+   records and the pdlc workflow are maintainer machinery, not a requirement for
+   external contributions.
+2. **Discuss substantial changes first.** For a substantial architecture,
+   security or public-contract change, open a design discussion/issue using the
+   proposal template and propose an ADR under [`docs/decisions/`](docs/decisions/README.md);
+   expect independent review before/with the change. Small typo/docs fixes do
+   not need that ritual.
+3. **Keep the slice bounded.** Make the smallest coherent change, add or update
+   tests (red/green for behavior, characterization/differential before a
+   refactor), and update the owning docs/claims/links.
+4. **Run the relevant model-free checks.** At minimum run the commands that
+   cover your change (for example `npm run lint`, targeted `node --test …`, and
+   `npm run docs:check` for docs; `npm run typecheck` and `npm run boundaries`
+   for code). Record the exact commands you actually ran and the current commit
+   (`git rev-parse HEAD`), plus any commands you could not run. Do not claim a
+   check you did not observe.
+5. **Open the pull request.** Use
+   [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and
+   explain the problem/scope, behavior and design/why, contracts/versioning/
+   compatibility/authority-effect/security impact, tests actually run and
+   results, TDD red/green or characterization/differential/fixture evidence
+   where applicable, known limitations/unverified items, and docs/claims/links
+   updated. Screenshots are optional and only useful for visual/doc changes.
+   Trivial changes do not need to fill irrelevant sections.
+6. **Review and merge.** Expect independent review and a human merge decision
+   from the maintainer; no implementation or merge entitlement is implied. The
+   public fork/model-free path needs no paid or model credentials. Keep secrets,
+   raw sessions and credentials out of commits, issues and PRs; report
+   vulnerabilities privately per [`SECURITY.md`](SECURITY.md), never in a public
+   issue/PR with details.
+
+Issue templates are in
+[`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/bug_report.md); support
+routes, maintenance expectations and the code of conduct are in
+[`SUPPORT.md`](SUPPORT.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+
+## Where to read more
+
+- Consumer overview and try-it path: [`README.md`](README.md) (especially the
+  [package identity and distribution](README.md#package-identity-and-distribution)
+  status and [limitations](README.md#limitations)).
+- Focused onboarding: [`docs/guides/getting-started.md`](docs/guides/getting-started.md)
+  and the [use-case guides](docs/guides/use-cases/README.md).
+- Release preview and troubleshooting:
+  [`docs/guides/release-archive.md`](docs/guides/release-archive.md) and
+  [`docs/evals/release-archive.md`](docs/evals/release-archive.md).
+- Canonical product/code knowledge:
+  [`docs/architecture.md`](docs/architecture.md),
+  [`docs/capabilities.md`](docs/capabilities.md),
+  [`docs/glossary.md`](docs/glossary.md),
+  [`docs/cli.md`](docs/cli.md),
+  [`docs/product/vision.md`](docs/product/vision.md) and
+  [`docs/product/service-blueprint.md`](docs/product/service-blueprint.md).
+- Roadmap and horizons: [`docs/roadmap.md`](docs/roadmap.md) and
+  [`docs/milestones/README.md`](docs/milestones/README.md).
+- Decisions: [`docs/decisions/README.md`](docs/decisions/README.md).
+- Diagrams and accessible sources: [`docs/diagrams/README.md`](docs/diagrams/README.md).
+- Evaluation and evidence: [`docs/evals/coverage.md`](docs/evals/coverage.md),
+  [`docs/evals/evaluation-protocol.md`](docs/evals/evaluation-protocol.md) and
+  [`docs/evals/check-catalog.md`](docs/evals/check-catalog.md).
+- Internal process policy and agent routing: [`docs/pipeline.md`](docs/pipeline.md)
+  and [`AGENTS.md`](AGENTS.md).
+- Documentation map/owner structure: [`docs/README.md`](docs/README.md) (its
+  map/owner update is handled by #113/SPEC-0188 after this slice).
+- Security: [`SECURITY.md`](SECURITY.md) and
+  [`docs/security/threat-model.md`](docs/security/threat-model.md).
+
+## Internal governed workflow (maintainers and internal workers)
+
+The internal pdlc working agreement in [`AGENTS.md`](AGENTS.md) and
+[`docs/pipeline.md`](docs/pipeline.md) remains valid for the maintainer and
+dispatched workers; it is not required for external contributors:
+
+- Work runs as `pdlc plan` → `pdlc prompt` → `pdlc dispatch` → worker → reviewer
+  → `pdlc review` → `pdlc verify` → `pdlc merge` → `pdlc audit`. One spec per
+  worker; the worker stays in its worktree; the reviewer is read-only and
+  returns APPROVE or REJECT with `file:line`; merges and policy changes are
+  human gates. The worker never pushes.
+- The internal queue is `docs/specs/active/`: only a spec with `status: ready`
+  and `task:`, `files:`, `milestone:` and `capabilities:` enters the plan, and
+  only the active horizon in `docs/pipeline.md` is dispatched. Implemented specs
+  move to `docs/specs/` as the durable record.
+- Internal backlog editing uses the repo helper (`node scripts/backlog-comment.mjs
+  TASK-N "text"`), not the CLI's lossy `--comment` path (see
+  [`### Editing the backlog`](#editing-the-backlog)).
+- Behavioural evals are local-only, cost money and are not a CI gate; the
+  evidence is the run directory cited in `docs/evals/`.
+- The internal cycle does not add agents, a new policy layer or merge authority.
+
 ## Layout
 
 | Path | What it is |
@@ -81,57 +424,6 @@ When contributing:
 | `claude/` | Claude Code versions of the same stubs and subagent |
 | `docs/` | this repo's own record; see [`docs/README.md`](docs/README.md) |
 | `backlog/` | the working queue used to build this repo (`task-N`); `archive/tasks/` holds the Done ones |
-
-## Editing the backlog
-
-`backlog task edit --comment "…"` **silently truncates a comment at the first
-line that is just `---`**, and drops everything after it, including the next
-comment. The CLI is a precompiled binary (Backlog.md 1.55.3), so there is nothing
-in-repo to patch. Reproduced on 2026-11-07, on a task whose comments held a
-horizontal rule or a fenced block containing `---`:
-
-```sh
-# COMMENTS block had: created: … / --- / Primeiro / --- / Segundo
-backlog task edit TASK-N --comment "NOVO"   # exit 0, prints "Updated task"
-# result: "Segundo" is gone, "NOVO" is there
-```
-
-Rule: **do not use `--comment`.** Append with the repo's own tool, which never
-parses the block:
-
-```sh
-node scripts/backlog-comment.mjs TASK-55 "the note"
-node scripts/backlog-comment.mjs TASK-55 "the note" --at 2026-11-07T12:00:00Z  # reproducible stamp
-```
-
-It inserts the record before `<!-- COMMENTS:END -->` and leaves every existing
-byte alone, so a body containing `---` or a fenced block survives. `--status` and
-`--check-ac` do not touch the block and stay on the CLI. If you do use the CLI,
-check `git diff -- backlog/tasks/` for removed lines: it reports success either
-way. One caveat: `backlog task view` applies the same separator rule when it
-*reads*, so a body with a `---` shows up in pieces there — the file is intact,
-the display is not. TASK-55 tracks the upstream issue.
-
-`pdlc` marks a task from an id it may take from the spec's **slug**
-(`taskIdFromSlug`) rather than from the `task:` frontmatter, so a spec whose
-declared task does not match its slug prints
-`backlog: não foi possível marcar SPEC-00NN como "…" — seguindo.` from
-dispatch and verify. At pdlc `v1.6.0` that slug-derived path is
-`dispatch.mjs:224-227` (dispatch) and `verify.mjs:826-828` (verify); `merge` is
-the one **marking** site that resolves the declared `task:` first and falls back
-to the slug (`merge.mjs:681`, `resolveTaskId` — the same resolver also feeds the
-task/sister graph at `dispatch.mjs:133` and `merge.mjs:188`/`858`). The run is
-not blocked — it is a note and the exit stays 0 — but the task keeps its
-previous status. Only dispatch needs a hand: `backlog task edit <TASK-ID>
---status "In Progress"`. Merge needs none — it marks the declared task itself,
-and deliberately keeps it open while sister specs on the same task are unmerged
-(`pendingSisters`, `merge.mjs:683`), so marking it by hand would skip that rule.
-`verify`'s `In Review` is rejected here (`Invalid status: In Review. Valid
-statuses are: To Do, In Progress, Done`, exit 1) because `backlog/config.yml`
-declares only those three, so verify's marking cannot be fixed by hand in this
-repo — it needs both an id that exists (the upstream fix: resolve the declared
-`task:` before the slug in every stage, the way `merge` already does) and the
-status declared in `backlog/config.yml`.
 
 ## Adding a skill
 
@@ -158,7 +450,6 @@ status declared in `backlog/config.yml`.
 7. Do not add third-party skills. See [Third-party skills](#third-party-skills).
 8. Run the validator; the bar is `All clear`, not "no errors". Warnings are how
    drift, stack hardcoding and missing consent clauses surface.
-
 9. A script bundled inside the skill (`skills/<id>/scripts/`) is **skill
    content**, not harness mechanism: it sits outside the `docs/pipeline.md`
    freeze and it is measured with the skill. Two rules still bind it — it never
@@ -236,10 +527,10 @@ There is one entry point, `scripts/eval.mjs`, with five operations:
 The defaults are the ladder. `run` starts at **one** draw; `compare` at **three**
 per arm. One to three draws are **screening** — a direction, not a claim (four is
 still screening). Five or more (`--repeat 5`) is **evidence** and may be published
-in `docs/evals/`. The
-scorecard always prints the numerator and the denominator per arm, and `--stop`
-reports the draws that actually ran, never the ceiling. `--json` emits the same
-run/manifest record the artefacts use; `--verbose` expands failures.
+in `docs/evals/`. The scorecard always prints the numerator and the denominator
+per arm, and `--stop` reports the draws that actually ran, never the ceiling.
+`--json` emits the same run/manifest record the artefacts use; `--verbose`
+expands failures.
 
 `compare` prints `reused <dir>` or `ran <dir>` per arm. An arm is reused only when
 model+provider, prompt hash, fixture hash, assertion/grading hash, the arm's skill
@@ -247,8 +538,8 @@ hash and the isolation contract all match the stored run; `--refresh` forces a
 rerun, and `--against <ref>` pins the baseline by commit (the skill tree is read
 from that ref, never from a directory).
 
-**Flag mapping (old → new).** Anything not in this table is gone, not accepted and
-ignored:
+**Flag mapping (old → new).** Anything not in this table is gone, not accepted
+and ignored:
 
 | Old | New |
 | --- | --- |
@@ -392,6 +683,57 @@ node scripts/eval.mjs inspect ~/.local/share/opencode/evals/runs/<timestamp>--<l
   (`run-evals.mjs`/`replay-evals.mjs` included): they are history, not live
   instructions, and are not rewritten.
 
+## Editing the backlog
+
+`backlog task edit --comment "…"` **silently truncates a comment at the first
+line that is just `---`**, and drops everything after it, including the next
+comment. The CLI is a precompiled binary (Backlog.md 1.55.3), so there is nothing
+in-repo to patch. Reproduced on 2026-11-07, on a task whose comments held a
+horizontal rule or a fenced block containing `---`:
+
+```sh
+# COMMENTS block had: created: … / --- / Primeiro / --- / Segundo
+backlog task edit TASK-N --comment "NOVO"   # exit 0, prints "Updated task"
+# result: "Segundo" is gone, "NOVO" is there
+```
+
+Rule: **do not use `--comment`.** Append with the repo's own tool, which never
+parses the block:
+
+```sh
+node scripts/backlog-comment.mjs TASK-55 "the note"
+node scripts/backlog-comment.mjs TASK-55 "the note" --at 2026-11-07T12:00:00Z  # reproducible stamp
+```
+
+It inserts the record before `<!-- COMMENTS:END -->` and leaves every existing
+byte alone, so a body containing `---` or a fenced block survives. `--status` and
+`--check-ac` do not touch the block and stay on the CLI. If you do use the CLI,
+check `git diff -- backlog/tasks/` for removed lines: it reports success either
+way. One caveat: `backlog task view` applies the same separator rule when it
+*reads*, so a body with a `---` shows up in pieces there — the file is intact,
+the display is not. TASK-55 tracks the upstream issue.
+
+`pdlc` marks a task from an id it may take from the spec's **slug**
+(`taskIdFromSlug`) rather than from the `task:` frontmatter, so a spec whose
+declared task does not match its slug prints
+`backlog: não foi possível marcar SPEC-00NN como "…" — seguindo.` from
+dispatch and verify. At pdlc `v1.6.0` that slug-derived path is
+`dispatch.mjs:224-227` (dispatch) and `verify.mjs:826-828` (verify); `merge` is
+the one **marking** site that resolves the declared `task:` first and falls back
+to the slug (`merge.mjs:681`, `resolveTaskId` — the same resolver also feeds the
+task/sister graph at `dispatch.mjs:133` and `merge.mjs:188`/`858`). The run is
+not blocked — it is a note and the exit stays 0 — but the task keeps its
+previous status. Only dispatch needs a hand: `backlog task edit <TASK-ID>
+--status "In Progress"`. Merge needs none — it marks the declared task itself,
+and deliberately keeps it open while sister specs on the same task are unmerged
+(`pendingSisters`, `merge.mjs:683`), so marking it by hand would skip that rule.
+`verify`'s `In Review` is rejected here (`Invalid status: In Review. Valid
+statuses are: To Do, In Progress, Done`, exit 1) because `backlog/config.yml`
+declares only those three, so verify's marking cannot be fixed by hand in this
+repo — it needs both an id that exists (the upstream fix: resolve the declared
+`task:` before the slug in every stage, the way `merge` already does) and the
+status declared in `backlog/config.yml`.
+
 ## Spec file scope
 
 A spec's `files:` entries are exact repo-relative file paths. Directories and
@@ -465,6 +807,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run boundaries
 npm run typecheck
 node scripts/check-catalog.mjs
+node scripts/check-docs-assurance.mjs
 node scripts/validate-skills.mjs --root skills
 node scripts/eval.mjs check --root skills
 node scripts/check-changed-specs.mjs --base "$BASE_SHA"   # pull requests only
@@ -475,7 +818,8 @@ node scripts/check-sensor-parity.mjs
 node scripts/check-consumer-smoke.mjs
 ```
 
-`npm run typecheck`, `node scripts/check-catalog.mjs` and
+`npm run typecheck`, `node scripts/check-catalog.mjs`,
+`node scripts/check-docs-assurance.mjs` and
 `node scripts/check-consumer-smoke.mjs` (package `release:check`) are mandatory
 steps in the existing `validate` job without `continue-on-error`; the catalog
 validator exits 1 on drift, missing check/script/empty glob, duplicate ID,
@@ -501,7 +845,7 @@ documenting intentional differences: `check-evidence` is local-only (full/hook;
 CI has no eval store), `spec-check` is PR-only in CI, the pre-commit hook runs a
 subset without typecheck, catalog validation, release smoke or changed-spec
 enforcement, and legacy `lint`/`selftest`/`typecheck`/`boundaries` aliases are
-preserved (only `check:catalog` and `release:check` were added to
+preserved (only `check:catalog`, `release:check` and `docs:check` were added to
 `package.json`). `.githooks/pre-commit` mirrors the
 local subset with `set -e` and installs the pinned dev dependencies only when
 `node_modules/.bin/depcruise` is absent; `docs/pipeline.md`'s `lint` also runs
@@ -537,7 +881,11 @@ positive from the fast-forward, not a commit that bypassed the gate (verified on
 SPEC-0045 at pdlc 1.4.0). Check ancestry before treating one of those as
 bookkeeping.
 
-## Before you open a PR
+## Before you open a PR (maintainer checklist)
+
+External contributors should use the public steps above and the
+[PR template](.github/PULL_REQUEST_TEMPLATE.md); this checklist preserves the
+internal maintainer gate expectations:
 
 - [ ] `All clear` from the validator.
 - [ ] `--list --check` is clean.
