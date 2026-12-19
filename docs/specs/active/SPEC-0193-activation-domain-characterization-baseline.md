@@ -1,7 +1,7 @@
 ---
 id: SPEC-0193
 title: Activation domain characterization baseline
-status: ready
+status: implemented
 priority: high
 milestone: V2.28.0
 capabilities:
@@ -355,5 +355,96 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.28.0
-implementation and review.
+Implemented 2026-12-19 on subject commit `5b7bead` with no paid/model draw,
+network call, global mutation or production change. Declared files (exactly
+5): `docs/analysis/architecture/activation-characterization.md`,
+`scripts/lib/fixtures/activation-characterization.json`,
+`scripts/lib/activation-characterization.test.mjs`,
+`docs/evals/activation-characterization.md` and this spec.
+
+- **Baseline verified from source/runtime read-only import:**
+  `src/capabilities/profiles/activation.ts` 3,561 lines / 128,035 bytes /
+  SHA-256 `6e84c8b9f2c9daa91cfca08f942d2d0bb34125ab0ef86ccbd43602cf3e61b080`;
+  97 declared exports = 45 runtime values (12 constants + 33 functions) +
+  52 type exports; imports only `node:crypto`, `./model.ts`, `./resolver.ts`.
+  `scripts/lib/activation-io.mjs` 3,874 lines / 132,460 bytes / SHA-256
+  `2fd814eeaf8d8be18d7a4721565ec1136d5d609a1bce77e97bb3dcf82bf3116b`;
+  10 exports (2 error classes + 8 functions, including 2 async). Callers,
+  entry points, dependency direction, docs map, v1 wire/field/digest/ordering/
+  authority/state/precondition contracts, failure seams, history coupling,
+  responsibility map/candidate seams (observations only) and coverage/gaps are
+  recorded in `docs/analysis/architecture/activation-characterization.md`.
+- **Frozen fixture and model-free characterization:** fixture schema
+  `activation-characterization` v1, 7,372 lines / 256,336 bytes, SHA-256
+  `c44c5eda2179f4bead12a7eb4ce6b8163842f9968d8c88fc9dacac89de244640`, no
+  generated timestamps/secrets; test 1,246 lines / 49,986 bytes, SHA-256
+  `7dea468d4550d4a5b405330b620f0d4203ace475bc7aaf51aaf9356953ceb73c`. It asserts exact export
+  surfaces/wire descriptors, deterministic digest/preimage/apply/journal/
+  reconciliation/recovery/doctor/lock/claim/path/revalidation/ownership/
+  rollback snapshots, isolated temp CLI plan/apply/repeat/doctor/rollback/
+  repeat outputs/artifacts/filesystem snapshots with fixed timestamps,
+  read-only/zero-write before/after checks (including plan/doctor with live
+  lock), and public-hook lock-busy/ENOSPC-before-mutation/mid-apply
+  interruption compensation-recovery cases. Temporary/isolated `HOME`/temp
+  fixtures are cleaned up in `finally`; no repo/global writes; existing
+  safety tests untouched/share no wholesale duplication.
+- **Exact commands/results:** `node --test
+  scripts/lib/activation-characterization.test.mjs` exit 0 (`tests 8`,
+  `pass 8`, `fail 0`); existing `node --test scripts/lib/activation.test.mjs`
+  exit 0 (`tests 48`, `pass 48`, `fail 0`); `node --test
+  scripts/lib/first-run.test.mjs scripts/lib/cli.test.mjs` exit 0 (`tests 47`,
+  `pass 47`, `fail 0`); `node --test scripts/lib/*.test.mjs` exit 0 (45 files,
+  `tests 625`, `pass 625`, `fail 0`); `npx tsc --noEmit` exit 0 (`TypeScript:
+  No errors found`); `npm run --silent boundaries` exit 0 (`134 modules, 404
+  dependencies`); `node scripts/check-docs-assurance.mjs` exit 0 (6 documents,
+  2 SVG, 4 Mermaid, 3 advisory external links, 0 errors/warnings); `node
+  scripts/check-capability-transparency.mjs` exit 0 (6 documents); `node
+  scripts/check-catalog.mjs` exit 0 (15 checks, 4 profiles, 7 intentional
+  differences, 0/0); `node scripts/check-evidence.mjs` exit 0 (6 documents,
+  0/0, detector `cf2e2e319d975a5b`); `node scripts/validate-skills.mjs --root
+  skills` exit 0 (18 SKILL.md, 1 root, all clear); `node scripts/eval.mjs
+  check --root skills` exit 0 (`Parsed 137 case(s): 135 runnable, 2 manual;
+  135 fixture(s) staged`, `No findings.`). `docs/evals/
+  activation-characterization.md` records exact counts, fixture hash, coverage
+  limits and the bounded single-host #116-protocol raw timing samples
+  (7 samples/scenario: median plan cold/warm 128.529/116.437 ms, apply cold
+  176.844 ms, apply noop warm 111.293 ms, rollback cold 151.263 ms, rollback
+  noop warm 99.268 ms, doctor cold/applied warm 102.154/91.212 ms, module
+  import cold 86.044 ms; no threshold/pass-fail claim, Linux/Windows power-loss/
+  hostile-race/large-workload limits documented).
+- **Safety/scope:** production activation/IO/wrappers/doctor/first-run,
+  schemas/behavior/CLI/help/exits, existing tests/configs, package/lockfile/
+  scripts/CI/policy/catalog/agents, historical evidence and `docs/README.md`
+  are unchanged; no deps/paid draw/tag/push. Unverified limits (power loss,
+  unsupported parent-fsync injection, Linux/Windows/network-fs, hostile
+  same-user TOCTOU, long fault/large-scale timing) are stated rather than
+  claimed. After the local commit, `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0193-activation-domain-characterization-baseline.md
+  --base HEAD~1` exited 0 (`ok ... — contract holds`; 0 errors/warnings) and
+  `git diff --name-only HEAD~1` listed exactly the 5 declared files above.
+- **Review remediation (amended local commit):** fixed all 8 review findings:
+  (1) `tokenDiffers` claim fixture now uses a valid digest for the
+  `other-token` owner and exercises/asserts the token-divergence restore
+  reason rather than malformed metadata; (2) history table/coupling text
+  corrects `0cc648a` (pure model/tests/docs only, adapter untouched) and
+  qualifies `48d6b5d` (adapter/tests/docs, pure model untouched); (3) caller
+  graph and direction sentence now attribute exports to `activation-io.mjs`
+  and importers to the wrappers/`capability-profile`, including the
+  `bin/peritia.mjs -> profile-init.mjs` edge; (4) `first-run.test.mjs`
+  purity/import check is attributed to `first-run.ts`, while `activation.ts`
+  purity is attributed to `activation.test.mjs:211-224` and the baseline
+  import check; (5) evidence/analysis doctor coverage maps failed-rollback
+  doctor assertions to `activation.test.mjs:3304/3466`, not first-run;
+  (6) authority/precondition map documents the idempotent-repeat prior-digest
+  `noop` exception and the `rolled_back` receipt verified-noop/drift-refusal
+  path instead of over-broad "matching current digest"/"non-applied" rules;
+  (7) tautological rollback digest wrapper removed and replaced with
+  rollback `postimageDigest`/no-own-digest/createdAt checks; (8) trailing
+  whitespace removed (`git diff --check 5b7bead..HEAD` clean). Gates re-run
+  after remediation:
+  `node --test scripts/lib/activation-characterization.test.mjs` (8/8),
+  `activation.test.mjs` (48/48), `first-run.test.mjs cli.test.mjs` (47/47),
+  `scripts/lib/*.test.mjs` (625/625), `tsc --noEmit`, `boundaries`,
+  docs-assurance, transparency, catalog, evidence, validate-skills, eval
+  check, `spec-check --base 5b7bead` and `git diff --check` all pass; only
+  the 5 declared files differ from base.
