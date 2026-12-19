@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "7b34a284-fe41-4d34-b670-9b07b4745635",
+  "slug": "SPEC-0196-architecture-engineering-assessment-quality-attributes-and-staged-roadmap",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T20:16:25.112Z",
+      "ended_at": "2026-12-19T20:16:25.904Z",
+      "duration_ms": 792,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "cc02571b63c7e81f4956097f971629f824aeb5c6ebafba95619fcab190b838a4",
+        "head_sha": "1430e919de23618245bca05261876fa261c52c21",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-19T21:01:28.410Z",
+      "ended_at": "2026-12-19T21:01:28.530Z",
+      "duration_ms": 120,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "cc02571b63c7e81f4956097f971629f824aeb5c6ebafba95619fcab190b838a4",
+        "head_sha": "8789d5f854e86dc8ec2c03f7fc13610f64c19264",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T21:01:28.798Z",
+      "ended_at": "2026-12-19T21:01:30.401Z",
+      "duration_ms": 1603,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "cc02571b63c7e81f4956097f971629f824aeb5c6ebafba95619fcab190b838a4",
+        "head_sha": "8789d5f854e86dc8ec2c03f7fc13610f64c19264",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T21:01:30.404Z",
+      "ended_at": "2026-12-19T21:03:03.831Z",
+      "duration_ms": 93427,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "cc02571b63c7e81f4956097f971629f824aeb5c6ebafba95619fcab190b838a4",
+        "head_sha": "8789d5f854e86dc8ec2c03f7fc13610f64c19264",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T21:01:28.669Z",
+      "ended_at": "2026-12-19T21:03:04.052Z",
+      "duration_ms": 95383,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "cc02571b63c7e81f4956097f971629f824aeb5c6ebafba95619fcab190b838a4",
+        "head_sha": "8789d5f854e86dc8ec2c03f7fc13610f64c19264",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T21:03:05.046Z",
+      "ended_at": "2026-12-19T21:03:05.889Z",
+      "duration_ms": 843,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "cc02571b63c7e81f4956097f971629f824aeb5c6ebafba95619fcab190b838a4",
+        "head_sha": "8789d5f854e86dc8ec2c03f7fc13610f64c19264",
+        "policy_hash": "8646da8fe26b4b5cccae4e79acfe26594aaca80afa2f75130edfc6dcfc254eb4"
+      }
+    }
+  ]
+}
