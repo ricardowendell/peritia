@@ -21,9 +21,13 @@ push or global/user/real-project mutation occurred.
 
 ## Before/after README size and headings
 
-Measured with `node` over `git show HEAD:README.md` (before) and the final file
-(after), plus `wc -l -c README.md` for 895 lines / 60,403 bytes before and 187
-lines / 21,170 bytes after.
+Measured with `node` over `git show 74d8d2c:README.md` (before) and the final
+file (after), plus `wc -l -c README.md` for 895 lines / 60,403 bytes before and
+187 lines / 21,170 bytes after. Headings are Markdown heading lines outside
+fenced code blocks: the before README has 21 such headings (a raw `grep '^#'`
+count of 23 also includes two `#` shell-comment lines inside the Try-it code
+fence, which are not Markdown headings), and the after README has 17, matching
+the lists below.
 
 | Measure | Before | After |
 | --- | --- | --- |
@@ -33,7 +37,7 @@ lines / 21,170 bytes after.
 | Markdown links | 84 | 92 |
 | External links (advisory, not fetched) | 2 | 3 |
 | Fenced blocks | 6 | 5 (4 `sh`, 1 `text`) |
-| Markdown headings | 21 | 16 |
+| Markdown headings (outside fences) | 21 | 17 |
 
 Before headings: `# Peritia`, `## Why Peritia?`, `## Try it in 5 minutes`,
 `## Use cases`, `## Capabilities`, `### Skills shipped`, `## Evidence`,
@@ -95,7 +99,8 @@ against `scripts/lib/evals/kinds.mjs`; it is not deleted or duplicated.
 - **Availability and CLI4 in capabilities:** `docs/capabilities.md` now says
   `CLI0–CLI3 read-only commands and CLI4 read-only capability discovery/doctor
   and activation plan` plus explicit project-local activation apply/rollback,
-  rather than the stale "CLI0–CLI4 read-only commands" in the intro, Local CLI
+  rather than the former blanket wording that treated the whole CLI4 range as
+  read-only in the intro, Local CLI
   coverage row, Local CLI consumer claim Availability and limitations text.
 - **Distribution/V2.25:** README, `docs/guides/release-archive.md` and
   `docs/capabilities.md` consistently describe a local checkout plus deterministic
@@ -203,8 +208,8 @@ All commands ran on the current worktree (after `npm ci --ignore-scripts
 | `npm run --silent selftest` | exit 0 — full selftest (eval check, eval harness tests, lib tests, bootstrap tests, sensor parity) |
 | Ad-hoc changed-doc link/anchor validation (`validateMarkdownLinks` over README, five guides, CLI, capabilities, roadmap and this page) | exit 0 — 0 errors (before this page existed: 1 expected `docs/roadmap.md` link to this page, then 0) |
 | Clean-room scripted path coverage | 9/9 tasks passed; no human external reader participant |
-| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0188-readme-and-consumer-documentation-information-architecture.md --base HEAD~1` | exit 0 — `contract holds` (run after the local implementation commit; declared files match diff) |
-| `git diff --name-only HEAD~1` | exactly the 9 declared files (README, five owner/guide docs + capabilities + roadmap, this evidence page, SPEC-0188) |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0188-readme-and-consumer-documentation-information-architecture.md --base 74d8d2c` | exit 0 — `contract holds` (declared files match the cumulative diff; the initial implementation commit with `--base HEAD~1` also exited 0) |
+| `git diff --name-only 74d8d2c` | exactly the 9 declared files (README, five owner/guide docs + capabilities + roadmap, this evidence page, SPEC-0188) |
 
 Existing negative fixtures were unchanged: `scripts/lib/*.test.mjs` (including
 docs-assurance, capability-transparency, check-catalog and eval kinds tests)

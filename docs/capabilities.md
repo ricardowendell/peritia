@@ -452,9 +452,10 @@ model-free concurrency evidence.
 
 **Deterministic verification.** All model-free gates (`validate-skills`,
 `eval check`, model-free CLI/eval/contracts tests, sensor parity,
-`check-evidence`) and CLI parity/source-scan tests (CLI0–CLI4 read-only
-commands, capability plan, first-run init/doctor and activation apply/rollback;
-expanded CLI and repository lib suites). Evidence pages record exact
+`check-evidence`) and CLI parity/source-scan tests (CLI0–CLI3 read-only
+commands, CLI4 read-only capability discovery/doctor and activation plan,
+first-run init/doctor and activation apply/rollback; expanded CLI and
+repository lib suites). Evidence pages record exact
 commands/results and limitations; `eval economics`
 reports observed tokens/time and marks unknown telemetry `unknown`.
 

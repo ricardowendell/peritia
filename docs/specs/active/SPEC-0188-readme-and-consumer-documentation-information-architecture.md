@@ -472,3 +472,12 @@ Implemented in the 9 declared files on 2026-12-18; model-free evidence is in
   passed and the diff contains exactly the 9 declared files. No docs
   site/framework/dependency/lockfile/package script/CI workflow/policy/history
   rewrite, paid/model/network draw, global mutation, push or tag occurred.
+- **Review correction:** `docs/evals/readme-information-architecture.md` now
+  records the heading count as 21 before / 17 after using Markdown headings
+  outside fenced code blocks (a raw `grep '^#'` 23 at `74d8d2c` includes two
+  shell-comment lines inside a code fence), and `docs/capabilities.md` CLI
+  parity wording now matches CLI0–CLI3 read-only plus CLI4 capability
+  discovery/doctor and activation plan and explicit apply/rollback. After this
+  correction, `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0188-readme-and-consumer-documentation-information-architecture.md`
+  passes with `--base 74d8d2c` and `--base HEAD~1`, and `git diff --name-only
+  74d8d2c` still lists exactly the 9 declared files.
