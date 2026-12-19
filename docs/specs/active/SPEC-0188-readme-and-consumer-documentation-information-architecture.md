@@ -1,7 +1,7 @@
 ---
 id: SPEC-0188
 title: README redesign and consumer documentation information architecture
-status: ready
+status: implemented
 priority: high
 milestone: V2.26.0
 capabilities:
@@ -408,5 +408,67 @@ None.
 
 ## Results
 
-Implementation evidence will be recorded here after the bounded V2.26.0
-implementation and review.
+Implemented in the 9 declared files on 2026-12-18; model-free evidence is in
+[`docs/evals/readme-information-architecture.md`](../../evals/readme-information-architecture.md).
+
+- **README (`F0`):** Rewrote `README.md` from 895 lines/60,403 bytes to 187
+  lines/21,170 bytes (within the ~150–220 line target). Preserves `# Peritia`,
+  the tagline "Knowledge into capability. Capability into evidence." and a
+  concise local capability-library positioning (not an agent host, orchestrator
+  or mandatory full PDLC), actual skills-workflow/MIT/Node 24+ badges with no
+  released-version claim, four outcomes plus a concrete `find-blind-spots` /
+  review-gate example distinguishing deterministic conformance from outcome
+  benefit, canonical D1 product model SVG/registry link with accessible text
+  and caller authority/optional flow, verified Try-it-in-five-minutes shell
+  blocks (`checkout` checks, explicit init write plus read-only doctor/plan,
+  exact-digest apply after inspection and rollback, first useful interaction
+  prompt, preview archive build/verify/cleanup; no `<sha256:...>` placeholder
+  redirection), compact Discover/Engineer/Assure/Explore/Improve map with
+  canonical links and skills.index link, honest model-free vs behavioral/
+  outcome evidence and limitations (no superiority/coverage/production
+  certification, project-local writes, POSIX scope/same-user limits,
+  preview/draft distribution status, no sandbox/global writes, hosts/platforms,
+  Ordito not shipped, SECURITY link), Diataxis documentation map linking
+  `docs/README.md` (closure bookkeeping noted, not edited), concise
+  contributing/support/license links and a one-sentence non-release-promise
+  roadmap pointer. Preserved required anchors (`#capabilities`, `#how-it-works`,
+  `#integration`, `#package-identity-and-distribution`, `#limitations`,
+  `#assertions` with the closed assertion table required by
+  `scripts/lib/evals/kinds.test.mjs`).
+- **Relocation/fixes (`F1`):** Detailed README use-case/skill-trigger content
+  moved to `docs/guides/use-cases/README.md`; detailed first-run/manual
+  fallback/rollback/host-integration/first-interaction notes to
+  `docs/guides/getting-started.md`; package identity/distribution history to
+  `docs/guides/release-archive.md#package-identity-and-distribution`; CLI
+  summary provenance to `docs/cli.md`; capability/availability claim ownership
+  to `docs/capabilities.md`; delivered-horizons history to `docs/roadmap.md`,
+  with backlinks/provenance preserved and no history deletion. Fixed stale
+  V2.18 Explore "planned" wording, V2.21 CLI4 read-only heading/scope wording,
+  CLI0–CLI4 availability claims, and V2.25 preview/draft distribution wording;
+  updated roadmap V2.26.0 status to implemented with closure bookkeeping
+  pending. `docs/README.md` was not edited (deferred SPEC-0036 closure update);
+  service blueprint was already fixed by SPEC-0186 and not re-edited.
+- **Verification (`F2`):** Every README shell block was run model-free in a
+  disposable temp copy with isolated HOME and a local `file://` clone substitute
+  (network clone unverified): checkout CLI checks, explicit init profile write
+  and repeat-init refusal, read-only doctor/plan, wrong-digest/missing-`--yes`/
+  stale-plan refusal with zero writes, authorized apply/rollback state, and
+  preview archive build/verify/cleanup all passed; isolated HOME stayed
+  unchanged and temp dirs were removed. First useful interaction prompt is
+  text-only; live host behavior was not exercised and is recorded unverified.
+  Render desktop/mobile/light/dark and GitHub visual rendering were not
+  observed and are recorded unverified; no external human participant was
+  fabricated. Claim-owner matrix, exact before/after metrics, findability
+  queries, 9/9 scripted clean-room path coverage and residual limits are in the
+  evidence page.
+- **Gates:** `node scripts/check-docs-assurance.mjs` (6 docs, 2 SVG, 4 Mermaid,
+  0 errors/0 warnings), `node scripts/check-catalog.mjs` (15 checks, 4 profiles,
+  7 differences), `node scripts/check-capability-transparency.mjs` (6 docs),
+  `node scripts/check-evidence.mjs` (0 errors/0 warnings),
+  `node --test scripts/lib/*.test.mjs` (547 pass/0 fail), `npx tsc --noEmit`,
+  `npm run --silent boundaries` (129 modules, 385 dependencies), validate-skills
+  and `npm run --silent selftest` passed; `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0188-readme-and-consumer-documentation-information-architecture.md --base HEAD~1`
+  passed and the diff contains exactly the 9 declared files. No docs
+  site/framework/dependency/lockfile/package script/CI workflow/policy/history
+  rewrite, paid/model/network draw, global mutation, push or tag occurred.

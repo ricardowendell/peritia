@@ -15,6 +15,14 @@ journey and its limitations are in
 [onboarding adoption evidence](../evals/onboarding-adoption.md); the frozen
 method is [`../analysis/onboarding/protocol.md`](../analysis/onboarding/protocol.md).
 
+The detailed first-run, host-integration, manual fallback/recovery/rollback and
+first-interaction material relocated from the former README lives in this
+guide; the [README](../../README.md) is the concise overview and the
+[CLI contract](../cli.md) owns verbs, flags, exits and compatibility. The
+[release archive guide](release-archive.md) owns package identity/distribution
+and preview archive detail; the [use-case guide](use-cases/README.md) owns the
+journey/status and skill-trigger map.
+
 Clone the checkout and name it below:
 
 ```sh
@@ -38,7 +46,7 @@ CLI → Claude Code**. Node 24+ is required for the deterministic CLI checks.
 | 3 | Claude Code | `~/.claude/skills/` | `claude --version` |
 
 Other documented hosts are kept distinct and were not measured in this
-onboarding slice: Codex uses `~/.codex/skills/`; see the [README](../../README.md)
+onboarding slice: Codex uses `~/.codex/skills/`; see the [README](../../README.md#integration)
 and the [OpenCode integration map](../integrations/opencode.md) for host
 integration details. First-run `peritia init` (explicit project profile writer)
 and read-only, profile-scoped `peritia doctor` are available locally; so are
@@ -54,6 +62,31 @@ npm/tarball packaging, native host adapters or contextual automatic activation
 unmanaged/unexpected entries. Lock/revalidation is POSIX macOS/Linux local
 project-filesystem cooperative hardening, not a sandbox/PKI/NFS/cross-user/
 distributed lock, and same-user hostile race/TOCTOU limits are documented.
+
+## Host integration details
+
+- **This repository's OpenCode setup:** `.opencode/opencode.json` declares
+  `"skills": ["./skills"]` so OpenCode running in this checkout sees the 18
+  skills without a global copy. This is repo-local configuration, not the
+  consumer activation feature.
+- **Commands and subagent:** link or copy `commands/` and
+  `agents/spec-reviewer.md` (or the Claude variants under `claude/`). See
+  [`../integrations/opencode.md`](../integrations/opencode.md) for symlink
+  details and verification.
+- **Optional helpers:** skills can use repository-side helpers when a consuming
+  project ships them (`scripts/spec-check.mjs`, `scripts/adr-transaction.mjs`,
+  `scripts/implementation-contract.mjs`, `scripts/implementation-receipt.mjs`,
+  `scripts/decision-frontier.mjs`, `scripts/domain-projection.mjs`,
+  `scripts/review-packet.mjs`); their absence is a documented degradation, not
+  a broken skill. Portable skill helpers never import repository paths.
+- **Companion skills:** third-party skills are not redistributed. Measured
+  companions are pinned in [`../../companion-skills.json`](../../companion-skills.json)
+  with scope, signals, license and evidence (for example
+  [`datacontract-skills`](../integrations/datacontract.md)); `/bootstrap`
+  suggests a companion only on matching signals and asks before any install.
+  Unmeasured upstream projects mentioned by templates (`graphify`,
+  `impeccable`, `agent-browser`, `orchestration`, `find-skills`) are linked
+  from their upstream sources, not installed automatically.
 
 ## Pre-activation checklist (existing commands only)
 
@@ -226,6 +259,26 @@ and `XDG_CONFIG_HOME` for OpenCode; reload the host. Do not overwrite an
 existing directory or link. Missing tools or an unsupported host cannot be
 probed by the CLI; record them as unavailable rather than claiming success.
 
+## Choose a first interaction
+
+Skills work when named in a request; no repository layout change is required.
+
+- **Just need one result?** Name a skill on demand: ask for a code review
+  (`review-code`), challenge your plan (`find-blind-spots`), audit docs
+  (`audit-docs`), audit code quality (`audit-code-quality`), review a built
+  interface (`experience-review`) or record a decision (`record-decision`).
+- **Starting a project?** Run `/bootstrap` (`bootstrap-project-harness`) to
+  set up a right-sized technical harness and docs skeleton. It detects an
+  existing stack and preserves what is there; on existing material it stops
+  and points you to `/process-inbox`.
+- **Have a change to deliver?** Use the proportional loop:
+  `/capture "users lose drafts when the tab closes"` -> `/process-inbox` ->
+  `/groom` (writes a `ready` spec) -> `/prompt` -> `/implement` ->
+  `/review-code` -> optional `/docs-check`. Language-specific judgment is
+  available through `python-luminary` and `rust-luminary`; harness upkeep and
+  situational read-only views include `/tighten-harness`, `/sync-branch`,
+  `/inflight`, `/status` and `/quality-check`.
+
 ## First useful interaction
 
 Ask for one repository-grounded micro-decision without writes:
@@ -298,7 +351,10 @@ node "$SRC/bin/peritia.mjs" skill lint --root "$SRC/skills"
 
 These are model-free (Node 24+ is required). Read the [CLI reference](../cli.md)
 for path semantics, effects, supported commands and explicit paid model
-operations. First-run `peritia init`, read-only project-focused `peritia doctor`,
+operations. The local preview release archive builder/verifier, consumer smoke
+and draft GitHub Release workflow are separate maintainer tooling (not `peritia`
+verbs) documented in [release archive guide](release-archive.md). First-run
+`peritia init`, read-only project-focused `peritia doctor`,
 read-only capability discovery/doctor, plan-only `peritia activation plan`,
 explicit authorized project-local `peritia activation apply`/`rollback`, and the
 plan-only profile resolver are available locally. Sync, installer, registry

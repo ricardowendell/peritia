@@ -16,22 +16,26 @@ case-by-case inventory and run identifiers, see
 Every capability section below keeps its explanatory prose and ends with a
 compact **Consumer claim** table covering interfaces, prerequisites, observable
 outcome, effect and authority, recovery and limitations, availability, evidence
-maturity and provenance. Availability (`available` for delivered skills, read-only/plan-only CLI
-operations, first-run `peritia init`/`peritia doctor` (explicit project profile
-writer and read-only profile-scoped doctor) and explicit project-local
-activation apply/rollback (including cooperative exclusive project lock,
-stale-lock safety and path/target race revalidation for apply/rollback;
-`plan`/read-only `doctor` remain lock-free/read-only; POSIX macOS/Linux local
-project-filesystem scope with documented same-user/residual limits);
-`planned`/`not available` for unresolved future work such as
-sync, installer, registry, distribution or contextual activation) is kept separate from
-**Evidence maturity** (`current`, `historical`, `stale`, `inconclusive` or
-`absent`). Host support is documented separately in the
-[README integration table](../README.md#integration) (priority OpenCode ->
-GitHub Copilot CLI -> Claude Code) and is documented/untested in this static
-slice; no host trial evidence is claimed. This is a compact claim surface over
-existing authorities, not a registry, schema, profile model or generated
-catalogue. The claim check is
+maturity and provenance. Availability (`available` for delivered skills,
+CLI0–CLI3 read-only commands, read-only CLI4 capability discovery/doctor and
+activation plan, plan-only capability profile resolver, first-run `peritia
+init`/`peritia doctor` (explicit project profile writer and read-only
+profile-scoped doctor) and explicit project-local activation apply/rollback
+(including cooperative exclusive project lock, stale-lock safety and
+path/target race revalidation for apply/rollback; `plan`/read-only `doctor`
+remain lock-free/read-only; POSIX macOS/Linux local project-filesystem scope
+with documented same-user/residual limits); `planned`/`not available` for
+unresolved future work such as sync, installer, registry, distribution or
+contextual activation) is kept separate from **Evidence maturity** (`current`,
+`historical`, `stale`, `inconclusive` or `absent`). Host support is documented
+separately in the [README integration table](../README.md#integration)
+(priority OpenCode -> GitHub Copilot CLI -> Claude Code) and is
+documented/untested in this static slice; no host trial evidence is claimed.
+The compact capability/use-case route lives in the [README](../README.md#capabilities);
+this page is the canonical owner for detailed capability, availability,
+evidence and limitation claims relocated/deduplicated from the README. This is
+a compact claim surface over existing authorities, not a registry, schema,
+profile model or generated catalogue. The claim check is
 [`scripts/check-capability-transparency.mjs`](../scripts/check-capability-transparency.mjs)
 and its model-free evidence is
 [`evals/capability-transparency.md`](evals/capability-transparency.md).
@@ -52,7 +56,7 @@ consumer authority.
 | Continuous Engineering Assurance (verified review and audits) | `review-code`, `audit-docs`, `audit-code-quality`, `experience-review`, `tighten-harness` | `available` for delivered skills, review evidence and read-only assessments, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. | `current` for deterministic contracts, review-gate fixtures and audits; `inconclusive` for general behavior or outcome. |
 | Engineering Expertise (Luminaries) | `python-luminary`, `rust-luminary` | `available` for the two delivered skills and bundled scans, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. | `inconclusive` for Python behavior (partial cases including a recorded regression); `absent` for the rewritten Rust corpus (declared, not measured). |
 | Bootstrap and harness (supporting capability) | `bootstrap-project-harness`, `sync-branch`, `survey-inflight-work`, `report-project-status` | `available` for delivered skills, read-only inspection and plan-only operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. | `current` for deterministic observation, plan, apply and operational tests; `inconclusive` for several behavioral cells; `absent` for a paid Rust-profile run (declared, not measured). |
-| Local CLI and evaluation (supporting capability) | none (CLI and harness surface) | `available` for delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, and first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. | `current` for model-free CLI conformance, parity tests and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
+| Local CLI and evaluation (supporting capability) | none (CLI and harness surface) | `available` for delivered CLI0–CLI3 read-only commands and CLI4 read-only capability discovery/doctor and activation plan, model-free harness operations, plan-only capability profile resolver, first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. | `current` for model-free CLI conformance, parity tests and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
 
 ## Engineering Discovery
 
@@ -419,8 +423,8 @@ with unchanged argv/stdout/stderr/exits/signals plus top-level first-run
 `peritia init` (compact `.peritia/profile.json` v1 writer) and read-only
 profile-scoped `peritia doctor`, wrapper exit 2 on unsupported usage and no
 shell/flag rewriting/JSON wrapper; explicit assessment-vs-gate and
-paid-vs-model-free boundaries; capability discovery/doctor and activation
-planning as read-only/plan-only CLI4 operations (no lock); explicit
+paid-vs-model-free boundaries; capability discovery/doctor and plan-only
+activation planning as read-only CLI4 operations (no lock); explicit
 project-local activation apply/rollback with exact plan-digest + `--yes`
 approval, cooperative exclusive project lock at
 `.peritia/activation/lock/owner.json` (live/unreadable/malformed/unknown-
@@ -448,10 +452,11 @@ model-free concurrency evidence.
 
 **Deterministic verification.** All model-free gates (`validate-skills`,
 `eval check`, model-free CLI/eval/contracts tests, sensor parity,
-`check-evidence`) and CLI parity/source-scan tests (CLI0–CLI4, first-run
-init/doctor and activation apply/rollback; expanded CLI and repository lib
-suites). Evidence pages record exact commands/results and limitations; `eval
-economics` reports observed tokens/time and marks unknown telemetry `unknown`.
+`check-evidence`) and CLI parity/source-scan tests (CLI0–CLI4 read-only
+commands, capability plan, first-run init/doctor and activation apply/rollback;
+expanded CLI and repository lib suites). Evidence pages record exact
+commands/results and limitations; `eval economics`
+reports observed tokens/time and marks unknown telemetry `unknown`.
 
 **Result.** A reproducible local command surface for assessments, read-only/
 plan-only capability discovery/doctor/activation planning, first-run explicit
@@ -468,7 +473,8 @@ published per-cell evidence inventory rather than an aggregate score.
 **Limitations and unknowns.** The behavioral eval harness is frozen; paid
 commands (`eval run`, `eval compare <skill> <n>`, `inspect --judge`) need
 `opencode` and a provider and are local/explicit; recorded cost is per-draw and
-not a CLI cost aggregate. CLI0–CLI4 read-only commands and `doctor` never write;
+not a CLI cost aggregate. CLI0–CLI3 read-only commands, CLI4 capability
+discovery/doctor and activation plan, and `doctor` never write;
 `init` writes only the explicit project profile, and activation apply/rollback
 write only exact project-local native-root managed links and
 `.peritia/activation/{journal,backup,receipt}.json` after explicit plan-digest +
@@ -516,6 +522,6 @@ Evaluation results are case- and version-specific and must be read with
 | Observable outcome | Reproducible model-free listings, staging checks, lint reports, review/evidence assessments, spec/implementation/decision projections, bootstrap inspection, read-only capability inventory/doctor findings with resolved paths/source, overlaps, host status and recovery, a compact project `.peritia/profile.json` from `init` and a profile-scoped read-only doctor report of profile skills/hosts/roots/readiness/shadows/conflicts/recovery, a deterministic plan-only activation plan, explicit project-local activation apply/rollback outcomes with `createdAt`-deterministic journal/backup/receipt digests, observed recovery/reconciliation and drift-refusing restore/remove results, additive read-only doctor activation status, plus an explicit paid/model run or comparison when requested. |
 | Effect and authority | Local dependency-free adapter over existing scripts; model-free commands are read-only assessments, `review gate` is an explicit fail-closed gate over caller-supplied trust, first-run `init` writes only the explicit project `.peritia/profile.json` (refusing existing without `--force`; no symlinks or global mutation) and `doctor` is read-only, capability discovery/doctor and activation plan are read-only/plan-only (no activation lock), explicit activation apply/rollback require exact plan-digest + `--yes` (apply) and hold cooperative exclusive project lock `.peritia/activation/lock/owner.json` (live/unknown/malformed/incompatible/unreadable refusal exit 1 zero writes; verified stale reclaim via atomic claim/recheck/restore; own-token finally release), revalidate ancestor path chain/exact target immediately before mutation/state write/compensation (no-clobber create-link; fail-closed parent swap/escape/target appearance/drift races), write bounded durable intent journal + preimage backup before mutation (same-directory temp + file fsync + atomic rename + parent-directory fsync where supported, fail closed before mutation otherwise), receipt state and managed project-local native-root symlinks (failure compensation touches only matching produced state, observes every transaction target and reports verified restoration or recovery-required with deduplicated errors while preserving prior rollback ownership; never unmanaged/conflict/unexpected/global mutation or recursive deletion), activation rollback verifies postimage, reconciles/restores matching interrupted-transaction targets or reports recovery-required with zero mutations on unexpected/unreadable state (refusing drift; failure reports verified prior-state recovery or recovery-required, never unverified reversion; repeated recovery idempotent), doctor reports read-only activation status without writing/recovering/taking the lock, and paid runs write local run artifacts; the wrapper adds no model, network, shell, trust, approval or merge authority. Process-termination ordering relies on implemented fsync/rename semantics; power-loss durability is not claimed on unsupported filesystems/platforms; supported lock/revalidation scope is POSIX macOS/Linux local project filesystems with no NFS/cross-user/distributed/global lock or sandbox/PKI claim and documented same-user TOCTOU residual limits. |
 | Recovery and limitations | Missing checkout paths, unsupported nouns or verbs or invalid wrapper options exit 2 with stderr; a missing or malformed profile exits 2 with a `peritia init` hint; `init` refuses an existing profile without `--force` with zero writes; `doctor` suppresses unrelated global skills while reporting relevant profile shadows/conflicts and recovery plus additive read-only activation status (never writes/recovers/takes the lock/follows unsafe symlinks; broken/malformed state is an explicit finding); a missing eval store is an audit warning/finding, not a fake pass; unknown capability telemetry stays unknown and unsupported hosts are reported, not planned; activation apply/rollback refuse live/unknown/malformed/incompatible/unreadable locks and drift/missing/malformed/version-incompatible/unsafe state with exit 1 zero writes/removals (verified stale locks reclaimed safely), use a bounded durable journal + preimage backup before mutation with file+parent fsync/atomic rename where supported (fail closed before mutation; process termination vs power-loss/platform limits documented), revalidate path-chain/target before every mutation/state write/compensation with no-clobber create-link and fail-closed parent-swap/symlink-escape/target-appearance/drift/compensation-race refusals (no outside/unmanaged overwrite or recursive delete), preserve prior rollback ownership, observe every transaction target including the failed-mutation target and report per-target expected/observed state, affected targets, deduplicated errors and manual next steps (recovery fields only on failed receipts); interrupted journals are refused by apply and reconciled safely by rollback with idempotent repeated recovery and untouched unexpected/unreadable targets; journal/backup/receipt are the latest transaction only; cooperative lock/revalidation is POSIX macOS/Linux local project-filesystem scope with no NFS/cross-user/distributed/global lock or sandbox/PKI claim and documented same-user hostile race/TOCTOU limits; no automatic retries or new recovery CLI are provided; sync, installer, registry, distribution, npm/tarball packaging and contextual activation are planned and not available; explicit project-local activation apply/rollback is available; deferred bootstrap authority/apply operations remain unavailable. |
-| Availability | `available` for delivered CLI0–CLI4 read-only commands, model-free harness operations, read-only capability discovery/doctor/activation plan, plan-only capability profile resolver, first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. |
+| Availability | `available` for delivered CLI0–CLI3 read-only commands and CLI4 read-only capability discovery/doctor and activation plan, model-free harness operations, plan-only capability profile resolver, first-run peritia init and peritia doctor (explicit profile writer and read-only profile-scoped doctor), and explicit project-local activation apply/rollback; `planned`/`not available`: sync, installer, registry, distribution, contextual activation. |
 | Evidence maturity | `current` for model-free CLI conformance, parity tests, first-run init/doctor tests, activation apply/rollback protocol/integration tests, observed failure-recovery classification/fault-injection tests, capability discovery fixtures and economics audit; `inconclusive` for general behavior or outcome beyond per-case recorded evidence. |
 | Provenance | [CLI contract](cli.md), [CLI foundation](evals/cli-foundation.md), [CLI evaluation operations](evals/cli-evaluation-operations.md), [CLI spec bootstrap](evals/cli-spec-bootstrap.md), [capability discovery](evals/capability-discovery.md), [capability profiles](evals/capability-profiles.md), [first-run](evals/first-run.md), [activation apply/rollback](evals/activation-apply.md), [activation recovery](evals/activation-recovery.md), [capability transparency](evals/capability-transparency.md), [coverage](evals/coverage.md). |

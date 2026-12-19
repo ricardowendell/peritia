@@ -15,6 +15,31 @@ Model-free evidence for the commands and results below is in
 and residual risk are in [`SECURITY.md`](../../SECURITY.md) and the
 [threat model](../security/threat-model.md).
 
+## Package identity and distribution
+
+This section holds the package identity and distribution detail relocated from
+the [README](../../README.md#package-identity-and-distribution); the README
+keeps the concise status summary and backlink.
+
+`package.json` currently says `"name": "agent-skills"`, `"version": "1.0.0"`,
+`"private": true`, with `"bin": { "peritia": "./bin/peritia.mjs" }` and
+`"engines": { "node": ">=24" }`. That is the deliberate compatibility state
+recorded in [`ADR-0001`](../decisions/ADR-0001-peritia-identity.md): renaming
+published package/command surfaces is deferred until external-consumer evidence
+justifies a breaking change. The repository is the only source; there is no
+registry package, global installer, marketplace distribution or claimed
+published release artifact. Runtime dependencies remain zero.
+
+Development-only tooling is pinned separately: V2.12.0 added
+`typescript`/`@types/node` for the bounded TypeScript core pilot (and the
+later typed profile/activation core), and V2.13.0 added
+`dependency-cruiser` with `@swc/core` as its TypeScript parser for the
+architecture boundary gate. V2.25.0 added this deterministic Node-builtins-only
+preview archive builder/verifier, clean-consumer smoke and tag-triggered
+**draft** GitHub Release workflow with a human publication gate (no npm
+publication, registry release, tarball distribution or automatic publish). The
+[roadmap](../roadmap.md) tracks horizon status and history.
+
 ## What the archive is
 
 `node scripts/release-archive.mjs build` writes a deterministic `.tar.gz` and an

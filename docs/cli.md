@@ -1,6 +1,7 @@
 # Peritia CLI
 
-Status: **CLI4 read-only slice** (`V2.16.0` horizon, issues #89/#101) plus
+Status: **CLI4 capability slice** — read-only capability discovery/doctor and
+plan-only activation planning (`V2.16.0`, issues #89/#101) plus
 the `V2.21.0` explicit authorized **project-local activation apply/rollback**
 slice (`SPEC-0176`, failure reporting observed/recovery-required qualified by
 `SPEC-0179`, bounded durable journal/reconciliation and read-only doctor
@@ -24,6 +25,11 @@ operations remain deferred/unavailable (the preview deterministic release
 archive builder/verifier and tag-triggered **draft** GitHub Release workflow
 are separate maintainer tools with a human publish gate, documented in
 [`guides/release-archive.md`](guides/release-archive.md)).
+
+The concise [README](../README.md) links here for the detailed CLI
+flags/exits/authority contract and compatibility note; the former README
+command/effect summary lives in this canonical contract instead of the landing
+page.
 
 ## Runtime and entry point
 
@@ -55,7 +61,9 @@ are separate maintainer tools with a human publish gate, documented in
 - **Shape:** noun + verb (`peritia <noun> <verb> ...`), dispatched by a small
   static table, except the top-level first-run commands `peritia init` and
   `peritia doctor` documented separately below. Only the CLI0–CLI4
-  read-only/plan-only commands and those two first-run commands are dispatched;
+  capability commands (read-only/plan-only plus the explicit authorized
+  project-local activation apply/rollback write slice) and those two first-run
+  commands are dispatched;
   unsupported nouns and verbs fail with wrapper exit 2 on stderr without
   starting a child. Unknown options are forwarded to the legacy script, which
   validates them and preserves its exit 2/stderr (except `skill lint`, whose
@@ -114,9 +122,10 @@ are separate maintainer tools with a human publish gate, documented in
   `eval inspect` status/`--replay`/`--leaks`, `eval compare <run-dir-a>
   <run-dir-b>`, `eval economics`, `skill lint`, `review gate`, `evidence run`,
   `evidence audit`, all CLI3 spec/implementation/decision/domain/bootstrap
-  commands, all CLI4 capability/activation commands, top-level
-  `init`/`doctor` and explicit project-local activation apply/rollback
-  never call a model or network; `init` performs only the
+  commands, all CLI4 capability discovery/doctor and activation plan commands,
+  top-level `init`/`doctor` and explicit project-local activation apply/rollback
+  never call a model or network; CLI4 capability discovery/doctor and
+  activation plan are read-only, `init` performs only the
   explicit project profile write, `doctor` is read-only, and activation
   apply/rollback perform only the approved bounded project-local link/state
   transaction. `eval run` and `eval compare <skill> <n>` are **explicit paid/model
@@ -267,7 +276,11 @@ bootstrap outputs are read-only assessments/observations (readiness is data,
 `--plan` is plan-only, `--stamp` prints only) and never grant authority. None
 of the commands grants merge authority, changes policy or invents trust.
 
-### CLI4 read-only capability commands
+### CLI4 capability discovery, activation plan and apply/rollback commands
+
+`capability list|show|doctor` and `activation plan` are read-only/plan-only;
+`activation apply` and `activation rollback` are the explicit authorized
+project-local write operations in this slice.
 
 | Command | Forwards to | Boundary and notes |
 | --- | --- | --- |
