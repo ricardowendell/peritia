@@ -1598,6 +1598,12 @@ export function classifyStoreManifest(
       return recordFailure("corrupt", `manifest has unknown field ${key}`)
     }
   }
+  if (
+    !Object.prototype.hasOwnProperty.call(raw, "layout_version") ||
+    typeof raw.layout_version !== "string"
+  ) {
+    return recordFailure("corrupt", "manifest layout_version is missing or not a string")
+  }
   const version = classifyLayoutVersion(raw.layout_version)
   if (!version.ok) return recordFailure("unsupported-version", version.detail)
   if (raw.kind !== STORE_MANIFEST_KIND) {

@@ -997,6 +997,10 @@ test("record lineage and manifest classification fail closed without a duplicate
   const allowed = classifyStoreManifest(incomplete, "run-1", { allowIncomplete: true })
   assert.equal(allowed.ok, true)
   assert.equal(classifyStoreManifest({ ...manifest, layout_version: "2.0.0" }).reason, "unsupported-version")
+  const missingVersion = { ...manifest }
+  delete missingVersion.layout_version
+  assert.equal(classifyStoreManifest(missingVersion).reason, "corrupt")
+  assert.equal(classifyStoreManifest({ ...manifest, layout_version: 2 }).reason, "corrupt")
   assert.equal(classifyStoreManifest(manifest, "run-2").reason, "invalid-lineage")
   assert.equal(classifyStoreManifest({ ...manifest, extra: true }).reason, "corrupt")
   assert.equal(classifyStoreManifest({ ...manifest, status: "completed", collection_status: "incomplete" }).reason, "invalid-lineage")

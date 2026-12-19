@@ -142,11 +142,203 @@ export function exactBytesDigest(bytes) {
   return `sha256:${createHash("sha256").update(buffer).digest("hex")}`
 }
 
+function jsonValueIssue(value, path, seen, depth) {
+  if (depth > 512) return `${path} exceeds the maximum supported JSON depth`
+  if (value === null) return null
+  const type = typeof value
+  if (type === "string" || type === "boolean") return null
+  if (type === "number") return Number.isFinite(value) ? null : `${path} must be a finite JSON number`
+  if (type === "undefined") return `${path} is undefined`
+  if (type === "bigint" || type === "function" || type === "symbol") {
+    return `${path} is not a JSON value (${type})`
+  }
+  if (type !== "object") return `${path} is not a JSON value (${type})`
+  if (seen.has(value)) return `${path} is circular`
+  seen.add(value)
+  try {
+    if (Array.isArray(value)) {
+      if (Object.getOwnPropertySymbols(value).length > 0) return `${path} has symbol keys`
+      for (let index = 0; index < value.length; index += 1) {
+        if (!Object.prototype.hasOwnProperty.call(value, index)) {
+          return `${path}[${index}] is a sparse hole`
+        }
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(index))
+        if (!descriptor || !("value" in descriptor) || descriptor.get || descriptor.set) {
+          return `${path}[${index}] is not a plain data property`
+        }
+        const issue = jsonValueIssue(descriptor.value, `${path}[${index}]`, seen, depth + 1)
+        if (issue) return issue
+      }
+      const keys = Object.keys(value)
+      if (keys.length !== value.length || keys.some((key, index) => key !== String(index))) {
+        return `${path} has non-index array properties`
+      }
+      return null
+    }
+    const prototype = Object.getPrototypeOf(value)
+    if (prototype !== Object.prototype && prototype !== null) {
+      return `${path} is not a plain JSON object`
+    }
+    if (Object.getOwnPropertySymbols(value).length > 0) return `${path} has symbol keys`
+    for (const key of Object.keys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)
+      if (!descriptor || !("value" in descriptor) || descriptor.get || descriptor.set) {
+        return `${path}.${key} is not a plain data property`
+      }
+      const issue = jsonValueIssue(descriptor.value, `${path}.${key}`, seen, depth + 1)
+      if (issue) return issue
+    }
+    return null
+  } finally {
+    seen.delete(value)
+  }
+}
+
+// Strict JSON serialization: rejects undefined/functions/symbols/bigint/NaN/
+// Infinity/circular/non-plain/accessor/sparse values before any record can be
+// written, then verifies that the parsed JSON has the exact same canonical
+// digest as the value. This keeps the stored exact bytes, canonical digest and
+// read-back value consistent.
 export function serializeStoreJson(value) {
-  return `${JSON.stringify(value, null, 2)}\n`
+  const issue = jsonValueIssue(value, "$", new Set(), 0)
+  if (issue) {
+    const error = new Error(issue)
+    error.code = "EJSON"
+    throw error
+  }
+  const text = `${JSON.stringify(value, null, 2)}\n`
+  if (typeof text !== "string") {
+    const error = new Error("value did not produce a JSON string")
+    error.code = "EJSON"
+    throw error
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    const error = new Error("serialized JSON did not parse back")
+    error.code = "EJSON"
+    throw error
+  }
+  if (digestOf(parsed) !== digestOf(value)) {
+    const error = new Error("serialized JSON canonical digest changed on round trip")
+    error.code = "EJSON"
+    throw error
+  }
+  return text
+}
+
+function serializeStoreRecord(value) {
+  let text
+  try {
+    text = serializeStoreJson(value)
+  } catch (error) {
+    return storeError(
+      "invalid-json",
+      `record value is not JSON serializable: ${error && error.message ? error.message : "invalid JSON value"}`,
+      "corrupt",
+    )
+  }
+  const bytes = Buffer.from(text, "utf8")
+  const parsed = JSON.parse(text)
+  return {
+    ok: true,
+    text,
+    bytes,
+    canonicalJsonDigest: digestOf(parsed),
+    exactByteDigest: exactBytesDigest(bytes),
+  }
+}
+
+function validateReceiptRecordValue(value) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return storeError("corrupt", "receipt must be a JSON object", "corrupt")
+  }
+  if (!Object.prototype.hasOwnProperty.call(value, "schema_version")) {
+    return storeError("corrupt", "receipt schema_version is missing", "corrupt")
+  }
+  if (typeof value.schema_version !== "string") {
+    return storeError("corrupt", "receipt schema_version must be a string", "corrupt")
+  }
+  if (value.schema_version !== EVIDENCE_SCHEMA_VERSION) {
+    return storeError(
+      "unsupported-version",
+      `unsupported receipt schema_version ${JSON.stringify(value.schema_version)}`,
+      "unsupported-version",
+    )
+  }
+  const lineage = classifyRecordLineage(value)
+  if (!lineage.ok) return storeError("invalid-lineage", lineage.detail, "invalid-lineage")
+  const structural = validateReceiptStructure(value)
+  if (!structural.ok) {
+    const codes = structural.errors.map((error) => error.code)
+    if (codes.every((code) => code === "invalid_derived_from")) {
+      return storeError(
+        "invalid-lineage",
+        `receipt failed structural validation: ${codes.join(", ")}`,
+        "invalid-lineage",
+      )
+    }
+    return storeError(
+      "corrupt",
+      `receipt failed structural validation: ${codes.join(", ")}`,
+      "corrupt",
+      { errors: codes },
+    )
+  }
+  return null
+}
+
+function validateVersionedArtifactValue(value) {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.prototype.hasOwnProperty.call(value, "schema_version")
+  ) {
+    if (typeof value.schema_version !== "string") {
+      return storeError("corrupt", "artifact schema_version must be a string", "corrupt")
+    }
+    if (value.schema_version !== EVIDENCE_SCHEMA_VERSION) {
+      return storeError(
+        "unsupported-version",
+        `unsupported artifact schema_version ${JSON.stringify(value.schema_version)}`,
+        "unsupported-version",
+      )
+    }
+  }
+  return null
+}
+
+function validateListLimit(limit) {
+  const bound = classifyListBound({ total: 0, limit })
+  if (!bound.ok) {
+    return {
+      ok: false,
+      error: storeError(
+        bound.reason,
+        bound.detail,
+        bound.reason === "list-limit-exceeded" ? "list-limit" : "invalid-input",
+        { limit: bound.limit },
+      ),
+    }
+  }
+  return { ok: true, limit: bound.limit }
+}
+
+function validateMaxBytesOption(maxBytes) {
+  if (maxBytes === undefined) return { ok: true, maxBytes: DEFAULT_MAX_READ_BYTES }
+  const check = classifyReadSize({ bytes: 0, maxBytes })
+  if (!check.ok) {
+    return { ok: false, error: storeError("invalid-input", check.detail, "invalid-limit") }
+  }
+  return { ok: true, maxBytes: check.maxBytes }
 }
 
 export function defaultReviewRunId(packet) {
+  if (jsonValueIssue(packet, "$", new Set(), 0)) {
+    throw new Error("packet is not a JSON value")
+  }
   return `review-${digestOf(packet).slice(7, 23)}`
 }
 
@@ -697,21 +889,8 @@ function readRecordAtRoot(rootReal, { kind, runId, ref = null, maxBytes = undefi
     }
   }
   if (kindCheck.kind === "receipt") {
-    if (
-      typeof value === "object" &&
-      value !== null &&
-      !Array.isArray(value) &&
-      typeof value.schema_version === "string" &&
-      value.schema_version !== EVIDENCE_SCHEMA_VERSION
-    ) {
-      return storeError(
-        "unsupported-version",
-        `unsupported receipt schema_version ${JSON.stringify(value.schema_version)}`,
-        "unsupported-version",
-      )
-    }
-    const lineage = classifyRecordLineage(value)
-    if (!lineage.ok) return storeError("invalid-lineage", lineage.detail, "invalid-lineage")
+    const receiptError = validateReceiptRecordValue(value)
+    if (receiptError) return receiptError
     return {
       ok: true,
       kind: "receipt",
@@ -724,6 +903,8 @@ function readRecordAtRoot(rootReal, { kind, runId, ref = null, maxBytes = undefi
       byteLength: read.byteLength,
     }
   }
+  const artifactVersionError = validateVersionedArtifactValue(value)
+  if (artifactVersionError) return artifactVersionError
   return {
     ok: true,
     kind: "artifact",
@@ -809,7 +990,6 @@ function publishBytesAtomic({
   )
   let fd = null
   let tempExists = false
-  let published = false
 
   const cleanupTemp = () => {
     if (fd !== null) {
@@ -818,11 +998,11 @@ function publishBytesAtomic({
       } catch {}
       fd = null
     }
-    if (tempExists && !published) {
+    if (tempExists) {
       try {
         fx.unlink(tempAbs)
+        tempExists = false
       } catch {}
-      tempExists = false
     }
   }
 
@@ -863,7 +1043,6 @@ function publishBytesAtomic({
     }
     try {
       fx.link(tempAbs, targetAbs)
-      published = true
     } catch (error) {
       const code = errorCode(error)
       if (code === "EEXIST") {
@@ -912,13 +1091,44 @@ function publishBytesAtomic({
     const parentFsync = fsyncDirectory(parentAbs, fx)
     if (!parentFsync.ok) {
       // Durability could not be established: fail closed and remove the record
-      // this call just created (never an existing/unmanaged path).
+      // this call just created (never an existing/unmanaged path), then verify
+      // the rollback truthfully.
+      let stillExists = true
       try {
         fx.unlink(targetAbs)
-      } catch {}
-      published = false
-      cleanupTemp()
-      return parentFsync
+      } catch (error) {
+        if (errorCode(error) !== "ENOENT") stillExists = true
+      }
+      try {
+        const remaining = fx.lstat(targetAbs)
+        stillExists = remaining !== null && remaining !== undefined
+      } catch (error) {
+        stillExists = !(errorCode(error) === "ENOENT" || errorCode(error) === "ENOTDIR")
+      }
+      if (tempExists) {
+        try {
+          fx.unlink(tempAbs)
+          tempExists = false
+        } catch {}
+      }
+      if (!stillExists) {
+        return {
+          ...parentFsync,
+          wrote: false,
+          changed: false,
+          rollback: "restored",
+          recoveryRequired: false,
+        }
+      }
+      return {
+        ...parentFsync,
+        detail: `${parentFsync.detail}; rollback failed, created record remains at ${storeRelative}`,
+        wrote: true,
+        changed: true,
+        rollback: "failed",
+        recoveryRequired: true,
+        state: "recovery-required",
+      }
     }
     return {
       ok: true,
@@ -930,16 +1140,18 @@ function publishBytesAtomic({
       wrote: true,
     }
   } finally {
-    if (!published) cleanupTemp()
-    else if (fd !== null) {
-      try {
-        fx.close(fd)
-      } catch {}
-    }
+    cleanupTemp()
   }
 }
 
-function replaceFileAtomic({ rootReal, relativePath, bytes, fx }) {
+function replaceFileAtomic({
+  rootReal,
+  relativePath,
+  bytes,
+  fx,
+  expectedExistingPresent = undefined,
+  expectedExistingDigest = undefined,
+}) {
   const validated = validateStoreRelativePath(relativePath)
   if (!validated.ok) {
     return storeError("invalid-path", `${validated.reason}: ${validated.detail}`, "unsafe-path")
@@ -957,69 +1169,182 @@ function replaceFileAtomic({ rootReal, relativePath, bytes, fx }) {
   if (!parents.ok) return parents
   const parentAbs = dirname(join(rootReal, ...validated.segments))
   const targetAbs = join(rootReal, ...validated.segments)
-  const tempAbs = join(
-    parentAbs,
-    `${TEMP_FILE_PREFIX}${process.pid}-${randomBytes(6).toString("hex")}`,
-  )
-  let fd = null
-  let tempExists = false
-  try {
+  const tempFiles = new Set()
+
+  const writeTemp = (data) => {
+    const tempAbs = join(
+      parentAbs,
+      `${TEMP_FILE_PREFIX}${process.pid}-${randomBytes(6).toString("hex")}`,
+    )
+    let fd = null
     try {
-      fd = fx.open(tempAbs, OPEN_FLAGS.writeExclusive, 0o600)
-      tempExists = true
-    } catch (error) {
-      return ioFailure(error, "open", validated.path)
-    }
-    let offset = 0
-    while (offset < bytes.length) {
-      let written = 0
       try {
-        written = fx.write(fd, bytes, offset, bytes.length - offset, null)
+        fd = fx.open(tempAbs, OPEN_FLAGS.writeExclusive, 0o600)
+        tempFiles.add(tempAbs)
       } catch (error) {
-        return ioFailure(error, "write", validated.path)
+        return { ok: false, error: ioFailure(error, "open", validated.path) }
       }
-      if (!Number.isInteger(written) || written <= 0) {
-        return storeError("io-error", "write made no progress", "error", { path: validated.path })
+      let offset = 0
+      while (offset < data.length) {
+        let written = 0
+        try {
+          written = fx.write(fd, data, offset, data.length - offset, null)
+        } catch (error) {
+          return { ok: false, error: ioFailure(error, "write", validated.path) }
+        }
+        if (!Number.isInteger(written) || written <= 0) {
+          return {
+            ok: false,
+            error: storeError("io-error", "write made no progress", "error", { path: validated.path }),
+          }
+        }
+        offset += written
       }
-      offset += written
+      try {
+        fx.fsync(fd)
+      } catch (error) {
+        return { ok: false, error: ioFailure(error, "fsync", validated.path) }
+      }
+      try {
+        fx.close(fd)
+        fd = null
+      } catch (error) {
+        return { ok: false, error: ioFailure(error, "close", validated.path) }
+      }
+      return { ok: true, tempAbs }
+    } finally {
+      if (fd !== null) {
+        try {
+          fx.close(fd)
+        } catch {}
+      }
     }
-    try {
-      fx.fsync(fd)
-    } catch (error) {
-      return ioFailure(error, "fsync", validated.path)
+  }
+
+  const cleanupTemps = () => {
+    for (const tempAbs of tempFiles) {
+      try {
+        fx.unlink(tempAbs)
+      } catch {}
+      tempFiles.delete(tempAbs)
     }
-    try {
-      fx.close(fd)
-      fd = null
-    } catch (error) {
-      return ioFailure(error, "close", validated.path)
-    }
-    // Final revalidation immediately before atomic replace.
+  }
+
+  try {
+    const temp = writeTemp(bytes)
+    if (!temp.ok) return temp.error
+
+    // Final content/type revalidation immediately before rename: fail closed
+    // if the target changed concurrently (no silent overwrite) and capture the
+    // exact preimage for rollback.
     const recheck = observeProjectEntry(rootReal, validated.path, fx)
     if (!recheck.ok) return recheck.error
+    if (expectedExistingPresent !== undefined && recheck.exists !== expectedExistingPresent) {
+      return storeError(
+        "plan-stale",
+        `${validated.path} existence changed before replace`,
+        "plan-stale",
+        { wrote: false, changed: false },
+      )
+    }
     if (recheck.exists && recheck.state !== "regular-file") {
       return storeError("unreadable", `${validated.path} changed type before replace`, "unreadable")
     }
+    let preimage = { existed: false, bytes: null }
+    if (recheck.exists) {
+      const preimageRead = readBytesBounded(
+        recheck.absPath,
+        validated.path,
+        DEFAULT_MAX_READ_BYTES,
+        fx,
+      )
+      if (!preimageRead.ok) return preimageRead
+      const currentDigest = digestOf({ text: preimageRead.bytes.toString("utf8") })
+      if (expectedExistingDigest !== undefined && currentDigest !== expectedExistingDigest) {
+        return storeError(
+          "plan-stale",
+          `${validated.path} content changed before replace`,
+          "plan-stale",
+          { wrote: false, changed: false },
+        )
+      }
+      preimage = { existed: true, bytes: Buffer.from(preimageRead.bytes) }
+    }
     try {
-      fx.rename(tempAbs, targetAbs)
-      tempExists = false
+      fx.rename(temp.tempAbs, targetAbs)
+      tempFiles.delete(temp.tempAbs)
     } catch (error) {
       return ioFailure(error, "rename", validated.path)
     }
     const parentFsync = fsyncDirectory(parentAbs, fx)
-    if (!parentFsync.ok) return parentFsync
-    return { ok: true, wrote: true, path: validated.path }
+    if (parentFsync.ok) {
+      return { ok: true, wrote: true, changed: true, path: validated.path }
+    }
+    // Post-rename durability failure: restore the exact preimage and report
+    // recovery truthfully (never claim nothing changed if rollback failed).
+    const rollback = (() => {
+      if (preimage.existed) {
+        const rollbackTemp = writeTemp(preimage.bytes)
+        if (!rollbackTemp.ok) return { restored: false, detail: "rollback temp write failed" }
+        try {
+          fx.rename(rollbackTemp.tempAbs, targetAbs)
+          tempFiles.delete(rollbackTemp.tempAbs)
+        } catch {
+          return { restored: false, detail: "rollback rename failed" }
+        }
+      } else {
+        try {
+          fx.unlink(targetAbs)
+        } catch (error) {
+          if (errorCode(error) !== "ENOENT") return { restored: false, detail: "rollback unlink failed" }
+        }
+      }
+      const verify = observeProjectEntry(rootReal, validated.path, fx)
+      if (!verify.ok) return { restored: false, detail: "rollback verification failed" }
+      if (preimage.existed) {
+        if (!verify.exists || verify.state !== "regular-file") {
+          return { restored: false, detail: "rollback target missing or changed type" }
+        }
+        const restoredRead = readBytesBounded(
+          verify.absPath,
+          validated.path,
+          DEFAULT_MAX_READ_BYTES,
+          fx,
+        )
+        if (!restoredRead.ok) return { restored: false, detail: "rollback read failed" }
+        if (!Buffer.from(restoredRead.bytes).equals(preimage.bytes)) {
+          return { restored: false, detail: "rollback bytes do not match preimage" }
+        }
+      } else if (verify.exists) {
+        return { restored: false, detail: "rollback target still exists" }
+      }
+      const rollbackFsync = fsyncDirectory(parentAbs, fx)
+      return { restored: true, durable: rollbackFsync.ok }
+    })()
+    if (rollback.restored) {
+      return {
+        ...parentFsync,
+        detail: `${parentFsync.detail}; previous content restored`,
+        wrote: false,
+        changed: false,
+        rollback: "restored",
+        durabilityEstablished: rollback.durable,
+        recoveryRequired: false,
+        state: "restored",
+      }
+    }
+    return {
+      ...parentFsync,
+      detail: `${parentFsync.detail}; rollback failed (${rollback.detail}), target may contain the new content`,
+      wrote: true,
+      changed: true,
+      rollback: "failed",
+      durabilityEstablished: false,
+      recoveryRequired: true,
+      state: "recovery-required",
+    }
   } finally {
-    if (fd !== null) {
-      try {
-        fx.close(fd)
-      } catch {}
-    }
-    if (tempExists) {
-      try {
-        fx.unlink(tempAbs)
-      } catch {}
-    }
+    cleanupTemps()
   }
 }
 
@@ -1051,16 +1376,9 @@ export function putRecord({
   if (!pathResult.ok) {
     return storeError("invalid-path", `${pathResult.reason}: ${pathResult.detail}`, "unsafe-path")
   }
-  let text
-  try {
-    text = serializeStoreJson(value)
-  } catch {
-    return storeError("invalid-json", "record value is not JSON serializable", "corrupt")
-  }
-  if (typeof text !== "string") {
-    return storeError("invalid-json", "record value is not JSON serializable", "corrupt")
-  }
-  const bytes = Buffer.from(text, "utf8")
+  const serialized = serializeStoreRecord(value)
+  if (!serialized.ok) return serialized
+  const { bytes, canonicalJsonDigest: canonical } = serialized
   const limit = classifyReadSize({
     bytes: bytes.length,
     maxBytes: maxBytes === undefined ? DEFAULT_MAX_READ_BYTES : maxBytes,
@@ -1077,11 +1395,14 @@ export function putRecord({
     if (!manifestCheck.ok) return manifestCheck
   }
   if (kindCheck.kind === "receipt") {
-    const lineage = classifyRecordLineage(value)
-    if (!lineage.ok) return storeError("invalid-lineage", lineage.detail, "invalid-lineage")
+    const receiptError = validateReceiptRecordValue(value)
+    if (receiptError) return receiptError
+  }
+  if (kindCheck.kind === "artifact") {
+    const artifactError = validateVersionedArtifactValue(value)
+    if (artifactError) return artifactError
   }
   const exact = exactBytesDigest(bytes)
-  const canonical = digestOf(value)
   const published = publishBytesAtomic({
     rootReal: root,
     storeRelative: pathResult.path,
@@ -1174,6 +1495,9 @@ export function listRecords({
   }
   const run = validateRunId(runId)
   if (!run.ok) return storeError("invalid-path", run.detail, "unsafe-path")
+  const limitCheck = validateListLimit(limit)
+  if (!limitCheck.ok) return limitCheck.error
+  const effectiveLimit = limitCheck.limit
   const dirRel = `${RUNS_ROOT}/${run.runId}/${kindCheck.kind === "receipt" ? RUN_RECEIPTS_DIR : RUN_ARTIFACTS_DIR}`
   const observedDir = observeStorePath(root, dirRel, fx)
   if (!observedDir.ok) return observedDir.error
@@ -1187,7 +1511,7 @@ export function listRecords({
       entries: [],
       orphans: [],
       total: 0,
-      limit: limit === undefined ? DEFAULT_MAX_LIST_ENTRIES : limit,
+      limit: effectiveLimit,
       truncated: false,
     }
   }
@@ -1201,9 +1525,9 @@ export function listRecords({
     return ioFailure(error, "readdir", dirRel)
   }
   names = names.map((name) => String(name)).sort(compareCodeUnits)
-  const bound = classifyListBound({ total: names.length, limit })
+  const bound = classifyListBound({ total: names.length, limit: effectiveLimit })
   if (!bound.ok) {
-    return storeError(bound.reason, bound.detail, storeErrorMarker("list-limit-exceeded"), {
+    return storeError(bound.reason, bound.detail, "list-limit", {
       limit: bound.limit,
       total: bound.total,
       truncated: bound.truncated,
@@ -1256,6 +1580,11 @@ export function listRuns({
 } = {}) {
   const resolved = resolveProjectInput({ project, cwd, effects })
   if (!resolved.ok) return resolved.error
+  const limitCheck = validateListLimit(limit)
+  if (!limitCheck.ok) return limitCheck.error
+  const effectiveLimit = limitCheck.limit
+  const maxBytesCheck = validateMaxBytesOption(maxBytes)
+  if (!maxBytesCheck.ok) return maxBytesCheck.error
   const { fx, root } = resolved
   const observedDir = observeStorePath(root, RUNS_ROOT, fx)
   if (!observedDir.ok) return observedDir.error
@@ -1267,7 +1596,7 @@ export function listRuns({
       entries: [],
       orphans: [],
       total: 0,
-      limit: limit === undefined ? DEFAULT_MAX_LIST_ENTRIES : limit,
+      limit: effectiveLimit,
       truncated: false,
     }
   }
@@ -1281,9 +1610,9 @@ export function listRuns({
     return ioFailure(error, "readdir", RUNS_ROOT)
   }
   names = names.map((name) => String(name)).sort(compareCodeUnits)
-  const bound = classifyListBound({ total: names.length, limit })
+  const bound = classifyListBound({ total: names.length, limit: effectiveLimit })
   if (!bound.ok) {
-    return storeError(bound.reason, bound.detail, storeErrorMarker("list-limit-exceeded"), {
+    return storeError(bound.reason, bound.detail, "list-limit", {
       limit: bound.limit,
       total: bound.total,
       truncated: bound.truncated,
@@ -1327,7 +1656,11 @@ export function listRuns({
       entries.push({ runId: name, path: runPath, status: "invalid-run", reason: "not-a-directory" })
       continue
     }
-    const manifest = readRecordAtRoot(root, { kind: "manifest", runId: name, ref: null, maxBytes }, fx)
+    const manifest = readRecordAtRoot(
+      root,
+      { kind: "manifest", runId: name, ref: null, maxBytes: maxBytesCheck.maxBytes },
+      fx,
+    )
     if (manifest.ok) {
       entries.push({
         runId: name,
@@ -1457,7 +1790,7 @@ export function listOrphans({
   })
   const bound = classifyListBound({ total: filtered.length, limit: maxEntries })
   if (!bound.ok) {
-    return storeError(bound.reason, bound.detail, storeErrorMarker("list-limit-exceeded"), {
+    return storeError(bound.reason, bound.detail, "list-limit", {
       limit: bound.limit,
       total: bound.total,
       truncated: bound.truncated,
@@ -1767,8 +2100,10 @@ export function planLegacyMigration({
   if (!Array.isArray(entries)) {
     return storeError("invalid-input", "migration entries must be an array", "invalid-input")
   }
+  const maxBytesCheck = validateMaxBytesOption(maxBytes)
+  if (!maxBytesCheck.ok) return maxBytesCheck.error
   const { fx, root } = resolved
-  const max = maxBytes === undefined ? DEFAULT_MAX_READ_BYTES : maxBytes
+  const max = maxBytesCheck.maxBytes
   const prefixBound = classifyListBound({ total: entries.length, limit: Math.max(DEFAULT_MAX_LIST_ENTRIES, entries.length) })
   if (!prefixBound.ok && prefixBound.reason !== "list-limit-exceeded") {
     return storeError("invalid-input", prefixBound.detail, "invalid-limit")
@@ -2142,10 +2477,12 @@ export function planGitignore({
   if (!purePlan.ok) {
     return { ...purePlan, dryRun: true, wrote: false }
   }
+  const existingPresent = entry.exists === true
   const existingDigest = digestOf({ text: existingText })
   const resultDigest = exactBytesDigest(Buffer.from(purePlan.text, "utf8"))
   const planDigest = digestOf({
     version: "gitignore-plan:v1",
+    existingPresent,
     existingDigest,
     resultDigest,
     applied: purePlan.applied,
@@ -2160,6 +2497,7 @@ export function planGitignore({
     skipped: purePlan.skipped,
     preserved: purePlan.preserved,
     text: purePlan.text,
+    existingPresent,
     existingDigest,
     resultDigest,
     planDigest,
@@ -2221,9 +2559,22 @@ export function applyGitignorePlan({
     }
   }
   const bytes = Buffer.from(current.text, "utf8")
-  const written = replaceFileAtomic({ rootReal: resolved.root, relativePath: ".gitignore", bytes, fx })
+  const written = replaceFileAtomic({
+    rootReal: resolved.root,
+    relativePath: ".gitignore",
+    bytes,
+    fx,
+    expectedExistingPresent: current.existingPresent,
+    expectedExistingDigest: current.existingDigest,
+  })
   if (!written.ok) {
-    return { ...written, wrote: false, changed: false }
+    return {
+      ...written,
+      dryRun: false,
+      applied: written.changed === true ? current.applied : [],
+      skipped: current.skipped,
+      planDigest: current.planDigest,
+    }
   }
   return {
     ok: true,
@@ -2378,14 +2729,8 @@ export function publishReviewPacket({
   const receiptRecords = []
   const seenIds = new Set()
   for (const receipt of Array.isArray(packet.evidence) ? packet.evidence : []) {
-    const structured = validateReceiptStructure(receipt)
-    if (!structured.ok) {
-      return storeError(
-        "invalid-lineage",
-        `embedded receipt failed structural validation: ${structured.errors.map((error) => error.code).join(", ")}`,
-        "invalid-lineage",
-      )
-    }
+    const receiptError = validateReceiptRecordValue(receipt)
+    if (receiptError) return receiptError
     const idKey = validateBoundedKey(receipt.id)
     if (!idKey.ok) {
       return storeError("invalid-path", `receipt id is not a safe bounded key: ${idKey.reason}`, "unsafe-path")
@@ -2399,8 +2744,9 @@ export function publishReviewPacket({
     if (!pathResult.ok) {
       return storeError("invalid-path", `${pathResult.reason}: ${pathResult.detail}`, "unsafe-path")
     }
-    const text = serializeStoreJson(receipt)
-    const bytes = Buffer.from(text, "utf8")
+    const serialized = serializeStoreRecord(receipt)
+    if (!serialized.ok) return serialized
+    const { bytes } = serialized
     if (bytes.length > max) {
       return storeError(
         "size-exceeded",
@@ -2408,8 +2754,8 @@ export function publishReviewPacket({
         "size-exceeded",
       )
     }
-    const exact = exactBytesDigest(bytes)
-    const canonical = digestOf(receipt)
+    const exact = serialized.exactByteDigest
+    const canonical = serialized.canonicalJsonDigest
     receiptEntries.push({
       id: idKey.key,
       ref,
@@ -2433,8 +2779,9 @@ export function publishReviewPacket({
   if (!packetPathResult.ok) {
     return storeError("invalid-path", `${packetPathResult.reason}: ${packetPathResult.detail}`, "unsafe-path")
   }
-  const packetText = serializeStoreJson(packet)
-  const packetBytes = Buffer.from(packetText, "utf8")
+  const packetSerialized = serializeStoreRecord(packet)
+  if (!packetSerialized.ok) return packetSerialized
+  const packetBytes = packetSerialized.bytes
   if (packetBytes.length > max) {
     return storeError(
       "size-exceeded",
@@ -2442,8 +2789,8 @@ export function publishReviewPacket({
       "size-exceeded",
     )
   }
-  const packetExact = exactBytesDigest(packetBytes)
-  const packetCanonical = digestOf(packet)
+  const packetExact = packetSerialized.exactByteDigest
+  const packetCanonical = packetSerialized.canonicalJsonDigest
   const manifest = {
     layout_version: STORE_LAYOUT_VERSION,
     kind: STORE_MANIFEST_KIND,
@@ -2466,7 +2813,9 @@ export function publishReviewPacket({
   if (!manifestPathResult.ok) {
     return storeError("invalid-path", `${manifestPathResult.reason}: ${manifestPathResult.detail}`, "unsafe-path")
   }
-  const manifestBytes = Buffer.from(serializeStoreJson(manifest), "utf8")
+  const manifestSerialized = serializeStoreRecord(manifest)
+  if (!manifestSerialized.ok) return manifestSerialized
+  const manifestBytes = manifestSerialized.bytes
   if (manifestBytes.length > max) {
     return storeError(
       "size-exceeded",
@@ -2490,8 +2839,8 @@ export function publishReviewPacket({
       label: "manifest",
       path: manifestPathResult.path,
       bytes: manifestBytes,
-      exactDigest: exactBytesDigest(manifestBytes),
-      canonicalDigest: digestOf(manifest),
+      exactDigest: manifestSerialized.exactByteDigest,
+      canonicalDigest: manifestSerialized.canonicalJsonDigest,
       maxBytes: max,
     },
   ]
@@ -2558,6 +2907,12 @@ export function loadStoredReviewPacket({
   if (typeof packetValue !== "object" || packetValue === null || Array.isArray(packetValue)) {
     return storeError("corrupt", "stored packet is not a JSON object", "corrupt")
   }
+  if (!Object.prototype.hasOwnProperty.call(packetValue, "schema_version")) {
+    return storeError("corrupt", "stored packet schema_version is missing", "corrupt")
+  }
+  if (typeof packetValue.schema_version !== "string") {
+    return storeError("corrupt", "stored packet schema_version must be a string", "corrupt")
+  }
   if (packetValue.schema_version !== EVIDENCE_SCHEMA_VERSION) {
     return storeError(
       "unsupported-version",
@@ -2584,14 +2939,38 @@ export function loadStoredReviewPacket({
   const packetCheck = validatePacket(packetValue)
   if (!packetCheck.ok) {
     return storeError(
-      "invalid-packet",
+      "corrupt",
       `stored packet failed validation: ${packetCheck.errors.map((error) => error.code).join(", ")}`,
       "corrupt",
+      { errors: packetCheck.errors.map((error) => error.code) },
+    )
+  }
+  if (manifest.policy_digest !== packetValue.policy_digest) {
+    return storeError(
+      "invalid-lineage",
+      "manifest policy_digest does not match the stored packet policy_digest",
+      "invalid-lineage",
+    )
+  }
+  if (manifest.subject_reviewed_digest !== packetValue.subject.reviewed_subject_digest) {
+    return storeError(
+      "invalid-lineage",
+      "manifest subject_reviewed_digest does not match the stored packet subject",
+      "invalid-lineage",
+    )
+  }
+  if (manifest.created_at !== packetValue.created_at) {
+    return storeError(
+      "invalid-lineage",
+      "manifest created_at does not match the stored packet created_at",
+      "invalid-lineage",
     )
   }
   const embedded = Array.isArray(packetValue.evidence) ? packetValue.evidence : []
   const embeddedById = new Map()
   for (const receipt of embedded) {
+    const receiptError = validateReceiptRecordValue(receipt)
+    if (receiptError) return receiptError
     if (!receipt || typeof receipt !== "object" || typeof receipt.id !== "string") {
       return storeError(
         "invalid-lineage",

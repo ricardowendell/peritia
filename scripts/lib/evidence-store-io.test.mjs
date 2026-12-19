@@ -28,6 +28,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import {
+  MAX_LIST_ENTRIES_LIMIT,
   TEMP_FILE_PREFIX,
   validateDigestValue,
 } from "../../src/capabilities/evidence/store.ts"
@@ -478,7 +479,11 @@ test("put/get/list/resolve keep digests distinct, idempotent identical content a
       kind: "receipt",
       runId: "run-1",
       ref: "bad.json",
-      value: { evidence_basis: "derived_grading", derived_from: null },
+      value: {
+        schema_version: "1.0.0",
+        evidence_basis: "derived_grading",
+        derived_from: null,
+      },
     })
     assert.equal(badLineage.ok, false)
     assert.equal(badLineage.reason, "invalid-lineage")
@@ -486,7 +491,11 @@ test("put/get/list/resolve keep digests distinct, idempotent identical content a
     mkdirSync(dirname(manualReceipt), { recursive: true })
     writeFileSync(
       manualReceipt,
-      serializeStoreJson({ evidence_basis: "derived_grading", derived_from: null }),
+      serializeStoreJson({
+        schema_version: "1.0.0",
+        evidence_basis: "derived_grading",
+        derived_from: null,
+      }),
     )
     const readBadLineage = getRecord({
       project,
@@ -759,8 +768,41 @@ test("permissions, ENOSPC, read-only, partial writes and durability failures fai
     })
     assert.equal(parentFsyncFails.ok, false)
     assert.equal(parentFsyncFails.reason, "durability-unsupported")
+    assert.equal(parentFsyncFails.wrote, false)
+    assert.equal(parentFsyncFails.changed, false)
+    assert.equal(parentFsyncFails.rollback, "restored")
     assert.equal(existsSync(join(artifactsDir, "parent-fsync.json")), false)
     assert.deepEqual(readdirSync(artifactsDir).filter((name) => name.startsWith(TEMP_FILE_PREFIX)), [])
+
+    // A failed rollback after parent-fsync failure is reported truthfully.
+    const rollbackPath = join(artifactsDir, "rollback-remain.json")
+    const rollbackEffects = {
+      ...parentOnlyEffects,
+      unlink: (path) => {
+        if (path === rollbackPath) throw errorWithCode("EACCES", "cannot remove target")
+        nodeFs.unlinkSync(path)
+      },
+    }
+    const rollbackFailed = putRecord({
+      project,
+      kind: "artifact",
+      runId: "run-1",
+      ref: "rollback-remain.json",
+      value: { a: 1 },
+      effects: rollbackEffects,
+    })
+    assert.equal(rollbackFailed.ok, false)
+    assert.equal(rollbackFailed.reason, "durability-unsupported")
+    assert.equal(rollbackFailed.wrote, true)
+    assert.equal(rollbackFailed.changed, true)
+    assert.equal(rollbackFailed.rollback, "failed")
+    assert.equal(rollbackFailed.recoveryRequired, true)
+    assert.equal(rollbackFailed.state, "recovery-required")
+    assert.equal(existsSync(rollbackPath), true)
+    assert.deepEqual(
+      getRecord({ project, kind: "artifact", runId: "run-1", ref: "rollback-remain.json" }).value,
+      { a: 1 },
+    )
 
     // Partial writes are looped to completion.
     let writeCalls = 0
@@ -1601,6 +1643,584 @@ test("adapter purity, determinism and no real repository mutation", () => {
     assert.equal(first.ok, true)
     assert.equal(first.planDigest, second.planDigest)
     assert.equal(existsSync(join(REPO, ".peritia", "evidence")), false)
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test("read-time receipt/packet/manifest version and structural validation is complete", () => {
+  const temp = makeTempRoot()
+  try {
+    const project = join(temp, "project")
+    mkdirSync(project, { recursive: true })
+    const receiptsDir = join(project, ".peritia/evidence/runs/run-receipts/receipts")
+    mkdirSync(receiptsDir, { recursive: true })
+    const cases = [
+      ["missing-version.json", { id: "r1" }, "corrupt"],
+      ["numeric-version.json", { schema_version: 2, id: "r1" }, "corrupt"],
+      ["unsupported-version.json", { schema_version: "2.0.0", id: "r1" }, "unsupported-version"],
+      ["malformed.json", { schema_version: "1.0.0", id: "r1" }, "corrupt"],
+      [
+        "bad-lineage.json",
+        { schema_version: "1.0.0", evidence_basis: "derived_grading", derived_from: null },
+        "invalid-lineage",
+      ],
+    ]
+    for (const [name, value] of cases) {
+      writeFileSync(join(receiptsDir, name), serializeStoreJson(value))
+    }
+    for (const [name, , expectedReason] of cases) {
+      const result = getRecord({
+        project,
+        kind: "receipt",
+        runId: "run-receipts",
+        ref: name,
+      })
+      assert.equal(result.ok, false, name)
+      assert.equal(result.reason, expectedReason, `${name}: ${JSON.stringify(result)}`)
+    }
+    // A real structurally valid receipt reads successfully.
+    const validReceipt = JSON.parse(
+      readFileSync(join(REPO, "contracts", "evidence", "fixtures", "valid-receipt.json"), "utf8"),
+    )
+    writeFileSync(join(receiptsDir, "valid.json"), serializeStoreJson(validReceipt))
+    const validRead = getRecord({
+      project,
+      kind: "receipt",
+      runId: "run-receipts",
+      ref: "valid.json",
+    })
+    assert.equal(validRead.ok, true, JSON.stringify(validRead))
+    assert.equal(validRead.canonicalJsonDigest, digestOf(validReceipt))
+
+    // putRecord refuses invalid/missing-version receipts with zero writes.
+    for (const [name, value, expectedReason] of [
+      ["put-missing.json", { id: "r1" }, "corrupt"],
+      ["put-numeric.json", { schema_version: 2, id: "r1" }, "corrupt"],
+      ["put-unsupported.json", { schema_version: "2.0.0", id: "r1" }, "unsupported-version"],
+      ["put-malformed.json", { schema_version: "1.0.0", id: "r1" }, "corrupt"],
+      [
+        "put-lineage.json",
+        { schema_version: "1.0.0", evidence_basis: "derived_grading", derived_from: null },
+        "invalid-lineage",
+      ],
+    ]) {
+      const result = putRecord({
+        project,
+        kind: "receipt",
+        runId: "run-receipts-put",
+        ref: name,
+        value,
+      })
+      assert.equal(result.ok, false, name)
+      assert.equal(result.reason, expectedReason, name)
+      assert.equal(
+        existsSync(join(project, ".peritia/evidence/runs/run-receipts-put/receipts", name)),
+        false,
+        name,
+      )
+    }
+
+    // Versioned artifacts (e.g. packets) validate presence/type/version when a
+    // schema_version field exists; unversioned generic artifacts remain readable.
+    const artifactOut = putRecord({
+      project,
+      kind: "artifact",
+      runId: "run-artifact",
+      ref: "bad-type.json",
+      value: { schema_version: 7, id: "x" },
+    })
+    assert.equal(artifactOut.ok, false)
+    assert.equal(artifactOut.reason, "corrupt")
+    const artifactVersion = putRecord({
+      project,
+      kind: "artifact",
+      runId: "run-artifact",
+      ref: "bad-version.json",
+      value: { schema_version: "2.0.0", id: "x" },
+    })
+    assert.equal(artifactVersion.ok, false)
+    assert.equal(artifactVersion.reason, "unsupported-version")
+    const artifactOk = putRecord({
+      project,
+      kind: "artifact",
+      runId: "run-artifact",
+      ref: "ok.json",
+      value: { schema_version: "1.0.0", id: "x" },
+    })
+    assert.equal(artifactOk.ok, true, JSON.stringify(artifactOk))
+    assert.equal(
+      getRecord({ project, kind: "artifact", runId: "run-artifact", ref: "ok.json" }).ok,
+      true,
+    )
+    const artifactNumericFile = join(
+      project,
+      ".peritia/evidence/runs/run-artifact/artifacts/manual-numeric.json",
+    )
+    writeFileSync(artifactNumericFile, serializeStoreJson({ schema_version: 7, id: "x" }))
+    const artifactNumericRead = getRecord({
+      project,
+      kind: "artifact",
+      runId: "run-artifact",
+      ref: "manual-numeric.json",
+    })
+    assert.equal(artifactNumericRead.ok, false)
+    assert.equal(artifactNumericRead.reason, "corrupt")
+
+    // Manifest layout_version presence/type/version validation.
+    const manifestDir = join(project, ".peritia/evidence/runs/run-manifest")
+    mkdirSync(manifestDir, { recursive: true })
+    for (const [name, value, expectedReason] of [
+      ["missing", {}, "corrupt"],
+      ["numeric", { layout_version: 2 }, "corrupt"],
+      ["unsupported", { layout_version: "9.0.0" }, "unsupported-version"],
+    ]) {
+      writeFileSync(join(manifestDir, "manifest.json"), serializeStoreJson(value))
+      const result = getRecord({ project, kind: "manifest", runId: "run-manifest" })
+      assert.equal(result.ok, false, name)
+      assert.equal(result.reason, expectedReason, `${name}: ${JSON.stringify(result)}`)
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test("non-JSON values are rejected before publication with zero writes and canonical digest consistency", () => {
+  const temp = makeTempRoot()
+  try {
+    const project = join(temp, "project")
+    mkdirSync(project, { recursive: true })
+    const seed = putRecord({
+      project,
+      kind: "artifact",
+      runId: "run-ser",
+      ref: "seed.json",
+      value: { seed: true },
+    })
+    assert.equal(seed.ok, true)
+    const artifactsDir = join(project, ".peritia/evidence/runs/run-ser/artifacts")
+    const circular = {}
+    circular.self = circular
+    const getterObject = {}
+    Object.defineProperty(getterObject, "a", {
+      enumerable: true,
+      get() {
+        return 1
+      },
+    })
+    const arrayExtra = []
+    arrayExtra.extra = 1
+    const sparse = new Array(2)
+    const invalidValues = [
+      ["undefined root", undefined, "undefined"],
+      ["function root", () => 1, "function"],
+      ["symbol root", Symbol("x"), "symbol"],
+      ["bigint root", 1n, "bigint"],
+      ["NaN root", Number.NaN, "finite"],
+      ["Infinity root", Number.POSITIVE_INFINITY, "finite"],
+      ["-Infinity root", Number.NEGATIVE_INFINITY, "finite"],
+      ["circular", circular, "circular"],
+      ["undefined property", { a: 1, b: undefined }, "undefined"],
+      ["function property", { a: () => 1 }, "function"],
+      ["symbol property", { a: Symbol("s") }, "symbol"],
+      ["undefined array element", [1, undefined], "undefined"],
+      ["sparse array", sparse, "sparse"],
+      ["array extra property", arrayExtra, "non-index"],
+      ["date object", new Date("2026-12-19T00:00:00.000Z"), "plain JSON object"],
+      ["map object", new Map([["a", 1]]), "plain JSON object"],
+      ["getter property", getterObject, "plain data property"],
+    ]
+    for (const [label, value, detailHint] of invalidValues) {
+      const result = putRecord({
+        project,
+        kind: "artifact",
+        runId: "run-ser",
+        ref: "invalid.json",
+        value,
+      })
+      assert.equal(result.ok, false, label)
+      assert.equal(result.reason, "invalid-json", label)
+      assert.match(result.detail, new RegExp(detailHint, "i"), `${label}: ${result.detail}`)
+      assert.equal(existsSync(join(artifactsDir, "invalid.json")), false, label)
+      assert.deepEqual(
+        readdirSync(artifactsDir).filter((name) => name.startsWith(TEMP_FILE_PREFIX)),
+        [],
+        label,
+      )
+    }
+    assert.deepEqual(
+      getRecord({ project, kind: "artifact", runId: "run-ser", ref: "seed.json" }).value,
+      { seed: true },
+    )
+    assert.throws(() => serializeStoreJson(undefined), /undefined|JSON/)
+    assert.throws(() => serializeStoreJson({ a: undefined }), /undefined|JSON/)
+
+    const validValues = [
+      null,
+      true,
+      false,
+      0,
+      1.5,
+      -3,
+      "",
+      "text",
+      [],
+      {},
+      { a: [1, 2, { b: false }], nested: { z: "y" } },
+      { "": "empty key", "snow": "value", "quote": "a\"b\\c\n" },
+    ]
+    for (let index = 0; index < validValues.length; index += 1) {
+      const ref = `valid-${index}.json`
+      const put = putRecord({
+        project,
+        kind: "artifact",
+        runId: "run-ser",
+        ref,
+        value: validValues[index],
+      })
+      assert.equal(put.ok, true, JSON.stringify(put))
+      const got = getRecord({ project, kind: "artifact", runId: "run-ser", ref })
+      assert.equal(got.ok, true, JSON.stringify(got))
+      const expected = JSON.parse(JSON.stringify(validValues[index]))
+      assert.deepEqual(got.value, expected)
+      assert.equal(put.canonicalJsonDigest, digestOf(expected))
+      assert.equal(got.canonicalJsonDigest, put.canonicalJsonDigest)
+      assert.equal(
+        put.exactByteDigest,
+        exactBytesDigest(readFileSync(join(project, put.path))),
+      )
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test("stored packet loader cross-checks manifest metadata and rejects malformed packet/receipt lineage", () => {
+  const temp = makeTempRoot()
+  try {
+    const fixture = makePacketRepo(join(temp, "project"))
+    const collected = collectFixturePacket(fixture)
+    const runId = "run-loader-audit"
+    const published = publishReviewPacket({
+      project: fixture.root,
+      packet: collected.packet,
+      runId,
+      collectionStatus: "complete",
+    })
+    assert.equal(published.ok, true, JSON.stringify(published))
+    const manifestPath = join(fixture.root, ".peritia/evidence/runs", runId, "manifest.json")
+    const packetPath = join(fixture.root, ".peritia/evidence/runs", runId, "artifacts/packet.json")
+    const originalManifest = readFileSync(manifestPath, "utf8")
+    const originalPacketText = readFileSync(packetPath, "utf8")
+    const originalManifestValue = JSON.parse(originalManifest)
+    const originalPacket = JSON.parse(originalPacketText)
+
+    const checkRejected = (expectedReason) => {
+      const result = loadStoredReviewPacket({
+        project: fixture.root,
+        reference: `${runId}/packet.json`,
+      })
+      assert.equal(result.ok, false)
+      assert.equal(result.reason, expectedReason, JSON.stringify(result))
+    }
+    const rewriteManifest = (overrides) => {
+      writeFileSync(manifestPath, serializeStoreJson({ ...originalManifestValue, ...overrides }))
+    }
+    const rewritePacket = (mutate) => {
+      const packet = structuredClone(originalPacket)
+      mutate(packet)
+      const text = serializeStoreJson(packet)
+      const bytes = Buffer.from(text, "utf8")
+      writeFileSync(packetPath, bytes)
+      writeFileSync(
+        manifestPath,
+        serializeStoreJson({
+          ...originalManifestValue,
+          packet: {
+            ref: "packet.json",
+            exact_byte_digest: exactBytesDigest(bytes),
+            canonical_json_digest: digestOf(packet),
+          },
+        }),
+      )
+    }
+    const restore = () => {
+      writeFileSync(manifestPath, originalManifest)
+      writeFileSync(packetPath, originalPacketText)
+    }
+
+    // Manifest metadata must match the stored packet (policy/subject/time).
+    rewriteManifest({ policy_digest: `sha256:${"0".repeat(64)}` })
+    checkRejected("invalid-lineage")
+    rewriteManifest({ subject_reviewed_digest: `sha256:${"0".repeat(64)}` })
+    checkRejected("invalid-lineage")
+    rewriteManifest({ created_at: "2026-12-20T00:00:00.000Z" })
+    checkRejected("invalid-lineage")
+    restore()
+
+    // Malformed packet version/type/schema.
+    rewritePacket((packet) => {
+      delete packet.schema_version
+    })
+    checkRejected("corrupt")
+    restore()
+    rewritePacket((packet) => {
+      packet.schema_version = 1
+    })
+    checkRejected("corrupt")
+    restore()
+    rewritePacket((packet) => {
+      packet.schema_version = "2.0.0"
+    })
+    checkRejected("unsupported-version")
+    restore()
+    rewritePacket((packet) => {
+      packet.id = ""
+    })
+    checkRejected("corrupt")
+    restore()
+
+    // Embedded receipt structural validation at read time (validatePacket alone
+    // only requires evidence entries to be objects).
+    rewritePacket((packet) => {
+      packet.evidence = [{ id: "receipt-check-lint" }]
+    })
+    checkRejected("corrupt")
+    restore()
+    rewritePacket((packet) => {
+      packet.evidence[0].schema_version = 2
+    })
+    checkRejected("corrupt")
+    restore()
+    rewritePacket((packet) => {
+      packet.evidence[0].evidence_basis = "derived_grading"
+      packet.evidence[0].derived_from = null
+    })
+    checkRejected("invalid-lineage")
+    restore()
+
+    // Stored receipt corruption (invalid JSON / tampered body) fails explicitly.
+    const receiptPath = join(
+      fixture.root,
+      ".peritia/evidence/runs",
+      runId,
+      "receipts/receipt-check-lint.json",
+    )
+    const originalReceipt = readFileSync(receiptPath, "utf8")
+    writeFileSync(receiptPath, "{ truncated")
+    checkRejected("corrupt")
+    writeFileSync(receiptPath, originalReceipt)
+    assert.equal(
+      loadStoredReviewPacket({
+        project: fixture.root,
+        reference: `${runId}/packet.json`,
+      }).ok,
+      true,
+    )
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test("gitignore application revalidates content before replace and reports post-rename durability rollback truthfully", () => {
+  const temp = makeTempRoot()
+  try {
+    const makeTrackingEffects = (projectRoot, overrides = {}) => {
+      const fds = new Map()
+      const rootReal = realpathSync(projectRoot)
+      const effects = {
+        open: (path, flags, mode) => {
+          const fd = nodeFs.openSync(path, flags, mode)
+          fds.set(fd, path)
+          return fd
+        },
+        close: (fd) => {
+          fds.delete(fd)
+          nodeFs.closeSync(fd)
+        },
+        fsync: (fd) => {
+          const path = fds.get(fd)
+          if (overrides.onFsync) {
+            const handled = overrides.onFsync({ path, rootReal, fd })
+            if (handled === true) return
+          }
+          if (path === rootReal) throw errorWithCode("EINVAL", "directory fsync unsupported")
+          nodeFs.fsyncSync(fd)
+        },
+        rename: (from, to) => {
+          if (overrides.onRename && overrides.onRename({ from, to }) === true) return
+          nodeFs.renameSync(from, to)
+        },
+      }
+      return { effects, fds }
+    }
+
+    // Parent-directory fsync failure after rename restores the exact preimage.
+    const project = join(temp, "rollback project")
+    mkdirSync(project, { recursive: true })
+    const original = "# keep\nignored/\n"
+    writeFileSync(join(project, ".gitignore"), original)
+    const plan = planGitignore({ project })
+    assert.equal(plan.ok, true)
+    const { effects } = makeTrackingEffects(project)
+    const failed = applyGitignorePlan({ project, plan, approved: true, effects })
+    assert.equal(failed.ok, false)
+    assert.equal(failed.reason, "durability-unsupported")
+    assert.equal(failed.wrote, false)
+    assert.equal(failed.changed, false)
+    assert.equal(failed.rollback, "restored")
+    assert.equal(failed.recoveryRequired, false)
+    assert.equal(readFileSync(join(project, ".gitignore"), "utf8"), original)
+    assert.deepEqual(
+      readdirSync(project).filter((name) => name.startsWith(TEMP_FILE_PREFIX)),
+      [],
+    )
+
+    // Absent .gitignore is also restored by removing the created file.
+    const absentProject = join(temp, "absent project")
+    mkdirSync(absentProject, { recursive: true })
+    const absentPlan = planGitignore({ project: absentProject })
+    assert.equal(absentPlan.ok, true)
+    const absentEffects = makeTrackingEffects(absentProject)
+    const absentFailed = applyGitignorePlan({
+      project: absentProject,
+      plan: absentPlan,
+      approved: true,
+      effects: absentEffects.effects,
+    })
+    assert.equal(absentFailed.ok, false)
+    assert.equal(absentFailed.reason, "durability-unsupported")
+    assert.equal(absentFailed.wrote, false)
+    assert.equal(absentFailed.changed, false)
+    assert.equal(absentFailed.rollback, "restored")
+    assert.equal(existsSync(join(absentProject, ".gitignore")), false)
+    assert.deepEqual(
+      readdirSync(absentProject).filter((name) => name.startsWith(TEMP_FILE_PREFIX)),
+      [],
+    )
+
+    // Rollback failure is reported truthfully: failed ok, wrote/changed true,
+    // recovery-required, and the new content really remains.
+    const failProject = join(temp, "rollback failure project")
+    mkdirSync(failProject, { recursive: true })
+    writeFileSync(join(failProject, ".gitignore"), original)
+    const failPlan = planGitignore({ project: failProject })
+    let renameCalls = 0
+    const failEffects = makeTrackingEffects(failProject, {
+      onRename: () => {
+        renameCalls += 1
+        if (renameCalls === 2) throw errorWithCode("EIO", "rollback rename failed")
+        return false
+      },
+    })
+    const inconsistent = applyGitignorePlan({
+      project: failProject,
+      plan: failPlan,
+      approved: true,
+      effects: failEffects.effects,
+    })
+    assert.equal(inconsistent.ok, false)
+    assert.equal(inconsistent.reason, "durability-unsupported")
+    assert.equal(inconsistent.wrote, true)
+    assert.equal(inconsistent.changed, true)
+    assert.equal(inconsistent.rollback, "failed")
+    assert.equal(inconsistent.recoveryRequired, true)
+    assert.equal(inconsistent.state, "recovery-required")
+    assert.equal(readFileSync(join(failProject, ".gitignore"), "utf8"), failPlan.text)
+    assert.deepEqual(
+      readdirSync(failProject).filter((name) => name.startsWith(TEMP_FILE_PREFIX)),
+      [],
+    )
+
+    // Concurrent edit during temp write/fsync is detected immediately before
+    // rename: zero overwrite, plan-stale.
+    const concurrent = join(temp, "concurrent project")
+    mkdirSync(concurrent, { recursive: true })
+    writeFileSync(join(concurrent, ".gitignore"), original)
+    const concurrentPlan = planGitignore({ project: concurrent })
+    let injected = false
+    const concurrentEffects = makeTrackingEffects(concurrent, {
+      onFsync: ({ path, rootReal }) => {
+        if (!injected && path !== rootReal) {
+          injected = true
+          writeFileSync(join(concurrent, ".gitignore"), "concurrent edit\n")
+        }
+        return false
+      },
+    })
+    const stale = applyGitignorePlan({
+      project: concurrent,
+      plan: concurrentPlan,
+      approved: true,
+      effects: concurrentEffects.effects,
+    })
+    assert.equal(stale.ok, false)
+    assert.equal(stale.reason, "plan-stale")
+    assert.equal(stale.wrote, false)
+    assert.equal(stale.changed, false)
+    assert.equal(readFileSync(join(concurrent, ".gitignore"), "utf8"), "concurrent edit\n")
+    assert.deepEqual(
+      readdirSync(concurrent).filter((name) => name.startsWith(TEMP_FILE_PREFIX)),
+      [],
+    )
+
+    // Concurrent creation when the plan expected absence also fails closed.
+    const concurrentCreate = join(temp, "concurrent create project")
+    mkdirSync(concurrentCreate, { recursive: true })
+    const createPlan = planGitignore({ project: concurrentCreate })
+    let created = false
+    const createEffects = makeTrackingEffects(concurrentCreate, {
+      onFsync: ({ path, rootReal }) => {
+        if (!created && path !== rootReal) {
+          created = true
+          writeFileSync(join(concurrentCreate, ".gitignore"), "created concurrently\n")
+        }
+        return false
+      },
+    })
+    const createStale = applyGitignorePlan({
+      project: concurrentCreate,
+      plan: createPlan,
+      approved: true,
+      effects: createEffects.effects,
+    })
+    assert.equal(createStale.ok, false)
+    assert.equal(createStale.reason, "plan-stale")
+    assert.equal(readFileSync(join(concurrentCreate, ".gitignore"), "utf8"), "created concurrently\n")
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test("list bounds are validated before missing-store early returns", () => {
+  const temp = makeTempRoot()
+  try {
+    const project = join(temp, "missing store")
+    mkdirSync(project, { recursive: true })
+    for (const limit of [0, -5, 1.5, "2", MAX_LIST_ENTRIES_LIMIT + 1, Number.NaN]) {
+      const runs = listRuns({ project, limit })
+      assert.equal(runs.ok, false, `listRuns limit ${String(limit)}`)
+      assert.equal(runs.reason, "invalid-limit", `listRuns limit ${String(limit)}`)
+      assert.equal(runs.marker, "invalid-input", `listRuns limit ${String(limit)}`)
+      const records = listRecords({ project, runId: "run-1", kind: "artifact", limit })
+      assert.equal(records.ok, false, `listRecords limit ${String(limit)}`)
+      assert.equal(records.reason, "invalid-limit", `listRecords limit ${String(limit)}`)
+      assert.equal(records.marker, "invalid-input", `listRecords limit ${String(limit)}`)
+    }
+    const badMax = listRuns({ project, maxBytes: 0 })
+    assert.equal(badMax.ok, false)
+    assert.equal(badMax.reason, "invalid-input")
+    assert.equal(existsSync(join(project, ".peritia")), false)
+    // Valid limits still return the read-only empty missing-store result.
+    const okRuns = listRuns({ project, limit: 3 })
+    assert.equal(okRuns.ok, true)
+    assert.equal(okRuns.storePresent, false)
+    assert.equal(okRuns.limit, 3)
+    const okRecords = listRecords({ project, runId: "run-1", kind: "receipt", limit: 2 })
+    assert.equal(okRecords.ok, true)
+    assert.equal(okRecords.storePresent, false)
+    assert.equal(okRecords.limit, 2)
+    assert.equal(existsSync(join(project, ".peritia")), false)
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }

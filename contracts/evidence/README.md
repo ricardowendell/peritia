@@ -194,7 +194,11 @@ evidence schema.
 - **Immutable publication (actual):** `scripts/lib/evidence-store-io.mjs`
   publishes through same-directory exclusive temp + file fsync + atomic
   no-clobber link + parent-directory fsync where supported (fail closed when
-  durability cannot be established). Exact-byte SHA-256 and canonical-json
+  durability cannot be established, with verified rollback or explicit
+  recovery-required reporting). Non-JSON values (undefined/function/symbol/
+  bigint/NaN/Infinity/circular/sparse/non-plain/accessor) are rejected before
+  publication and serialized JSON must round-trip to the same canonical digest.
+  Exact-byte SHA-256 and canonical-json
   SHA-256 are distinct domains; identical re-publication is idempotent and
   same-ID/different-content is a conflict refused without clobbering unmanaged
   or existing paths. Root/scope observation uses the pure contract (nested cwd,
@@ -210,7 +214,10 @@ evidence schema.
   derived from `--repo`; `scripts/check-review-gate.mjs --stored-packet
   <run-id>/<artifact-ref>` resolves one exact stored reference in assessment
   (`--store-project <dir>`) or enforced (`--repo` root, optional matching
-  `--store-project`) mode with read-time validation and direct-file-equivalent
+  `--store-project`) mode with read-time validation of manifest/packet/receipt
+  version presence/type, receipt structural schema (`validateReceiptStructure`),
+  exact/canonical digests, embedded/stored receipt identity and manifest-to-
+  packet policy/subject/time metadata, plus direct-file-equivalent
   decisions/outputs/exits/caller authority. Default `--packet`/`--input` and
   stdout-only packet collection are unchanged; no implicit lookup/write/fallback
   exists. Managed operational state is excluded from subject observation with
@@ -222,8 +229,10 @@ evidence schema.
   referenced/pinned/active/legacy/unmanaged records, preserve existing
   `.gitignore` rules/comments and fail closed on unreadable/conflicting/anchored
   or nested-rule hazards. Application APIs require explicit approval,
-  revalidate the current plan immediately before mutation, scope deletion to
-  owned paths and never run automatically. Legacy migration copies/adapts under
+  revalidate the current plan and exact content immediately before mutation,
+  scope deletion to owned paths and never run automatically; gitignore
+  post-rename durability failure restores the exact preimage/absence or reports
+  recovery-required truthfully. Legacy migration copies/adapts under
   approval, is idempotent and never deletes historical sources; no automatic GC,
   deletion or rewrite exists.
 - **Freshness, authority and trust limits (actual):** stored decisions remain

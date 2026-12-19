@@ -196,9 +196,12 @@ dependency, package script, database, daemon, index, CAS or network path.
   realpath containment, no global fallback), publishes immutably with
   same-directory exclusive temp + file fsync + atomic no-clobber link +
   parent-directory fsync (fail closed when durability is unavailable), keeps
-  exact-byte and canonical-json digests distinct, refuses same-ID/different-
-  content conflicts, bounds reads/lists, exposes missing/corrupt/incomplete/
-  unsupported/invalid-lineage outcomes, and keeps filesystem authoritative.
+  exact-byte and canonical-json digests distinct, rejects non-JSON values
+  before writing, validates receipt/packet/manifest version presence/type/
+  structure and manifest metadata on read, refuses same-ID/different-
+  content conflicts, bounds reads/lists (invalid bounds fail before early
+  returns), exposes missing/corrupt/incomplete/unsupported/invalid-lineage
+  outcomes, and keeps filesystem authoritative.
 - **Explicit-approval lifecycle:** dry-run cleanup/migration/gitignore planners
   classify temporary/cache/operational/referenced/pinned/published/unmanaged
   and protect referenced/pinned/active/legacy/unmanaged records; application

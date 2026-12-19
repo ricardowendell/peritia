@@ -17,19 +17,19 @@ Run from the worktree root (all commands model-free):
 
 ```sh
 node --test scripts/lib/evidence-store-io.test.mjs
-# tests 14, pass 14, fail 0, duration_ms 4046.305083 (observed run)
+# tests 19, pass 19, fail 0, duration_ms 5803.12625 (observed run)
 
 node --test scripts/lib/evidence-store.test.mjs
-# tests 24, pass 24, fail 0, duration_ms 87.427792 (observed run)
+# tests 24, pass 24, fail 0, duration_ms 106.592042 (observed run)
 
 node --test scripts/lib/review-collector.test.mjs
-# tests 22, pass 22, fail 0, duration_ms 9877.579041 (observed run)
+# tests 22, pass 22, fail 0, duration_ms 9891.570584 (observed run)
 
 node --test scripts/lib/cli.test.mjs
-# tests 30, pass 30, fail 0, duration_ms 52288.899208 (observed run)
+# tests 30, pass 30, fail 0, duration_ms 52715.436167 (observed run)
 
 node --test scripts/lib/*.test.mjs
-# tests 590, pass 590, fail 0, duration_ms 61153.884417 (observed run)
+# tests 595, pass 595, fail 0, duration_ms 60358.234375 (observed run)
 
 npx tsc --noEmit
 # exit 0 (TypeScript: No errors found)
@@ -52,13 +52,18 @@ node scripts/check-evidence.mjs
 # 6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b;
 # store /Users/wendell/.local/share/opencode/evals/runs
 
+node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0190-project-local-evidence-store-adapter-and-first-migration.md --base 9871729
+# ok <resolved absolute spec path> — contract holds (all 16 declared files changed vs base)
+
 node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0190-project-local-evidence-store-adapter-and-first-migration.md --base HEAD~1
-# ok docs/specs/active/SPEC-0190-project-local-evidence-store-adapter-and-first-migration.md — contract holds
+# exit 0 with expected files-declared-untouched warnings for the declared files
+# changed only in the preceding implementation commit (follow-up fixes commit
+# touches a subset of the 16 declared files; no errors)
 ```
 
 The journey test can be run alone with
 `node --test --test-name-pattern="implementation-to-review journey" scripts/lib/evidence-store-io.test.mjs`
-(it is part of the 14-test evidence-store-io result above). No behavioural
+(it is part of the 19-test evidence-store-io result above). No behavioural
 model draw, provider call or run directory was created. Tests use isolated
 temp project/HOME fixtures removed in `finally`; they do not write the real
 repository `.peritia` state or global host state.
@@ -106,7 +111,11 @@ contract with:
   refused conflict, concurrent writer processes yield exactly one creator and
   conflicts (no clobber), and ENOSPC / EROFS / EACCES / injected unsupported
   fsync / parent-fsync failure return deterministic errors with no published
-  target or leftover temp; injected partial writes are looped to completion;
+  target or leftover temp; post-link parent-fsync failure verifies the rollback
+  and reports `wrote:false, rollback:"restored"` when the created record is
+  removed or `wrote:true, changed:true, rollback:"failed", recoveryRequired:true,
+  state:"recovery-required"` when it could not be removed; injected partial
+  writes are looped to completion;
 - bounded read size and list limit errors, corrupt/missing/truncated/incomplete/
   unsupported/lineage outcomes, orphan temp and partial-run reporting without
   automatic deletion;
@@ -118,12 +127,34 @@ contract with:
   idempotently skip identical targets and refuse conflicts/protected sources;
   gitignore application preserves existing content, is idempotent, refuses
   unreadable/symlink/nested/broad/negation/anchored hazards with zero writes;
+  immediately before rename it re-reads the target and fails closed
+  (`plan-stale`, zero overwrite) if the existing content digest or absence no
+  longer matches the reviewed plan, and on post-rename parent-fsync failure it
+  restores the exact preimage/absence and reports truthful rollback/recovery
+  state (`rollback:"restored"` with `wrote:false, changed:false`, or
+  `rollback:"failed"` with `wrote:true, changed:true, recoveryRequired:true`);
+  list limit/`maxBytes` options are validated before missing-store early
+  returns so invalid bounds never return a false `ok:true`;
+- strict JSON values: `serializeStoreJson`/`putRecord` reject before any write
+  `undefined`, functions, symbols, bigint, NaN/Infinity, circular values,
+  sparse/non-index arrays, accessor properties and non-plain objects (Date/Map/
+  Set/etc.), and verify the serialized bytes parse back to the same canonical
+  digest; rejected values return `invalid-json` with zero writes/no temp and
+  valid values round-trip exact-byte and canonical digests consistently;
 - review packet publication/load: manifest allowlisted metadata only (no raw
   logs/stdout), receipts/packet published deterministically before manifest,
   idempotent repeat, conflict refusal leaving original intact, exact/canonical
   digest, receipt identity/lineage, unsupported layout/version and corrupt/
-  missing/mismatched-artifact explicit diagnostics; filesystem authoritative
-  with no DB/CAS/index/daemon/network; no arbitrary shell/model/network.
+  missing/mismatched-artifact explicit diagnostics; read paths enforce receipt
+  schema_version presence/type/supported `1.0.0`, existing
+  `validateReceiptStructure` structural validation plus lineage, versioned
+  artifact schema_version type/version checks, manifest layout_version presence/
+  type/version validation, embedded receipt validation and manifest-to-packet
+  `policy_digest`/`subject_reviewed_digest`/`created_at` metadata cross-checks;
+  missing/non-string/malformed/unsupported values return explicit `corrupt`/
+  `unsupported-version`/`invalid-lineage` rather than false `ok:true`;
+  filesystem authoritative with no DB/CAS/index/daemon/network; no arbitrary
+  shell/model/network.
 
 ## Subject self-invalidation and relevant inputs
 
@@ -267,32 +298,34 @@ counts. Host: macOS arm64 `Darwin 27.2.0`, Apple M4 Max 14 logical CPUs,
 Small synthetic temp fixture: one git project (`src/a.js` change + spec, one
 read-only `node -e process.exit(0)` check); CLI samples 7 per arm, adapter
 child worker samples 5 per arm (includes Node startup; not a storage-only
-microbenchmark).
+microbenchmark). Re-measured after the review follow-up validation/hardening
+fixes:
 
 | Scenario | Samples (ms, in order) | min | mean | p50 | p95 | max |
 | --- | --- | --- | --- | --- | --- | --- |
-| `review-packet` default (stdout only) | 455.962, 333.427, 323.431, 303.147, 225.952, 231.390, 219.085 | 219.085 | 298.913 | 303.147 | 419.201 | 455.962 |
-| `review-packet --store-publish` (create) | 262.677, 257.700, 258.664, 244.197, 266.151, 282.384, 271.678 | 244.197 | 263.350 | 262.677 | 279.172 | 282.384 |
-| `review-gate --packet <file>` assessment | 106.324, 73.200, 73.958, 74.109, 75.720, 74.792, 75.442 | 73.200 | 79.078 | 74.792 | 97.143 | 106.324 |
-| `review-gate --stored-packet ... --store-project` assessment | 98.084, 76.917, 74.024, 78.340, 73.891, 73.765, 72.725 | 72.725 | 78.249 | 74.024 | 92.161 | 98.084 |
-| adapter `putRecord` isolated child (includes Node start) | 121.148, 101.091, 90.107, 92.546, 102.277 | 90.107 | 101.434 | 101.091 | 117.374 | 121.148 |
-| adapter `getRecord` isolated child (includes Node start) | 94.528, 119.461, 90.841, 89.736, 85.262 | 85.262 | 95.966 | 90.841 | 114.475 | 119.461 |
+| `review-packet` default (stdout only) | 213.749, 211.136, 268.533, 330.119, 213.679, 229.962, 229.767 | 211.136 | 242.421 | 229.767 | 311.643 | 330.119 |
+| `review-packet --store-publish` (create) | 277.813, 260.741, 372.463, 486.609, 445.790, 500.179, 431.457 | 260.741 | 396.436 | 431.457 | 496.108 | 500.179 |
+| `review-gate --packet <file>` assessment | 100.980, 80.996, 78.024, 69.992, 82.266, 81.373, 81.581 | 69.992 | 82.173 | 81.373 | 95.366 | 100.980 |
+| `review-gate --stored-packet ... --store-project` assessment | 87.282, 79.327, 81.210, 79.683, 81.268, 79.619, 78.869 | 78.869 | 81.037 | 79.683 | 85.477 | 87.282 |
+| adapter `putRecord` isolated child (includes Node start) | 109.549, 82.551, 84.471, 85.205, 84.689 | 82.551 | 89.293 | 84.689 | 104.680 | 109.549 |
+| adapter `getRecord` isolated child (includes Node start) | 83.601, 86.139, 82.869, 81.733, 81.100 | 81.100 | 83.088 | 82.869 | 85.632 | 86.139 |
 
 Oracle: default `review-packet` stderr empty; opt-in reported created run and
 produced the three files; stored gate stdout/stderr matched direct file. Raw
-samples are small and noisy: `review-packet --store-publish` measured faster
-than default in this run (cold-process/OS/disk variance dominates), which is
-not a performance claim. The stored-gate read overhead is within run noise and
-not isolated from Node startup. The adapter child samples include Node process
-startup, so they do not measure pure filesystem latency; no p95 precision,
-large-store, concurrency-throughput, disk-full recovery, power-loss or
-filesystem-specific durability measurement is claimed. No timing threshold is
-set and these numbers are not a CI gate.
+samples are small and noisy: an earlier run of the same scenarios had the
+opt-in publish arm faster than default while this run had it slower; cold
+process/OS/disk variance dominates, so no directional performance claim is
+made. The stored-gate read overhead is within run noise and not isolated from
+Node startup. The adapter child samples include Node process startup, so they
+do not measure pure filesystem latency; no p95 precision, large-store,
+concurrency-throughput, disk-full recovery, power-loss or filesystem-specific
+durability measurement is claimed. No timing threshold is set and these
+numbers are not a CI gate.
 
 ## Observed vs unverified limits
 
 - **Observed here:** pure contract and adapter/unit/temp-fixture tests
-  (14 io + 24 pure + 22 collector + 30 CLI; 590 full library tests), subject
+  (19 io + 24 pure + 22 collector + 30 CLI; 595 full library tests), subject
   self-invalidation/relevant-input/symlink-containment tests, CLI help/parity/
   default/invalid-usage/opt-in tests, one isolated implementation-to-review
   journey, `tsc --noEmit`, boundaries, docs assurance, capability transparency,
@@ -311,6 +344,17 @@ set and these numbers are not a CI gate.
   #118 discovery/query/context, #119 portable export/bundles, eval-lab/
   historical-run/activation/bootstrap migrations, automatic GC/cleanup or any
   new CLI verb.
+- **Review follow-up corrections (in this slice):** read-time receipt/
+  packet/manifest version and structural validation is now complete
+  (`validateReceiptStructure` plus schema_version presence/type/version,
+  embedded receipt checks and manifest-to-packet metadata cross-checks);
+  non-JSON values are rejected before publication with round-trip canonical
+  digest verification; `.gitignore` replace revalidates exact preimage content
+  before rename and performs verified rollback/truthful recovery reporting on
+  post-rename durability failure; missing-store list calls validate limits
+  before early returns; the analogous publication rollback path reports
+  restored/failed truthfully. Regression tests cover each case and added 5
+  tests to `evidence-store-io.test.mjs` (14 -> 19).
 - Persistence never uplifts trust or supplies caller authority; the store
   manifest is unauthenticated operational metadata, same-user mutable, and
   missing/deleted artifacts remain explicit missing/incomplete states rather

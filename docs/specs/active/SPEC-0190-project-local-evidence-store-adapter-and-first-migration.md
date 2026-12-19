@@ -517,9 +517,9 @@ Implemented:
 - **Pure contract extension (`src/capabilities/evidence/store.ts`):** strict,
   import-free/effect-free subject-observation classification, digest-domain
   and immutable publication decisions, bounded read/list limits, record/
-  manifest/lineage/reference validation, lifecycle/cleanup, migration and
-  gitignore plan decisions, deterministic ordering; SPEC-0189 APIs/tests
-  preserved.
+  manifest/lineage/reference validation (including manifest layout_version
+  presence/type/version checks), lifecycle/cleanup, migration and gitignore
+  plan decisions, deterministic ordering; SPEC-0189 APIs/tests preserved.
 - **Thin effect adapter (`scripts/lib/evidence-store-io.mjs`):** deterministic
   root observation (nested cwd/explicit/non-Git/linked worktree/nested repo/
   submodule/whitespace/realpath containment/no global fallback), `putRecord/
@@ -547,7 +547,9 @@ Implemented:
   conflicts/unsafe/read-only/unsupported fail closed exit 2); consumer
   `--stored-packet <run-id>/<artifact-ref>` with assessment `--store-project
   <dir>` or enforce default `--repo` validates manifest/packet/receipt version,
-  digests, integrity, lineage and containment with deterministic errors and
+  presence/type/structural schema (`validatePacket`/`validateReceiptStructure`),
+  digests, integrity, lineage, manifest metadata consistency and containment
+  with deterministic errors and
   identical decision/output/exit/caller-authority/fresh-observation semantics
   to the direct file, never implicit/trust-uplifting/writing. CLI help/parity/
   invalid-usage tests updated; no new CLI verbs/flag rewriting.
@@ -562,12 +564,13 @@ Implemented:
 
 Verification observed (model-free, run from the worktree root):
 
-- `node --test scripts/lib/evidence-store-io.test.mjs`: 14 tests, 14 pass,
-  0 fail (includes the isolated temp-project implementation-to-review journey).
+- `node --test scripts/lib/evidence-store-io.test.mjs`: 19 tests, 19 pass,
+  0 fail (includes the isolated temp-project implementation-to-review journey
+  and the review-follow-up regression tests).
 - `node --test scripts/lib/evidence-store.test.mjs`: 24 tests, 24 pass, 0 fail.
 - `node --test scripts/lib/review-collector.test.mjs`: 22 tests, 22 pass, 0 fail.
 - `node --test scripts/lib/cli.test.mjs`: 30 tests, 30 pass, 0 fail.
-- `node --test scripts/lib/*.test.mjs`: 590 tests, 590 pass, 0 fail.
+- `node --test scripts/lib/*.test.mjs`: 595 tests, 595 pass, 0 fail.
 - `npx tsc --noEmit`: exit 0, no diagnostics.
 - `npm run --silent boundaries`: no dependency violations (131 modules, 397
   dependencies cruised).
@@ -578,8 +581,49 @@ Verification observed (model-free, run from the worktree root):
   differences, 0 errors/warnings.
 - `node scripts/check-evidence.mjs`: 6 documents, 0 errors/warnings; detector
   `cf2e2e319d975a5b`.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0190-project-local-evidence-store-adapter-and-first-migration.md --base 9871729`:
+  exit 0, `ok <resolved absolute spec path> — contract holds` (all 16 declared files changed vs base).
 - `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0190-project-local-evidence-store-adapter-and-first-migration.md --base HEAD~1`:
-  exit 0, `ok <resolved absolute spec path> — contract holds`.
+  exit 0 with expected `files-declared-untouched` warnings for the declared
+  files changed only in the preceding implementation commit `375ccb7`
+  (this follow-up fixes commit touches a subset of the same 16 declared files;
+  no errors); `git diff --name-only 9871729` is exactly the 16 declared files.
+
+Review follow-up corrections applied after the first review (same slice, same
+16 files, regression tests added in `evidence-store-io.test.mjs` and
+`evidence-store.test.mjs`):
+
+1. **Read-time receipt/version validation (HIGH):** stored receipts now require
+   schema_version presence and string type, only supported `1.0.0`, lineage and
+   existing `validateReceiptStructure` structural validation; versioned
+   artifacts and manifests validate version presence/type/supported values on
+   read and put; tests cover missing/non-string/malformed/unsupported receipts,
+   artifacts, manifests and embedded packet receipts.
+2. **Strict JSON publication (HIGH):** `serializeStoreJson`/`putRecord` reject
+   undefined/function/symbol/bigint/NaN/Infinity/circular/sparse/non-plain/
+   accessor values before any write and verify parsed JSON canonical round-trip
+   equality; tests cover rejection with zero writes/no temp plus valid round-trip
+   exact/canonical digest consistency.
+3. **Gitignore replace safety (MEDIUM):** replace re-reads and compares exact
+   preimage content/absence immediately before rename (fail closed `plan-stale`,
+   zero overwrite on concurrent edit) and on post-rename parent-fsync failure
+   restores the exact preimage/absence and reports truthful rollback fields
+   (`rollback:"restored"` vs `rollback:"failed", wrote:true, changed:true,
+   recoveryRequired:true, state:"recovery-required"`); the analogous
+   publication rollback path also verifies and reports restored/failed
+   truthfully; tests cover both.
+4. **List bounds (LOW):** `listRecords`/`listRuns` (and migration/list options)
+   validate limit/maxBytes bounds before missing-store early returns; tests
+   cover invalid limits on absent stores with no implicit init.
+5. **Manifest metadata cross-checks (LOW):** `loadStoredReviewPacket` validates
+   embedded and stored receipts structurally and cross-checks manifest
+   `policy_digest`, `subject_reviewed_digest` and `created_at` against the
+   stored packet; tests cover inconsistent metadata and malformed packet/
+   receipt lineage.
+
+All default behavior, journey, authority/trust semantics, layout and the exact
+16-file scope remain unchanged. `docs/evals/evidence-store.md` records the
+corrected claims, added tests and re-measured raw overhead samples.
 
 Residual/unverified limits are recorded in `docs/evals/evidence-store.md` and
 `docs/security/threat-model.md`: same-user mutable/unencrypted local store, no
