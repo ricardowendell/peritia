@@ -1,9 +1,10 @@
 ---
 id: TASK-219
 title: 'architecture: activation domain characterization baseline'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T16:16:00Z'
+updated_date: '2026-12-19T18:15:00Z'
 labels:
   - v2
   - architecture
@@ -25,5 +26,5 @@ Origin: #120 P0 ARCH5 slice 1 (V2.28.0). Freeze an independent characterization 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SPEC-0193 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; characterization inventory/fixtures/performance baseline truthful, read-only safety preserved and no production activation change.
+- [x] #1 SPEC-0193 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; characterization inventory/fixtures/performance baseline truthful, read-only safety preserved and no production activation change.
 <!-- AC:END -->
