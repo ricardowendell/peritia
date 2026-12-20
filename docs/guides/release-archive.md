@@ -13,9 +13,11 @@ or automatic publication, and no release artifact is claimed published or
 available until a human publishes a draft GitHub Release.
 
 Model-free evidence for the commands and results below is in
-[`docs/evals/release-archive.md`](../evals/release-archive.md). Security policy
-and residual risk are in [`SECURITY.md`](../../SECURITY.md) and the
-[threat model](../security/threat-model.md).
+[`docs/evals/release-archive.md`](../evals/release-archive.md). The human-gated
+preview-release runbook/checklist (preconditions, approval gates, rollback and
+unverified items) is in [`docs/guides/preview-release.md`](preview-release.md).
+Security policy and residual risk are in [`SECURITY.md`](../../SECURITY.md) and
+the [threat model](../security/threat-model.md).
 
 ## Package identity and distribution
 
@@ -100,7 +102,7 @@ and public metadata:
 | --- | --- |
 | `bin/peritia.mjs` | Public CLI entry point (thin launcher routing the `capability` and `evidence` Commander families through `src/cli/**` plus static dispatch/help/version for other commands; source-built at release from an `npm ci` checkout because the Commander closure is archived). |
 | `src/` | Strict TypeScript capability/profile/contract runtime plus the confined `src/cli/**` Commander registry/handlers for the `capability` and read-only `evidence` families imported by CLI scripts through Node 24 type stripping. |
-| `scripts/` (`RUNTIME_SCRIPT_FILES`: 19 wrapped public CLI scripts; `RUNTIME_LIBRARY_FILES`: the explicit 37-module transitive import closure under `scripts/lib`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
+| `scripts/` (`RUNTIME_SCRIPT_FILES`: 20 wrapped public CLI scripts, including `scripts/evidence-context.mjs` for the read-only evidence queries; `RUNTIME_LIBRARY_FILES`: the explicit 39-module transitive import closure under `scripts/lib`, including the evidence-query closure `scripts/lib/evidence-context.mjs` and `scripts/lib/evidence-store-io.mjs`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
 | `skills/` | First-party authored skills, references, bundled skill-local scripts and templates. Tests, eval corpora and fixture trees are excluded. |
 | `contracts/` | Public evidence/review contract READMEs and JSON schema; fixture and E3 experimental corpora are excluded. |
 | `skills.index.json`, `companion-skills.json`, `package.json` | Profile/init/doctor/capability metadata and the package name/version/one pinned runtime dependency read by `peritia --version` and CLI scripts. |

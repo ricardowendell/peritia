@@ -1,7 +1,7 @@
 ---
 id: SPEC-0211
 title: Preview release readiness verification and extracted-artifact dogfood trial
-status: ready
+status: implemented
 priority: high
 milestone: V2.30.0
 capabilities:
@@ -123,3 +123,82 @@ None.
 - **Approach:** Read the declared release/consumer-smoke/CLI sources and current tree, add only the readiness test, evidence and runbook/link, reuse existing archive/verification APIs, validate with isolated temp workspaces and the declared gates, record exact evidence/results/limits, update spec Results/status and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve the frozen artifact/CLI behavior and existing tests; isolate and clean temporary fixtures; report friction and unverified publication/external limits honestly.
 - **Safeguards:** Never edit files outside the declared list, create/push tags, publish or draft releases, bump version/CHANGELOG, add dependencies or change package/CI/policy/schema/authority/release format, weaken tests, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+
+## Results
+
+Implemented locally in this worktree at base `c9741aa` on Node `v24.22.3` /
+npm `11.19.1` (macOS arm64, `Darwin 27.2.0`); exactly the six declared files
+changed, no push, tag creation/move, draft/published Release, workflow trigger,
+version/`CHANGELOG.md`/dependency/package/CI/policy/schema or `docs/README.md`
+edit occurred. Pinned dependencies were installed offline once with
+`npm ci --ignore-scripts --no-audit --no-fund --offline` (`node_modules/`
+ignored). Model-free evidence with exact commands, counts, archive
+identity/digests, dogfood journey, negative control, timing samples and honest
+limits is in
+[`docs/evals/preview-release-readiness.md`](../../evals/preview-release-readiness.md);
+the human-gated runbook/checklist is in
+[`docs/guides/preview-release.md`](../../guides/preview-release.md), linked
+from [`docs/guides/release-archive.md`](../../guides/release-archive.md).
+
+- **Archive closure fix (minimal, OB-5):** `scripts/lib/release-archive.mjs`
+  adds only `scripts/evidence-context.mjs` to `RUNTIME_SCRIPT_FILES` and
+  `REQUIRED_RUNTIME_FILES`, and `scripts/lib/evidence-context.mjs` plus
+  `scripts/lib/evidence-store-io.mjs` to `RUNTIME_LIBRARY_FILES` (and thus
+  required runtime files). Format, manifest, checksum, rebuild semantics and
+  the 9-file Commander closure are unchanged; no wildcard or unrelated helper
+  is admitted (`RUNTIME_SCRIPT_FILES` 20, `RUNTIME_LIBRARY_FILES` 39,
+  `REQUIRED_RUNTIME_FILES` 71). The release guide's allowlist counts and
+  preview-runbook link were updated without changing release-contract claims.
+- **Readiness test (`scripts/lib/preview-release-readiness.test.mjs`, new):**
+  4 deterministic model-free tests pass, covering package identity
+  `agent-skills@1.0.0`, matching `CHANGELOG.md` 1.0.0 section and pure
+  `validateReleaseTag`/`validate-tag` acceptance (with malformed/mismatch/
+  missing-section negatives, no tag command or remote state), explicit
+  evidence-query closure allowlisting, a cleanup helper that removes its
+  isolated temp workspace on both success and thrown failure, a single
+  deterministic archive build from the hardened checkout,
+  manifest/checksum/required runtime files/evidence `src/cli` modules/Commander
+  9-file closure verification, safe extraction into an isolated OS temp
+  workspace cleaned in `finally`, an isolated consumer dogfood journey through
+  the extracted archive (`--version`/`--help` with observed 7,449 UTF-8 bytes /
+  7,447 UTF-16 code units, read-only `capability list|show|doctor`,
+  `init` → `doctor` → `activation plan`, read-only
+  `evidence status|list|show|explain|pending|context` with a staged
+  project-local fixture, standalone `skill lint`) with real exit/stdout/JSON/
+  state assertions under isolated HOME/project/temp and minimal PATH with
+  failing npm/npx stubs, unchanged project/extracted/HOME/repository snapshots,
+  and a non-vacuous negative control (tampered archive bytes, wrong checksum,
+  missing required `scripts/evidence-context.mjs`; safe extraction refuses
+  tampered input with no destination). The preview-release runbook writes
+  build/notes outputs to an OS temp directory outside the repo (`dist/` is not
+  gitignored), records the pre-existing local `v1.0.0` tag at `88f517c` so
+  Gate B stops unless a human approves a new tag/version, and makes no remote
+  tag/Release or publication claim.
+- **Observed archive facts on the final tree:** `peritia-1.0.0.tar.gz`,
+  **694,052 bytes**, SHA-256
+  `3028e18867ba3494c86f6df508c3da10904b62a615bf193c6d9754b98f404882`,
+  268 manifest entries (269 tar entries including `release-manifest.json`;
+  269 extracted files), source bytes 2,605,899, formatVersion 1, default
+  untagged source `{ tag: null, commit: null, validated: false }`; evidence
+  closure files `scripts/evidence-context.mjs` (6,655 bytes, SHA-256
+  `27cf6f4aa90df7a3cc40d292e173ccb49ea67ae0fc1fccda8da1d1bfec221804`),
+  `scripts/lib/evidence-context.mjs` (31,721 bytes,
+  `f71f74b49599437f1d2519fa3c2cb4aa892c5dc288f8eff22a72aa3264076452`) and
+  `scripts/lib/evidence-store-io.mjs` (1,057 bytes,
+  `314e05fab1f56d1b5ba63af96005f09b1dcf2c6bff81e9150527b59be77747e0`);
+  this current-tree measurement supersedes the historical SPEC-0209 archive
+  observation without editing historical evidence.
+- **Observed gates:** `node --test scripts/lib/preview-release-readiness.test.mjs`
+  (4/4), `release-archive.test.mjs` (16/16), `consumer-smoke.test.mjs` (5/5),
+  combined `scripts/lib/*.test.mjs` (742/742, `fail 0`, `duration_ms`
+  81936.408709), `npx tsc --noEmit` (exit 0, no output), `npm run --silent
+  boundaries` (172 modules/556 dependencies, 0 violations),
+  `check-docs-assurance` (7 docs/2 SVG/7 Mermaid/0 errors,0 warnings),
+  `check-capability-transparency` (6 docs), `check-catalog` (18 checks/4
+  profiles/7 intentional differences), `check-evidence` (6 documents/0/0),
+  `validate-skills` (18 SKILL.md all clear), `eval check` (137 cases/135
+  runnable/2 manual/135 staged, no findings), `check-sensor-parity` (2/2),
+  `spec-check --base HEAD~1` (exit 0 after the single local commit) and
+  `git diff --check` (exit 0). No live workflow/publication, external consumer
+  or `#102` outcome was observed or claimed; existing consumer-smoke and CLI
+  contract tests remain unmodified and green.
