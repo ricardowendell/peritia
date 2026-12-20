@@ -1,7 +1,7 @@
 ---
 id: SPEC-0201
 title: Assurance review-gate and implementation-receipt pure typed predicates
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -104,3 +104,95 @@ None.
 - **Approach:** Read the declared source docs and current implementation, implement only this bounded slice, validate with isolated model-free fixtures and the declared gates, record exact evidence/results/limits, update this spec's Results and `status: implemented`, and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve compatibility, wire/digest/schema/authority/behavior contracts and existing tests; isolate temp fixtures, clean up, no global/real-project mutation, and distinguish observed from unverified claims.
 - **Safeguards:** Never edit files outside the 7 declared files, change unapproved behavior/dependencies/policy/authority/CI, weaken tests, fabricate results/coverage/security claims, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+
+## Results
+
+Implemented for `V2.29.0` (`TASK-227`, issue `#121` slice C1) with exactly the
+seven declared files changed against base
+`67a6262` (`chore(specs): record SPEC-0200 task and metrics`):
+`src/capabilities/evidence/review-gate.ts` (1864 lines),
+`src/capabilities/evidence/implementation-receipt.ts` (1999 lines),
+`scripts/lib/review-gate.mjs` (25-line compatibility re-export),
+`scripts/lib/implementation-receipt.mjs` (31-line compatibility wrapper),
+`scripts/lib/assurance-domain-typed.test.mjs` (7 model-free tests),
+`docs/evals/assurance-domain-migration.md` and this spec. No schema, version,
+field, canonical/digest, error-code, authority/trust, policy, dependency,
+package, lock, CI, historical evidence/spec/ADR, `docs/README.md`, skill or CLI
+change was made; existing review-gate (15), implementation-receipt (9),
+review-collector (22), review-enforcement-e3 (8), review-integration (9) and
+all frozen fixtures remain unmodified and green.
+
+- **Pure extraction and explicit states:** All packet/findings/verdict
+  validation, digest, assessment gate, enforced-boundary eligibility and
+  coverage/exception/provenance predicates live in import-pure strict TS
+  `review-gate.ts` (imports only `node:crypto`, `./contract.ts`,
+  `./eligibility.ts`). All receipt parsing, digest/scope/read-snapshot binding,
+  caller-context eligibility, AC/OB typed-obligation/support projection,
+  exception/chronology and rendering logic live in strict TS
+  `implementation-receipt.ts` (imports only `node:crypto`,
+  `../../kernel/contracts/markdown.ts`, `./eligibility.ts`). Explicit
+  discriminated states cover validation ok/errors, outcomes
+  pass/fail/unknown/error/not_applicable, decisions
+  allow/deny/incomplete/requires_approval, coverage
+  deterministic/semantic/mixed/unknown, exceptions
+  authorized/unauthorized/mismatched/expired/expiry-unchecked,
+  observations/provenance current-observed/unknown/forged/incomplete and
+  declared/structurally_validated/observed/independently_verified, and receipt
+  criteria/obligations verified/failed/unknown/waived with semantic support
+  labelled and never promoted to deterministic proof. All declared state unions
+  are wired into internal helpers/return types/predicate tables (not
+  declaration-only); wrapper exports/runtime shapes are unchanged. Top-level
+  function/symbol `digestOf` edge inputs preserve the native
+  `ERR_INVALID_ARG_TYPE` error shape via the native hash update, asserted in
+  the new test. Storage, structural validity, allowlisting or packet-embedded
+  receipts never grant trust or enforcement authority.
+- **Compatibility wrappers and composition seams:** `review-gate.mjs` is a
+  pure re-export of all 14 frozen names with reference-identical bindings.
+  `implementation-receipt.mjs` re-exports all 9 frozen names, keeps constants
+  and renderer reference-identical, preserves
+  `validateImplementationReceipt === projectImplementationReceipt`, and injects
+  the legacy `evaluateTestRun` skill adapter plus `tdd-signature.mjs` reader
+  into the pure projector. The single existing reverse-skill debt edge
+  (`implementation-receipt.mjs -> bootstrap-operational.mjs`) is unchanged;
+  `src/capabilities/**` imports no effects or skills and the import graph is
+  acyclic. Unresolved effect/injection seams for slice C2 and rollback notes
+  are recorded in the evidence page.
+- **New model-free evidence:** `assurance-domain-typed.test.mjs` (7/7) proves
+  frozen unmodified test/fixture/ADR hashes, wrapper/typed export parity,
+  all-56-fixture typed-vs-wrapper projection/render parity without input
+  mutation (8 accepted, 48 rejected), module import purity/no skill
+  effects/no escape hatches/no cycles, validation error shapes and deterministic
+  digests, assessment and enforced-boundary gate monotonicity (removing
+  evidence/checks, stale/forged/unknown/fail/not_applicable/removed cannot
+  allow; blocking findings deny), semantic/mixed/unknown support and
+  authorized/unauthorized/mismatched/expired/unchecked exception states,
+  implementation receipt verified/failed/unknown/waived/semantic/chronology and
+  untrusted/stale/gate states, and isolated temp direct-vs-stored packet
+  equivalence with no storage trust uplift, plus native digest edge-error
+  parity. No repo-global writes, network, npx, model or paid draw.
+- **Observed model-free gates:** `assurance-domain-typed.test.mjs` 7/7;
+  `review-gate.test.mjs` 15/15; `implementation-receipt.test.mjs` 9/9;
+  `review-collector.test.mjs` 22/22; `review-enforcement-e3.test.mjs` 8/8;
+  `review-integration.test.mjs` 9/9; `evidence-adapter.test.mjs` 3/3;
+  `evidence-store-io.test.mjs` 19/19; `evidence-context.test.mjs` 20/20;
+  `evidence-contract.test.mjs` 13/13; `evidence-contract-typed.test.mjs` 12/12;
+  `release-archive.test.mjs` 15/15; `node --test scripts/lib/*.test.mjs`
+  671/671; evals tests 575/575; bootstrap tests 90/90; sensor parity 2/2;
+  `npx tsc --noEmit` no errors; `npm run --silent boundaries` no violations
+  (153 modules, 478 dependencies); docs assurance, capability transparency,
+  catalog (15 checks/4 profiles/7 differences), check-evidence (6 docs),
+  validate-skills (18) and eval check (137 cases: 135 runnable, 2 manual) clear;
+  `lint` and `selftest` green; `git diff --check` clean;
+  `spec-check --base HEAD~1` exit 0 (0 errors; one pre-existing
+  `depends_on-asymmetric` warning targeting SPEC-0201's `depends_on` on
+  SPEC-0200, which does not list SPEC-0201 in `blocks`) in one local commit
+  with the normal pre-commit hook; exactly the seven files changed and worktree
+  clean. No push or tag.
+- **Limits:** observed on Darwin arm64 with Node `v24.22.3`; Linux/Windows,
+  external consumers, production bundles, a full collector/reviewer journey,
+  formal property/mutation suites (`SPEC-0203/0206`) and behavioural/paid evals
+  were not run/verified. Protected handover remains a process-local WeakMap
+  boundary, not signatures/PKI/sandbox; `context.ts` query/context rendering
+  stays separate; semantic support stays an explicit judgment. Exact hashes,
+  module/import/export maps, state invariants and command results are in
+  [`docs/evals/assurance-domain-migration.md`](../../evals/assurance-domain-migration.md).
