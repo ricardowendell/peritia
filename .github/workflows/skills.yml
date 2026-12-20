@@ -1,6 +1,6 @@
 name: skills
 
-# Minimal read-only token: the validate job only reads the checkout.
+# Minimal read-only token: every job only reads the checkout.
 permissions:
   contents: read
 
@@ -10,10 +10,11 @@ on:
   pull_request:
 
 jobs:
-  validate:
+  static:
     # Pinned: `ubuntu-latest` moves to Ubuntu 26 from 2026-10-19, and a CI that
     # changes under a green build hides which image actually ran.
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       # Actions are pinned to immutable commit SHAs; the comment names the release.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,12 +27,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      # Boundary gate (ADR-0008): pinned dependency-cruiser dev dependency.
+      # Parallel Linux jobs do not share a workspace; each installs the pinned
+      # lockfile once. Boundary gate (ADR-0008): pinned dependency-cruiser.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run boundaries
       # Mandatory production checks: typecheck, lint-only code baseline,
       # catalog parity and docs assurance. None may continue on error; drift
-      # fails the validate job.
+      # fails the static job.
       - run: npm run typecheck
       # ADR-0014: type-aware Oxlint lint-only gate against the explicit checked-in
       # baseline; no formatter, --fix/--write or npx/network fallback.
@@ -58,6 +60,31 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-changed-specs.mjs --base "$BASE_SHA"
+      # The JS and Python docs-check sensors must agree (references/docs-check.md).
+      - run: node scripts/check-sensor-parity.mjs
+      # This repo ships authored skills only. Third-party skills stay installed
+      # locally (see README) and must never become tracked files again.
+      - name: No third-party skills redistributed
+        run: |
+          test -f LICENSE
+          if git ls-files skills | grep -E '^skills/(agent-browser|impeccable|graphify|find-skills|orchestration|skill-creator)/'; then
+            echo "::error::third-party skill tracked; it is not redistributed in this repo"
+            exit 1
+          fi
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      # Actions are pinned to immutable commit SHAs; the comment names the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Per-job install: compiled/pinned dev tooling is needed by the harness tests.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       # The runner's own tests: parser, globs, assertions, fixture staging.
       # Coverage is reported, not enforced: a numeric floor needs a baseline
       # measured on the same Node the workflow pins.
@@ -72,23 +99,49 @@ jobs:
       # so its list and the templates must agree.
       - run: node --test skills/bootstrap-project-harness/scripts/*.test.mjs
       # Previously undiscovered tracked standalone suites and the recursive
-      # typed test glob are now part of the mandatory validate job.
+      # typed test glob are now part of the mandatory tests job.
       - run: node --test scripts/check-staleness.test.mjs
       - run: node --test skills/rust-luminary/scripts/scan.test.mjs
       - run: node --test "src/**/*.test.ts"
-      # The JS and Python docs-check sensors must agree (references/docs-check.md).
-      - run: node scripts/check-sensor-parity.mjs
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to immutable commit SHAs; the comment names the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Per-job install: the clean-consumer smoke stages the installed runtime closure.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       # Portable release archive integrity/security and clean-consumer smoke:
       # model-free Node built-ins only, mandatory (no continue-on-error).
       - name: Portable release archive and clean-consumer smoke
         timeout-minutes: 10
         run: node scripts/check-consumer-smoke.mjs
-      # This repo ships authored skills only. Third-party skills stay installed
-      # locally (see README) and must never become tracked files again.
-      - name: No third-party skills redistributed
-        run: |
-          test -f LICENSE
-          if git ls-files skills | grep -E '^skills/(agent-browser|impeccable|graphify|find-skills|orchestration|skill-creator)/'; then
-            echo "::error::third-party skill tracked; it is not redistributed in this repo"
-            exit 1
-          fi
+  validate:
+    name: validate
+    # Stable required aggregate status: run after every work job even when one
+    # fails or is skipped, then fail closed unless every need is exactly success.
+    if: always()
+    needs: [static, tests, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Actions are pinned to immutable commit SHAs; the comment names the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Require every work job to succeed
+        env:
+          STATIC_RESULT: ${{ needs.static.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          RELEASE_RESULT: ${{ needs.release.result }}
+        run: test "$STATIC_RESULT" = success && test "$TESTS_RESULT" = success && test "$RELEASE_RESULT" = success

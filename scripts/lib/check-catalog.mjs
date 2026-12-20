@@ -25,7 +25,7 @@ export const PROFILES = {
   ci: {
     id: "ci",
     description:
-      "GitHub Actions validate job on ubuntu-24.04 / Node 24: deterministic checks only, PR-only changed-spec validation, no local eval store.",
+      "GitHub Actions parallel Linux static/tests/release jobs on ubuntu-24.04 / Node 24 behind the required validate aggregate: deterministic checks only, PR-only changed-spec validation, no local eval store.",
   },
   hook: {
     id: "hook",
@@ -699,7 +699,7 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "spec-check-pr-only",
     summary:
-      "CI runs spec-check only for changed specs on pull_request via check-changed-specs; a push to main has no per-spec base and local pre-merge uses --base.",
+      "CI runs spec-check only for changed specs on pull_request via check-changed-specs in the static Linux job; a push to main has no per-spec base and local pre-merge uses --base.",
   },
   {
     id: "hook-subset",
@@ -719,7 +719,7 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "ci-coverage-flag",
     summary:
-      "CI runs eval-harness-tests with --experimental-test-coverage for a report only; selftest and hook do not.",
+      "CI runs eval-harness-tests with --experimental-test-coverage in the tests Linux job for a report only; selftest and hook do not.",
   },
   {
     id: "paid-evals-local-only",
@@ -729,7 +729,7 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "install-variants",
     summary:
-      "CI installs with npm ci, the hook installs only when depcruise is absent, and pipeline lint uses --silent npm ci.",
+      "CI installs with npm ci once per parallel Linux work job (static/tests/release), the hook installs only when depcruise is absent, and pipeline lint uses --silent npm ci.",
   },
 ]
 
@@ -781,32 +781,50 @@ export const SETUP = {
 export const WORKFLOW = {
   file: ".github/workflows/skills.yml",
   job: "validate",
+  runner: "ubuntu-24.04",
+  nodeVersion: "24",
+  workJobs: ["static", "tests", "release"],
+  installJobs: ["static", "tests", "release"],
+  aggregate: {
+    job: "validate",
+    name: "validate",
+    if: "always()",
+    needs: ["static", "tests", "release"],
+    results: {
+      STATIC_RESULT: "static",
+      TESTS_RESULT: "tests",
+      RELEASE_RESULT: "release",
+    },
+    run: 'test "$STATIC_RESULT" = success && test "$TESTS_RESULT" = success && test "$RELEASE_RESULT" = success',
+  },
   steps: [
-    { entry: "boundaries", run: "npm run boundaries" },
-    { entry: "validate-skills" },
-    { entry: "eval-check" },
-    { entry: "typecheck", run: "npm run typecheck" },
-    { entry: "code-lint", run: "npm run lint:code" },
-    { entry: "check-catalog" },
-    { entry: "docs-check" },
+    { job: "static", entry: "boundaries", run: "npm run boundaries" },
+    { job: "static", entry: "validate-skills" },
+    { job: "static", entry: "eval-check" },
+    { job: "static", entry: "typecheck", run: "npm run typecheck" },
+    { job: "static", entry: "code-lint", run: "npm run lint:code" },
+    { job: "static", entry: "check-catalog" },
+    { job: "static", entry: "docs-check" },
     {
+      job: "static",
       entry: "check-changed-specs",
       run: 'node scripts/check-changed-specs.mjs --base "$BASE_SHA"',
       if: "github.event_name == 'pull_request'",
       env: { BASE_SHA: "${{ github.event.pull_request.base.sha }}" },
     },
-    { entry: "eval-harness-tests", profile: "ci" },
-    { entry: "lib-tests" },
-    { entry: "bootstrap-tests" },
-    { entry: "staleness-tests" },
-    { entry: "rust-luminary-tests" },
-    { entry: "typed-tests" },
-    { entry: "check-sensor-parity" },
+    { job: "static", entry: "check-sensor-parity" },
+    { job: "static", entry: "no-third-party-skills", inlineStep: "No third-party skills redistributed" },
+    { job: "tests", entry: "eval-harness-tests", profile: "ci" },
+    { job: "tests", entry: "lib-tests" },
+    { job: "tests", entry: "bootstrap-tests" },
+    { job: "tests", entry: "staleness-tests" },
+    { job: "tests", entry: "rust-luminary-tests" },
+    { job: "tests", entry: "typed-tests" },
     {
+      job: "release",
       entry: "release-check",
       run: "node scripts/check-consumer-smoke.mjs",
     },
-    { entry: "no-third-party-skills", inlineStep: "No third-party skills redistributed" },
   ],
   informationalCommands: ["node --version"],
 }
@@ -844,6 +862,528 @@ export const CATALOG = {
   toolPrerequisites: TOOL_PREREQUISITES,
 }
 
+function validWorkflowTimeout(value) {
+  if (value === null || value === undefined) return false
+  const text = String(value).trim()
+  if (!/^\d+$/.test(text)) return false
+  const minutes = Number(text)
+  return minutes >= 1 && minutes <= 60
+}
+
+function workflowRunLines(run) {
+  return String(run ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+function workflowStepLabel(step, index) {
+  if (step.name) return step.name
+  if (step.uses) return `uses:${step.uses}`
+  if (step.run) return `run:${workflowRunLines(step.run)[0] ?? ""}`
+  return `step-${index + 1}`
+}
+
+function workflowStepMatches(step, expectedRun) {
+  if (!step.run) return false
+  const lines = workflowRunLines(step.run)
+  const expectedLines = workflowRunLines(expectedRun)
+  if (expectedLines.length === 1) {
+    return lines.length === 1 ? lines[0] === expectedLines[0] : lines.includes(expectedLines[0])
+  }
+  return expectedLines.every((line) => lines.includes(line))
+}
+
+function renderPermissions(entries) {
+  return entries.length ? entries.map((entry) => `${entry.scope}: ${entry.value}`).join(", ") : "(empty)"
+}
+
+/**
+ * Validate the multi-job Linux CI workflow platform contract purely from text:
+ * pinned Linux runners, Node 24, read-only permissions, no path filters/matrix/
+ * continue-on-error/secrets, exact command ownership once across bounded
+ * parallel work jobs and a fail-closed `always()` aggregate status. Returns
+ * deterministic error findings and never executes the workflow.
+ */
+export function validateWorkflowPlatform(text, catalog = CATALOG) {
+  const findings = []
+  const add = (rule, subject, message) => {
+    findings.push({ level: "error", rule, subject: String(subject), message })
+  }
+  const source = String(text ?? "")
+  if (!source.trim()) {
+    add("workflow-drift", "workflow", "workflow text must be a non-empty YAML document")
+    return findings
+  }
+  const workflow = parseWorkflowJobs(source)
+  if (!workflow.found) {
+    add("workflow-drift", "jobs", "workflow has no jobs block")
+    return findings
+  }
+  const spec = catalog.workflow ?? WORKFLOW
+  const workJobs = Array.isArray(spec.workJobs) ? spec.workJobs : []
+  const runner = spec.runner ?? "ubuntu-24.04"
+  const nodeVersion = String(spec.nodeVersion ?? "24")
+  const aggregateSpec = spec.aggregate ?? {}
+  const aggregateId = aggregateSpec.job ?? spec.job ?? "validate"
+  const installCommand = SETUP.ciInstall.argv.join(" ")
+  const installJobs = Array.isArray(spec.installJobs) ? spec.installJobs : workJobs
+  const jobById = new Map(workflow.jobs.map((job) => [job.id, job]))
+  const entryById = new Map((catalog.checks ?? []).map((entry) => [entry.id, entry]))
+  const triggers = workflow.triggers ?? new Map()
+
+  const allowedTriggers = new Set(["push", "pull_request"])
+  if (!triggers.has("push") || !triggers.has("pull_request")) {
+    add("workflow-drift", "on", "workflow must run on both push and pull_request")
+  }
+  for (const name of triggers.keys()) {
+    if (!allowedTriggers.has(name)) add("workflow-drift", "on", `unexpected workflow trigger: ${name}`)
+  }
+  for (const [name, info] of triggers) {
+    for (const key of info.nestedKeys ?? []) {
+      if (key === "paths" || key === "paths-ignore") {
+        add("workflow-path-filter", name, `trigger ${name} declares forbidden path filter ${key}`)
+      }
+    }
+  }
+
+  if (!workflow.permissions) {
+    add("workflow-permissions", "permissions", "workflow must declare top-level permissions: contents: read")
+  } else {
+    const writes = workflow.permissions.filter(
+      (entry) => /\bwrite\b/i.test(entry.value) || /write-all/i.test(entry.value),
+    )
+    for (const entry of writes) {
+      add(
+        "workflow-permissions",
+        entry.scope,
+        `write permission is forbidden: ${entry.scope}: ${entry.value}`,
+      )
+    }
+    const exactRead =
+      workflow.permissions.length === 1 &&
+      workflow.permissions[0].scope === "contents" &&
+      workflow.permissions[0].value.toLowerCase() === "read"
+    if (!exactRead && writes.length === 0) {
+      add(
+        "workflow-permissions",
+        "permissions",
+        `top-level permissions must be exactly contents: read, found ${renderPermissions(workflow.permissions)}`,
+      )
+    }
+  }
+
+  const expectedJobIds = new Set([...workJobs, aggregateId])
+  for (const job of workflow.jobs) {
+    if (!expectedJobIds.has(job.id)) {
+      add("workflow-job-ownership", job.id, `unexpected workflow job ${job.id}`)
+    }
+  }
+  for (const id of workJobs) {
+    if (!jobById.has(id)) add("workflow-job-ownership", id, `missing required work job ${id}`)
+  }
+  if (!jobById.has(aggregateId)) {
+    add("workflow-aggregate", aggregateId, `missing required aggregate job ${aggregateId}`)
+  }
+
+  const specConditional = (spec.steps ?? []).find((step) => step.entry === "check-changed-specs")
+
+  for (const job of workflow.jobs) {
+    if (job.runsOn !== runner) {
+      add("workflow-runner", job.id, `job ${job.id} must run on ${runner}, found ${job.runsOn ?? "(none)"}`)
+    }
+    if (job.strategy) add("workflow-matrix", job.id, `job ${job.id} must not use a strategy`)
+    if (job.matrix) add("workflow-matrix", job.id, `job ${job.id} must not declare a matrix`)
+    if (!validWorkflowTimeout(job.timeoutMinutes)) {
+      add(
+        "workflow-timeout",
+        job.id,
+        `job ${job.id} must set timeout-minutes between 1 and 60, found ${job.timeoutMinutes ?? "(none)"}`,
+      )
+    }
+    if (job.continueOnError !== null) {
+      add("workflow-drift", job.id, `job ${job.id} must not set continue-on-error`)
+    }
+    if (job.hasPermissions) {
+      const writes = job.permissions.filter(
+        (entry) => /\bwrite\b/i.test(entry.value) || /write-all/i.test(entry.value),
+      )
+      for (const entry of writes) {
+        add(
+          "workflow-permissions",
+          `${job.id}.${entry.scope}`,
+          `job ${job.id} write permission is forbidden: ${entry.scope}: ${entry.value}`,
+        )
+      }
+      const exactRead =
+        job.permissions.length === 1 &&
+        job.permissions[0].scope === "contents" &&
+        job.permissions[0].value.toLowerCase() === "read"
+      if (!exactRead && writes.length === 0) {
+        add(
+          "workflow-permissions",
+          `${job.id}.permissions`,
+          `job ${job.id} permissions must be absent or exactly contents: read, found ${renderPermissions(job.permissions)}`,
+        )
+      }
+    }
+
+    const checkouts = job.steps.filter((step) => step.uses && step.uses.startsWith("actions/checkout@"))
+    if (checkouts.length !== 1) {
+      add("workflow-drift", job.id, `job ${job.id} needs exactly one pinned actions/checkout step`)
+    } else if (
+      checkouts[0].with?.["fetch-depth"] !== "0" ||
+      checkouts[0].with?.["persist-credentials"] !== "false"
+    ) {
+      add(
+        "workflow-drift",
+        job.id,
+        `checkout in ${job.id} must set fetch-depth: 0 and persist-credentials: false`,
+      )
+    }
+    const setupNodes = job.steps.filter((step) => step.uses && step.uses.startsWith("actions/setup-node@"))
+    if (setupNodes.length !== 1) {
+      add("workflow-node-setup", job.id, `job ${job.id} needs exactly one pinned actions/setup-node step`)
+    } else if (String(setupNodes[0].with?.["node-version"] ?? "") !== nodeVersion) {
+      add(
+        "workflow-node-setup",
+        job.id,
+        `job ${job.id} setup-node must set node-version: ${nodeVersion}`,
+      )
+    }
+
+    for (let index = 0; index < job.steps.length; index++) {
+      const step = job.steps[index]
+      const label = workflowStepLabel(step, index)
+      if (step.continueOnError !== null) {
+        add(
+          "workflow-drift",
+          `${job.id}:${label}`,
+          `continue-on-error is forbidden on ${job.id} step ${label}`,
+        )
+      }
+      if (step.timeoutMinutes !== null && !validWorkflowTimeout(step.timeoutMinutes)) {
+        add(
+          "workflow-timeout",
+          `${job.id}:${label}`,
+          `step timeout-minutes must be between 1 and 60, found ${step.timeoutMinutes}`,
+        )
+      }
+      if (step.if !== null) {
+        const allowedCondition =
+          workJobs.includes(job.id) &&
+          specConditional &&
+          job.id === specConditional.job &&
+          step.name === "Spec contract for changed specs" &&
+          step.if === specConditional.if
+        if (!allowedCondition) {
+          add(
+            "workflow-drift",
+            `${job.id}:${label}`,
+            `workflow step must not be conditional (if: ${step.if})`,
+          )
+        }
+      }
+      if (step.uses && !step.uses.startsWith("./")) {
+        const at = step.uses.lastIndexOf("@")
+        const name = at > 0 ? step.uses.slice(0, at) : step.uses
+        const ref = at > 0 ? step.uses.slice(at + 1) : ""
+        if (!/^[0-9a-fA-F]{40}$/.test(ref)) {
+          add(
+            "workflow-action-pin",
+            `${job.id}:${name}`,
+            `action ${step.uses} must be pinned to a 40-hex commit SHA`,
+          )
+        } else {
+          if (!step.usesComment || !/\bv?\d+\.\d+(?:\.\d+)?\b/.test(step.usesComment)) {
+            add(
+              "workflow-action-pin",
+              `${job.id}:${name}`,
+              `pinned action ${name} needs a readable version comment`,
+            )
+          }
+          if (!/^actions\/(checkout|setup-node)@/.test(step.uses)) {
+            add(
+              "workflow-action-pin",
+              `${job.id}:${name}`,
+              `unexpected action ${name}; only pinned actions/checkout and actions/setup-node are allowed`,
+            )
+          }
+        }
+      }
+    }
+
+    if (workJobs.includes(job.id)) {
+      if (job.if !== null) {
+        add("workflow-drift", job.id, `work job ${job.id} must be unconditional (no if)`)
+      }
+      if (job.needs.length > 0) {
+        add("workflow-drift", job.id, `work job ${job.id} must not declare needs (parallel)`)
+      }
+      const installCount = job.steps.filter(
+        (step) => step.run && workflowRunLines(step.run).includes(installCommand),
+      ).length
+      if (installJobs.includes(job.id) && installCount !== 1) {
+        add(
+          "workflow-drift",
+          job.id,
+          `work job ${job.id} must run ${installCommand} exactly once, found ${installCount}`,
+        )
+      }
+      if (!installJobs.includes(job.id) && installCount !== 0) {
+        add("workflow-drift", job.id, `work job ${job.id} must not run install command`)
+      }
+    }
+  }
+
+  const aggregate = jobById.get(aggregateId)
+  if (aggregate) {
+    if (aggregate.name !== aggregateSpec.name) {
+      add(
+        "workflow-aggregate",
+        aggregateId,
+        `aggregate job name must be ${aggregateSpec.name}, found ${aggregate.name ?? "(none)"}`,
+      )
+    }
+    if (aggregate.if !== aggregateSpec.if) {
+      add(
+        "workflow-aggregate",
+        aggregateId,
+        `aggregate job ${aggregateId} must have if: ${aggregateSpec.if}, found ${aggregate.if ?? "(none)"}`,
+      )
+    }
+    const expectedNeeds = aggregateSpec.needs ?? workJobs
+    const needs = aggregate.needs ?? []
+    const uniqueNeeds = new Set(needs)
+    if (
+      needs.length !== expectedNeeds.length ||
+      uniqueNeeds.size !== expectedNeeds.length ||
+      expectedNeeds.some((id) => !uniqueNeeds.has(id))
+    ) {
+      add(
+        "workflow-aggregate",
+        aggregateId,
+        `aggregate needs must list every work job exactly once: ${expectedNeeds.join(", ")}`,
+      )
+    }
+    if (!aggregate.hasSteps || aggregate.steps.length === 0) {
+      add("workflow-aggregate", aggregateId, "aggregate job must declare its fail-closed steps")
+    }
+    const failStep = aggregate.steps.find((step) => step.run === aggregateSpec.run)
+    if (!failStep) {
+      add(
+        "workflow-aggregate",
+        aggregateId,
+        `aggregate job must include fail-closed result check: ${aggregateSpec.run}`,
+      )
+    } else {
+      if (failStep.if !== null) {
+        add("workflow-aggregate", aggregateId, "aggregate fail-closed step must be unconditional")
+      }
+      const env = failStep.env ?? {}
+      const resultEntries = Object.entries(aggregateSpec.results ?? {})
+      const expectedEnvKeys = resultEntries.map(([key]) => key)
+      for (const key of Object.keys(env)) {
+        if (!expectedEnvKeys.includes(key)) {
+          add("workflow-aggregate", aggregateId, `unexpected aggregate env var ${key}`)
+        }
+      }
+      for (const [envKey, jobId] of resultEntries) {
+        const expectedValue = `\${{ needs.${jobId}.result }}`
+        if (env[envKey] !== expectedValue) {
+          add(
+            "workflow-aggregate",
+            aggregateId,
+            `aggregate env ${envKey} must be ${expectedValue}, found ${env[envKey] ?? "(none)"}`,
+          )
+        }
+      }
+      for (const key of expectedEnvKeys) {
+        if (!String(aggregateSpec.run).includes(`test "$${key}" = success`)) {
+          add(
+            "workflow-aggregate",
+            aggregateId,
+            `fail-closed aggregate run must test ${key} equals success`,
+          )
+        }
+      }
+      if (/\$\{\{/.test(String(failStep.run ?? ""))) {
+        add("workflow-aggregate", aggregateId, "aggregate fail-closed run must not interpolate expressions")
+      }
+      for (const [key, value] of Object.entries(env)) {
+        if (/\$\{\{\s*(?:github|inputs)\./.test(String(value))) {
+          add(
+            "workflow-aggregate",
+            aggregateId,
+            `aggregate env ${key} must not interpolate untrusted event/input values`,
+          )
+        }
+      }
+    }
+    for (let index = 0; index < aggregate.steps.length; index++) {
+      const step = aggregate.steps[index]
+      if (step.run && (!failStep || step !== failStep)) {
+        add(
+          "workflow-drift",
+          `${aggregateId}:${workflowStepLabel(step, index)}`,
+          `unexpected command in aggregate job ${aggregateId}: ${workflowRunLines(step.run)[0] ?? ""}`,
+        )
+      }
+      for (const [key, value] of Object.entries(step.env ?? {})) {
+        if (/\$\{\{\s*(?:github|inputs)\./.test(String(value))) {
+          add(
+            "workflow-aggregate",
+            aggregateId,
+            `aggregate step env ${key} must not interpolate untrusted event/input values`,
+          )
+        }
+      }
+    }
+  }
+
+  const expectedSteps = Array.isArray(spec.steps) ? spec.steps : []
+  const expectedRunLines = new Set()
+  const expectedInlineNames = new Set()
+  for (const stepSpec of expectedSteps) {
+    const entry = entryById.get(stepSpec.entry)
+    if (!entry) continue
+    if (!Array.isArray(entry.profiles) || !entry.profiles.includes("ci")) {
+      add("intentional-difference-mismatch", stepSpec.entry, "workflow step entry lacks the ci profile")
+    }
+    if (stepSpec.inlineStep) {
+      expectedInlineNames.add(stepSpec.inlineStep)
+      const matches = []
+      for (const job of workflow.jobs) {
+        for (const step of job.steps) {
+          if (step.name === stepSpec.inlineStep) matches.push({ job, step })
+        }
+      }
+      if (matches.length === 0) {
+        add("workflow-drift", stepSpec.entry, `missing workflow step ${stepSpec.inlineStep}`)
+        continue
+      }
+      if (matches.length > 1) {
+        add(
+          "workflow-drift",
+          stepSpec.entry,
+          `workflow step ${stepSpec.inlineStep} appears ${matches.length} times`,
+        )
+      }
+      for (const actual of matches) {
+        if (actual.job.id !== stepSpec.job) {
+          add(
+            "workflow-drift",
+            stepSpec.entry,
+            `workflow step ${stepSpec.inlineStep} must run in job ${stepSpec.job}, found in ${actual.job.id}`,
+          )
+        }
+        if (actual.step.continueOnError !== null) {
+          add("workflow-drift", stepSpec.entry, `continue-on-error is set on ${stepSpec.inlineStep}`)
+        }
+        for (const snippet of entry.inlineWorkflow?.requiredSnippets ?? []) {
+          if (!String(actual.step.run ?? "").includes(snippet)) {
+            add(
+              "workflow-drift",
+              stepSpec.entry,
+              `workflow step ${stepSpec.inlineStep} is missing snippet ${snippet}`,
+            )
+          }
+        }
+      }
+      continue
+    }
+    const expectedRun = stepSpec.run ?? renderShellCommand(argvFor(entry, stepSpec.profile ?? null))
+    const expectedLines = workflowRunLines(expectedRun)
+    for (const line of expectedLines) expectedRunLines.add(line)
+    const matches = []
+    for (const job of workflow.jobs) {
+      for (const step of job.steps) {
+        if (workflowStepMatches(step, expectedRun)) matches.push({ job, step })
+      }
+    }
+    const commandLine = expectedLines[0] ?? expectedRun
+    let lineCount = 0
+    for (const job of workflow.jobs) {
+      for (const step of job.steps) {
+        if (!step.run) continue
+        lineCount += workflowRunLines(step.run).filter((line) => line === commandLine).length
+      }
+    }
+    if (lineCount === 0) {
+      add("workflow-drift", stepSpec.entry, `missing required workflow command: ${expectedRun}`)
+      continue
+    }
+    if (lineCount > 1) {
+      add(
+        "workflow-drift",
+        stepSpec.entry,
+        `workflow command must run exactly once, found ${lineCount} copies: ${expectedRun}`,
+      )
+    }
+    for (const actual of matches) {
+      if (actual.job.id !== stepSpec.job) {
+        add(
+          "workflow-drift",
+          stepSpec.entry,
+          `workflow command must run in job ${stepSpec.job}, found in ${actual.job.id}: ${expectedRun}`,
+        )
+      }
+      if (actual.step.continueOnError !== null) {
+        add("workflow-drift", stepSpec.entry, "continue-on-error is set on a required workflow step")
+      }
+      if (stepSpec.if) {
+        if (actual.step.if !== stepSpec.if) {
+          add(
+            "workflow-drift",
+            stepSpec.entry,
+            `expected if: ${stepSpec.if}, found ${actual.step.if ?? "(none)"}`,
+          )
+        }
+      } else if (actual.step.if !== null) {
+        add(
+          "workflow-drift",
+          stepSpec.entry,
+          `required workflow step must be unconditional, found if: ${actual.step.if}`,
+        )
+      }
+      for (const [key, value] of Object.entries(stepSpec.env ?? {})) {
+        if (actual.step.env?.[key] !== value) {
+          add(
+            "workflow-drift",
+            stepSpec.entry,
+            `expected env ${key}: ${value}, found ${actual.step.env?.[key] ?? "(none)"}`,
+          )
+        }
+      }
+    }
+  }
+
+  const allowedLines = new Set(expectedRunLines)
+  for (const command of spec.informationalCommands ?? []) allowedLines.add(command)
+  for (const job of workflow.jobs) {
+    if (job.id === aggregateId) continue
+    for (let index = 0; index < job.steps.length; index++) {
+      const step = job.steps[index]
+      if (!step.run) continue
+      if (step.name && expectedInlineNames.has(step.name)) continue
+      const label = workflowStepLabel(step, index)
+      for (const line of workflowRunLines(step.run)) {
+        if (line === installCommand && installJobs.includes(job.id)) continue
+        if (allowedLines.has(line)) continue
+        add("workflow-drift", `${job.id}:${label}`, `unexpected workflow command: ${line}`)
+      }
+    }
+  }
+
+  findings.sort(
+    (a, b) =>
+      stringCompare(a.rule, b.rule) ||
+      stringCompare(a.subject, b.subject) ||
+      stringCompare(a.message, b.message),
+  )
+  return findings
+}
+
 /** Return a catalog entry by id, or null when absent. */
 export function checkById(id, checks = CHECKS) {
   return checks.find((entry) => entry.id === id) ?? null
@@ -867,10 +1407,150 @@ function isSkippable(line) {
   return !trimmed || trimmed.startsWith("#")
 }
 
+function splitComment(line) {
+  let single = false
+  let double = false
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i]
+    if (char === "'" && !double) single = !single
+    else if (char === '"' && !single) double = !double
+    else if (char === "#" && !single && !double && (i === 0 || /\s/.test(line[i - 1]))) {
+      return { code: line.slice(0, i), comment: line.slice(i + 1).trim() }
+    }
+  }
+  return { code: line, comment: "" }
+}
+
+function stripQuotes(value) {
+  const text = String(value ?? "").trim()
+  if (
+    text.length >= 2 &&
+    ((text.startsWith('"') && text.endsWith('"')) ||
+      (text.startsWith("'") && text.endsWith("'")))
+  ) {
+    return text.slice(1, -1)
+  }
+  return text
+}
+
+function parseListValue(value) {
+  const trimmed = String(value ?? "").trim()
+  if (!trimmed) return []
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+    return trimmed
+      .slice(1, -1)
+      .split(",")
+      .map((part) => stripQuotes(part))
+      .filter(Boolean)
+  }
+  return trimmed
+    .split(",")
+    .map((part) => stripQuotes(part))
+    .filter(Boolean)
+}
+
+function parsePermissionEntries(lines, index, parentIndent, inlineValue) {
+  const entries = []
+  const value = String(inlineValue ?? "").trim()
+  if (value) {
+    if (value.startsWith("{") && value.endsWith("}")) {
+      for (const part of value.slice(1, -1).split(",")) {
+        const trimmed = part.trim()
+        const match = trimmed.match(/^([A-Za-z0-9_-]+)\s*:\s*(.+)$/)
+        if (match) entries.push({ scope: match[1], value: stripQuotes(match[2]) })
+      }
+    } else {
+      entries.push({ scope: "(all)", value: stripQuotes(value) })
+    }
+    return entries
+  }
+  let childIndent = null
+  for (let i = index + 1; i < lines.length; i++) {
+    const raw = lines[i]
+    if (isSkippable(raw)) continue
+    const indent = indentOf(raw)
+    if (indent <= parentIndent) break
+    if (childIndent === null) childIndent = indent
+    if (indent !== childIndent) continue
+    const match = splitComment(raw).code.trim().match(/^([A-Za-z0-9_-]+)\s*:\s*(.+)$/)
+    if (match) entries.push({ scope: match[1], value: stripQuotes(match[2]) })
+  }
+  return entries
+}
+
+function parseOnTriggers(lines, startIndex, baseIndent) {
+  const triggers = new Map()
+  const line = lines[startIndex]
+  const codeLine = splitComment(line).code
+  const colon = codeLine.indexOf(":")
+  const after = colon >= 0 ? codeLine.slice(colon + 1).trim() : ""
+  if (after) {
+    for (const name of parseListValue(after)) {
+      triggers.set(name, { nestedKeys: new Set(), inline: "" })
+    }
+    return triggers
+  }
+  let childIndent = null
+  let currentTrigger = null
+  for (let i = startIndex + 1; i < lines.length; i++) {
+    const raw = lines[i]
+    if (isSkippable(raw)) continue
+    const indent = indentOf(raw)
+    if (indent <= baseIndent) break
+    if (childIndent === null) childIndent = indent
+    const code = splitComment(raw).code.trim()
+    if (indent === childIndent) {
+      if (code.startsWith("- ")) {
+        const name = stripQuotes(code.slice(2).split(":")[0])
+        if (name) triggers.set(name, { nestedKeys: new Set(), inline: "" })
+        currentTrigger = null
+        continue
+      }
+      const match = code.match(/^([A-Za-z0-9_-]+):(?:\s*(.*))?$/)
+      if (!match) {
+        currentTrigger = null
+        continue
+      }
+      currentTrigger = match[1]
+      if (!triggers.has(currentTrigger)) {
+        triggers.set(currentTrigger, { nestedKeys: new Set(), inline: match[2]?.trim() ?? "" })
+      } else {
+        triggers.get(currentTrigger).inline = match[2]?.trim() ?? ""
+      }
+      continue
+    }
+    if (currentTrigger && indent > childIndent) {
+      const nested = code.match(/^([A-Za-z0-9_-]+):/)
+      if (nested) triggers.get(currentTrigger).nestedKeys.add(nested[1])
+    }
+  }
+  return triggers
+}
+
+function parseNeedsValue(lines, index, propertyIndent, inlineValue) {
+  const value = String(inlineValue ?? "").trim()
+  if (value) return parseListValue(value)
+  const needs = []
+  let childIndent = null
+  for (let i = index + 1; i < lines.length; i++) {
+    const raw = lines[i]
+    if (isSkippable(raw)) continue
+    const indent = indentOf(raw)
+    if (indent <= propertyIndent) break
+    if (childIndent === null) childIndent = indent
+    if (indent !== childIndent) continue
+    const code = splitComment(raw).code.trim()
+    if (code.startsWith("- ")) needs.push(stripQuotes(code.slice(2)))
+  }
+  return needs
+}
+
 function parseStepLines(itemLines, stepIndent) {
   const fieldIndent = stepIndent + 2
   const fields = {}
   const env = {}
+  const withFields = {}
+  let usesComment = ""
   let i = 0
   if (itemLines.length) {
     const first = itemLines[0]
@@ -889,14 +1569,22 @@ function parseStepLines(itemLines, stepIndent) {
       i++
       continue
     }
-    const match = line.trim().match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+    const { code, comment } = splitComment(line)
+    const trimmedCode = code.trim()
+    const match = trimmedCode.match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
     if (!match) {
       i++
       continue
     }
     const key = match[1]
     const value = match[2].trim()
-    if (value === "|" || value === ">") {
+    if (key === "uses") {
+      fields.uses = stripQuotes(value)
+      usesComment = comment
+      i++
+      continue
+    }
+    if (key === "run" && ["|", ">", "|-", ">-"].includes(value)) {
       const block = []
       i++
       while (i < itemLines.length) {
@@ -907,10 +1595,14 @@ function parseStepLines(itemLines, stepIndent) {
       }
       const nonEmpty = block.filter((entry) => entry.trim())
       const minIndent = nonEmpty.length ? Math.min(...nonEmpty.map(indentOf)) : fieldIndent + 2
-      fields[key] = block.map((entry) => entry.slice(minIndent)).join("\n").replace(/\s+$/, "")
+      fields[key] = block
+        .map((entry) => entry.slice(minIndent))
+        .join("\n")
+        .replace(/\s+$/, "")
       continue
     }
-    if (key === "env" && value === "") {
+    if ((key === "env" || key === "with") && value === "") {
+      const target = key === "env" ? env : withFields
       i++
       while (i < itemLines.length) {
         const next = itemLines[i]
@@ -919,83 +1611,204 @@ function parseStepLines(itemLines, stepIndent) {
           continue
         }
         if (indentOf(next) <= fieldIndent) break
-        const envMatch = next.trim().match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
-        if (envMatch) env[envMatch[1]] = envMatch[2].trim()
+        const nested = splitComment(next).code.trim().match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+        if (nested) target[nested[1]] = stripQuotes(nested[2])
         i++
       }
       continue
     }
-    fields[key] = value
+    fields[key] = key === "run" ? value : stripQuotes(value)
     i++
   }
   return {
     name: fields.name ?? null,
     uses: fields.uses ?? null,
+    usesComment: usesComment || null,
     run: fields.run ?? null,
     if: fields.if ?? null,
     continueOnError: fields["continue-on-error"] ?? null,
+    timeoutMinutes: fields["timeout-minutes"] ?? null,
     env,
+    with: withFields,
   }
+}
+
+function parseJobDefinition(id, jobLines, jobIndent) {
+  const propertyIndent = jobIndent + 2
+  const job = {
+    id,
+    name: null,
+    runsOn: null,
+    if: null,
+    needs: [],
+    timeoutMinutes: null,
+    continueOnError: null,
+    hasPermissions: false,
+    permissions: [],
+    strategy: false,
+    matrix: false,
+    hasSteps: false,
+    steps: [],
+  }
+  let stepsIndex = -1
+  for (let k = 0; k < jobLines.length; k++) {
+    const raw = jobLines[k]
+    if (isSkippable(raw)) continue
+    const indent = indentOf(raw)
+    const { code } = splitComment(raw)
+    const trimmedCode = code.trim()
+    if (indent > propertyIndent && /^matrix:/.test(trimmedCode)) job.matrix = true
+    if (indent !== propertyIndent) continue
+    const match = trimmedCode.match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+    if (!match) continue
+    const key = match[1]
+    const value = match[2].trim()
+    if (key === "steps") {
+      job.hasSteps = true
+      if (stepsIndex < 0) stepsIndex = k
+    } else if (key === "needs") {
+      job.needs = parseNeedsValue(jobLines, k, propertyIndent, value)
+    } else if (key === "permissions") {
+      job.hasPermissions = true
+      job.permissions = parsePermissionEntries(jobLines, k, propertyIndent, value)
+    } else if (key === "runs-on") {
+      job.runsOn = value || "(block)"
+    } else if (key === "if") {
+      job.if = value
+    } else if (key === "timeout-minutes") {
+      job.timeoutMinutes = value
+    } else if (key === "continue-on-error") {
+      job.continueOnError = value
+    } else if (key === "strategy") {
+      job.strategy = true
+      if (/matrix/.test(value)) job.matrix = true
+    } else if (key === "matrix") {
+      job.matrix = true
+    } else if (key === "name") {
+      job.name = value
+    }
+  }
+  if (stepsIndex >= 0) {
+    const items = []
+    let current = null
+    let stepIndent = null
+    for (let k = stepsIndex + 1; k < jobLines.length; k++) {
+      const raw = jobLines[k]
+      if (isSkippable(raw)) {
+        if (current) current.push(raw)
+        continue
+      }
+      const indent = indentOf(raw)
+      if (indent <= propertyIndent) break
+      if (stepIndent === null) stepIndent = indent
+      const trimmed = raw.trimStart()
+      if (indent === stepIndent && trimmed.startsWith("- ")) {
+        if (current) items.push(current)
+        current = [raw]
+        continue
+      }
+      if (current) current.push(raw)
+    }
+    if (current) items.push(current)
+    job.steps = items.map((item) => parseStepLines(item, stepIndent ?? propertyIndent + 2))
+  }
+  return job
+}
+
+/**
+ * Parse the jobs, top-level triggers and permissions of a GitHub Actions
+ * workflow text. Pure text-in / data-out; no filesystem, process or execution.
+ */
+export function parseWorkflowJobs(text) {
+  const lines = String(text ?? "").split(/\r?\n/)
+  let onIndex = -1
+  let permissionsIndex = -1
+  let jobsIndex = -1
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]
+    if (isSkippable(raw)) continue
+    if (indentOf(raw) !== 0) continue
+    const code = splitComment(raw).code.trim()
+    const match = code.match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+    if (!match) continue
+    if (match[1] === "on" && onIndex < 0) onIndex = i
+    else if (match[1] === "permissions" && permissionsIndex < 0) permissionsIndex = i
+    else if (match[1] === "jobs" && jobsIndex < 0) jobsIndex = i
+  }
+  const triggers = onIndex >= 0 ? parseOnTriggers(lines, onIndex, indentOf(lines[onIndex])) : new Map()
+  let permissions = null
+  if (permissionsIndex >= 0) {
+    const inline = splitComment(lines[permissionsIndex]).code.match(/^permissions:\s*(.*)$/)
+    permissions = parsePermissionEntries(
+      lines,
+      permissionsIndex,
+      indentOf(lines[permissionsIndex]),
+      inline ? inline[1] : "",
+    )
+  }
+  const jobs = []
+  let found = false
+  if (jobsIndex >= 0) {
+    found = true
+    const jobsIndent = indentOf(lines[jobsIndex])
+    let headerIndent = null
+    let i = jobsIndex + 1
+    while (i < lines.length) {
+      const raw = lines[i]
+      if (isSkippable(raw)) {
+        i++
+        continue
+      }
+      const indent = indentOf(raw)
+      if (indent <= jobsIndent) break
+      if (headerIndent === null) headerIndent = indent
+      if (indent !== headerIndent) {
+        i++
+        continue
+      }
+      const match = splitComment(raw).code.trim().match(/^([A-Za-z0-9_-]+):\s*(.*)$/)
+      if (!match) {
+        i++
+        continue
+      }
+      const id = match[1]
+      let j = i + 1
+      const jobLines = []
+      while (j < lines.length) {
+        const next = lines[j]
+        if (isSkippable(next)) {
+          jobLines.push(next)
+          j++
+          continue
+        }
+        const nextIndent = indentOf(next)
+        if (nextIndent <= jobsIndent) break
+        if (nextIndent === headerIndent) break
+        jobLines.push(next)
+        j++
+      }
+      jobs.push(parseJobDefinition(id, jobLines, headerIndent))
+      i = j
+    }
+  }
+  return { found, triggers, permissions, jobs }
 }
 
 /** Parse the steps of the `validate` job from a GitHub Actions workflow text. */
 export function parseWorkflowValidateJob(text) {
-  const lines = String(text ?? "").split(/\r?\n/)
-  let jobsLine = -1
-  for (let i = 0; i < lines.length; i++) {
-    if (/^\s*jobs:\s*$/.test(lines[i])) {
-      jobsLine = i
-      break
-    }
+  const workflow = parseWorkflowJobs(text)
+  const job = workflow.jobs.find((item) => item.id === "validate")
+  if (!workflow.found || !job) return { found: false, job: null, steps: [] }
+  return {
+    found: true,
+    job: "validate",
+    steps: job.steps,
+    name: job.name,
+    if: job.if,
+    needs: job.needs,
+    runsOn: job.runsOn,
+    timeoutMinutes: job.timeoutMinutes,
   }
-  if (jobsLine < 0) return { found: false, job: null, steps: [] }
-  const jobsIndent = indentOf(lines[jobsLine])
-  let validateLine = -1
-  for (let i = jobsLine + 1; i < lines.length; i++) {
-    const line = lines[i]
-    if (isSkippable(line)) continue
-    const indent = indentOf(line)
-    if (indent <= jobsIndent) break
-    if (/^\s*validate:\s*$/.test(line)) {
-      validateLine = i
-      break
-    }
-  }
-  if (validateLine < 0) return { found: false, job: null, steps: [] }
-  const jobIndent = indentOf(lines[validateLine])
-  const jobLines = []
-  for (let i = validateLine + 1; i < lines.length; i++) {
-    const line = lines[i]
-    if (!isSkippable(line) && indentOf(line) <= jobIndent) break
-    jobLines.push(line)
-  }
-  const stepsIndex = jobLines.findIndex((line) => /^\s*steps:\s*$/.test(line))
-  if (stepsIndex < 0) return { found: true, job: "validate", steps: [] }
-  const stepsIndent = indentOf(jobLines[stepsIndex])
-  const items = []
-  let current = null
-  let stepIndent = null
-  for (let i = stepsIndex + 1; i < jobLines.length; i++) {
-    const line = jobLines[i]
-    if (isSkippable(line)) {
-      if (current) current.push(line)
-      continue
-    }
-    const indent = indentOf(line)
-    const trimmed = line.trimStart()
-    if (trimmed.startsWith("- ")) {
-      if (stepIndent === null) stepIndent = indent
-      if (indent === stepIndent) {
-        if (current) items.push(current)
-        current = [line]
-        continue
-      }
-    }
-    if (current) current.push(line)
-  }
-  if (current) items.push(current)
-  const steps = items.map((item) => parseStepLines(item, stepIndent ?? stepsIndent + 2))
-  return { found: true, job: "validate", steps }
 }
 
 /** Parse the deterministic commands and set -e from the pre-commit hook. */
@@ -1450,95 +2263,28 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
     }
   }
 
-  // Workflow validate job: mandatory steps, no continue-on-error, PR-only spec step.
-  const workflow = parseWorkflowValidateJob(sources.workflowText)
-  const expectedCommandLines = new Set(catalog.workflow?.informationalCommands ?? [])
-  expectedCommandLines.add(SETUP.ciInstall.argv.join(" "))
-  const inlineSteps = new Map()
-  if (!workflow.found) {
-    add("workflow-drift", "validate", "workflow has no validate job")
-  } else {
-    const workflowSteps = catalog.workflow?.steps ?? []
-    for (const step of workflowSteps) {
-      if (step.inlineStep) {
-        const entry = entryById.get(step.entry)
-        inlineSteps.set(step.inlineStep, entry)
-        const actual = workflow.steps.find((item) => item.name === step.inlineStep)
-        if (!actual) {
-          add("workflow-drift", step.entry, `missing workflow step ${step.inlineStep}`)
-          continue
-        }
-        if (actual.continueOnError && !/^false$/i.test(actual.continueOnError.trim())) {
-          add("workflow-drift", step.entry, `continue-on-error is set on ${step.inlineStep}`)
-        }
-        for (const snippet of entry?.inlineWorkflow?.requiredSnippets ?? []) {
-          if (!String(actual.run ?? "").includes(snippet)) {
-            add("workflow-drift", step.entry, `workflow step ${step.inlineStep} is missing snippet ${snippet}`)
-          }
-        }
-        continue
-      }
-      const entry = entryById.get(step.entry)
-      if (!entry) continue
-      if (!Array.isArray(entry.profiles) || !entry.profiles.includes("ci")) {
-        add("intentional-difference-mismatch", entry.id, "workflow step entry lacks the ci profile")
-      }
-      const expectedRun = step.run ?? renderShellCommand(argvFor(entry, step.profile ?? null))
-      const expectedLines = expectedRun.split("\n").map((line) => line.trim()).filter(Boolean)
-      if (expectedLines.length === 1) expectedCommandLines.add(expectedLines[0])
-      else for (const line of expectedLines) expectedCommandLines.add(line)
-      const actual = workflow.steps.find((item) => {
-        if (!item.run) return false
-        const lines = item.run.split("\n").map((line) => line.trim()).filter(Boolean)
-        return lines.length === 1 && lines[0] === expectedRun ? true : lines.includes(expectedRun)
-      })
-      if (!actual) {
-        add("workflow-drift", entry.id, `missing required workflow command: ${expectedRun}`)
-        continue
-      }
-      if (actual.continueOnError && !/^false$/i.test(actual.continueOnError.trim())) {
-        add("workflow-drift", entry.id, "continue-on-error is set on a required workflow step")
-      }
-      if (step.if) {
-        if (actual.if !== step.if) {
-          add("workflow-drift", entry.id, `expected if: ${step.if}, found ${actual.if ?? "(none)"}`)
-        }
-      } else if (actual.if) {
-        add("workflow-drift", entry.id, `required workflow step must be unconditional, found if: ${actual.if}`)
-      }
-      for (const [key, value] of Object.entries(step.env ?? {})) {
-        if (actual.env?.[key] !== value) {
-          add("workflow-drift", entry.id, `expected env ${key}: ${value}, found ${actual.env?.[key] ?? "(none)"}`)
-        }
-      }
-    }
+  // Multi-job Linux CI workflow: platform invariants, command ownership,
+  // exact-once parity, install per work job and fail-closed aggregate status.
+  const platformFindings = validateWorkflowPlatform(sources.workflowText, catalog)
+  for (const finding of platformFindings) findings.push(finding)
 
-    const workflowEntryIds = new Set(
-      (catalog.workflow?.steps ?? []).filter((step) => step.entry).map((step) => step.entry),
-    )
-    for (const entry of entryById.values()) {
-      if (!Array.isArray(entry.profiles) || !entry.profiles.includes("ci")) continue
-      const directly = workflowEntryIds.has(entry.id)
-      const indirectly = entry.via && workflowEntryIds.has(entry.via)
-      if (!directly && !indirectly) {
-        add(
-          "intentional-difference-mismatch",
-          entry.id,
-          "declares ci profile but is not represented in the workflow",
-        )
-      }
-    }
-
-    for (const actual of workflow.steps) {
-      if (!actual.run) continue
-      if (actual.name && inlineSteps.has(actual.name)) continue
-      const lines = actual.run.split("\n").map((line) => line.trim()).filter(Boolean)
-      for (const line of lines) {
-        if (expectedCommandLines.has(line)) continue
-        add("workflow-drift", actual.name ?? "step", `unexpected workflow command: ${line}`)
-      }
+  const workflowEntryIdsCatalog = new Set(
+    (catalog.workflow?.steps ?? []).filter((step) => step.entry).map((step) => step.entry),
+  )
+  for (const entry of entryById.values()) {
+    if (!Array.isArray(entry.profiles) || !entry.profiles.includes("ci")) continue
+    const directly = workflowEntryIdsCatalog.has(entry.id)
+    const indirectly = entry.via && workflowEntryIdsCatalog.has(entry.via)
+    if (!directly && !indirectly) {
+      add(
+        "intentional-difference-mismatch",
+        entry.id,
+        "declares ci profile but is not represented in the workflow",
+      )
     }
   }
+  const workflowDocument = parseWorkflowJobs(sources.workflowText)
+  const workflowActualSteps = workflowDocument.jobs.flatMap((job) => job.steps)
 
   // Explicit intentional-difference assertions matched to actual files.
   const workflowEntryIds = new Set((catalog.workflow?.steps ?? []).map((step) => step.entry))
@@ -1558,7 +2304,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
   }
   const specStep = (catalog.workflow?.steps ?? []).find((step) => step.entry === "spec-check")
   const changedStep = (catalog.workflow?.steps ?? []).find((step) => step.entry === "check-changed-specs")
-  const actualSpecStep = workflow.steps.find((step) => step.name === "Spec contract for changed specs")
+  const actualSpecStep = workflowActualSteps.find((step) => step.name === "Spec contract for changed specs")
   if (
     specStep ||
     !changedStep ||
@@ -1602,7 +2348,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
   if (
     !pipelineLint.includes(silentInstall) ||
     !hookInstallText.includes(silentInstall) ||
-    !workflow.steps.some((step) => step.run && step.run.split(/\r?\n/).map((l) => l.trim()).includes(ciInstall))
+    !workflowActualSteps.some((step) => step.run && step.run.split(/\r?\n/).map((l) => l.trim()).includes(ciInstall))
   ) {
     add("intentional-difference-mismatch", "install-variants", "install command variants drifted from the catalog")
   }

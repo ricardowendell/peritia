@@ -32,8 +32,10 @@ import {
   checkById,
   parseHookCommands,
   parsePipelineGates,
+  parseWorkflowJobs,
   parseWorkflowValidateJob,
   validateCatalog,
+  validateWorkflowPlatform,
 } from "./check-catalog.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -373,15 +375,25 @@ test("the real repository passes catalog validation deterministically", () => {
   assert.match(help.stdout, /Usage: node scripts\/check-catalog\.mjs/)
 })
 
-test("workflow mandates typecheck and catalog validation without continue-on-error and delegates changed specs", () => {
+test("workflow partitions mandatory commands across Linux jobs behind fail-closed validate", () => {
   const text = readFileSync(join(REPO, ".github/workflows/skills.yml"), "utf8")
-  const parsed = parseWorkflowValidateJob(text)
-  assert.equal(parsed.found, true)
-  const runSteps = parsed.steps.filter((step) => step.run)
-  const find = (command) => runSteps.find((step) => step.run.split("\n").map((line) => line.trim()).includes(command))
+  const doc = parseWorkflowJobs(text)
+  assert.equal(doc.found, true)
+  assert.deepEqual(doc.jobs.map((job) => job.id), ["static", "tests", "release", "validate"])
+  const lines = (run) =>
+    String(run ?? "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+  const allSteps = doc.jobs.flatMap((job) => job.steps.map((step) => ({ job, step })))
+  const runSteps = allSteps.filter(({ step }) => step.run)
+  const countLine = (command) =>
+    runSteps.reduce(
+      (total, { step }) => total + lines(step.run).filter((line) => line === command).length,
+      0,
+    )
 
   for (const required of [
-    "npm ci --ignore-scripts --no-audit --no-fund",
     "npm run boundaries",
     "node scripts/validate-skills.mjs --root skills",
     "node scripts/eval.mjs check --root skills",
@@ -398,23 +410,60 @@ test("workflow mandates typecheck and catalog validation without continue-on-err
     "node scripts/check-sensor-parity.mjs",
     "node scripts/check-consumer-smoke.mjs",
   ]) {
-    const step = find(required)
+    assert.equal(countLine(required), 1, `workflow must run ${required} exactly once`)
+    const step = runSteps.find(({ step: item }) => lines(item.run).includes(required))
     assert.ok(step, `missing workflow command: ${required}`)
-    assert.notEqual(step.continueOnError, "true", `${required} must not continue on error`)
+    assert.equal(step.step.continueOnError, null, `${required} must not continue on error`)
+    assert.equal(step.step.if, null, `${required} must be unconditional`)
   }
 
-  const specStep = parsed.steps.find((step) => step.name === "Spec contract for changed specs")
+  const install = "npm ci --ignore-scripts --no-audit --no-fund"
+  assert.equal(countLine(install), 3, "each parallel work job installs the pinned lockfile once")
+  for (const job of doc.jobs.filter((item) => ["static", "tests", "release"].includes(item.id))) {
+    const installs = job.steps.filter((step) => step.run && lines(step.run).includes(install))
+    assert.equal(installs.length, 1, `${job.id} must run install once`)
+    assert.equal(job.runsOn, "ubuntu-24.04")
+    assert.equal(job.timeoutMinutes !== null, true)
+  }
+
+  const specStep = allSteps.find(({ step }) => step.name === "Spec contract for changed specs")
   assert.ok(specStep)
-  assert.equal(specStep.if, "github.event_name == 'pull_request'")
-  assert.equal(specStep.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}")
-  assert.equal(specStep.run, 'node scripts/check-changed-specs.mjs --base "$BASE_SHA"')
+  assert.equal(specStep.job.id, "static")
+  assert.equal(specStep.step.if, "github.event_name == 'pull_request'")
+  assert.equal(specStep.step.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}")
+  assert.equal(specStep.step.run, 'node scripts/check-changed-specs.mjs --base "$BASE_SHA"')
   assert.doesNotMatch(text, /for spec in \$changed/)
   assert.doesNotMatch(text, /echo "no base commit; spec-check skipped"/)
 
-  const thirdParty = parsed.steps.find((step) => step.name === "No third-party skills redistributed")
+  const thirdParty = allSteps.find(({ step }) => step.name === "No third-party skills redistributed")
   assert.ok(thirdParty)
-  assert.match(thirdParty.run, /git ls-files skills/)
-  assert.match(thirdParty.run, /skills\/\(agent-browser\|impeccable\|graphify\|find-skills\|orchestration\|skill-creator\)/)
+  assert.equal(thirdParty.job.id, "static")
+  assert.match(thirdParty.step.run, /git ls-files skills/)
+  assert.match(
+    thirdParty.step.run,
+    /skills\/\(agent-browser\|impeccable\|graphify\|find-skills\|orchestration\|skill-creator\)/,
+  )
+
+  const validate = doc.jobs.find((job) => job.id === "validate")
+  assert.ok(validate)
+  assert.equal(validate.name, "validate")
+  assert.equal(validate.if, "always()")
+  assert.deepEqual(validate.needs, ["static", "tests", "release"])
+  const failStep = validate.steps.find((step) => step.run === WORKFLOW.aggregate.run)
+  assert.ok(failStep)
+  assert.deepEqual(failStep.env, {
+    STATIC_RESULT: "${{ needs.static.result }}",
+    TESTS_RESULT: "${{ needs.tests.result }}",
+    RELEASE_RESULT: "${{ needs.release.result }}",
+  })
+  assert.equal(
+    validate.steps.some((step) => step.run && lines(step.run).includes("npm run lint:code")),
+    false,
+  )
+  assert.deepEqual(validateWorkflowPlatform(text), [])
+  const aggregate = parseWorkflowValidateJob(text)
+  assert.equal(aggregate.found, true)
+  assert.equal(aggregate.steps.length, 3)
 })
 
 test("package and pipeline declarations preserve legacy aliases and add only check:catalog, release:check, docs:check and lint:code", () => {
@@ -829,6 +878,105 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
       name: "empty standalone rust-luminary suite glob",
       rule: /empty-test-glob/,
       mutate: (root) => unlinkSync(join(root, "skills/rust-luminary/scripts/scan.test.mjs")),
+    },
+    {
+      name: "workflow path filter on pull_request",
+      rule: /workflow-path-filter/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        const from = "  pull_request:\n"
+        assert.ok(text.includes(from), "fixture precondition: pull_request trigger missing")
+        writeFileSync(file, text.replace(from, "  pull_request:\n    paths:\n      - skills/**\n"))
+      },
+    },
+    {
+      name: "workflow non-Linux runner",
+      rule: /workflow-runner/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        assert.ok(text.includes("runs-on: ubuntu-24.04"), "fixture precondition: pinned runner missing")
+        writeFileSync(file, text.replace("runs-on: ubuntu-24.04", "runs-on: macos-15"))
+      },
+    },
+    {
+      name: "workflow matrix on a work job",
+      rule: /workflow-matrix/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        const from = "  tests:\n    runs-on: ubuntu-24.04\n"
+        assert.ok(text.includes(from), "fixture precondition: tests job header missing")
+        writeFileSync(
+          file,
+          text.replace(from, `${from}    strategy:\n      matrix:\n        node: [24]\n`),
+        )
+      },
+    },
+    {
+      name: "workflow write permission",
+      rule: /workflow-permissions/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        assert.ok(text.includes("  contents: read"), "fixture precondition: read permission missing")
+        writeFileSync(file, text.replace("  contents: read", "  contents: write"))
+      },
+    },
+    {
+      name: "workflow missing read-only permissions",
+      rule: /workflow-permissions/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        const block = "permissions:\n  contents: read\n\n"
+        assert.ok(text.includes(block), "fixture precondition: top-level permissions missing")
+        writeFileSync(file, text.replace(block, ""))
+      },
+    },
+    {
+      name: "workflow unpinned action",
+      rule: /workflow-action-pin/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        const sha = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        assert.ok(text.includes(sha), "fixture precondition: pinned checkout missing")
+        writeFileSync(file, text.replace(sha, "actions/checkout@v7.0.1"))
+      },
+    },
+    {
+      name: "workflow duplicated mandatory command",
+      rule: /workflow-drift/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        const line = "      - run: npm run lint:code\n"
+        assert.ok(text.includes(line), "fixture precondition: lint:code step missing")
+        writeFileSync(file, text.replace(line, `${line}${line}`))
+      },
+    },
+    {
+      name: "workflow aggregate not always",
+      rule: /workflow-aggregate/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        assert.ok(text.includes("    if: always()\n"), "fixture precondition: aggregate if missing")
+        writeFileSync(file, text.replace("    if: always()\n", "    if: success()\n"))
+      },
+    },
+    {
+      name: "workflow aggregate weak result env",
+      rule: /workflow-aggregate/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        const env = "          STATIC_RESULT: ${{ needs.static.result }}\n"
+        assert.ok(text.includes(env), "fixture precondition: aggregate result env missing")
+        writeFileSync(file, text.replace(env, "          STATIC_RESULT: ${{ github.event_name }}\n"))
+      },
     },
   ]
 

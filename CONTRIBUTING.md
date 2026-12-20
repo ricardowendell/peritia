@@ -24,9 +24,10 @@ publishes a draft (see [`docs/guides/release-archive.md`](docs/guides/release-ar
 ## Prerequisites and setup
 
 - **Node 24** (`package.json` `engines.node: ">=24"`; CI pins Node 24 on
-  `ubuntu-24.04`; locally verified on macOS arm64 with Node `v24.22.3`). Node
-  24 is required for ESM, native type stripping and the pinned tooling; older
-  Node versions fail or lack required features.
+  `ubuntu-24.04` in parallel Linux `static`, `tests` and `release` jobs behind
+  one required `validate` aggregate status; locally verified on macOS arm64
+  with Node `v24.22.3`). Node 24 is required for ESM, native type stripping and
+  the pinned tooling; older Node versions fail or lack required features.
 - **Git** (clone, base refs for changed-spec checks and pre-commit hooks).
 - **One exact-pinned runtime dependency.** `commander@15.1.0` (MIT, Node
   `>=22.12.0`, zero transitive runtime dependencies, lockfile integrity) is the
@@ -116,10 +117,10 @@ missing store is only a warning. `node scripts/check-changed-specs.mjs --base
 | `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over `src/**/*.ts` with the configured Node 24 NodeNext/erasable flags; no emit/build step. | Runtime behavior, legacy `.mjs` semantics or escape-hatch conventions (explicit `any`, `as`, non-null, `@ts-ignore`/`@ts-expect-error`), which are lint-enforced by `lint:code`. | Read-only. |
 | `npm run lint:code` (`node scripts/check-code-lint.mjs`) | Type-aware lint-only Oxlint (`oxlint@1.98.0` + `oxlint-tsgolint@7.1.2000`, dev-only per ADR-0014) over `src/**/*.ts` with `.oxlintrc.json`: explicit `any`, non-null assertions, unsafe type assertions and `@ts-ignore`/undescribed `@ts-expect-error`; compares source-fingerprinted diagnostics to the explicit checked-in baseline (85 current findings across 16 files; historical 84/12 at `d5a10f6`) and fails closed on new, changed, stale or malformed entries, config/tool errors or missing local tool. | Formatting, auto-fix, typechecking (use `typecheck`), semantic/security analysis, runtime behavior or removal of the baselined pre-existing debt; never calls npx/network and writes nothing. Missing baselined entries still need review judgment. | Read-only; no `--fix`/`--write` or formatter. |
 | `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, kernel purity/inward, dependency direction, cycles, eval-lab/skill boundaries, CLI-only Commander confinement and explicit per-edge debt exceptions (ADR-0007/ADR-0008/ADR-0011). | Semantic correctness, runtime value flow or conventions without a rule. | Read-only. |
-| `npm run check:catalog` | Static check catalog integrity and parity with package scripts, CI workflow, pre-commit hook and pipeline gates. | It never executes any check or proves a check passes. | Read-only. |
+| `npm run check:catalog` | Static check catalog integrity and parity with package scripts, the multi-job Linux CI workflow (job ownership, exact-once commands, fail-closed `validate` aggregate), pre-commit hook and pipeline gates. | It never executes any check or proves a check passes. | Read-only. |
 | `npm run docs:check` (`node scripts/check-docs-assurance.mjs`) | Internal relative links, anchors and images in the six scoped canonical documents, diagram registry metadata, SVG accessibility/security, Mermaid structure and obsolete commands. External links are advisory only and are not fetched. | Historical specs/runs/evals (provenance exempt), external link health or semantic truth of prose. | Read-only. |
 | `npm run release:check` (`node scripts/check-consumer-smoke.mjs`) | Deterministic allowlisted release archive build/verify (including the exact `commander@15.1.0` MIT runtime closure with pinned license/integrity/provenance), safe extraction and clean-consumer smoke under isolated HOME/project/temp and minimal PATH with no npm/global tools: extracted archive and a fresh runtime-only checkout staging the exact installed runtime closure from `npm ci` (no dev dependencies). | A live tag, GitHub workflow run, human publication or npm/registry install; an OS-level network sandbox. | Temp-write under an isolated workspace, cleaned in `finally`; no network/model call or global mutation. |
-| `node --test scripts/lib/*.test.mjs` (and the evals/bootstrap globs) | Repository library, eval-harness and bootstrap-script tests, including negative/positive fixtures. | Paid behavioural evals. | Temporary fixture repos/dirs, cleaned by tests. |
+| `node --test scripts/lib/*.test.mjs` (and the evals/bootstrap globs) | Repository library, eval-harness and bootstrap-script tests, including negative/positive fixtures and the model-free Linux CI-platform workflow mutations (`scripts/lib/ci-platform.test.mjs`). | Paid behavioural evals. | Temporary fixture repos/dirs, cleaned by tests. |
 | `node scripts/check-evidence.mjs` | Every run-directory citation in `docs/evals/coverage.md`, `discriminating-cases.md` and `*-matrix.md` against the local store. | CI (no eval store) or uncited prose. | Local evidence read; missing store is a warning. |
 | `node scripts/check-changed-specs.mjs --base <ref>` | Changed specs under `docs/specs*` against an explicit valid base via `spec-check.mjs` (PR-only in CI; local pre-merge gate). | A push to `main` (no per-spec base) or external PRs without a local spec. | Read-only. |
 
@@ -328,15 +329,23 @@ When contributing:
 - Never put real credentials, tokens, personal data, raw sessions or private
   paths in fixtures, tests, logs, issues, pull requests or evidence; use
   synthetic values only.
-- Workflow changes must preserve explicit top-level
-  `permissions: contents: read` (no write scopes), immutable 40-hex
-  commit-SHA-pinned actions with readable version comments, `pull_request`/
-  `push` triggers (never `pull_request_target`), no repository secrets,
-  `persist-credentials: false`, and every existing mandatory validate step
-  without `continue-on-error` (including the model-free
-  `node scripts/check-consumer-smoke.mjs` release check). Run
-  `node --test scripts/lib/workflow-security.test.mjs` (included in the
-  `scripts/lib/*.test.mjs` gate) and `npm run check:catalog`.
+- Workflow changes must keep the bounded Linux-only parallel jobs (`static`,
+  `tests`, `release`) on pinned `ubuntu-24.04` with Node 24 setup, explicit
+  top-level `permissions: contents: read` (no write scopes), immutable 40-hex
+  commit-SHA-pinned actions with readable version comments,
+  `pull_request`/`push` triggers (never `pull_request_target`, no path
+  filters), no repository secrets, no matrix/macOS/Windows runner,
+  `persist-credentials: false`, and every existing mandatory validate command
+  exactly once across the work jobs (with one `npm ci --ignore-scripts
+  --no-audit --no-fund` setup per work job) without `continue-on-error`
+  (including the model-free `node scripts/check-consumer-smoke.mjs` release
+  check and `npm run lint:code`). The single stable required aggregate status
+  stays named `validate` with `if: always()`, explicit `needs` over every work
+  job and a fail-closed check that every needed result is exactly `success`.
+  Run `node --test scripts/lib/workflow-security.test.mjs
+  scripts/lib/ci-platform.test.mjs` (included in `scripts/lib/*.test.mjs`) and
+  `npm run check:catalog`; evidence and unverified live/admin limits are in
+  [`docs/evals/ci-platform-coverage.md`](docs/evals/ci-platform-coverage.md).
 - Release workflow changes (`.github/workflows/release.yml`) must stay
   `v*`-tag-triggered only, top-level read-only with job-scoped
   `contents: write` only for the single release job, SHA-pinned actions with
@@ -842,62 +851,81 @@ CI cannot, because it has no eval store (it is local-only in the catalog).
 `.github/workflows/skills.yml` declares top-level `permissions: contents: read`
 (no write scopes), pins `actions/checkout` and `actions/setup-node` to verified
 immutable 40-hex commit SHAs with readable version comments, uses `pull_request`
-(never `pull_request_target`) with no repository secrets and
-`persist-credentials: false`, and runs on Node 24:
+(never `pull_request_target`) with no repository secrets, no path filters,
+`persist-credentials: false` and Node 24 on pinned `ubuntu-24.04`. It runs three
+bounded parallel Linux work jobs and one stable required aggregate job:
 
-```sh
-npm ci --ignore-scripts --no-audit --no-fund
-npm run boundaries
-npm run typecheck
-node scripts/check-catalog.mjs
-node scripts/check-docs-assurance.mjs
-node scripts/validate-skills.mjs --root skills
-node scripts/eval.mjs check --root skills
-node scripts/check-changed-specs.mjs --base "$BASE_SHA"   # pull requests only
-node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs
-node --test scripts/lib/*.test.mjs
-node --test skills/bootstrap-project-harness/scripts/*.test.mjs
-node scripts/check-sensor-parity.mjs
-node scripts/check-consumer-smoke.mjs
-```
+- **`static`** — install (`npm ci --ignore-scripts --no-audit --no-fund`),
+  `npm run boundaries`, `npm run typecheck`, `npm run lint:code`,
+  `node scripts/check-catalog.mjs`, `node scripts/check-docs-assurance.mjs`,
+  `node scripts/validate-skills.mjs --root skills`,
+  `node scripts/eval.mjs check --root skills`, the PR-only
+  `node scripts/check-changed-specs.mjs --base "$BASE_SHA"`,
+  `node scripts/check-sensor-parity.mjs` and the inline third-party-skills
+  guard (`test -f LICENSE` plus `git ls-files skills`).
+- **`tests`** — install, `node --version`,
+  `node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs`,
+  `node --test scripts/lib/*.test.mjs`,
+  `node --test skills/bootstrap-project-harness/scripts/*.test.mjs`,
+  `node --test scripts/check-staleness.test.mjs`,
+  `node --test skills/rust-luminary/scripts/scan.test.mjs` and
+  `node --test "src/**/*.test.ts"`.
+- **`release`** — install and
+  `node scripts/check-consumer-smoke.mjs` (`npm run release:check`).
+- **`validate`** — the single stable aggregate status named `validate`, with
+  `if: always()`, explicit `needs: [static, tests, release]`, no untrusted
+  event/input interpolation and a fail-closed shell check that each needed
+  result is exactly `success`; failure, cancellation or a skipped work job
+  therefore fails the aggregate instead of disappearing.
 
-`npm run typecheck`, `node scripts/check-catalog.mjs`,
-`node scripts/check-docs-assurance.mjs` and
-`node scripts/check-consumer-smoke.mjs` (package `release:check`) are mandatory
-steps in the existing `validate` job without `continue-on-error`; the catalog
-validator exits 1 on drift, missing check/script/empty glob, duplicate ID,
+Every mandatory command runs exactly once across the work jobs; because
+parallel jobs do not share a workspace, each work job installs the pinned
+lockfile once with `npm ci --ignore-scripts --no-audit --no-fund`. No
+`continue-on-error`, path filter, matrix, macOS/Windows runner or write
+permission is present, and the workflow validator plus
+`scripts/lib/ci-platform.test.mjs` reject those mutations statically. The
+catalog validator exits 1 on workflow/job ownership, duplicated/missing command,
+aggregate, path-filter, runner, permission, action-pin or install drift as well
+as package/hook/pipeline drift, missing check/script/empty glob, duplicate ID,
 unknown profile or a required check downgraded to advisory, and never executes
-checks. The consumer smoke builds/verifies the deterministic allowlisted release
-archive (including the exact `commander@15.1.0` runtime closure and license/
-provenance) and exercises the extracted archive and a fresh runtime-only
-checkout under isolated HOME/project/temp and minimal PATH with no npm/network;
-the tag-triggered
-`.github/workflows/release.yml` uploads only a **draft** GitHub Release for a
-human to publish (no auto-publish/tag/version bump/secrets; see
-[`docs/guides/release-archive.md`](docs/guides/release-archive.md)).
-`spec-check` runs only on a `pull_request` event: the branch point is the base
-its `files:` list is written against. That PR-only step delegates to
-`node scripts/check-changed-specs.mjs --base "$BASE_SHA"`, which requires a
-valid explicit base, uses NUL-safe `git diff -z` and direct argv, and exits
-nonzero for a failing changed spec or missing/empty/invalid base (0 with an
-explicit message when a valid base has no changed specs). A push to `main` has
-no per-spec base (it carries the cumulative local fan-in), so the step is
-skipped there and the local pre-merge run is the gate.
+checks.
+
+`check-changed-specs.mjs --base "$BASE_SHA"` remains the PR-only spec-contract
+step (branch point base; a push to `main` has no per-spec base and the local
+pre-merge run is the gate). It requires a valid explicit base, uses NUL-safe
+`git diff -z` and direct argv, and exits nonzero for a failing changed spec or
+missing/empty/invalid base (0 with an explicit message when a valid base has no
+changed specs). The consumer smoke builds/verifies the deterministic
+allowlisted release archive (including the exact `commander@15.1.0` runtime
+closure and license/provenance) and exercises the extracted archive and a fresh
+runtime-only checkout under isolated HOME/project/temp and minimal PATH with no
+npm/network; the separate tag-triggered `.github/workflows/release.yml` uploads
+only a **draft** GitHub Release for a human to publish (no auto-publish/tag/
+version bump/secrets; see [`docs/guides/release-archive.md`](docs/guides/release-archive.md)).
 
 The shared catalog in `scripts/lib/check-catalog.mjs` is the single authority
 for the deterministic checks and their profiles (`fast`, `full`, `ci`, `hook`),
 documenting intentional differences: `check-evidence` is local-only (full/hook;
 CI has no eval store), `spec-check` is PR-only in CI, the pre-commit hook runs a
-subset without typecheck, catalog validation, release smoke or changed-spec
-enforcement, and legacy `lint`/`selftest`/`typecheck`/`boundaries` aliases are
-preserved (only `check:catalog`, `release:check` and `docs:check` were added to
-`package.json`). `.githooks/pre-commit` mirrors the
-local subset with `set -e` and installs the pinned dependencies only when
+subset without typecheck, catalog validation, lint:code, release smoke or
+changed-spec enforcement, and legacy `lint`/`selftest`/`typecheck`/`boundaries`
+aliases are preserved (only `check:catalog`, `release:check`, `docs:check` and
+`lint:code` were added to `package.json`). It is 19 checks, 4 profiles and 8
+intentional differences. `.githooks/pre-commit` mirrors the local subset with
+`set -e` and installs the pinned dependencies only when
 `node_modules/.bin/depcruise` is absent; `docs/pipeline.md`'s `lint` also runs
 the boundary check with a self-contained `npm ci`, while its `selftest` stays
 dependency-free and includes `check-evidence`. Behavioural/paid evals stay
 local: they need a model provider, cost money, are excluded from the catalog
 and are never CI gates.
+
+The Linux multi-job split and the fail-closed aggregate are verified statically
+by `scripts/check-catalog.mjs`, `scripts/lib/workflow-security.test.mjs` and
+`scripts/lib/ci-platform.test.mjs`; no live GitHub Actions run, branch
+protection, ruleset, required-status setting or other GitHub admin change was
+observed or verified by this slice. Exact evidence, mutation outcomes and
+residual limits are recorded in
+[`docs/evals/ci-platform-coverage.md`](docs/evals/ci-platform-coverage.md).
 
 ## Third-party skills
 

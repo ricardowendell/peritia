@@ -1,7 +1,7 @@
 ---
 id: SPEC-0213
 title: Linux CI platform coverage and fail-closed aggregate validate status
-status: ready
+status: implemented
 priority: high
 milestone: V2.31.0
 capabilities:
@@ -120,4 +120,61 @@ remain unobserved/human-verified rather than claiming green protection.
 
 ## Results
 
-Pending implementation in the dispatch worktree.
+Implemented in the isolated worktree as a local commit (not pushed or tagged).
+
+- **Workflow:** `.github/workflows/skills.yml` now defines parallel Linux-only
+  `static`, `tests` and `release` jobs on pinned `ubuntu-24.04` / Node 24 with
+  SHA-pinned `actions/checkout`/`actions/setup-node` and version comments,
+  `fetch-depth: 0`, `persist-credentials: false`, one
+  `npm ci --ignore-scripts --no-audit --no-fund` per work job, bounded timeouts
+  and top-level `permissions: contents: read`. All 17 catalog CI commands
+  (including `npm run lint:code` and every existing mandatory command) run
+  exactly once across the work jobs; the single stable `validate` aggregate has
+  `name: validate`, `if: always()`, `needs: [static, tests, release]`,
+  `needs.*.result` env values and a fail-closed
+  `test "$..." = success && ...` shell check. No matrix, path filter,
+  `continue-on-error`, secrets, write permission, `pull_request_target`,
+  macOS/Windows runner, new action, dependency or package script was added.
+- **Catalog and tests:** `scripts/lib/check-catalog.mjs` parses the multi-job
+  workflow (`parseWorkflowJobs`) and validates platform/job ownership,
+  exact-once command parity, per-work-job install, pinned actions, Node 24,
+  timeouts, read-only permissions, path filters, non-Linux runners and
+  aggregate needs/always/results semantics (`validateWorkflowPlatform`) while
+  preserving pure text-in behavior and existing catalog hooks/parity; catalog
+  counts remain 19 checks, 4 profiles and 8 intentional differences.
+  `scripts/lib/check-catalog.test.mjs` covers multi-job partition and temporary
+  CLI negative drift scenarios; `scripts/lib/ci-platform.test.mjs` adds 7
+  model-free positive/mutation tests plus fail-closed shell checks for
+  success/failure/cancelled/skipped/missing needs.
+- **Docs/evidence:** `docs/evals/ci-platform-coverage.md` records static
+  workflow evidence, the exact job-command partition, the Linux-only decision
+  (human declined macOS; Windows unsupported/unclaimed), negative-control
+  outcomes, observed results and honest limits; `CONTRIBUTING.md`,
+  `docs/security/threat-model.md` and `docs/evals/check-catalog.md` are updated
+  truthfully.
+- **Verification (observed in worktree, Node `v24.22.3` / npm `11.19.1`,
+  macOS arm64):**
+  - `node --test scripts/lib/ci-platform.test.mjs` exit 0 — `tests 7`, `pass 7`, `fail 0`
+  - `node --test scripts/lib/check-catalog.test.mjs` exit 0 — `tests 11`, `pass 11`, `fail 0`
+  - `node --test scripts/lib/workflow-security.test.mjs` exit 0 — `tests 13`, `pass 13`, `fail 0`
+  - `node --test scripts/lib/test-integrity.test.mjs` exit 0 — `tests 4`, `pass 4`, `fail 0`
+  - `node --test scripts/lib/typescript-migration-rules.test.mjs` exit 0 — `tests 8`, `pass 8`, `fail 0`
+  - `node --test scripts/lib/*.test.mjs` exit 0 — `tests 756`, `pass 756`, `fail 0`, `duration_ms 79807.528334`
+  - `npx tsc --noEmit` exit 0 — `TypeScript: No errors found`
+  - `npm run --silent boundaries` exit 0 — `✔ no dependency violations found (173 modules, 561 dependencies cruised)`
+  - `node scripts/check-docs-assurance.mjs` exit 0 — `7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`
+  - `node scripts/check-capability-transparency.mjs` exit 0 — `6 documents checked`
+  - `node scripts/check-catalog.mjs` exit 0 — `ok check catalog — 19 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings`
+  - `node scripts/check-evidence.mjs` exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b`
+  - `node scripts/validate-skills.mjs --root skills` exit 0 — `Scanned 18 SKILL.md across 1 roots.` / `All clear.`
+  - `node scripts/eval.mjs check --root skills` exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` / `No findings.` (existing fixture warnings only)
+  - `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0213-linux-ci-platform-coverage.md --base HEAD~1` exit 0 (run after the local commit)
+- **Scope and limits:** Only the 9 declared files changed; no dependency,
+  lockfile, package-script, `docs/pipeline.md`, release-workflow, release
+  archive/allowlist, production/CLI/schema/authority or branch-protection/
+  ruleset/admin change was made. Temporary fixtures are cleaned in `finally`;
+  no push/tag/live workflow run or paid/model call occurred. Live GitHub
+  Actions behavior, required-status/branch-protection/ruleset configuration and
+  GitHub admin settings are unobserved/unverified; Linux CI is statically
+  verified and local checks ran on macOS arm64. See
+  [`docs/evals/ci-platform-coverage.md`](../../evals/ci-platform-coverage.md).
