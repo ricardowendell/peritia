@@ -38,6 +38,7 @@ files:
   - scripts/check-code-lint.mjs
   - scripts/lib/fixtures/oxlint-baseline.json
   - scripts/lib/code-lint.test.mjs
+  - scripts/lib/property-baseline.test.mjs
   - scripts/lib/check-catalog.mjs
   - scripts/lib/check-catalog.test.mjs
   - scripts/lib/typescript-migration-rules.test.mjs
@@ -109,6 +110,7 @@ set rather than assuming the historical 84.
 - The implementation MUST add `scripts/check-code-lint.mjs` (invoked by package script `lint:code`) as a model-free, read-only fail-closed runner that executes the locally installed Oxlint closure on `src/**/*.ts`, compares diagnostics to the explicit checked-in baseline `scripts/lib/fixtures/oxlint-baseline.json`, fails with nonzero on new/unmatched findings, stale or malformed baseline entries, tool/config errors, or missing local tool (never falls back to npx/network), and performs no writes or fixes.
 - The implementation MUST reassess the current `src/**/*.ts` findings under the adopted rules against the historical 84 findings across 12 files at `d5a10f6`, triage every current finding in the explicit baseline with an allowed source fingerprint (file/rule/source hash), rationale/category and review/remediation trigger, and record exact before/after counts per file; no wildcard path/rule suppression or blanket category disable is allowed.
 - The implementation MUST add `scripts/lib/code-lint.test.mjs` with model-free positive and negative controls that prove the real current tree passes the baseline, a synthetic new/unbaselined finding fails, a changed source fingerprint or stale baseline entry fails, malformed baseline/tool absence fails closed, and no file is written; all temporary fixtures are removed on every path.
+- The implementation MUST update `scripts/lib/property-baseline.test.mjs`'s exact package-script/catalog assertions for the approved `lint:code` script and dev pins without weakening or removing its fast-check/pure-rand/Stryker closure, archive-exclusion or property-baseline assertions.
 - The implementation MUST add package script `lint:code` to `scripts/lib/check-catalog.mjs` (`PACKAGE_SCRIPTS`, check entry `code-lint`, dev-dependency metadata/tooling metadata and intentional-difference text) and wire a mandatory `npm run lint:code` step into `.github/workflows/skills.yml` without `continue-on-error`; update catalog tests/expected counts and all affected parity fixtures.
 - The implementation MUST update `scripts/lib/static-analysis-evaluation.test.mjs` so the historical `SPEC-0210` fixture/evaluation facts remain intact while the live repository assertion accepts the approved ADR-0014 adoption exactly (exact pins/config/script/CI step and no Biome/ESLint/runtime/archive adoption) rather than failing on the old no-adoption snapshot.
 - The implementation MUST update `scripts/lib/typescript-migration-rules.test.mjs`, `docs/analysis/architecture/typescript-migration-rules.md`, `docs/evals/check-catalog.md` and `CONTRIBUTING.md` to state the adopted lint gate, exact current counts and lint-only limits truthfully with no stale \"review-only\" claim for the enforced rules.

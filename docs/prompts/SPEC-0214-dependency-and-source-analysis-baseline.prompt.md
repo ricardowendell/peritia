@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0214
-spec_sha: b312f15128cc828937ea8b49a2bed6d54a5d519526b827d9df60fb9fb72d154f
-contract_sha: cffcfcb23ee082d1f167b4d01a6f81bb09b5189c24102aa3cdfc7d9730132b44
+spec_sha: 8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896
+contract_sha: 6c7efff5ce88a8c0d5a610380c0af9c3ae3542f6976436d654d40d7eed13f756
 ---
 
 # Implementation Prompt: SPEC-0214 Dependency advisory and source-analysis security baseline
@@ -16,16 +16,17 @@ contract_sha: cffcfcb23ee082d1f167b4d01a6f81bb09b5189c24102aa3cdfc7d9730132b44
 - [required] [OB-2] The implementation MUST make the checker validate exact root runtime/dev dependency pins (no range/tag), lockfileVersion 3 and root name/version/dependency parity, every non-root entry having a registry HTTPS resolved URL + `sha512-` integrity + non-empty permissive license (with no missing entry), runtime packages marked non-dev and dev closure marked dev, an explicit allowlist for any `hasInstallScript` entry (rejecting unexpected new install scripts), and exact runtime closure/version/license/integrity consistency with the archive allowlist. (source: SPEC-0214 OB-2).
 - [required] [OB-3] The implementation MUST add package script `security:deps` and a mandatory `npm run security:deps` step to the Linux static CI job (from SPEC-0213), register it in `scripts/lib/check-catalog.mjs` as a required check with accurate metadata/profiles/files and update affected catalog/CI-platform/migration-rules parity tests with current counts. (source: SPEC-0214 OB-3).
 - [required] [OB-4] The implementation MUST add model-free `scripts/lib/dependency-baseline.test.mjs` covering the real repository pass plus isolated temporary-fixture negatives for unpinned dependency, missing/dev-mismatched runtime package, missing integrity/license, non-registry or file/git resolved source, unexpected install script, root/lock mismatch, malformed JSON/usage and missing allowlist; temporary fixtures must be removed on every path. (source: SPEC-0214 OB-4).
-- [required] [OB-5] The implementation MUST record in `docs/evals/dependency-security-baseline.md` exact model-free commands/results, current dependency inventory (runtime/direct dev/transitive counts, licenses, install-script and optional-native posture, exact Oxlint pins and dev-only archive exclusion), a bounded observed advisory/source-analysis snapshot with command, timestamp/host and explicit non-clean-bill/time-varying limits (if network advisory data is unavailable, record unverified rather than inventing results), and a human-verified GitHub admin checklist that remains unexecuted. (source: SPEC-0214 OB-5).
-- [required] [OB-6] The implementation MUST update `SECURITY.md`, `docs/security/threat-model.md`, `CONTRIBUTING.md`, `docs/evals/check-catalog.md` and `docs/evals/ci-platform-coverage.md` to describe the new gate, updated dependency/security posture, explicit no-scanner/SBOM/PKI/clean-bill limits, no macOS runner decision and unverified admin/branch-protection state truthfully. (source: SPEC-0214 OB-6).
-- [required] [OB-7] The implementation MUST NOT add or change a runtime dependency, install any scanner/CodeQL/Dependabot/SBOM/signing tool, change `package-lock.json`, mutate GitHub admin/security settings or secrets, weaken existing workflow/archive/security gates, or claim independent verification of account settings or live CI. (source: SPEC-0214 OB-7).
-- [required] [OB-8] The implementation MUST NOT change production/CLI/schema/authority behavior, release archive format/allowlist, policy files, historical evidence/ADRs earlier than current docs or `docs/README.md` (source: SPEC-0214 OB-8).
-- [required] [OB-9] and MUST NOT edit files outside the declared list or leave temporary fixtures behind. (source: SPEC-0214 OB-9).
+- [required] [OB-5] The implementation MUST update `scripts/lib/property-baseline.test.mjs`'s exact package-script/catalog assertions for the approved `security:deps` script without weakening or removing its fast-check/pure-rand/Stryker closure, archive-exclusion or property-baseline assertions. (source: SPEC-0214 OB-5).
+- [required] [OB-6] The implementation MUST record in `docs/evals/dependency-security-baseline.md` exact model-free commands/results, current dependency inventory (runtime/direct dev/transitive counts, licenses, install-script and optional-native posture, exact Oxlint pins and dev-only archive exclusion), a bounded observed advisory/source-analysis snapshot with command, timestamp/host and explicit non-clean-bill/time-varying limits (if network advisory data is unavailable, record unverified rather than inventing results), and a human-verified GitHub admin checklist that remains unexecuted. (source: SPEC-0214 OB-6).
+- [required] [OB-7] The implementation MUST update `SECURITY.md`, `docs/security/threat-model.md`, `CONTRIBUTING.md`, `docs/evals/check-catalog.md` and `docs/evals/ci-platform-coverage.md` to describe the new gate, updated dependency/security posture, explicit no-scanner/SBOM/PKI/clean-bill limits, no macOS runner decision and unverified admin/branch-protection state truthfully. (source: SPEC-0214 OB-7).
+- [required] [OB-8] The implementation MUST NOT add or change a runtime dependency, install any scanner/CodeQL/Dependabot/SBOM/signing tool, change `package-lock.json`, mutate GitHub admin/security settings or secrets, weaken existing workflow/archive/security gates, or claim independent verification of account settings or live CI. (source: SPEC-0214 OB-8).
+- [required] [OB-9] The implementation MUST NOT change production/CLI/schema/authority behavior, release archive format/allowlist, policy files, historical evidence/ADRs earlier than current docs or `docs/README.md` (source: SPEC-0214 OB-9).
+- [required] [OB-10] and MUST NOT edit files outside the declared list or leave temporary fixtures behind. (source: SPEC-0214 OB-10).
 
 ## Entities
 
 - [required] An offline model-free dependency/lockfile policy checker with package/CI/catalog wiring and positive/negative tests, plus an evidence-backed dependency advisory/source-analysis snapshot and truthful security/admin-limit documentation; no new scanner, dependency, SBOM/PKI or admin action. (source: SPEC-0214 Prompt Notes Entities).
-- [required] Files and evidence scope: `package.json`, `scripts/check-dependency-baseline.mjs`, `scripts/lib/dependency-baseline.test.mjs`, `.github/workflows/skills.yml`, `scripts/lib/check-catalog.mjs`, `scripts/lib/check-catalog.test.mjs`, `scripts/lib/ci-platform.test.mjs`, `scripts/lib/typescript-migration-rules.test.mjs`, `scripts/lib/static-analysis-evaluation.test.mjs`, `SECURITY.md`, `docs/security/threat-model.md`, `CONTRIBUTING.md`, `docs/evals/check-catalog.md`, `docs/evals/ci-platform-coverage.md`, `docs/evals/dependency-security-baseline.md`, `docs/specs/active/SPEC-0214-dependency-and-source-analysis-baseline.md` (source: SPEC-0214 Prompt Notes Entities).
+- [required] Files and evidence scope: `package.json`, `scripts/check-dependency-baseline.mjs`, `scripts/lib/dependency-baseline.test.mjs`, `scripts/lib/property-baseline.test.mjs`, `.github/workflows/skills.yml`, `scripts/lib/check-catalog.mjs`, `scripts/lib/check-catalog.test.mjs`, `scripts/lib/ci-platform.test.mjs`, `scripts/lib/typescript-migration-rules.test.mjs`, `scripts/lib/static-analysis-evaluation.test.mjs`, `SECURITY.md`, `docs/security/threat-model.md`, `CONTRIBUTING.md`, `docs/evals/check-catalog.md`, `docs/evals/ci-platform-coverage.md`, `docs/evals/dependency-security-baseline.md`, `docs/specs/active/SPEC-0214-dependency-and-source-analysis-baseline.md` (source: SPEC-0214 Prompt Notes Entities).
 
 ## Approach
 
@@ -37,6 +38,7 @@ contract_sha: cffcfcb23ee082d1f167b4d01a6f81bb09b5189c24102aa3cdfc7d9730132b44
 - [write] `package.json` (source: SPEC-0214 files)
 - [write] `scripts/check-dependency-baseline.mjs` (source: SPEC-0214 files)
 - [write] `scripts/lib/dependency-baseline.test.mjs` (source: SPEC-0214 files)
+- [write] `scripts/lib/property-baseline.test.mjs` (source: SPEC-0214 files)
 - [write] `.github/workflows/skills.yml` (source: SPEC-0214 files)
 - [write] `scripts/lib/check-catalog.mjs` (source: SPEC-0214 files)
 - [write] `scripts/lib/check-catalog.test.mjs` (source: SPEC-0214 files)
