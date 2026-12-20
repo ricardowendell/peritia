@@ -1,11 +1,10 @@
 ---
 id: TASK-236
-title: >-
-  cli: migrate read-only evidence query family to Commander
-status: To Do
+title: 'cli: migrate read-only evidence query family to Commander'
+status: Done
 assignee: []
 created_date: '2026-12-20T04:10:00Z'
-updated_date: '2026-12-20T04:10:00Z'
+updated_date: '2026-12-20T13:46:00Z'
 labels:
   - v2
   - architecture
@@ -27,5 +26,5 @@ Origin: #122 remaining CLI family slices (V2.30.0 Wave 3; depends TASK-234 evide
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0209 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; the evidence family is Commander-owned with frozen contract parity preserved and explicit pilot retirement criteria documented.
+- [x] #1 #1 SPEC-0209 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; the evidence family is Commander-owned with frozen contract parity preserved and explicit pilot retirement criteria documented.
 <!-- AC:END -->

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "b9559c80-67df-481b-ac3d-2889f3ac98d1",
+  "slug": "SPEC-0209-evidence-cli-family-commander-migration-and-retirement-criteria",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T13:08:27.870Z",
+      "ended_at": "2026-12-20T13:08:28.963Z",
+      "duration_ms": 1093,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "d07d3597043546ce46203fdd064b06a56560d78429170a642cc95786074e3249",
+        "head_sha": "217b13ebce622e4d2674e62fc14d48c6445f8b8b",
+        "policy_hash": "d2d050c6372d6692b429a955e2a1fd0829564ce5909e20f6cfbe49555de6f956"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-20T13:44:23.339Z",
+      "ended_at": "2026-12-20T13:44:23.483Z",
+      "duration_ms": 144,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "d07d3597043546ce46203fdd064b06a56560d78429170a642cc95786074e3249",
+        "head_sha": "0fc4e1d7fd36f737df617aceec7050dae55099df",
+        "policy_hash": "d2d050c6372d6692b429a955e2a1fd0829564ce5909e20f6cfbe49555de6f956"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T13:44:23.740Z",
+      "ended_at": "2026-12-20T13:44:27.090Z",
+      "duration_ms": 3350,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "d07d3597043546ce46203fdd064b06a56560d78429170a642cc95786074e3249",
+        "head_sha": "0fc4e1d7fd36f737df617aceec7050dae55099df",
+        "policy_hash": "d2d050c6372d6692b429a955e2a1fd0829564ce5909e20f6cfbe49555de6f956"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T13:44:27.094Z",
+      "ended_at": "2026-12-20T13:46:09.046Z",
+      "duration_ms": 101952,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "d07d3597043546ce46203fdd064b06a56560d78429170a642cc95786074e3249",
+        "head_sha": "0fc4e1d7fd36f737df617aceec7050dae55099df",
+        "policy_hash": "d2d050c6372d6692b429a955e2a1fd0829564ce5909e20f6cfbe49555de6f956"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T13:44:23.617Z",
+      "ended_at": "2026-12-20T13:46:09.356Z",
+      "duration_ms": 105739,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "d07d3597043546ce46203fdd064b06a56560d78429170a642cc95786074e3249",
+        "head_sha": "0fc4e1d7fd36f737df617aceec7050dae55099df",
+        "policy_hash": "d2d050c6372d6692b429a955e2a1fd0829564ce5909e20f6cfbe49555de6f956"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T13:46:10.410Z",
+      "ended_at": "2026-12-20T13:46:11.893Z",
+      "duration_ms": 1483,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "d07d3597043546ce46203fdd064b06a56560d78429170a642cc95786074e3249",
+        "head_sha": "0fc4e1d7fd36f737df617aceec7050dae55099df",
+        "policy_hash": "d2d050c6372d6692b429a955e2a1fd0829564ce5909e20f6cfbe49555de6f956"
+      }
+    }
+  ]
+}
