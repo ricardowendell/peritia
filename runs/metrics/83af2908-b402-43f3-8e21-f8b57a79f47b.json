@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "external_run_id": "83af2908-b402-43f3-8e21-f8b57a79f47b",
+  "slug": "SPEC-0214-dependency-and-source-analysis-baseline",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T17:32:33.952Z",
+      "ended_at": "2026-12-20T17:32:35.221Z",
+      "duration_ms": 1269,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896",
+        "head_sha": "89127dd403ced37f5e466ea400ede0bcf650195e",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "rejected",
+      "started_at": "2026-12-20T18:00:56.331Z",
+      "ended_at": "2026-12-20T18:00:56.488Z",
+      "duration_ms": 157,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896",
+        "head_sha": "92caaece3875f9977a11ed3bd9e99d77ea87ad33",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-20T18:05:59.030Z",
+      "ended_at": "2026-12-20T18:05:59.149Z",
+      "duration_ms": 119,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896",
+        "head_sha": "8ac1273ea104d9fb0b445aab93190e71f717bad9",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T18:05:59.426Z",
+      "ended_at": "2026-12-20T18:06:02.879Z",
+      "duration_ms": 3453,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896",
+        "head_sha": "8ac1273ea104d9fb0b445aab93190e71f717bad9",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T18:06:02.883Z",
+      "ended_at": "2026-12-20T18:07:48.768Z",
+      "duration_ms": 105885,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896",
+        "head_sha": "8ac1273ea104d9fb0b445aab93190e71f717bad9",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T18:05:59.306Z",
+      "ended_at": "2026-12-20T18:07:49.015Z",
+      "duration_ms": 109709,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896",
+        "head_sha": "8ac1273ea104d9fb0b445aab93190e71f717bad9",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T18:07:53.356Z",
+      "ended_at": "2026-12-20T18:07:54.928Z",
+      "duration_ms": 1572,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "8d6be0d88497958da169f715193d608828848edb6ea40ee9e7d7a109b8ac9896",
+        "head_sha": "8ac1273ea104d9fb0b445aab93190e71f717bad9",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    }
+  ]
+}
