@@ -14,7 +14,7 @@
 //   2  usage error or an input file could not be read/parsed
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
-import { basename, dirname, join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { CATALOG, validateCatalog } from "./lib/check-catalog.mjs"
 
@@ -70,21 +70,73 @@ function escapeRegExp(text) {
   return text.replace(/[.+^${}()|[\]\\]/g, "\\$&")
 }
 
+function isSafeGlobPattern(pattern) {
+  return (
+    typeof pattern === "string" &&
+    /^[A-Za-z0-9._/*-]+$/.test(pattern) &&
+    !pattern.startsWith("/") &&
+    !pattern.includes("\\") &&
+    !pattern.split("/").some((segment) => segment === "" || segment === "." || segment === "..")
+  )
+}
+
+// Expand a repo-relative glob deterministically. Segments match within one
+// directory (`*` never crosses `/`); a `**` segment matches zero or more
+// directories, preserving Node's recursive `src/**/*.test.ts` shape. Only files
+// are returned, sorted with plain code-unit order and never traversing
+// node_modules or .git.
 function expandGlob(root, pattern) {
-  const dir = dirname(pattern)
-  const base = basename(pattern)
-  const full = join(root, dir)
-  if (!existsSync(full)) return []
-  try {
-    if (!statSync(full).isDirectory()) return []
-  } catch {
-    return []
+  if (!isSafeGlobPattern(pattern)) return []
+  const segments = pattern.split("/")
+  let candidates = [""]
+  for (let i = 0; i < segments.length; i++) {
+    const segment = segments[i]
+    const next = []
+    if (segment === "**") {
+      const collect = (rel) => {
+        next.push(rel)
+        let entries
+        try {
+          entries = readdirSync(join(root, rel), { withFileTypes: true })
+        } catch {
+          return
+        }
+        for (const entry of entries) {
+          if (!entry.isDirectory() || entry.name === "node_modules" || entry.name === ".git") continue
+          collect(rel ? join(rel, entry.name) : entry.name)
+        }
+      }
+      for (const rel of candidates) collect(rel)
+      candidates = next
+      continue
+    }
+    const re = new RegExp(
+      `^${escapeRegExp(segment).replaceAll("*", "[^/]*")}$`,
+    )
+    for (const rel of candidates) {
+      let entries
+      try {
+        entries = readdirSync(join(root, rel), { withFileTypes: true })
+      } catch {
+        continue
+      }
+      for (const entry of entries) {
+        if (entry.name === "node_modules" || entry.name === ".git") continue
+        if (re.test(entry.name)) next.push(rel ? join(rel, entry.name) : entry.name)
+      }
+    }
+    candidates = next
   }
-  const re = new RegExp(`^${escapeRegExp(base).replaceAll("*", "[^/]*")}$`)
-  return readdirSync(full)
-    .filter((name) => re.test(name))
-    .sort()
-    .map((name) => join(dir, name))
+  const files = []
+  for (const rel of new Set(candidates)) {
+    if (!rel) continue
+    try {
+      if (statSync(join(root, rel)).isFile()) files.push(rel.split("\\").join("/"))
+    } catch {
+      // A `**` candidate may be a directory or unreadable; only files count.
+    }
+  }
+  return [...new Set(files)].sort()
 }
 
 function main(argv) {

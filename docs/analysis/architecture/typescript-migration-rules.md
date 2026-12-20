@@ -22,7 +22,8 @@ runtime dependency requires an accepted exact-pin ADR; see ADR-0011).
 
 Inventory counts below are a **baseline snapshot** (SPEC-0192, updated for
 SPEC-0193's characterization test/fixture, SPEC-0195's `src/cli/` pilot and the
-SPEC-0198/SPEC-0199 typed activation modules/adapters). Additive slices may add
+SPEC-0198/SPEC-0199 typed activation modules/adapters, and re-observed for
+SPEC-0207's test discovery wiring and first typed test). Additive slices may add
 strict `.ts` modules, test modules, fixtures, boundary rules or ADR-approved
 runtime dependencies; the guardrail test enforces the baseline
 modules/wrappers/debt edges/frozen corpora presence and exact legacy production
@@ -42,15 +43,18 @@ find skills -path '*/scripts/*' -type f | LC_ALL=C sort
 find evals -type f | wc -l
 ```
 
-### Maintained typed modules — 11 SPEC-0192 baseline modules, 31 current
+### Maintained typed modules — 11 SPEC-0192 baseline modules, 39 current
 
 `src/**/*.ts` is the complete `tsconfig.json` include (the only typed tree it
-covers). All 31 current files are strict Node 24 native erasable TypeScript:
-6 under `src/adapters/activation/` (SPEC-0199), 20 under
+covers). All 39 current files are strict Node 24 native erasable TypeScript:
+9 under `src/adapters/` (6 activation + 3 evidence), 24 under
 `src/capabilities/<capability>/` (the 10 SPEC-0192 capability baseline files
-plus the 10 pure activation modules from SPEC-0198), 4 under `src/cli/`
-(SPEC-0195) and 1 under `src/kernel/`. There are no `.tsx`, `.mts`, `.cts` or
-`.test.ts` files under `src/`.
+plus the 10 pure activation modules from SPEC-0198 and 4 later evidence
+modules), 4 under `src/cli/` (SPEC-0195) and 2 under `src/kernel/` (the pure
+contracts parser plus SPEC-0207's first typed test). There are no `.tsx`,
+`.mts` or `.cts` files under `src/`; the single `.test.ts` file there is
+`src/kernel/contracts/markdown.test.ts`, discovered by the configured quoted
+`src/**/*.test.ts` glob.
 
 The 11 SPEC-0192 baseline modules remain present (the guardrail test pins this
 subset) together with the additive typed modules:
@@ -62,7 +66,14 @@ src/adapters/activation/lock.ts
 src/adapters/activation/observation.ts
 src/adapters/activation/recovery.ts
 src/adapters/activation/state-store.ts
+src/adapters/evidence/filesystem-io.ts
+src/adapters/evidence/git-observation.ts
+src/adapters/evidence/store-io.ts
 src/capabilities/evidence/context.ts
+src/capabilities/evidence/contract.ts
+src/capabilities/evidence/eligibility.ts
+src/capabilities/evidence/implementation-receipt.ts
+src/capabilities/evidence/review-gate.ts
 src/capabilities/evidence/store.ts
 src/capabilities/evidence/tdd-signature.ts
 src/capabilities/exploration/experiment-contract.ts
@@ -87,6 +98,7 @@ src/cli/errors.ts
 src/cli/main.ts
 src/cli/registry.ts
 src/kernel/contracts/markdown.ts
+src/kernel/contracts/markdown.test.ts
 ```
 
 Other `.ts` files in the checkout are outside `src/**/*.ts` and outside this
@@ -94,12 +106,15 @@ typed baseline: one analysis candidate
 (`docs/analysis/language-readiness/candidate.ts`, not production code and not
 typechecked by `tsconfig.json`) and 13 frozen evaluation-fixture `.ts` files
 under `evals/bootstrap-project-harness/fixtures/**` and
-`evals/implement-from-prompt/fixtures/**` (45 `.ts` files total in the checkout
-including the 31 under `src/`; dependency-cruiser excludes `/fixtures/` and
-`/templates/`). 17 production `.mjs` files import typed modules directly by
-`.ts` extension (the capability/experiment/profile/doctor/review scripts plus
-`scripts/lib/activation-io.mjs`, the other domain libraries and the
-`speccheck.mjs` wrapper); tests also import them. `src/capabilities/profiles/builtins.ts`
+`evals/implement-from-prompt/fixtures/**` (53 `.ts` files total in the checkout
+including the 39 under `src/`; dependency-cruiser excludes `/fixtures/` and
+`/templates/`). 19 production `.mjs` files import or re-export typed modules
+statically by `.ts` extension (the capability/experiment/profile/doctor/review
+scripts plus `scripts/lib/activation-io.mjs`, the other domain libraries and
+the `speccheck.mjs` wrapper); tests also import them. `bin/peritia.mjs`
+additionally loads `../src/cli/main.ts` through a dynamic `import()`, so 20
+production `.mjs` files reference typed modules directly by `.ts` extension
+when that dynamic CLI entry is included. `src/capabilities/profiles/builtins.ts`
 and several internal pure/CLI/activation-adapter modules have no direct
 production `.mjs` importer; the activation adapters are reached through the
 `scripts/lib/activation-io.mjs` compatibility facade and internal adapter
@@ -167,21 +182,29 @@ result.mjs runcheck.mjs runs.mjs schedule.mjs speccheck.mjs transcript.mjs verdi
 `bin/peritia.mjs` is the thin static CLI entry path over existing legacy
 `scripts/*.mjs` operations, not a business-rule module.
 
-### Test modules — 83 `.test.mjs` at baseline, zero discoverable `.test.ts`
+### Test modules — 96 wired `.test.mjs`, 2 frozen fixture `.test.mjs` plus 1 discovered `.test.ts`
 
 | Surface | Count | Discovery |
 | --- | --- | --- |
-| `scripts/lib/*.test.mjs` (top-level, including this slice's guardrail and SPEC-0193's characterization test) | 46 | `node --test scripts/lib/*.test.mjs` in selftest/hook/CI and catalog `lib-tests`. |
+| `scripts/lib/*.test.mjs` (top-level, including this slice's guardrail, SPEC-0193's characterization test and SPEC-0207's `test-integrity.test.mjs`) | 59 | `node --test scripts/lib/*.test.mjs` in selftest/hook/CI and catalog `lib-tests`. |
 | `scripts/lib/evals/*.test.mjs` | 26 | `node --test scripts/lib/evals/*.test.mjs` in selftest/hook; CI adds `--experimental-test-coverage` (report only). |
-| `scripts/check-staleness.test.mjs` | 1 | Tracked standalone test not matched by any configured test glob, package script, CI workflow, pre-commit hook, pipeline gate or catalog entry; retained in the inventory but not covered by a gate. |
+| `scripts/check-staleness.test.mjs` | 1 | `node --test scripts/check-staleness.test.mjs` in package selftest, pre-commit hook, CI validate job and catalog `staleness-tests` (wired by SPEC-0207; previously undiscovered). |
 | `skills/bootstrap-project-harness/scripts/*.test.mjs` | 9 | `node --test skills/bootstrap-project-harness/scripts/*.test.mjs` in selftest/hook/CI and catalog `bootstrap-tests`. |
-| `skills/rust-luminary/scripts/scan.test.mjs` | 1 | Tracked standalone test not wired into any package script, CI workflow, pre-commit hook, pipeline gate or catalog entry (only referenced as an excluded/allowlist path in `scripts/lib/release-archive.test.mjs`); retained in the inventory but not discovered or covered by a gate. |
-| **Total tracked `.test.mjs`** | **83** | All current test modules are `.mjs`; see the truthful discovery rule below. |
+| `skills/rust-luminary/scripts/scan.test.mjs` | 1 | `node --test skills/rust-luminary/scripts/scan.test.mjs` in package selftest, pre-commit hook, CI validate job and catalog `rust-luminary-tests` (wired by SPEC-0207; previously undiscovered). |
+| `src/**/*.test.ts` (currently `src/kernel/contracts/markdown.test.ts`) | 1 | Quoted `node --test "src/**/*.test.ts"` in package selftest, pre-commit hook, CI validate job and catalog `typed-tests`; Node 24 expands `**` recursively and strips types natively (SPEC-0207). |
+| **Total wired `.mjs` test modules** | **96** | Every one of these tracked `.test.mjs` suites is matched by a configured package/hook/CI/catalog gate; no gate-tracked standalone test remains unwired. |
 
-Frozen evaluation fixtures contain `.test.ts` (2) and `.test.js` (10) files
-under `evals/*/fixtures/**`; those are example project content for fixtures,
-excluded by the boundary gate and never discovered by the repository test
-runner.
+`git ls-files '*.test.mjs'` lists **98** tracked files: these 96 wired suites
+plus 2 frozen bootstrap fixture copies
+(`evals/bootstrap-project-harness/fixtures/14/test/index.test.mjs` and
+`evals/bootstrap-project-harness/fixtures/15/test/index.test.mjs`), which are
+example project content under `/fixtures/`, excluded by the boundary gate and
+never discovered by the repository test runner.
+
+Frozen evaluation fixtures contain `.test.mjs` (2), `.test.ts` (2) and
+`.test.js` (10) files under `evals/*/fixtures/**`; those are example project
+content for fixtures, excluded by the boundary gate and never discovered by the
+repository test runner.
 
 ### Portable skill helpers — 3 skills, 17 non-test helpers
 
@@ -204,13 +227,13 @@ remain self-contained: no repository-only imports (`scripts/`, `src/`, `bin/`,
 | --- | --- | --- |
 | `evals/` files | 514 | 17 `cases.md`, 493 fixture files (including 2 `.test.ts` + 10 `.test.js` fixture inputs), 4 workspace/baseline inputs; plus 137 parsed cases (135 runnable, 2 manual; 135 fixtures staged) at baseline. Frozen corpus; do not rewrite fixtures or historical digests. |
 | `contracts/**/fixtures/` | 22 | Frozen contract fixtures under `contracts/evidence/fixtures/` and `contracts/review/fixtures/`. |
-| `scripts/lib/fixtures/*.json` | 8 | Frozen contract/fixture data for model-free tests (includes SPEC-0193's `activation-characterization.json`). |
+| `scripts/lib/fixtures/*.json` | 11 | Frozen contract/fixture data for model-free tests (includes SPEC-0193's `activation-characterization.json` and later contract/mutation/property fixtures). |
 | `scripts/lib/evals/fixtures/stream.jsonl` | 1 | Frozen event transcript fixture. |
 | Skill baseline fixtures | 6 | `skills/bootstrap-project-harness/scripts/fixtures/*.json`. |
-| Tracked `runs/` records | 237 | Historical pdlc run provenance; never rewritten. |
-| `docs/evals/` files | 181 | 153 markdown evidence pages plus 28 other evidence/experiment inputs; historical evidence is provenance (the docs-assurance scope exempts `docs/evals/**`). |
-| `docs/specs/` markdown | 196 | Historical/active specs; durable record, not a typed source tree. |
-| `docs/decisions/` markdown | 11 | 10 ADRs (`ADR-0001`..`ADR-0010`) plus `README.md`; ADR record (supersede with new ADRs, never rewrite accepted history). |
+| Tracked `runs/` records | 252 | Historical pdlc run provenance; never rewritten. |
+| `docs/evals/` files | 196 | 168 markdown evidence pages (including SPEC-0207's `test-integrity.md`) plus 28 other evidence/experiment inputs; historical evidence is provenance (the docs-assurance scope exempts `docs/evals/**`). |
+| `docs/specs/` markdown | 211 | Historical/active specs; durable record, not a typed source tree. |
+| `docs/decisions/` markdown | 14 | 13 ADRs (`ADR-0001`..`ADR-0013`) plus `README.md`; ADR record (supersede with new ADRs, never rewrite accepted history). |
 
 ### Generated/template surfaces
 
@@ -250,8 +273,10 @@ src scripts bin skills/*/scripts`); it has no `build` script and no bundler.
   --no-fund`, then `npm run boundaries`, `npm run typecheck`,
   `node scripts/check-catalog.mjs`, docs assurance, skill validation, eval
   `check`, PR-only changed-spec validation, harness tests (with report-only
-  coverage), lib/bootstrap tests, sensor parity, consumer smoke and the
-  third-party-skill guard. No required step has `continue-on-error: true`.
+  coverage), lib/bootstrap tests, the two previously unwired standalone suites,
+  the quoted recursive `node --test "src/**/*.test.ts"` glob, sensor parity,
+  consumer smoke and the third-party-skill guard. No required step has
+  `continue-on-error: true`.
 - **Check catalog** (`scripts/lib/check-catalog.mjs`):
   - `boundaries` — `model-free`, `required`, profiles `fast`/`full`/`ci`/`hook`,
     argv `["depcruise","--config",".dependency-cruiser.mjs","src","scripts","bin","skills/*/scripts"]`,
@@ -259,12 +284,18 @@ src scripts bin skills/*/scripts`); it has no `build` script and no bundler.
   - `typecheck` — `model-free`, `required`, profiles `fast`/`full`/`ci` (not
     `hook`), argv `["tsc","--noEmit"]`, owner `typescript-core`, file
     `tsconfig.json`, effect `read-only`.
+  - `staleness-tests`, `rust-luminary-tests` and `typed-tests` — `model-free`,
+    `required`, profiles `full`/`ci`/`hook`, `temp-fixture-write`; exact argv
+    `node --test scripts/check-staleness.test.mjs`,
+    `node --test skills/rust-luminary/scripts/scan.test.mjs` and
+    `node --test src/**/*.test.ts` (rendered shell-safe and quoted as
+    `node --test "src/**/*.test.ts"` in package/hook/CI commands).
   - `package.json` scripts and CI workflow match the catalog: `boundaries` and
     `typecheck` are preserved aliases; `docs/pipeline.md` `lint` includes
     `npm run --silent boundaries`; `selftest` stays dependency-free and
     includes test/sensor/eval checks, not `typecheck`/`boundaries`; the
     pre-commit hook includes `boundaries` but not `typecheck` yet.
-  - Catalog parity reports 15 checks, 4 profiles and 7 intentional
+  - Catalog parity reports 18 checks, 4 profiles and 7 intentional
     differences with 0 errors/warnings (verified by the guardrail test and
     `node scripts/check-catalog.mjs`).
 
@@ -367,20 +398,35 @@ allowlists).
 
 - New typed modules need model-free `node:test` coverage (temporary fixtures,
   cleanup, no model/network or repository/global writes).
-- Current executable discovery is `.mjs` globs only:
-  `node --test scripts/lib/*.test.mjs`,
-  `node --test scripts/lib/evals/*.test.mjs` and
-  `node --test skills/bootstrap-project-harness/scripts/*.test.mjs`.
-  `tsconfig.json` includes only `src/**/*.ts`. Tracked standalone tests not
-  matched by those globs (`scripts/check-staleness.test.mjs`,
-  `skills/rust-luminary/scripts/scan.test.mjs`) are not wired into any
-  package script, CI workflow, pre-commit hook, pipeline gate or catalog
-  entry; do not count them as discovered/covered.
-- Typed test paths (for example `src/**/*.test.ts`) are **not** automatically
-  discovered or run: none is configured, and adding one requires a separate
-  approved change to `package.json` scripts, CI workflow, catalog and test
-  wiring. Frozen `.test.ts`/`.test.js` files under `evals/*/fixtures/**` are
-  fixture data, not tests. Do not claim typed test auto-discovery.
+- Current executable discovery keeps the legacy `.mjs` globs unchanged:
+  `node --test scripts/lib/evals/*.test.mjs`,
+  `node --test scripts/lib/*.test.mjs` (including `test-integrity.test.mjs`)
+  and `node --test skills/bootstrap-project-harness/scripts/*.test.mjs`.
+  SPEC-0207 additionally wires the two previously uncovered standalone suites
+  by exact path — `node --test scripts/check-staleness.test.mjs` and
+  `node --test skills/rust-luminary/scripts/scan.test.mjs` — once each in
+  package `selftest`, `.githooks/pre-commit`, the CI `validate` job and the
+  catalog (`staleness-tests`, `rust-luminary-tests`). No tracked test suite is
+  left unwired.
+- Typed tests live under the existing `tsconfig.json` include `src/**/*.ts`
+  and are discovered recursively by Node 24 through the shell-safe quoted
+  glob `node --test "src/**/*.test.ts"` in package `selftest`, the pre-commit
+  hook, CI and the catalog (`typed-tests`). The quoting is required so the
+  shell hands the recursive pattern to Node; `cat`/package scripts must keep
+  the quotes, and the catalog renderer quotes only recursive `**` glob
+  arguments. The first tracked typed test is
+  `src/kernel/contracts/markdown.test.ts`; Node strips erasable types
+  natively with no build/emit step.
+- Adding a test suite requires wiring it into package `selftest`, the
+  pre-commit hook, the CI workflow and the catalog with matching `argv`,
+  `files` and `testGlobs`, keeping existing `.mjs` globs intact and avoiding
+  duplicate discovery. `scripts/lib/check-catalog.mjs` validates safe
+  repo-relative globs, rejects shell syntax in argv and duplicate test-file
+  discovery, and `scripts/lib/test-integrity.test.mjs` proves the wiring and
+  the failing-typed-test exit behavior with temporary fixtures.
+- Frozen `.test.ts`/`.test.js` files under `evals/*/fixtures/**` remain
+  fixture data, not discovered tests; nothing outside the configured globs
+  and wired paths runs automatically.
 
 ### 5. Preserved boundaries and future CLI-only confinement
 
@@ -410,7 +456,7 @@ the inventory above and its guardrail test keep the baseline explicit.
 | Legacy maintained `.mjs` | 108 production `.mjs` modules (48 top-level CLIs/adapters, 35 `scripts/lib`, 24 eval-lab, 1 `bin/peritia.mjs`) | Capability/architecture maintainers | ADR-0007/SPEC-0125 retained Node ESM/`.mjs` baseline; shared code migrates incrementally. | Migrate one coherent slice behind a thin wrapper with old/new parity; no bulk conversion. |
 | Compatibility wrapper | 2 (`scripts/lib/tdd-signature.mjs`, `scripts/lib/evals/speccheck.mjs`) | Capability/kernel owner + architecture | Preserve existing legacy module paths and exports during migration. | Retire when all callers import the typed owner directly and export/behavior parity is recorded; keep behavior unchanged until then. |
 | Portable skill | 17 non-test helpers (7 `.mjs` + 10 `.py`) under `skills/*/scripts/` | Skill owner + architecture | Distributed skill directories must stay self-contained and work outside the checkout. | Change only with the skill owner via an explicit packaging/adapter decision; never import repository paths. |
-| Frozen corpus/fixture | 514 `evals/` files (17 cases + 493 fixtures), 22 contract fixtures, 8 `scripts/lib/fixtures`, 1 stream fixture, 6 skill fixtures, 237 tracked `runs/` files, historical `docs/evals`/`docs/specs`/`docs/decisions` | Eval-harness/evidence/capability owners | Historical provenance and fixtures are immutable evidence; rehashing or rewriting destroys meaning. | Replace only by explicit new spec/ADR preserving provenance; tests use temp copies; fixtures stay `.mjs`/JSON unless intentionally migrated. |
+| Frozen corpus/fixture | 514 `evals/` files (17 cases + 493 fixtures), 22 contract fixtures, 11 `scripts/lib/fixtures`, 1 stream fixture, 6 skill fixtures, 252 tracked `runs/` files, historical `docs/evals`/`docs/specs`/`docs/decisions` | Eval-harness/evidence/capability owners | Historical provenance and fixtures are immutable evidence; rehashing or rewriting destroys meaning. | Replace only by explicit new spec/ADR preserving provenance; tests use temp copies; fixtures stay `.mjs`/JSON unless intentionally migrated. |
 | Generated/template | 46 bootstrap template files, 3 issue templates, 1 PR template; 0 committed emit/build outputs | Bootstrap/docs maintainers | Consuming-project template content or repository templates, not Peritia runtime modules; no build output exists. | Regenerate/update in the owning skill/docs change; never treat templates as typechecked source or add a build step for them. |
 
 Deferred decisions (not adopted here, no silent expansion):
@@ -435,7 +481,8 @@ Deferred decisions (not adopted here, no silent expansion):
 | Strict flags, include, type errors, erasable syntax, verbatim type-only imports | Executable: `npm run typecheck` (`tsc --noEmit`, catalog required fast/full/ci; CI; not hook/selftest). Guardrail test exercises positive/negative temp fixtures. |
 | Import boundaries (kernel purity/inward, no cycles, domain-no-eval-lab, skill self-containment, repo-runtime-no-skills, explicit per-edge debt allowlists) | Executable: `npm run boundaries` / `npm run --silent boundaries` (catalog required fast/full/ci/hook; CI, pipeline lint, pre-commit). Guardrail test exercises positive/negative fixtures with the pinned config/tool. |
 | Catalog/package/CI/hook/pipeline wiring parity and packages pinned | Executable: `node scripts/check-catalog.mjs` (`npm run check:catalog`, catalog required fast/full/ci; CI) plus guardrail assertions. |
-| Model-free unit/harness tests and native Node 24 `.ts` execution | Executable: `node --test` suites and direct Node 24 import/execution; no build. |
+| Test discovery and coverage of tracked suites | Executable: package `selftest`, pre-commit hook, CI `validate` and catalog `lib-tests`/`staleness-tests`/`rust-luminary-tests`/`typed-tests`; `test-integrity.test.mjs` proves non-vacuous discovery and a failing typed fixture exits nonzero. |
+| Model-free unit/harness tests and native Node 24 `.ts` execution | Executable: `node --test` suites (including quoted recursive `src/**/*.test.ts`) and direct Node 24 import/execution; no build. |
 | No new `any`, `@ts-ignore`/`@ts-expect-error`, non-null or `as` escapes; explicit boundary validation/discriminated unknown states | Review-only convention (not enforced by `tsc`; explicitly not faked in the guardrail test). |
 | Coherent-slice migration, thin-wrapper parity, no behavior+typing change in one move, stop/rollback protocol | Review-only change discipline backed by required evidence; not a gate. |
 | Exception taxonomy/owner/removal accuracy and future CLI-only library confinement | Review-checked; inventory/config consistency is guarded, but new unsupported conventions are not automatically rejected beyond the existing import rules. |
@@ -453,6 +500,8 @@ Deferred decisions (not adopted here, no silent expansion):
   — this baseline slice.
 - [`docs/evals/typescript-migration-rules.md`](../../evals/typescript-migration-rules.md)
   — commands, observed results, fixture outcomes and limits.
+- [`docs/evals/test-integrity.md`](../../evals/test-integrity.md) — SPEC-0207
+  wiring commands, counts, failing-typed-test probe and limits.
 - [`docs/evals/architecture-tooling.md`](../../evals/architecture-tooling.md)
   — SPEC-0153 tooling pilot and Biome decision.
 - [`docs/evals/architecture-boundaries.md`](../../evals/architecture-boundaries.md)

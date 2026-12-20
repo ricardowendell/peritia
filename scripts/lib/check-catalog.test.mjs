@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, dirname, join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   CATALOG,
@@ -54,8 +54,11 @@ const EXPECTED_CHECKS = [
   "lib-tests",
   "no-third-party-skills",
   "release-check",
+  "rust-luminary-tests",
   "spec-check",
+  "staleness-tests",
   "typecheck",
+  "typed-tests",
   "validate-skills",
 ]
 
@@ -65,14 +68,57 @@ function write(root, rel, text) {
   writeFileSync(full, text)
 }
 
+function globMatches(pattern, path) {
+  const segments = pattern.split("/")
+  const parts = path.split("/")
+  const seen = new Map()
+  const match = (i, j) => {
+    if (i === segments.length) return j === parts.length
+    const key = `${i}:${j}`
+    if (seen.has(key)) return seen.get(key)
+    let result = false
+    if (segments[i] === "**") {
+      result = match(i + 1, j) || (j < parts.length && match(i, j + 1))
+    } else if (j < parts.length) {
+      const escaped = segments[i].replace(/[.+^${}()|[\]\\]/g, "\\$&").replaceAll("*", "[^/]*")
+      result = new RegExp(`^${escaped}$`).test(parts[j]) && match(i + 1, j + 1)
+    }
+    seen.set(key, result)
+    return result
+  }
+  return match(0, 0)
+}
+
 function globFiles(root, pattern) {
-  const dir = dirname(pattern)
-  const base = basename(pattern)
-  const full = join(root, dir)
-  if (!existsSync(full)) return []
-  const escaped = base.replace(/[.+^${}()|[\]\\]/g, "\\$&").replaceAll("*", "[^/]*")
-  const re = new RegExp(`^${escaped}$`)
-  return readdirSync(full).filter((name) => re.test(name)).map((name) => join(dir, name))
+  if (
+    typeof pattern !== "string" ||
+    !/^[A-Za-z0-9._/*-]+$/.test(pattern) ||
+    pattern.startsWith("/") ||
+    pattern.split("/").some((segment) => segment === "" || segment === "." || segment === "..")
+  ) {
+    return []
+  }
+  const segments = pattern.split("/")
+  const literal = []
+  for (const segment of segments) {
+    if (segment.includes("*")) break
+    literal.push(segment)
+  }
+  const start = join(root, ...literal)
+  if (!existsSync(start)) return []
+  if (statSync(start).isFile()) return literal.length === segments.length ? [pattern] : []
+  const matches = []
+  const walk = (dir, relDir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name === ".git") continue
+      const rel = relDir ? `${relDir}/${entry.name}` : entry.name
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full, rel)
+      else if (entry.isFile() && globMatches(pattern, rel)) matches.push(rel)
+    }
+  }
+  walk(start, literal.join("/"))
+  return matches.sort()
 }
 
 function sourcesFor(root) {
@@ -111,6 +157,7 @@ function makeValidFixture() {
     "scripts/check-changed-specs.mjs",
     "scripts/check-consumer-smoke.mjs",
     "scripts/check-docs-assurance.mjs",
+    "scripts/check-staleness.test.mjs",
     "scripts/release-archive.mjs",
     "scripts/lib/check-catalog.mjs",
     "scripts/lib/docs-assurance.mjs",
@@ -121,6 +168,8 @@ function makeValidFixture() {
     "scripts/lib/evals/fixture.test.mjs",
     "scripts/lib/fixture.test.mjs",
     "skills/bootstrap-project-harness/scripts/fixture.test.mjs",
+    "skills/rust-luminary/scripts/scan.test.mjs",
+    "src/kernel/contracts/markdown.test.ts",
   ]) {
     write(root, rel, "// fixture\n")
   }
@@ -260,14 +309,14 @@ test("the real repository passes catalog validation deterministically", () => {
   assert.equal(first.status, 0, first.stdout + first.stderr)
   assert.equal(first.stderr, "")
   assert.equal(first.stdout, second.stdout)
-  assert.match(first.stdout, /^ok check catalog — 15 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings\n$/)
+  assert.match(first.stdout, /^ok check catalog — 18 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings\n$/)
 
   const jsonRun = runCatalogCli(null, ["--json"])
   assert.equal(jsonRun.status, 0, jsonRun.stderr)
   const parsed = JSON.parse(jsonRun.stdout)
   assert.equal(parsed.ok, true)
   assert.equal(parsed.summary.errors, 0)
-  assert.equal(parsed.summary.checks, 15)
+  assert.equal(parsed.summary.checks, 18)
   assert.equal(parsed.summary.profiles, 4)
   assert.equal(parsed.summary.intentionalDifferences, 7)
   assert.deepEqual(parsed.findings, [])
@@ -295,6 +344,9 @@ test("workflow mandates typecheck and catalog validation without continue-on-err
     "node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs",
     "node --test scripts/lib/*.test.mjs",
     "node --test skills/bootstrap-project-harness/scripts/*.test.mjs",
+    "node --test scripts/check-staleness.test.mjs",
+    "node --test skills/rust-luminary/scripts/scan.test.mjs",
+    'node --test "src/**/*.test.ts"',
     "node scripts/check-sensor-parity.mjs",
     "node scripts/check-consumer-smoke.mjs",
   ]) {
@@ -335,7 +387,7 @@ test("package and pipeline declarations preserve legacy aliases and add only che
   assert.equal(pkg.scripts.typecheck, "tsc --noEmit")
   assert.equal(
     pkg.scripts.selftest,
-    "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node scripts/check-sensor-parity.mjs",
+    'node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node --test scripts/check-staleness.test.mjs && node --test skills/rust-luminary/scripts/scan.test.mjs && node --test "src/**/*.test.ts" && node scripts/check-sensor-parity.mjs',
   )
   assert.deepEqual(pkg.devDependencies, TOOL_PREREQUISITES.devDependencies)
   assert.deepEqual(pkg.dependencies, TOOL_PREREQUISITES.dependencies)
@@ -398,6 +450,9 @@ test("package and pipeline declarations preserve legacy aliases and add only che
   const hook = parseHookCommands(readFileSync(join(REPO, ".githooks/pre-commit"), "utf8"))
   assert.equal(hook.hasSetE, true)
   assert.ok(hook.commands.includes("node scripts/check-evidence.mjs"))
+  assert.ok(hook.commands.includes("node --test scripts/check-staleness.test.mjs"))
+  assert.ok(hook.commands.includes("node --test skills/rust-luminary/scripts/scan.test.mjs"))
+  assert.ok(hook.commands.includes('node --test "src/**/*.test.ts"'))
   assert.equal(hook.commands.includes("npm run typecheck"), false)
   assert.equal(hook.commands.includes("node scripts/check-catalog.mjs"), false)
 })
@@ -431,6 +486,33 @@ test("validator rejects duplicate IDs, unknown profiles, required downgrade and 
   assert.ok(
     missingFindings.some(
       (finding) => finding.rule === "missing-required-check" || finding.rule === "unknown-check",
+    ),
+  )
+
+  const unsafeGlob = structuredClone(CATALOG)
+  unsafeGlob.checks.find((entry) => entry.id === "typed-tests").testGlobs = [
+    "src/**/*.test.ts; rm -rf",
+  ]
+  assert.ok(
+    validateCatalog({ catalog: unsafeGlob, sources }).some((finding) => finding.rule === "unsafe-glob"),
+  )
+
+  const quotedArgv = structuredClone(CATALOG)
+  quotedArgv.checks.find((entry) => entry.id === "typed-tests").argv[2] = '"src/**/*.test.ts"'
+  assert.ok(
+    validateCatalog({ catalog: quotedArgv, sources }).some(
+      (finding) => finding.rule === "shell-in-argv",
+    ),
+  )
+
+  const duplicated = structuredClone(CATALOG)
+  const duplicateEntry = structuredClone(duplicated.checks.find((entry) => entry.id === "typed-tests"))
+  duplicateEntry.id = "typed-tests-copy"
+  duplicateEntry.profiles = ["full"]
+  duplicated.checks.push(duplicateEntry)
+  assert.ok(
+    validateCatalog({ catalog: duplicated, sources }).some(
+      (finding) => finding.rule === "duplicate-test-discovery",
     ),
   )
 })
@@ -624,6 +706,21 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
       name: "empty test glob",
       rule: /empty-test-glob/,
       mutate: (root) => unlinkSync(join(root, "scripts/lib/evals/fixture.test.mjs")),
+    },
+    {
+      name: "empty typed test glob",
+      rule: /empty-test-glob/,
+      mutate: (root) => unlinkSync(join(root, "src/kernel/contracts/markdown.test.ts")),
+    },
+    {
+      name: "empty standalone staleness suite glob",
+      rule: /empty-test-glob/,
+      mutate: (root) => unlinkSync(join(root, "scripts/check-staleness.test.mjs")),
+    },
+    {
+      name: "empty standalone rust-luminary suite glob",
+      rule: /empty-test-glob/,
+      mutate: (root) => unlinkSync(join(root, "skills/rust-luminary/scripts/scan.test.mjs")),
     },
   ]
 

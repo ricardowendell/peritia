@@ -1,7 +1,7 @@
 ---
 id: SPEC-0207
 title: Test integrity and typed test discovery
-status: ready
+status: implemented
 priority: high
 milestone: V2.30.0
 capabilities:
@@ -129,3 +129,57 @@ None.
 - **Approach:** Read the declared sources and current configuration, implement only this bounded wiring slice, keep production behavior and existing assertions intact, validate with model-free fixtures and all declared gates, record exact evidence/results/limits, update this spec's Results/status, and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve existing `.mjs` discovery and behavior contracts; use isolated temporary fixtures with cleanup; distinguish observed results from unverified CI/host claims.
 - **Safeguards:** Never edit files outside the declared list, add dependencies, change production behavior/policy/schema/CI policy beyond the declared wiring, weaken tests, fabricate results, rewrite historical provenance, mutate global state, or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+
+## Results
+
+Implemented in this worktree on Node `v24.22.3` / npm `11.19.1` (macOS arm64,
+base `d5a10f6`), only the 13 declared files changed, no push or tag.
+
+- Wired the two previously undiscovered standalone suites once each:
+  `node --test scripts/check-staleness.test.mjs` and
+  `node --test skills/rust-luminary/scripts/scan.test.mjs` in package
+  `selftest`, `.githooks/pre-commit`, `.github/workflows/skills.yml` validate
+  job and catalog entries `staleness-tests` / `rust-luminary-tests` (exact
+  `files` and `testGlobs`).
+- Added recursive typed discovery `node --test "src/**/*.test.ts"` (shell-safe
+  quoted command; Node expands `**`) to package `selftest`, hook, CI and
+  catalog `typed-tests`; existing `.mjs` commands are unchanged, rendered once,
+  and no test file is discovered by two catalog entries.
+- Extended `scripts/check-catalog.mjs` / `scripts/lib/check-catalog.mjs` to
+  expand recursive globs, quote recursive `**` args shell-safely, validate
+  safe repo-relative globs/argv/`testGlobs`, and reject duplicate discovery;
+  catalog parity is 18 checks, 4 profiles, 7 intentional differences, 0
+  errors/0 warnings.
+- Added `src/kernel/contracts/markdown.test.ts` (6 meaningful edge-contract
+  tests, no duplication of the existing kernel contract suite) and
+  `scripts/lib/test-integrity.test.mjs` (4 tests proving wiring, real
+  non-vacuous recursive discovery, and a temporary failing typed test exits 1
+  with fixture cleanup).
+- Updated `scripts/lib/typescript-migration-rules.test.mjs`,
+  `scripts/lib/check-catalog.test.mjs`,
+  `docs/analysis/architecture/typescript-migration-rules.md` and
+  `docs/evals/check-catalog.md`; recorded full commands/results/counts/probe/
+  limits in `docs/evals/test-integrity.md`.
+
+Observed gates: `node --test scripts/check-staleness.test.mjs` 7/7 pass;
+`node --test skills/rust-luminary/scripts/scan.test.mjs` 4/4 pass;
+`node --test "src/**/*.test.ts"` 6/6 pass;
+`node --test scripts/lib/test-integrity.test.mjs` 4/4 pass;
+`node --test scripts/lib/check-catalog.test.mjs` 11/11 pass;
+`node --test scripts/lib/typescript-migration-rules.test.mjs` 7/7 pass;
+`node --test scripts/lib/*.test.mjs` 727/727 pass; `npx tsc --noEmit` exit 0;
+`npm run --silent boundaries` exit 0 (162 modules, 524 dependencies);
+`node scripts/check-catalog.mjs` exit 0 (18 checks, 4 profiles, 7 differences);
+`node scripts/check-docs-assurance.mjs` exit 0; check-capability-transparency
+exit 0; `node scripts/check-evidence.mjs` exit 0; validate-skills exit 0 (18
+SKILL.md); `node scripts/eval.mjs check --root skills` exit 0 (137 cases,
+135 runnable, 2 manual); `node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0207-test-integrity-and-typed-test-discovery.md --base
+HEAD~1` exit 0 contract holds; `git diff --check` clean.
+
+Limits: single-host macOS observation; CI workflow was not executed and no
+push/tag/model/network call occurred; shell glob quoting was verified
+statically and by direct argv spawn, not an interactive matrix; frozen
+`evals/*/fixtures/**` `.test.ts/.test.js` files remain fixture data; no new
+runner, dependency, coverage or mutation floor; `docs/pipeline.md` was not in
+scope and its declarations remain in exact catalog parity.
