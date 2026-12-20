@@ -12,19 +12,27 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.29.0`. `V2.30.0` is the active **Codebase rehabilitation and
-engineering quality** horizon (SPEC-0207–SPEC-0211; #91/#110/#121/#122/#71/#102):
-wire both previously undiscovered standalone test suites and add recursive
-`src/**/*.test.ts` discovery with failing-typed-test evidence and catalog parity
-(SPEC-0207), decompose evidence `context.ts` into pure strict-TS modules behind a
-compatibility barrel with a receipt-versus-review-gate equivalence record
-(SPEC-0208), migrate the read-only evidence CLI family to typed Commander
-definitions/handlers preserving frozen `cli-contract-v1` and recording pilot
-retirement criteria (SPEC-0209), read-only evaluate Biome/Oxlint/ESLint/baseline
-against frozen criteria with no adoption (SPEC-0210), and verify preview-release
-readiness plus extracted-artifact dogfood with a human-gated tag/publish runbook
-(SPEC-0211; five specs/five tasks; no adoption/tag/publication/version bump/new
-dependency/bulk rewrite). The latest closed horizon `V2.29.0` delivered **Typed domain rehabilitation** — activation pure decomposition into
+through `V2.30.0`. The latest horizons closed on 2026-12-20: `V2.30.0`
+delivered **Codebase rehabilitation and engineering quality** — wired both
+previously undiscovered standalone test suites and recursive `src/**/*.test.ts`
+discovery with non-vacuous guardrails, first typed test, failing-typed-test
+evidence and catalog 18 checks (SPEC-0207; #91/#110), read-only evaluated
+Biome/Oxlint/ESLint/baseline against frozen criteria with no adoption (SPEC-0210;
+#91/#110), decomposed evidence `context.ts` into eight pure strict-TS modules
+behind a compatibility barrel preserving 23 runtime + 15 type exports/behavior
+with typed tests and explicit no-consolidation receipt-vs-review-gate decision,
+synced D3/D8/registry/inventory (SPEC-0208; 19 files after scope amendment),
+migrated the full evidence CLI family to typed Commander registry/handlers
+preserving frozen `cli-contract-v1` bytes and documenting capability-pilot
+retirement criteria (SPEC-0209; 12 files), and verified preview-release
+readiness plus extracted-artifact dogfood with minimal evidence-query archive
+closure and a human-gated runbook (SPEC-0211; 6 files after scope amendment;
+archive 694,052 bytes SHA-256 `3028e188…`; 55 declared file scopes across five
+specs; reviewer rejection rounds fixed counts/citations/links/archive
+measurement/cleanup/guidance; final gates full lib 742/742, typed 11/11,
+boundaries 172 modules/556 deps/0, docs-assurance 7/2/7/0, catalog 18/4/7; no
+adoption/new dependency/schema-storage-authority-CLI-contract change/tag/draft/
+publication/version bump/paid draw). `V2.29.0` delivered **Typed domain rehabilitation** — activation pure decomposition into
 10 strict TS modules behind the compatibility barrel (97 exports preserved) and
 6 typed effect adapters behind a compatible `activation-io.mjs` facade with
 independent base-vs-new differential/fault/race parity and #116 evidence
@@ -87,7 +95,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The active horizon is `V2.30.0`. The product
+plan/apply/rollback. The latest horizon `V2.30.0` is closed; the next horizon awaits a human policy commit. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
