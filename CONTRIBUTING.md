@@ -32,9 +32,10 @@ publishes a draft (see [`docs/guides/release-archive.md`](docs/guides/release-ar
 - **One exact-pinned runtime dependency.** `commander@15.1.0` (MIT, Node
   `>=22.12.0`, zero transitive runtime dependencies, lockfile integrity) is the
   only runtime dependency, confined to `src/cli/**` by ADR-0011 and enforced by
-  the `cli-library-confinement` boundary rule. Install it and the four
-  exact-pinned development dependencies (`typescript`, `@types/node`,
-  `dependency-cruiser`, `@swc/core`) from the committed lockfile:
+  the `cli-library-confinement` boundary rule. Install it and the eight
+  exact-pinned development dependencies (`@stryker-mutator/core`, `@swc/core`,
+  `@types/node`, `dependency-cruiser`, `fast-check`, `oxlint`,
+  `oxlint-tsgolint`, `typescript`) from the committed lockfile:
 
   ```sh
   npm ci --ignore-scripts --no-audit --no-fund
@@ -74,6 +75,7 @@ npm run lint
 npm run selftest
 npm run typecheck
 npm run lint:code
+npm run security:deps
 npm run boundaries
 npm run check:catalog
 npm run docs:check
@@ -96,6 +98,7 @@ node --test skills/bootstrap-project-harness/scripts/*.test.mjs
 node scripts/check-sensor-parity.mjs
 node scripts/check-docs-assurance.mjs
 node scripts/check-catalog.mjs
+node scripts/check-dependency-baseline.mjs
 node scripts/check-consumer-smoke.mjs
 node scripts/check-evidence.mjs
 node scripts/check-changed-specs.mjs --base main
@@ -113,9 +116,10 @@ missing store is only a warning. `node scripts/check-changed-specs.mjs --base
 | Command | What it checks | What it does not check | Effects |
 | --- | --- | --- | --- |
 | `npm run lint` (`node scripts/validate-skills.mjs --root skills`) | Every `SKILL.md` frontmatter, id shape, description budget, YAML quoting, consent clauses, broken symlinks and cross-tree drift. | Runtime behavior, eval quality or model output. | Read-only. |
-| `npm run selftest` | `eval.mjs check` (parses/validates cases and stages fixtures), `scripts/lib/evals/*.test.mjs`, `scripts/lib/*.test.mjs`, bootstrap skill script tests and JS/Python docs-check sensor parity. | Typecheck, boundaries, docs assurance, catalog parity, release smoke or local evidence citations. | Stages temporary fixtures under the OS temp directory; tests clean up their temp dirs. No model/network call. |
+| `npm run selftest` | `eval.mjs check` (parses/validates cases and stages fixtures), `scripts/lib/evals/*.test.mjs`, `scripts/lib/*.test.mjs` (including the dependency-baseline test/CLI), bootstrap skill script tests and JS/Python docs-check sensor parity. | Typecheck, boundaries, docs assurance, catalog parity, the standalone `security:deps` command, release smoke or local evidence citations. | Stages temporary fixtures under the OS temp directory; tests clean up their temp dirs. No model/network call. |
 | `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over `src/**/*.ts` with the configured Node 24 NodeNext/erasable flags; no emit/build step. | Runtime behavior, legacy `.mjs` semantics or escape-hatch conventions (explicit `any`, `as`, non-null, `@ts-ignore`/`@ts-expect-error`), which are lint-enforced by `lint:code`. | Read-only. |
 | `npm run lint:code` (`node scripts/check-code-lint.mjs`) | Type-aware lint-only Oxlint (`oxlint@1.98.0` + `oxlint-tsgolint@7.1.2000`, dev-only per ADR-0014) over `src/**/*.ts` with `.oxlintrc.json`: explicit `any`, non-null assertions, unsafe type assertions and `@ts-ignore`/undescribed `@ts-expect-error`; compares source-fingerprinted diagnostics to the explicit checked-in baseline (85 current findings across 16 files; historical 84/12 at `d5a10f6`) and fails closed on new, changed, stale or malformed entries, config/tool errors or missing local tool. | Formatting, auto-fix, typechecking (use `typecheck`), semantic/security analysis, runtime behavior or removal of the baselined pre-existing debt; never calls npx/network and writes nothing. Missing baselined entries still need review judgment. | Read-only; no `--fix`/`--write` or formatter. |
+| `npm run security:deps` (`node scripts/check-dependency-baseline.mjs`) | Offline fail-closed dependency/lockfile policy over `package.json`, `package-lock.json` and the release-archive runtime allowlist: exact root runtime/dev pins, lockfileVersion 3 and root name/version/dependency parity, HTTPS `registry.npmjs.org` resolved URLs with `sha512-` integrity and non-empty permissive licenses, exact `commander@15.1.0` runtime closure (non-dev, matching archive metadata), dev-only dev closure, and the explicit `@swc/core` install-script allowlist. | Vulnerability/advisory scanning, SBOM generation, reachability/data-flow or legal-license analysis, dependency updates or a clean bill of health. | Read-only; no network, scanner or model call. |
 | `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, kernel purity/inward, dependency direction, cycles, eval-lab/skill boundaries, CLI-only Commander confinement and explicit per-edge debt exceptions (ADR-0007/ADR-0008/ADR-0011). | Semantic correctness, runtime value flow or conventions without a rule. | Read-only. |
 | `npm run check:catalog` | Static check catalog integrity and parity with package scripts, the multi-job Linux CI workflow (job ownership, exact-once commands, fail-closed `validate` aggregate), pre-commit hook and pipeline gates. | It never executes any check or proves a check passes. | Read-only. |
 | `npm run docs:check` (`node scripts/check-docs-assurance.mjs`) | Internal relative links, anchors and images in the six scoped canonical documents, diagram registry metadata, SVG accessibility/security, Mermaid structure and obsolete commands. External links are advisory only and are not fetched. | Historical specs/runs/evals (provenance exempt), external link health or semantic truth of prose. | Read-only. |
@@ -334,17 +338,20 @@ When contributing:
   top-level `permissions: contents: read` (no write scopes), immutable 40-hex
   commit-SHA-pinned actions with readable version comments,
   `pull_request`/`push` triggers (never `pull_request_target`, no path
-  filters), no repository secrets, no matrix/macOS/Windows runner,
+  filters), no repository secrets, no matrix and no macOS/Windows runner (the
+  human declined a macOS runner; Windows remains unsupported/unclaimed),
   `persist-credentials: false`, and every existing mandatory validate command
   exactly once across the work jobs (with one `npm ci --ignore-scripts
   --no-audit --no-fund` setup per work job) without `continue-on-error`
-  (including the model-free `node scripts/check-consumer-smoke.mjs` release
+  (including the offline `npm run security:deps` dependency baseline in the
+  static job, the model-free `node scripts/check-consumer-smoke.mjs` release
   check and `npm run lint:code`). The single stable required aggregate status
   stays named `validate` with `if: always()`, explicit `needs` over every work
   job and a fail-closed check that every needed result is exactly `success`.
   Run `node --test scripts/lib/workflow-security.test.mjs
   scripts/lib/ci-platform.test.mjs` (included in `scripts/lib/*.test.mjs`) and
-  `npm run check:catalog`; evidence and unverified live/admin limits are in
+  `npm run check:catalog`; evidence, the no-macOS-runner decision and
+  unverified live/admin/branch-protection limits are in
   [`docs/evals/ci-platform-coverage.md`](docs/evals/ci-platform-coverage.md).
 - Release workflow changes (`.github/workflows/release.yml`) must stay
   `v*`-tag-triggered only, top-level read-only with job-scoped
@@ -359,15 +366,27 @@ When contributing:
   and `node scripts/check-consumer-smoke.mjs`.
 - Dependencies stay exact-pinned and lockfile-pinned: the sole runtime
   dependency is `commander@15.1.0` (MIT, confined to `src/cli/**`, ADR-0011)
-  plus the four pinned devDependencies; do not add a dependency, lockfile
-  change or scanner/GitHub-admin automation without a human decision. Install
-  with `npm ci --ignore-scripts --no-audit --no-fund`. Upgrading Commander is a
-  human-gated exact-pin bump/rollback per ADR-0011. No advisory scan, SBOM,
+  plus the eight pinned devDependencies (including dev-only property/mutation
+  and lint tooling); do not add a dependency, lockfile change or
+  scanner/GitHub-admin automation without a human decision. Install with
+  `npm ci --ignore-scripts --no-audit --no-fund`. Run `npm run security:deps`
+  (`scripts/check-dependency-baseline.mjs`) to verify the offline dependency/
+  lockfile policy: exact pins, lockfile v3 root parity, HTTPS registry
+  resolved URLs with `sha512-` integrity and permissive licenses, the exact
+  `commander@15.1.0` runtime closure (non-dev), dev-only dev closure and the
+  explicit `@swc/core` install-script allowlist; it is mandatory in the Linux
+  `static` CI job and catalog. Upgrading Commander is a human-gated exact-pin
+  bump/rollback per ADR-0011. No advisory scanner, SBOM, signing/PKI,
   Dependabot, CodeQL, secret scanning or ruleset setting is claimed by a
-  repository change; those remain human GitHub admin follow-ups.
+  repository change; the bounded `npm audit --json` snapshot (currently
+  observing 4 moderate dev-only advisories in the evaluation-only
+  `@stryker-mutator/core` closure at its recorded timestamp) is time-varying
+  and not a clean bill of health; those remain human GitHub admin/security
+  follow-ups.
 - Model-free security commands, observed results, verified vs human admin items
   and residual risks are in
-  [`docs/evals/security-baseline.md`](docs/evals/security-baseline.md).
+  [`docs/evals/security-baseline.md`](docs/evals/security-baseline.md) and
+  [`docs/evals/dependency-security-baseline.md`](docs/evals/dependency-security-baseline.md).
 
 ## Opening a public pull request
 
@@ -438,8 +457,9 @@ routes, maintenance expectations and the code of conduct are in
   and [`AGENTS.md`](AGENTS.md).
 - Documentation map/owner structure: [`docs/README.md`](docs/README.md) (its
   map/owner update is handled by #113/SPEC-0188 after this slice).
-- Security: [`SECURITY.md`](SECURITY.md) and
-  [`docs/security/threat-model.md`](docs/security/threat-model.md).
+- Security: [`SECURITY.md`](SECURITY.md),
+  [`docs/security/threat-model.md`](docs/security/threat-model.md) and
+  [`docs/evals/dependency-security-baseline.md`](docs/evals/dependency-security-baseline.md).
 
 ## Internal governed workflow (maintainers and internal workers)
 
@@ -857,7 +877,8 @@ bounded parallel Linux work jobs and one stable required aggregate job:
 
 - **`static`** — install (`npm ci --ignore-scripts --no-audit --no-fund`),
   `npm run boundaries`, `npm run typecheck`, `npm run lint:code`,
-  `node scripts/check-catalog.mjs`, `node scripts/check-docs-assurance.mjs`,
+  `npm run security:deps`, `node scripts/check-catalog.mjs`,
+  `node scripts/check-docs-assurance.mjs`,
   `node scripts/validate-skills.mjs --root skills`,
   `node scripts/eval.mjs check --root skills`, the PR-only
   `node scripts/check-changed-specs.mjs --base "$BASE_SHA"`,
@@ -907,11 +928,12 @@ The shared catalog in `scripts/lib/check-catalog.mjs` is the single authority
 for the deterministic checks and their profiles (`fast`, `full`, `ci`, `hook`),
 documenting intentional differences: `check-evidence` is local-only (full/hook;
 CI has no eval store), `spec-check` is PR-only in CI, the pre-commit hook runs a
-subset without typecheck, catalog validation, lint:code, release smoke or
-changed-spec enforcement, and legacy `lint`/`selftest`/`typecheck`/`boundaries`
-aliases are preserved (only `check:catalog`, `release:check`, `docs:check` and
-`lint:code` were added to `package.json`). It is 19 checks, 4 profiles and 8
-intentional differences. `.githooks/pre-commit` mirrors the local subset with
+subset without typecheck, catalog validation, lint:code, dependency-baseline,
+release smoke or changed-spec enforcement, and legacy
+`lint`/`selftest`/`typecheck`/`boundaries` aliases are preserved (only
+`check:catalog`, `release:check`, `docs:check`, `lint:code` and `security:deps`
+were added to `package.json`). It is 20 checks, 4 profiles and 8 intentional
+differences. `.githooks/pre-commit` mirrors the local subset with
 `set -e` and installs the pinned dependencies only when
 `node_modules/.bin/depcruise` is absent; `docs/pipeline.md`'s `lint` also runs
 the boundary check with a self-contained `npm ci`, while its `selftest` stays
@@ -963,7 +985,8 @@ internal maintainer gate expectations:
 - [ ] `All clear` from the validator.
 - [ ] `--list --check` is clean.
 - [ ] Unit tests pass and `check-sensor-parity` is clean.
-- [ ] `node scripts/check-catalog.mjs` is clean, `npm run typecheck` passes and
+- [ ] `node scripts/check-catalog.mjs` is clean, `npm run typecheck` passes,
+      `npm run security:deps` passes the offline dependency/lockfile policy and
       `npm run lint:code` matches the explicit ADR-0014 lint-only baseline
       (no new/changed/stale findings).
 - [ ] TypeScript changes follow the migration rules and exception taxonomy in

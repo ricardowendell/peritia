@@ -1,4 +1,4 @@
-# Linux CI platform coverage and fail-closed aggregate validate status (`SPEC-0213`)
+# Linux CI platform coverage and fail-closed aggregate validate status (`SPEC-0213`/`SPEC-0214`)
 
 Model-free evidence for the `SPEC-0213` bounded `V2.31.0` CI slice: the single
 serial `.github/workflows/skills.yml` `validate` job is restructured into three
@@ -6,10 +6,13 @@ bounded parallel Linux-only work jobs (`static`, `tests`, `release`) on pinned
 `ubuntu-24.04` / Node 24, while one stable aggregate status named `validate`
 fails closed unless every needed result is exactly `success`. Every existing
 mandatory command and the `SPEC-0212` `npm run lint:code` gate still run exactly
-once across the work jobs. No macOS or Windows runner, path filter, matrix,
-write permission, secret, `pull_request_target`, `continue-on-error`, new
-action/dependency/package script or GitHub admin/branch-protection change is
-introduced.
+once across the work jobs. `SPEC-0214` then adds only the offline, model-free
+mandatory `npm run security:deps` dependency baseline step to the `static` job
+(catalog check `dependency-baseline`, 20 checks/4 profiles/8 differences); no
+runner, dependency, lockfile, archive, workflow action, runner matrix, path
+filter, write permission, secret, `pull_request_target`, `continue-on-error` or
+GitHub admin/branch-protection change is introduced, and no macOS or Windows
+runner is added (the human declined macOS; Windows unsupported/unclaimed).
 
 Related owners: [`scripts/lib/check-catalog.mjs`](../../scripts/lib/check-catalog.mjs),
 [`scripts/lib/check-catalog.test.mjs`](../../scripts/lib/check-catalog.test.mjs),
@@ -35,7 +38,7 @@ version comments (the same pins used by `scripts/lib/workflow-security.test.mjs`
 
 | Job | Purpose | Runner / Node | Timeout | Notes |
 | --- | --- | --- | --- | --- |
-| `static` | Static checks, docs, corpus, PR changed-spec and guard | `ubuntu-24.04` / Node 24 | 20 min | one `npm ci --ignore-scripts --no-audit --no-fund`; conditional only on the PR-only changed-spec step |
+| `static` | Static checks, dependency baseline, docs, corpus, PR changed-spec and guard | `ubuntu-24.04` / Node 24 | 20 min | one `npm ci --ignore-scripts --no-audit --no-fund`; conditional only on the PR-only changed-spec step |
 | `tests` | Harness and library test suites | `ubuntu-24.04` / Node 24 | 25 min | one `npm ci --ignore-scripts --no-audit --no-fund`; `node --version` informational output |
 | `release` | Release archive/consumer smoke | `ubuntu-24.04` / Node 24 | 15 min | one `npm ci --ignore-scripts --no-audit --no-fund`; step timeout 10 min |
 | `validate` | Stable required aggregate status | `ubuntu-24.04` / Node 24 | 5 min | `name: validate`, `if: always()`, `needs: [static, tests, release]`, fail-closed result check |
@@ -53,7 +56,7 @@ run exactly once overall.
 
 | Job | Mandatory commands / checks |
 | --- | --- |
-| `static` | `npm ci --ignore-scripts --no-audit --no-fund`; `npm run boundaries`; `npm run typecheck`; `npm run lint:code`; `node scripts/check-catalog.mjs`; `node scripts/check-docs-assurance.mjs`; `node scripts/validate-skills.mjs --root skills`; `node scripts/eval.mjs check --root skills`; PR-only `node scripts/check-changed-specs.mjs --base "$BASE_SHA"` (with `BASE_SHA: ${{ github.event.pull_request.base.sha }}`); `node scripts/check-sensor-parity.mjs`; inline third-party-skills guard (`test -f LICENSE`, `git ls-files skills` pattern check) |
+| `static` | `npm ci --ignore-scripts --no-audit --no-fund`; `npm run boundaries`; `npm run typecheck`; `npm run lint:code`; `npm run security:deps`; `node scripts/check-catalog.mjs`; `node scripts/check-docs-assurance.mjs`; `node scripts/validate-skills.mjs --root skills`; `node scripts/eval.mjs check --root skills`; PR-only `node scripts/check-changed-specs.mjs --base "$BASE_SHA"` (with `BASE_SHA: ${{ github.event.pull_request.base.sha }}`); `node scripts/check-sensor-parity.mjs`; inline third-party-skills guard (`test -f LICENSE`, `git ls-files skills` pattern check) |
 | `tests` | `npm ci --ignore-scripts --no-audit --no-fund`; `node --version` (informational); `node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs`; `node --test scripts/lib/*.test.mjs`; `node --test skills/bootstrap-project-harness/scripts/*.test.mjs`; `node --test scripts/check-staleness.test.mjs`; `node --test skills/rust-luminary/scripts/scan.test.mjs`; `node --test "src/**/*.test.ts"` |
 | `release` | `npm ci --ignore-scripts --no-audit --no-fund`; `node scripts/check-consumer-smoke.mjs` |
 | `validate` | Fail-closed aggregate shell only; no catalog command duplicated |
@@ -122,9 +125,11 @@ Node 24 setup, checkout `fetch-depth`/credential persistence drift; unbounded or
 missing timeouts; `continue-on-error`; conditional work jobs/required steps;
 missing, duplicated, wrong-job or unexpected commands; missing/duplicated
 per-job installs; and aggregate non-`always()`, missing/duplicate `needs`,
-untrusted/missing result env or weakened fail-closed run. Catalog counts remain
-**19 checks, 4 profiles and 8 intentional differences** (the existing catalog
-check and profile/difference entries are extended, not increased).
+untrusted/missing result env or weakened fail-closed run. Catalog counts are
+**20 checks, 4 profiles and 8 intentional differences** after `SPEC-0214` adds
+`dependency-baseline` (the existing catalog check and profile/difference entries
+are extended, not increased; `SECURITY`/dependency evidence is in
+[`dependency-security-baseline.md`](dependency-security-baseline.md)).
 
 ## Negative-control outcomes
 
@@ -162,14 +167,16 @@ do not establish live GitHub runner behavior.
 | --- | --- |
 | `node --test scripts/lib/ci-platform.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0` |
 | `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` |
+| `node --test scripts/lib/dependency-baseline.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` |
 | `node --test scripts/lib/workflow-security.test.mjs` | exit 0 — `tests 13`, `pass 13`, `fail 0` |
 | `node --test scripts/lib/test-integrity.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` |
 | `node --test scripts/lib/typescript-migration-rules.test.mjs` | exit 0 — `tests 8`, `pass 8`, `fail 0` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 756`, `pass 756`, `fail 0`, `duration_ms 79807.528334` |
-| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 19 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings` |
-| `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.checks: 19`, `summary.profiles: 4`, `summary.intentionalDifferences: 8`, `findings: []` |
+| `npm run security:deps` | exit 0 — `ok dependency baseline — package agent-skills@1.0.0; lockfileVersion 3; 1 runtime package; 296 dev-only; 297 non-root entries; 1 install-script entry (@swc/core); 0 errors` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 760`, `pass 760`, `fail 0`, `duration_ms 82504.357083` |
+| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings` |
+| `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.checks: 20`, `summary.profiles: 4`, `summary.intentionalDifferences: 8`, `findings: []` |
 | `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
-| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (173 modules, 561 dependencies cruised)` |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (174 modules, 565 dependencies cruised)` |
 | `node scripts/check-docs-assurance.mjs` | exit 0 — `ok docs assurance — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings` |
 | `node scripts/check-capability-transparency.mjs` | exit 0 — `ok capability transparency — 6 documents checked` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
@@ -198,6 +205,8 @@ do not establish live GitHub runner behavior.
   Windows remains unsupported/unclaimed; local verification ran on macOS arm64
   Node `v24.22.3`, while CI targets pinned `ubuntu-24.04` Node 24 and is
   statically wired only.
-- **No scope expansion.** No dependency, lockfile, package script, policy,
-  release workflow, production/CLI/schema/authority behavior, scanner, SBOM,
-  PKI or admin automation was added or claimed.
+- **No scope expansion.** `SPEC-0214` adds only the offline dependency baseline
+  package script `security:deps` and mandatory `static` CI step (no runner,
+  dependency, lockfile, policy, release workflow, production/CLI/schema/authority
+  behavior, scanner, SBOM, PKI or admin automation was added or claimed); the
+  `SPEC-0213` job/aggregate contract is unchanged.

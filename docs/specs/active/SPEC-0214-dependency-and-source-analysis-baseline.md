@@ -1,7 +1,7 @@
 ---
 id: SPEC-0214
 title: Dependency advisory and source-analysis security baseline
-status: ready
+status: implemented
 priority: high
 milestone: V2.31.0
 capabilities:
@@ -133,4 +133,79 @@ does not claim absence of vulnerabilities or replace human security review.
 
 ## Results
 
-Pending implementation in the dispatch worktree.
+Implemented in the isolated worktree as a local commit (not pushed or tagged).
+
+- **Checker/gate:** `scripts/check-dependency-baseline.mjs` is an offline,
+  read-only, model-free fail-closed policy checker over `package.json`,
+  `package-lock.json` and the exact `scripts/lib/release-archive.mjs` runtime
+  allowlist (`commander@15.1.0` only). It validates exact root runtime/dev
+  pins, lockfileVersion 3/root name/version/dependency parity, registry HTTPS
+  resolved URLs + `sha512-` integrity + non-empty permissive licenses for all
+  297 non-root entries, runtime closure metadata/non-dev posture, dev-only dev
+  closure and the explicit `@swc/core` install-script allowlist; exit 0/1/2
+  output is sorted/deterministic and has no timestamp/host/random data.
+  `package.json` adds `"security:deps": "node scripts/check-dependency-baseline.mjs"`;
+  the Linux `static` CI job runs it once as the mandatory `npm run security:deps`
+  step; catalog registers required check `dependency-baseline`
+  (`fast/full/ci`, read-only, owner `supply-chain`) with package/workflow parity.
+- **Tests:** `scripts/lib/dependency-baseline.test.mjs` proves the real repo
+  passes deterministically and covers 33 temporary-fixture negative scenarios
+  (unpinned dependency, missing/dev-mismatched runtime package, missing/invalid
+  integrity, missing/non-permissive license, file/git/http/missing resolved
+  source, unexpected/stale install script, runtime metadata/allowlist mismatch,
+  root/lock mismatch, lockfileVersion mismatch, missing lock entry/invalid
+  version/path, malformed JSON/usage exit 2) plus missing/invalid allowlist
+  pure-validator cases; every fixture root is removed in `finally` and asserted
+  absent. `property-baseline.test.mjs`, `check-catalog.test.mjs`,
+  `ci-platform.test.mjs`, `typescript-migration-rules.test.mjs` and
+  `static-analysis-evaluation.test.mjs` update exact package-script, catalog
+  (20 checks/4 profiles/8 differences/18 CI steps), workflow and top-level
+  script assertions without weakening existing fast-check/pure-rand/Stryker/
+  archive or property-baseline assertions.
+- **Evidence/docs:** `docs/evals/dependency-security-baseline.md` records the
+  exact model-free commands/results, current inventory (package
+  `agent-skills@1.0.0`, lock SHA-256
+  `b8fe70061a3f06910705b2e2a93198093185dbf8d1e3b3c2a22d95460d0ad3ca`,
+  1 runtime + 296 dev-only = 297 non-root entries, 8 direct devDependencies,
+  57 optional entries, license distribution, only `@swc/core` install script,
+  exact Oxlint/tsgolint/fast-check/pure-rand/Stryker dev-only archive
+  exclusions) and a bounded observed advisory/source snapshot (`npm audit --json
+  --fetch-retries=0 --fetch-timeout=10000`, `2026-12-20T17:37:01Z`–`17:37:03Z`,
+  host `Ricardos-MacBook-Pro.local`; 4 moderate dev-only advisories in the
+  evaluation-only `@stryker-mutator/core` closure, 0 low/high/critical, no
+  runtime commander named; time-varying, not a clean bill) with an unexecuted
+  human-verified GitHub admin checklist. `SECURITY.md`,
+  `docs/security/threat-model.md`, `CONTRIBUTING.md`,
+  `docs/evals/check-catalog.md` and `docs/evals/ci-platform-coverage.md` were
+  updated truthfully for the gate, current inventory/limits, no scanner/SBOM/
+  PKI/clean-bill claim, no macOS runner (human declined; Windows
+  unsupported/unclaimed) and unverified admin/branch-protection state.
+- **Verification (observed in worktree, macOS arm64, Node `v24.22.3`, npm
+  `11.19.1`):**
+  - `npm run security:deps` exit 0 — `ok dependency baseline — package agent-skills@1.0.0; lockfileVersion 3; 1 runtime package; 296 dev-only; 297 non-root entries; 1 install-script entry (@swc/core); 0 errors`
+  - `node --test scripts/lib/dependency-baseline.test.mjs` exit 0 — `tests 4`, `pass 4`, `fail 0`
+  - `node --test scripts/lib/check-catalog.test.mjs` exit 0 — `tests 11`, `pass 11`, `fail 0`
+  - `node --test scripts/lib/ci-platform.test.mjs` exit 0 — `tests 7`, `pass 7`, `fail 0`
+  - `node --test scripts/lib/workflow-security.test.mjs` exit 0 — `tests 13`, `pass 13`, `fail 0`
+  - `node --test scripts/lib/typescript-migration-rules.test.mjs` exit 0 — `tests 8`, `pass 8`, `fail 0`
+  - `node --test scripts/lib/static-analysis-evaluation.test.mjs` exit 0 — `tests 6`, `pass 6`, `fail 0`
+  - `node --test scripts/lib/property-baseline.test.mjs` exit 0 — `tests 3`, `pass 3`, `fail 0`
+  - `node --test scripts/lib/*.test.mjs` exit 0 — `tests 760`, `pass 760`, `fail 0`, `duration_ms 82504.357083`
+  - `npx tsc --noEmit` exit 0 — `TypeScript: No errors found`
+  - `npm run --silent boundaries` exit 0 — `✔ no dependency violations found (174 modules, 565 dependencies cruised)`
+  - `node scripts/check-docs-assurance.mjs` exit 0 — `ok docs assurance — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`
+  - `node scripts/check-capability-transparency.mjs` exit 0 — `ok capability transparency — 6 documents checked`
+  - `node scripts/check-catalog.mjs` exit 0 — `ok check catalog — 20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings`
+  - `node scripts/check-evidence.mjs` exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs`
+  - `node scripts/validate-skills.mjs --root skills` exit 0 — `Scanned 18 SKILL.md across 1 roots.` / `All clear.`
+  - `node scripts/eval.mjs check --root skills` exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` / `No findings.` (existing fixture warnings only)
+  - `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0214-dependency-and-source-analysis-baseline.md --base HEAD~1` exit 0 — contract holds (run after the local commit)
+- **Scope and limits:** Only the declared files changed; `package-lock.json`,
+  dependencies, scanners/SBOM/PKI, archive behavior/allowlist, policy,
+  production/CLI/schema/authority behavior, `docs/pipeline.md`, `.github/
+  workflows/release.yml`, runner/matrix/macOS configuration and GitHub
+  admin/branch-protection settings were not changed. No model or paid run,
+  push, tag or live GitHub CI observation occurred; live CI/admin state remains
+  unverified and the advisory snapshot is bounded/time-varying, not a clean
+  bill. Evidence page:
+  [`docs/evals/dependency-security-baseline.md`](../../evals/dependency-security-baseline.md).

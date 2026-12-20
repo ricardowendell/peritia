@@ -477,6 +477,40 @@ export const CHECKS = [
     ],
   },
   {
+    id: "dependency-baseline",
+    title: "Offline dependency and lockfile policy baseline",
+    description:
+      "Validates package.json/package-lock.json offline and fail-closed: exact root runtime/dev pins, lockfileVersion 3 and root name/version/dependency parity, HTTPS registry resolved URLs with sha512 integrity and non-empty permissive licenses, the exact commander@15.1.0 runtime allowlist closure (non-dev) from scripts/lib/release-archive.mjs, dev-only dev closure, and an explicit hasInstallScript allowlist (@swc/core); no network, scanner, SBOM or clean-bill claim.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-dependency-baseline.mjs"],
+    profiles: ["fast", "full", "ci"],
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "git checkout root with package.json and package-lock.json",
+      "runtime allowlist metadata from scripts/lib/release-archive.mjs",
+    ],
+    effect: "read-only",
+    timeoutSeconds: 60,
+    exitCodes: {
+      0: "dependency and lockfile policy invariants hold",
+      1: "dependency or lockfile policy violation",
+      2: "usage, unreadable or unparseable input",
+    },
+    output:
+      "ok dependency baseline — package/version; lockfileVersion; runtime/dev/non-root counts; install-script entries; 0 errors | deterministic error findings",
+    skipRules: [],
+    owner: "supply-chain",
+    files: [
+      "scripts/check-dependency-baseline.mjs",
+      "scripts/lib/release-archive.mjs",
+      "scripts/lib/dependency-baseline.test.mjs",
+    ],
+    intentionalDifferences: [
+      "fast/full/ci required and mandatory in the Linux static CI job as npm run security:deps; not in the pre-commit hook or pipeline selftest yet",
+    ],
+  },
+  {
     id: "check-catalog",
     title: "Catalog integrity and repository parity validation",
     description:
@@ -704,12 +738,12 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "hook-subset",
     summary:
-      "The pre-commit hook runs a documented subset (without typecheck, catalog parity, docs assurance, changed-spec enforcement or the inline CI third-party guard) and requires set -e.",
+      "The pre-commit hook runs a documented subset (without typecheck, code-lint, dependency-baseline, catalog parity, docs assurance, changed-spec enforcement or the inline CI third-party guard) and requires set -e.",
   },
   {
     id: "legacy-aliases-preserved",
     summary:
-      "package.json keeps lint, selftest, typecheck and boundaries aliases and adds only check:catalog, release:check, docs:check and lint:code; selftest extends only with the wired standalone suites and quoted recursive typed glob.",
+      "package.json keeps lint, selftest, typecheck and boundaries aliases and adds only check:catalog, release:check, docs:check, lint:code and security:deps; selftest extends only with the wired standalone suites and quoted recursive typed glob.",
   },
   {
     id: "code-lint-baseline",
@@ -751,6 +785,7 @@ export const PACKAGE_SCRIPTS = {
   "check:catalog": [{ entry: "check-catalog" }],
   "docs:check": [{ entry: "docs-check" }],
   "release:check": [{ entry: "release-check" }],
+  "security:deps": [{ entry: "dependency-baseline" }],
 }
 
 export const PIPELINE_DECLARATIONS = {
@@ -803,6 +838,7 @@ export const WORKFLOW = {
     { job: "static", entry: "eval-check" },
     { job: "static", entry: "typecheck", run: "npm run typecheck" },
     { job: "static", entry: "code-lint", run: "npm run lint:code" },
+    { job: "static", entry: "dependency-baseline", run: "npm run security:deps" },
     { job: "static", entry: "check-catalog" },
     { job: "static", entry: "docs-check" },
     {
@@ -2317,7 +2353,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
     add("intentional-difference-mismatch", "spec-check-pr-only", "CI changed-spec step must stay PR-only via check-changed-specs")
   }
   const hookEntrySet = new Set((catalog.hook?.steps ?? []).map((step) => step.entry))
-  for (const id of ["typecheck", "code-lint", "check-catalog", "docs-check", "check-changed-specs", "spec-check", "release-check", "no-third-party-skills"]) {
+  for (const id of ["typecheck", "code-lint", "dependency-baseline", "check-catalog", "docs-check", "check-changed-specs", "spec-check", "release-check", "no-third-party-skills"]) {
     if (hookEntrySet.has(id)) {
       add("intentional-difference-mismatch", "hook-subset", `${id} must not enter the pre-commit hook subset yet`)
     }

@@ -202,7 +202,7 @@ test("every mandatory command runs exactly once in its partitioned Linux job", (
     .map((entry) => entry.id)
     .sort()
   assert.deepEqual([...used].sort(), expectedDirectCi)
-  assert.equal(WORKFLOW.steps.length, 17)
+  assert.equal(WORKFLOW.steps.length, 18)
 
   for (const job of workJobs) {
     const installs = job.steps.filter(

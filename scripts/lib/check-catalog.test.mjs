@@ -51,6 +51,7 @@ const EXPECTED_CHECKS = [
   "check-evidence",
   "check-sensor-parity",
   "code-lint",
+  "dependency-baseline",
   "docs-check",
   "eval-check",
   "eval-harness-tests",
@@ -155,6 +156,8 @@ function makeValidFixture() {
     "scripts/check-code-lint.mjs",
     "scripts/lib/fixtures/oxlint-baseline.json",
     "scripts/lib/code-lint.test.mjs",
+    "scripts/check-dependency-baseline.mjs",
+    "scripts/lib/dependency-baseline.test.mjs",
     "scripts/validate-skills.mjs",
     "scripts/eval.mjs",
     "scripts/check-sensor-parity.mjs",
@@ -255,6 +258,7 @@ test("catalog defines every required deterministic check with complete model-fre
     "lint",
     "lint:code",
     "release:check",
+    "security:deps",
     "selftest",
     "typecheck",
   ])
@@ -264,6 +268,24 @@ test("catalog defines every required deterministic check with complete model-fre
   assert.ok(TOOL_PREREQUISITES.devDependencies.typescript)
   assert.equal(TOOL_PREREQUISITES.devDependencies["fast-check"], "5.0.1")
   assert.equal(TOOL_PREREQUISITES.devDependencies["@stryker-mutator/core"], "10.2.0")
+  const dependencyBaseline = CHECKS.find((entry) => entry.id === "dependency-baseline")
+  assert.ok(dependencyBaseline)
+  assert.equal(dependencyBaseline.modality, "model-free")
+  assert.equal(dependencyBaseline.classification, "required")
+  assert.equal(dependencyBaseline.effect, "read-only")
+  assert.deepEqual(dependencyBaseline.argv, ["node", "scripts/check-dependency-baseline.mjs"])
+  assert.deepEqual(dependencyBaseline.profiles, ["fast", "full", "ci"])
+  assert.equal(dependencyBaseline.owner, "supply-chain")
+  assert.ok(dependencyBaseline.files.includes("scripts/check-dependency-baseline.mjs"))
+  assert.ok(dependencyBaseline.files.includes("scripts/lib/release-archive.mjs"))
+  assert.ok(dependencyBaseline.files.includes("scripts/lib/dependency-baseline.test.mjs"))
+  assert.deepEqual(PACKAGE_SCRIPTS["security:deps"], [{ entry: "dependency-baseline" }])
+  assert.ok(
+    WORKFLOW.steps.some(
+      (step) =>
+        step.entry === "dependency-baseline" && step.job === "static" && step.run === "npm run security:deps",
+    ),
+  )
   const strykerTooling = TOOL_PREREQUISITES.devOnlyTooling?.["@stryker-mutator/core"]
   assert.ok(strykerTooling)
   assert.equal(strykerTooling.name, "@stryker-mutator/core")
@@ -358,14 +380,14 @@ test("the real repository passes catalog validation deterministically", () => {
   assert.equal(first.status, 0, first.stdout + first.stderr)
   assert.equal(first.stderr, "")
   assert.equal(first.stdout, second.stdout)
-  assert.match(first.stdout, /^ok check catalog — 19 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings\n$/)
+  assert.match(first.stdout, /^ok check catalog — 20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings\n$/)
 
   const jsonRun = runCatalogCli(null, ["--json"])
   assert.equal(jsonRun.status, 0, jsonRun.stderr)
   const parsed = JSON.parse(jsonRun.stdout)
   assert.equal(parsed.ok, true)
   assert.equal(parsed.summary.errors, 0)
-  assert.equal(parsed.summary.checks, 19)
+  assert.equal(parsed.summary.checks, 20)
   assert.equal(parsed.summary.profiles, 4)
   assert.equal(parsed.summary.intentionalDifferences, 8)
   assert.deepEqual(parsed.findings, [])
@@ -399,6 +421,7 @@ test("workflow partitions mandatory commands across Linux jobs behind fail-close
     "node scripts/eval.mjs check --root skills",
     "npm run typecheck",
     "npm run lint:code",
+    "npm run security:deps",
     "node scripts/check-catalog.mjs",
     "node scripts/check-docs-assurance.mjs",
     "node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs",
@@ -466,7 +489,7 @@ test("workflow partitions mandatory commands across Linux jobs behind fail-close
   assert.equal(aggregate.steps.length, 3)
 })
 
-test("package and pipeline declarations preserve legacy aliases and add only check:catalog, release:check, docs:check and lint:code", () => {
+test("package and pipeline declarations preserve legacy aliases and add only check:catalog, release:check, docs:check, lint:code and security:deps", () => {
   const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))
   assert.deepEqual(Object.keys(pkg.scripts).sort(), [
     "boundaries",
@@ -475,12 +498,14 @@ test("package and pipeline declarations preserve legacy aliases and add only che
     "lint",
     "lint:code",
     "release:check",
+    "security:deps",
     "selftest",
     "typecheck",
   ])
   assert.equal(pkg.scripts["check:catalog"], "node scripts/check-catalog.mjs")
   assert.equal(pkg.scripts["docs:check"], "node scripts/check-docs-assurance.mjs")
   assert.equal(pkg.scripts["release:check"], "node scripts/check-consumer-smoke.mjs")
+  assert.equal(pkg.scripts["security:deps"], "node scripts/check-dependency-baseline.mjs")
   assert.equal(pkg.scripts["lint:code"], "node scripts/check-code-lint.mjs")
   assert.equal(pkg.scripts.lint, "node scripts/validate-skills.mjs --root skills")
   assert.equal(pkg.scripts.typecheck, "tsc --noEmit")
@@ -790,6 +815,41 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
           text.replace(
             "      - run: npm run lint:code\n",
             "      - run: npm run lint:code\n        continue-on-error: true\n",
+          ),
+        )
+      },
+    },
+    {
+      name: "security:deps package script drift",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.scripts["security:deps"] = "node scripts/other.mjs"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
+      },
+    },
+    {
+      name: "workflow drift (missing security:deps step)",
+      rule: /workflow-drift|intentional-difference-mismatch/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        assert.ok(text.includes("      - run: npm run security:deps\n"), "fixture precondition: security:deps step missing")
+        writeFileSync(file, text.replace("      - run: npm run security:deps\n", ""))
+      },
+    },
+    {
+      name: "workflow continue-on-error on security:deps",
+      rule: /workflow-drift/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        writeFileSync(
+          file,
+          text.replace(
+            "      - run: npm run security:deps\n",
+            "      - run: npm run security:deps\n        continue-on-error: true\n",
           ),
         )
       },

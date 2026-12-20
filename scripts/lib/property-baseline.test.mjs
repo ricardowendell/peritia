@@ -1659,6 +1659,7 @@ test("package, lockfile and check catalog record exact dev-only fast-check 5.0.1
     "lint",
     "lint:code",
     "release:check",
+    "security:deps",
     "selftest",
     "typecheck",
   ])
@@ -1697,8 +1698,10 @@ test("package, lockfile and check catalog record exact dev-only fast-check 5.0.1
   assert.equal(installedPureRand.license, "MIT")
 
   const catalog = readFileSync(join(REPO, "scripts/lib/check-catalog.mjs"), "utf8")
+  assert.equal(pkg.scripts["security:deps"], "node scripts/check-dependency-baseline.mjs")
   assert.match(catalog, /"fast-check": "5\.0\.1"/)
   assert.match(catalog, /"lint:code": \[\{ entry: "code-lint" \}\]/)
+  assert.match(catalog, /"security:deps": \[\{ entry: "dependency-baseline" \}\]/)
   assert.match(catalog, /oxlint: "1\.98\.0"/)
   assert.match(catalog, /"oxlint-tsgolint": "7\.1\.2000"/)
   const fixtureFiles = readdirSync(join(HERE, "fixtures")).sort()

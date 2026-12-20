@@ -404,10 +404,11 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const topScripts = flatFiles("scripts").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),
   )
-  assert.equal(topScripts.length, 49)
+  assert.equal(topScripts.length, 50)
   assert.equal(topScripts.includes("eval.mjs"), true)
   assert.equal(topScripts.includes("check-catalog.mjs"), true)
   assert.equal(topScripts.includes("check-code-lint.mjs"), true)
+  assert.equal(topScripts.includes("check-dependency-baseline.mjs"), true)
   assert.equal(topScripts.includes("spec-check.mjs"), true)
   assert.equal(topScripts.includes("check-staleness.test.mjs"), false)
 
@@ -422,6 +423,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   assert.equal(libTests.length >= 60, true)
   assert.equal(libTests.includes("activation-characterization.test.mjs"), true)
   assert.equal(libTests.includes("code-lint.test.mjs"), true)
+  assert.equal(libTests.includes("dependency-baseline.test.mjs"), true)
   assert.equal(libTests.includes("typescript-migration-rules.test.mjs"), true)
   assert.equal(libTests.includes("test-integrity.test.mjs"), true)
 

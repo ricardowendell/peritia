@@ -471,11 +471,14 @@ test("historical SPEC-0210 record stays intact while the live tree matches appro
     "lint",
     "lint:code",
     "release:check",
+    "security:deps",
     "selftest",
     "typecheck",
   ])
   assert.equal(pkg.scripts["lint:code"], "node scripts/check-code-lint.mjs")
+  assert.equal(pkg.scripts["security:deps"], "node scripts/check-dependency-baseline.mjs")
   assert.equal(existsSync(join(ROOT, "scripts/check-code-lint.mjs")), true)
+  assert.equal(existsSync(join(ROOT, "scripts/check-dependency-baseline.mjs")), true)
   assert.equal(existsSync(join(ROOT, ".oxlintrc.json")), true)
 
   const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"))

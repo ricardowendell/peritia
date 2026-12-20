@@ -14,7 +14,8 @@ or attestation service, heuristic archive scans and unverified GitHub admin
 settings).
 
 Read the full [threat model and risk register](docs/security/threat-model.md),
-the model-free [security baseline evidence](docs/evals/security-baseline.md)
+the model-free [security baseline evidence](docs/evals/security-baseline.md),
+the [dependency baseline evidence](docs/evals/dependency-security-baseline.md)
 and the [release archive guide](docs/guides/release-archive.md) /
 [release archive evidence](docs/evals/release-archive.md) before reporting a
 known limitation as a vulnerability.
@@ -131,8 +132,13 @@ This is a solo-maintained project with best-effort support; there is no SLA,
   `permissions: contents: read`, SHA-pinned `actions/checkout` and
   `actions/setup-node` with readable version comments, `pull_request` (not
   `pull_request_target`), no repository secrets and no credential persistence.
-  The validate job runs the model-free `release:check` consumer smoke without
-  `continue-on-error`.
+  Three parallel Linux `static`/`tests`/`release` work jobs on pinned
+  `ubuntu-24.04`/Node 24 run every mandatory command once without
+  `continue-on-error`, behind one fail-closed `validate` aggregate. The
+  `static` job includes `npm run security:deps` (offline dependency/lockfile
+  policy baseline), `npm run lint:code`, `npm run boundaries`, `npm run
+  typecheck`, catalog/docs assurance/corpus/PR-spec/sensor checks; the
+  `release` job runs the model-free `release:check` consumer smoke.
 - **Draft release workflow:** `.github/workflows/release.yml` is tag-triggered
   (`v*`) only, with top-level `permissions: contents: read` and job-scoped
   `contents: write` only for the single release job, SHA-pinned
@@ -149,17 +155,37 @@ This is a solo-maintained project with best-effort support; there is no SLA,
 - **Supply chain:** one exact-pinned runtime dependency `commander@15.1.0`
   (MIT, Node `>=22.12.0`, zero transitive runtime dependencies, lockfile
   integrity, confined to `src/cli/**` by dependency-cruiser
-  `cli-library-confinement` and ADR-0011) plus four exact-pinned devDependencies
-  with a committed lockfile and `npm ci --ignore-scripts --no-audit --no-fund`.
+  `cli-library-confinement` and ADR-0011) plus eight exact-pinned devDependencies
+  (including dev-only property/mutation tooling `fast-check@5.0.1`/`pure-rand@8.4.2`
+  and evaluation-only `@stryker-mutator/core@10.2.0`, and dev-only lint-only
+  `oxlint@1.98.0`/`oxlint-tsgolint@7.1.2000`) with a committed lockfile and
+  `npm ci --ignore-scripts --no-audit --no-fund`. The offline, model-free
+  fail-closed baseline gate `npm run security:deps`
+  (`scripts/check-dependency-baseline.mjs`) validates exact root runtime/dev
+  pins, lockfileVersion 3 and root name/version/dependency parity, HTTPS
+  registry resolved URLs with `sha512-` integrity and non-empty permissive
+  licenses for all 297 non-root lock entries, the exact `commander@15.1.0`
+  runtime allowlist closure as non-dev with matching archive metadata, every
+  other entry as dev-only, and an explicit `hasInstallScript` allowlist
+  (`@swc/core` only); it is mandatory in the Linux `static` CI job and catalog.
   The release archive builder/verifier uses Node built-ins only and ships only
   the allowlisted commander runtime closure (`package.json`, `index.js`,
   `lib/*.js`, `LICENSE`) with pinned license/integrity/provenance metadata; no
-  other node_modules or dev dependency is copied. No dependency/advisory scanner
-  is adopted and no clean scan or network guarantee is claimed; the archive is
-  unsigned and registry/network compromise during `npm ci` plus maintenance
-  trust remain residual risks. Updating Commander is a human-gated exact-pin
-  bump (or rollback) with the frozen CLI contract, confinement, archive and
-  smoke tests re-run. GitHub admin/scanner settings remain human follow-ups.
+  other node_modules or dev dependency is copied. No dependency/advisory
+  scanner, SBOM generator or signing/PKI/attestation tool is adopted and no
+  clean scan or network guarantee is claimed; the offline gate is a policy
+  check, not a vulnerability scan. The bounded observed advisory snapshot in
+  [`docs/evals/dependency-security-baseline.md`](docs/evals/dependency-security-baseline.md)
+  is point-in-time and currently records 4 moderate advisories in the
+  evaluation-only `@stryker-mutator/core` dev closure (0 low/high/critical; no
+  runtime `commander` entry named) — it is not a clean bill of health and may
+  change. The archive is unsigned and registry/network compromise during
+  `npm ci` plus maintenance trust remain residual risks. Updating Commander is
+  a human-gated exact-pin bump (or rollback) with the frozen CLI contract,
+  confinement, archive and smoke tests re-run; fixes for the observed dev-only
+  advisories require separate human review because this slice adds no
+  dependency/lockfile change. GitHub admin/scanner settings remain human
+  follow-ups and unverified.
 - **Publication/retention:** persisting, indexing or bundling evidence must not
   raise its provenance or drop redaction/retention constraints (#117–#119).
   Release publication remains human-gated: no artifact is published by CI and
@@ -174,6 +200,11 @@ This is a solo-maintained project with best-effort support; there is no SLA,
   [`scripts/lib/workflow-security.mjs`](scripts/lib/workflow-security.mjs),
   [`scripts/lib/workflow-security.test.mjs`](scripts/lib/workflow-security.test.mjs)
   (run by `node --test scripts/lib/*.test.mjs`).
+- Offline dependency/lockfile policy baseline and bounded advisory/source
+  snapshot: [`scripts/check-dependency-baseline.mjs`](scripts/check-dependency-baseline.mjs),
+  [`scripts/lib/dependency-baseline.test.mjs`](scripts/lib/dependency-baseline.test.mjs)
+  (`npm run security:deps`, `node --test scripts/lib/dependency-baseline.test.mjs`)
+  and [`docs/evals/dependency-security-baseline.md`](docs/evals/dependency-security-baseline.md).
 - Release archive/security/consumer smoke and static draft-workflow checks:
   [`scripts/lib/release-archive.test.mjs`](scripts/lib/release-archive.test.mjs),
   [`scripts/lib/consumer-smoke.test.mjs`](scripts/lib/consumer-smoke.test.mjs),

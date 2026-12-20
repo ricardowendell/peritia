@@ -38,6 +38,10 @@ jobs:
       # ADR-0014: type-aware Oxlint lint-only gate against the explicit checked-in
       # baseline; no formatter, --fix/--write or npx/network fallback.
       - run: npm run lint:code
+      # Offline dependency/lockfile baseline (exact pins, registry HTTPS,
+      # sha512 integrity, licenses, runtime allowlist/install-script policy);
+      # no scanner, SBOM or network access.
+      - run: npm run security:deps
       - run: node scripts/check-catalog.mjs
       # Canonical docs links, diagram registry and SVG/Mermaid structure.
       - run: node scripts/check-docs-assurance.mjs
