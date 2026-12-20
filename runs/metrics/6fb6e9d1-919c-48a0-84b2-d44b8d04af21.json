@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "6fb6e9d1-919c-48a0-84b2-d44b8d04af21",
+  "slug": "SPEC-0203-evals-property-based-invariants-fast-check-and-seeded-mutation-baseline",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T00:52:42.817Z",
+      "ended_at": "2026-12-20T00:52:44.198Z",
+      "duration_ms": 1381,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "6f4c3695f415066719ff4005f8925ca847e40e7f9ca1402087a2e1600105d18e",
+        "head_sha": "f128ede11546444c72b2fc8255355f5819f7392f",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-20T01:40:05.121Z",
+      "ended_at": "2026-12-20T01:40:05.233Z",
+      "duration_ms": 112,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "6f4c3695f415066719ff4005f8925ca847e40e7f9ca1402087a2e1600105d18e",
+        "head_sha": "3813983e3ec72497850dbaa4d6a4072860915e9c",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T01:40:05.521Z",
+      "ended_at": "2026-12-20T01:40:06.935Z",
+      "duration_ms": 1414,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "6f4c3695f415066719ff4005f8925ca847e40e7f9ca1402087a2e1600105d18e",
+        "head_sha": "3813983e3ec72497850dbaa4d6a4072860915e9c",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T01:40:06.939Z",
+      "ended_at": "2026-12-20T01:41:57.686Z",
+      "duration_ms": 110747,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "6f4c3695f415066719ff4005f8925ca847e40e7f9ca1402087a2e1600105d18e",
+        "head_sha": "3813983e3ec72497850dbaa4d6a4072860915e9c",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T01:40:05.392Z",
+      "ended_at": "2026-12-20T01:41:57.909Z",
+      "duration_ms": 112517,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "6f4c3695f415066719ff4005f8925ca847e40e7f9ca1402087a2e1600105d18e",
+        "head_sha": "3813983e3ec72497850dbaa4d6a4072860915e9c",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T01:41:58.945Z",
+      "ended_at": "2026-12-20T01:41:59.829Z",
+      "duration_ms": 884,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "6f4c3695f415066719ff4005f8925ca847e40e7f9ca1402087a2e1600105d18e",
+        "head_sha": "3813983e3ec72497850dbaa4d6a4072860915e9c",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    }
+  ]
+}

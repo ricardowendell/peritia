@@ -3,9 +3,10 @@ id: TASK-229
 title: >-
   evals: property-based invariants, pinned fast-check and seeded-mutation
   baseline
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-20T01:42:00Z'
 labels:
   - v2
   - architecture
@@ -29,5 +30,5 @@ Origin: #123 slices 1-2 (V2.29.0; depends TASK-224/226/227). Freeze property inv
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0203 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; fast-check exact dev-only pin/lock/ADR/catalog truthful, seeded mutations caught by independent oracles, bounded deterministic property tests and evidence with honest limits.
+- [x] #1 #1 SPEC-0203 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; fast-check exact dev-only pin/lock/ADR/catalog truthful, seeded mutations caught by independent oracles, bounded deterministic property tests and evidence with honest limits.
 <!-- AC:END -->
