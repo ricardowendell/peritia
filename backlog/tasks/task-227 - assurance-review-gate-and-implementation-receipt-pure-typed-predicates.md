@@ -1,9 +1,10 @@
 ---
 id: TASK-227
 title: 'assurance: review-gate and implementation-receipt pure typed predicates'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-20T00:51:00Z'
 labels:
   - v2
   - architecture
@@ -25,5 +26,5 @@ Origin: #121 slice C1 (V2.29.0; depends TASK-226). Migrate assurance eligibility
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0201 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; pure typed gate/receipt predicates and explicit states preserved behind wrappers with negative fixtures/authority boundaries/evidence and no trust uplift.
+- [x] #1 #1 SPEC-0201 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; pure typed gate/receipt predicates and explicit states preserved behind wrappers with negative fixtures/authority boundaries/evidence and no trust uplift.
 <!-- AC:END -->
