@@ -56,6 +56,30 @@ export default {
       },
     },
     {
+      name: "adapter-purity",
+      comment:
+        "SPEC-0199 / ADR-0008: src/adapters/ effect adapters import only adapters, pure capabilities, the narrow kernel and their explicit allowed Node built-ins (crypto, fs, os, path, url). Never CLI, eval lab, scripts, bin, skills, package dependencies, child processes or network modules; pure capabilities cannot import adapters (capability-purity).",
+      severity: "error",
+      from: { path: "^src/adapters/" },
+      to: {
+        pathNot: [
+          "^src/adapters/",
+          "^src/capabilities/",
+          "^src/kernel/",
+          "^crypto$",
+          "^node:crypto$",
+          "^fs$",
+          "^node:fs$",
+          "^os$",
+          "^node:os$",
+          "^path$",
+          "^node:path$",
+          "^url$",
+          "^node:url$",
+        ],
+      },
+    },
+    {
       name: "cli-library-confinement",
       comment:
         "ADR-0011: the one approved runtime CLI dependency (commander) may be imported only from src/cli/**; kernel, capabilities, adapters, scripts, bin and skills may not import it.",

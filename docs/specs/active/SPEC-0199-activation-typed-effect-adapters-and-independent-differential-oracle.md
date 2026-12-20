@@ -1,7 +1,7 @@
 ---
 id: SPEC-0199
 title: Activation typed effect adapters and independent differential oracle
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -108,6 +108,99 @@ Activation effects are implemented in typed `src/adapters/activation/` modules w
 ## Open Questions
 
 None.
+
+## Results
+
+Implemented model-free in the SPEC-0199 worktree on base commit
+`c54c2948adba61239779ad535cc71f9d3d63c48d` (`2026-12-19`; host
+`Ricardos-MacBook-Pro.local`, Darwin arm64 kernel `27.2.0`, Node `v24.22.3`,
+npm `11.19.1`, pinned `typescript@7.0.2`, `@types/node@24.19.5`,
+`dependency-cruiser@18.9.1`, `@swc/core@1.16.31`, runtime `commander@15.1.0`).
+Exactly the 15 declared files changed; no schema/version/field-order/digest/
+authority/refusal/CLI/help/output/behavior change, dependency/package/lockfile/
+script/CI/policy change, historical evidence/spec/ADR/`docs/README.md` rewrite,
+storage sharing with evidence, global/real-project mutation, paid/model/network
+draw, push or tag. No blockers.
+
+- **Typed effect adapters (6 new):** strict Node 24 erasable TypeScript under
+  `src/adapters/activation/{observation,state-store,lock,filesystem,executor,recovery}.ts`
+  (4,737 lines / 156,151 bytes total; narrow effects: read-only observation;
+  durable state writes; guard/exclusive lock/reclaim; path-chain/revalidation/
+  symlink writes; compensation/interrupted-journal recovery; orchestration/
+  result envelopes/formatters). Imports only pure activation/model/resolver
+  capabilities plus allowed Node built-ins (`crypto`, `fs`, `os`, `path`,
+  `url`); acyclic graph; no scripts/bin/CLI/skills/eval lab/network/
+  child_process/package dependency. No storage/transaction logic shared with
+  evidence.
+- **Compatibility facade:** `scripts/lib/activation-io.mjs` is a 28-line /
+  1,000-byte zero-behavior re-export facade preserving all 10 existing runtime
+  exports (2 error classes + 8 functions), signatures, async/Promise contract,
+  error class identity, hook seams, ordering and behavior for existing callers/
+  wrappers/tests. Legacy baseline (3,874 lines / 132,460 bytes) remains frozen
+  under fixture `baseline.historical.ioAdapter`.
+- **Boundary rules:** `.dependency-cruiser.mjs` preserves all 11 prior strict
+  error rules (9 SPEC-0192 baseline + `capability-purity` + `cli-library-
+  confinement`) and explicit debt exceptions/options, and adds strict
+  `adapter-purity` for `src/adapters/` (allows adapters, pure capabilities,
+  kernel and `crypto`/`fs`/`os`/`path`/`url` built-ins; forbids CLI/scripts/
+  bin/skills/eval lab/package/process/network). `typescript-migration-rules.
+  test.mjs` approved-layout check now permits `src/adapters/**` and pins the
+  new rule; `docs/analysis/architecture/typescript-migration-rules.md` snapshot
+  updated to 31 current typed modules (6 adapters + 20 capability modules +
+  4 CLI modules + 1 kernel) and 12 rules, with the 11 SPEC-0192 baseline typed
+  modules and 11 pre-existing boundary rules preserved.
+- **Characterization oracle:** `scripts/lib/activation-characterization.test.mjs`
+  and `scripts/lib/fixtures/activation-characterization.json` track the current
+  barrel/10 pure modules/6 adapters/facade layout/hashes/imports while
+  preserving `baseline.historical.activation` and the old io baseline plus all
+  frozen `snapshots`/`wireContract`/`runtimeExports` byte-for-byte; 8/8 pass.
+- **Independent parity/differential oracle:** `scripts/lib/activation-adapter-
+  parity.test.mjs` (8 tests, model-free, isolated OS-temp fixtures cleaned up)
+  adds an independent facts/observer + canonical-JSON SHA-256 digest oracle,
+  pure-resolver plan comparison, frozen normalized exit/stdout/stderr/JSON/
+  artifact/filesystem snapshots covering plan/apply/doctor/idempotent/rollback,
+  refusals, corrupt/future/stale/missing/unsafe state, unmanaged preserve/
+  conflict, ENOSPC/EACCES before mutation, mid-apply interruption, compensation
+  and partial-rollback restoration failures, parent swap/symlink escape, real
+  SIGKILL child interruption + stale-lock reclaim, concurrent holder subprocess
+  `lock-busy` refusals, and positive/negative pinned dependency-cruiser
+  `adapter-purity`/`capability-purity` fixtures. Base-vs-new differential
+  (temp `git archive c54c294` source, 7 behavior tests each side) passed 7/7
+  old and 7/7 new with identical normalized snapshot payload (126,838 bytes,
+  SHA-256 `742d1feb14877d19ba2687cb8e8e2b900965776ec0f6b4c25cc42147175a05bc`);
+  permanent test uses embedded frozen snapshots, not git history.
+- **Evidence page:** `docs/evals/activation-adapter-migration.md` records exact
+  model-free commands/results/counts, archive/smoke compatibility, base-vs-new
+  differential method/outcomes, module/import/line-count/cohesion/change-impact
+  map, rollback/revert boundaries, raw single-host #116-protocol timing samples
+  (host/platform/Node/npm/tool versions, 7 samples/scenario, no threshold) and
+  observed-versus-unverified limits/hotspots.
+
+**Gates observed (all exit 0):** `node --test scripts/lib/activation-adapter-parity.test.mjs`
+(8/8), `node --test scripts/lib/activation-characterization.test.mjs` (8/8),
+`node --test scripts/lib/activation.test.mjs` (48/48),
+`node --test scripts/lib/first-run.test.mjs scripts/lib/cli.test.mjs scripts/lib/release-archive.test.mjs`
+(62/62), `node --test scripts/lib/typescript-migration-rules.test.mjs`
+(7/7), `node --test scripts/lib/*.test.mjs` (50 files, 660/660 pass, 0 fail),
+`npx tsc --noEmit` (exit 0, no diagnostics), `npm run --silent boundaries` (no violations;
+155 modules, 505 dependencies), `node scripts/check-docs-assurance.mjs` (0
+errors/0 warnings), `node scripts/check-capability-transparency.mjs` (6 docs),
+`node scripts/check-catalog.mjs` (15 checks/4 profiles/7 intentional
+differences, 0 errors/warnings), `node scripts/check-evidence.mjs` (0 errors/
+0 warnings), `node scripts/validate-skills.mjs --root skills` (18 SKILL.md all
+clear), `node scripts/eval.mjs check --root skills` (137 cases: 135 runnable,
+2 manual, 135 staged, no findings), `node --test scripts/lib/evals/*.test.mjs`
+(575/575), `node --test skills/bootstrap-project-harness/scripts/*.test.mjs`
+(90/90), `node scripts/check-sensor-parity.mjs` (2/2), `npm run --silent
+release:check` (consumer smoke ok, 17 checks, isolated HOME unchanged,
+workspace cleaned), `git diff --check`, and this spec's `spec-check --base
+HEAD~1` (exit 0, 0 errors; one `depends_on-asymmetric` warning because
+SPEC-0198 does not list SPEC-0199 in `blocks:`; diff is exactly the 15 declared
+files). Residual limits are recorded in the evidence page
+(macOS-only execution, unsupported parent-fsync branch not forced, no
+power-loss/hostile-race/sandbox/distributed-lock proof, noisy 7-sample
+single-host timings with no threshold/speedup claim, executor/lock remain
+largest hotspots, total lines/bytes grew due to strict types/comments).
 
 ## Prompt Notes
 

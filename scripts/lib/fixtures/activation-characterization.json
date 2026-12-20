@@ -125,9 +125,38 @@
           "ActivationTargetOperation",
           "SealedApproval"
         ]
+      },
+      "ioAdapter": {
+        "lines": 3874,
+        "bytes": 132460,
+        "sha256": "2fd814eeaf8d8be18d7a4721565ec1136d5d609a1bce77e97bb3dcf82bf3116b",
+        "exportCount": 10,
+        "imports": [
+          "../../src/capabilities/profiles/activation.ts",
+          "../../src/capabilities/profiles/model.ts",
+          "node:crypto",
+          "node:fs",
+          "node:os",
+          "node:path",
+          "node:url"
+        ],
+        "classes": [
+          "ActivationInputError",
+          "ActivationRevalidationError"
+        ],
+        "functions": [
+          "acquireActivationLock",
+          "formatApplyText",
+          "formatRollbackText",
+          "readActivationObservation",
+          "releaseActivationLock",
+          "resolveCreatedAt",
+          "runActivationApply",
+          "runActivationRollback"
+        ]
       }
     },
-    "layoutSubjectCommit": "14c1cf42435033f236276920e453a7ad08d12f46",
+    "layoutSubjectCommit": "c54c2948adba61239779ad535cc71f9d3d63c48d",
     "layoutSubjectDate": "2026-12-19",
     "layout": {
       "barrel": "src/capabilities/profiles/activation.ts",
@@ -143,7 +172,16 @@
         "src/capabilities/profiles/activation/recovery.ts",
         "src/capabilities/profiles/activation/safety-state.ts"
       ],
-      "ioAdapter": "scripts/lib/activation-io.mjs"
+      "ioAdapter": "scripts/lib/activation-io.mjs",
+      "adapterDir": "src/adapters/activation",
+      "adapterModules": [
+        "src/adapters/activation/executor.ts",
+        "src/adapters/activation/filesystem.ts",
+        "src/adapters/activation/lock.ts",
+        "src/adapters/activation/observation.ts",
+        "src/adapters/activation/recovery.ts",
+        "src/adapters/activation/state-store.ts"
+      ]
     },
     "modules": {
       "src/capabilities/profiles/activation.ts": {
@@ -274,18 +312,15 @@
         ]
       },
       "scripts/lib/activation-io.mjs": {
-        "lines": 3874,
-        "bytes": 132460,
-        "sha256": "2fd814eeaf8d8be18d7a4721565ec1136d5d609a1bce77e97bb3dcf82bf3116b",
+        "lines": 28,
+        "bytes": 1000,
+        "sha256": "3d53507af903cc0d085e84a11efcf755d1f10a8beb1b32ab80593a2f3537ab26",
         "exportCount": 10,
         "imports": [
-          "../../src/capabilities/profiles/activation.ts",
-          "../../src/capabilities/profiles/model.ts",
-          "node:crypto",
-          "node:fs",
-          "node:os",
-          "node:path",
-          "node:url"
+          "../../src/adapters/activation/executor.ts",
+          "../../src/adapters/activation/filesystem.ts",
+          "../../src/adapters/activation/lock.ts",
+          "../../src/adapters/activation/observation.ts"
         ],
         "classes": [
           "ActivationInputError",
@@ -300,6 +335,88 @@
           "resolveCreatedAt",
           "runActivationApply",
           "runActivationRollback"
+        ]
+      },
+      "src/adapters/activation/executor.ts": {
+        "lines": 1504,
+        "bytes": 50393,
+        "sha256": "cd306850cd0dbba717ad911d708c27618f6740af90f3fcb9052f02a8dc6ee5cf",
+        "imports": [
+          "../../capabilities/profiles/activation.ts",
+          "../../capabilities/profiles/model.ts",
+          "../../capabilities/profiles/resolver.ts",
+          "./filesystem.ts",
+          "./lock.ts",
+          "./observation.ts",
+          "./recovery.ts",
+          "./state-store.ts",
+          "node:fs",
+          "node:path"
+        ]
+      },
+      "src/adapters/activation/filesystem.ts": {
+        "lines": 474,
+        "bytes": 14278,
+        "sha256": "1d96dab517471244dfe2054d64dc30aa7adb05cf621cdf68acad2f705bce31cb",
+        "imports": [
+          "../../capabilities/profiles/activation.ts",
+          "node:fs",
+          "node:path"
+        ]
+      },
+      "src/adapters/activation/lock.ts": {
+        "lines": 1184,
+        "bytes": 40891,
+        "sha256": "02dde24e9b7d5de9e0aff1394b602a066e7367b2529fde5ef2c161f3071583e6",
+        "imports": [
+          "../../capabilities/profiles/activation.ts",
+          "../../capabilities/profiles/model.ts",
+          "./filesystem.ts",
+          "node:crypto",
+          "node:fs",
+          "node:os",
+          "node:path"
+        ]
+      },
+      "src/adapters/activation/observation.ts": {
+        "lines": 517,
+        "bytes": 15888,
+        "sha256": "93f094cce1d5d2da747b1731ef4a5921023ac150ba4c4557a4286f1a4476ef2f",
+        "imports": [
+          "../../capabilities/profiles/activation.ts",
+          "../../capabilities/profiles/model.ts",
+          "../../capabilities/profiles/resolver.ts",
+          "./filesystem.ts",
+          "./state-store.ts",
+          "node:crypto",
+          "node:fs",
+          "node:path",
+          "node:url"
+        ]
+      },
+      "src/adapters/activation/recovery.ts": {
+        "lines": 866,
+        "bytes": 28749,
+        "sha256": "047928eaee1a7c51650fc14f266105dda0c426e5dad2877ac50e9d55176cfbee",
+        "imports": [
+          "../../capabilities/profiles/activation.ts",
+          "../../capabilities/profiles/model.ts",
+          "./filesystem.ts",
+          "./observation.ts",
+          "./state-store.ts",
+          "node:fs",
+          "node:path"
+        ]
+      },
+      "src/adapters/activation/state-store.ts": {
+        "lines": 192,
+        "bytes": 5952,
+        "sha256": "978ae1f002d0c7aab7c347126abd7f3801127127f0462b5b4ececd7eca4d1869",
+        "imports": [
+          "../../capabilities/profiles/activation.ts",
+          "./filesystem.ts",
+          "node:fs",
+          "node:path"
         ]
       }
     },
