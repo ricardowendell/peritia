@@ -1,9 +1,10 @@
 ---
 id: TASK-241
 title: 'release: prepare 1.1.0-preview.1 candidate and evidence'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-20T16:01:00Z'
+updated_date: '2026-12-20T18:39:00Z'
 labels:
   - v2
   - release
@@ -25,3 +26,15 @@ Origin: #71/#102 (V2.31.0 Wave 4; SPEC-0215). Prepare the preview release candid
 <!-- AC:BEGIN -->
 - [ ] #1 #1 SPEC-0215 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; 1.1.0-preview.1 package/CHANGELOG/readiness/archive evidence and human-gated runbook are accurate, no tag/release created.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-20T20:48:43.179Z
+
+---
+
+SPEC-0215 implemented in 678fbc8, reviewer APPROVE with no findings, pdlc verify and merge succeeded: package and lock 1.1.0-preview.1, CHANGELOG section, docs and tests updated, fresh archive 696198 bytes SHA-256 f767e522172d6b91cbf5c6a91c5b65ed9e0a9c7035670d9ff921a0b9b18bf7e0 with 268 manifest entries, validate-tag passed, no tag created, v1.0.0 untouched.
+
+---
+<!-- COMMENTS:END -->
