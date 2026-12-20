@@ -1,11 +1,10 @@
 ---
 id: TASK-235
-title: >-
-  architecture: evaluate static analysis lint tooling
-status: To Do
+title: 'architecture: evaluate static analysis lint tooling'
+status: Done
 assignee: []
 created_date: '2026-12-20T04:10:00Z'
-updated_date: '2026-12-20T04:10:00Z'
+updated_date: '2026-12-20T11:15:00Z'
 labels:
   - v2
   - architecture
@@ -25,5 +24,5 @@ Origin: #91/#110 (V2.30.0 Wave 1; read-only evaluation). Evaluate static-analysi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0210 completed, independently reviewed/approved, declared gates/tests pass and only declared files change; the evaluation is reproducible, honest about criteria/results/limits and makes no unapproved adoption or repository dependency/config/CI change.
+- [x] #1 #1 SPEC-0210 completed, independently reviewed/approved, declared gates/tests pass and only declared files change; the evaluation is reproducible, honest about criteria/results/limits and makes no unapproved adoption or repository dependency/config/CI change.
 <!-- AC:END -->
