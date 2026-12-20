@@ -1,11 +1,10 @@
 ---
 id: TASK-234
-title: >-
-  evidence: decompose context projections into typed modules
-status: To Do
+title: 'evidence: decompose context projections into typed modules'
+status: Done
 assignee: []
 created_date: '2026-12-20T04:10:00Z'
-updated_date: '2026-12-20T04:10:00Z'
+updated_date: '2026-12-20T13:06:00Z'
 labels:
   - v2
   - architecture
@@ -26,5 +25,5 @@ Origin: #121 follow-up / #112 DR-7 (V2.30.0 Wave 2; depends TASK-233 for typed `
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0208 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; context decomposition preserves all exports/behavior/purity with truthful architecture/registry/evidence updates.
+- [x] #1 #1 SPEC-0208 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; context decomposition preserves all exports/behavior/purity with truthful architecture/registry/evidence updates.
 <!-- AC:END -->
