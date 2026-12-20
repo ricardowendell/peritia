@@ -3,9 +3,10 @@ id: TASK-232
 title: >-
   evals: storage properties, targeted mutation report and optional Stryker
   evaluation
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-20T03:19:00Z'
 labels:
   - v2
   - architecture
@@ -29,5 +30,5 @@ Origin: #123 slice 3 (V2.29.0; depends TASK-228/229/230). Extend fast-check prop
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0206 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; storage properties/seed-mutation survivor-exclusion report and optional Stryker evaluation outcome are honest, bounded and evidence-backed with no automatic adoption.
+- [x] #1 #1 SPEC-0206 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; storage properties/seed-mutation survivor-exclusion report and optional Stryker evaluation outcome are honest, bounded and evidence-backed with no automatic adoption.
 <!-- AC:END -->
