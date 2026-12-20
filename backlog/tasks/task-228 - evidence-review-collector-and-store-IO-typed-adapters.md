@@ -1,9 +1,10 @@
 ---
 id: TASK-228
 title: 'evidence: review collector and store IO typed adapters'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-20T01:50:00Z'
 labels:
   - v2
   - architecture
@@ -25,5 +26,5 @@ Origin: #121 slice C2 (V2.29.0; depends TASK-227 and TASK-225). Migrate review c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0202 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; bounded typed adapters preserve collector/store compatibility/faults/authority/format/negative fixtures with rendering separate and evidence.
+- [x] #1 #1 SPEC-0202 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; bounded typed adapters preserve collector/store compatibility/faults/authority/format/negative fixtures with rendering separate and evidence.
 <!-- AC:END -->
