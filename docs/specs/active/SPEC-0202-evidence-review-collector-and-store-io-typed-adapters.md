@@ -1,7 +1,7 @@
 ---
 id: SPEC-0202
 title: Evidence review collector and store IO typed adapters
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -103,6 +103,103 @@ Review collector and evidence store IO effects are implemented in strict typed a
 ## Open Questions
 
 None.
+
+## Results
+
+Implemented model-free in the SPEC-0202 worktree on base commit
+`f128ede11546444c72b2fc8255355f5819f7392f` (`2026-12-19`; host
+`Ricardos-MacBook-Pro.local`, macOS `27.2.1`, Darwin arm64 kernel `27.2.0`,
+Node `v24.22.3`, npm `11.19.1`, Git `2.56.1`, pinned `typescript@7.0.2`,
+`@types/node@24.19.5`, `dependency-cruiser@18.9.1`, `@swc/core@1.16.31`,
+runtime `commander@15.1.0` unchanged). Exactly the nine declared files changed;
+no storage format/version/layout/schema/authority/CLI/exit/output/query-
+rendering change, dependency/package/lockfile/script/CI/policy change,
+historical evidence/spec/ADR/`docs/README.md` rewrite, global/real-project
+mutation, paid/model/network draw, push or tag. No blockers.
+
+- **Typed effect adapters (3 new):** strict Node 24 erasable TypeScript under
+  `src/adapters/evidence/`: `filesystem-io.ts` (284 lines; bounded chunked file
+  reads 50 MiB cap, symlink target 64 KiB cap, lstat/realpath/containment,
+  `EFBIG`/`EINVAL` error class, symlink/traversal/disappearing-entry
+  observation), `git-observation.ts` (1,536 lines; single `spawnSync` boundary
+  with no shell, locale `C`, 120 s timeout and bounded buffers, exact NUL path
+  handling and code-unit ordering, working-tree/ignored/gitlink scans,
+  commit/diff resolution, bounded check execution with explicit
+  timeout/overflow/signal/spawn/nonzero outcomes, spec parsing and ReviewPacket
+  collection), and `store-io.ts` (3,852 lines; root observation through git-
+  observation, contained put/get/resolve/list, bounded reads/list bounds,
+  immutable exclusive-temp + fsync + no-clobber link + parent-fsync publication
+  and truthful rollback, corrupt/missing/unsupported/incomplete/conflict
+  outcomes, explicit-approval cleanup/migration/gitignore planners and
+  mutation, review packet publication/load with digest/lineage checks). Import
+  graph is acyclic; only `git-observation.ts` imports `node:child_process`; no
+  scripts/bin/CLI/skills/eval-lab/network/package dependency; pure capabilities
+  and `src/capabilities/evidence/context.ts` are unchanged and effect-free.
+- **Compatibility facades:** `scripts/lib/review-collector.mjs` (28 lines) is a
+  zero-behavior re-export preserving all 17 existing exports/functions/frozen
+  constants; `scripts/lib/evidence-store-io.mjs` (31 lines) preserves all 18
+  existing exports/functions. Every wrapper value is reference-identical to the
+  typed adapter binding; no old implementation or duplicate logic remains.
+  Existing callers/CLIs/tests keep the same paths, signatures, return/error
+  shapes, ordering, storage format/version/layout, digests and authority.
+- **Boundary rules:** `.dependency-cruiser.mjs` preserves all 12 prior strict
+  error rules, debt exceptions, options and `capability-purity` (capabilities
+  still cannot import adapters) and adds a 13th strict rule
+  `evidence-git-observation-effects` restricted to
+  `src/adapters/evidence/git-observation.ts` (allows `node:child_process` plus
+  the existing allowed built-ins only there). `adapter-purity.from.path` stays
+  `^src/adapters/` and its `to.pathNot` list is unchanged; only `from.pathNot`
+  excludes the single git-observation adapter. Unmodified
+  `scripts/lib/typescript-migration-rules.test.mjs` remains 7/7.
+- **Domain tests:** `scripts/lib/evidence-adapter-domains.test.mjs` (1,403
+  lines, 9 model-free tests, isolated OS-temp fixtures removed/asserted) proves
+  facade exactness/static purity, bounded reads/links/subprocess/timeouts/
+  signals/overflow/spawn faults, path/symlink/traversal/containment,
+  corrupt/missing/truncated/conflict/unsupported/incomplete/refusal outcomes,
+  Git subject/working-tree/ignored/locale behavior in temp repos, wrapper and
+  direct-stored parity with no trust uplift, approval/stale revalidation and
+  cleanup/migration/gitignore safety, pinned dependency-cruiser positive/
+  negative boundary fixtures, zero temp leftovers and no repository `.peritia`
+  mutation.
+- **Evidence page:** `docs/evals/evidence-adapter-migration.md` records exact
+  model-free commands/results/counts, module/import/export map with line/byte/
+  SHA-256 values, legacy-to-adapter size comparison, frozen test/oracle hashes,
+  bounds/fault/Git/format/negative/wrapper outcomes, #116-style 7-sample
+  single-host import overhead samples (no threshold/performance claim), honest
+  observed-versus-unverified limits, residual hotspots and rollback boundaries.
+
+**Gates observed (all exit 0):** `node --test
+scripts/lib/evidence-adapter-domains.test.mjs` (9/9), `node --test
+scripts/lib/review-collector.test.mjs` (22/22), `node --test
+scripts/lib/evidence-store-io.test.mjs` (19/19), `node --test
+scripts/lib/evidence-adapter.test.mjs` (3/3), `node --test
+scripts/lib/evidence-context.test.mjs` (20/20), `node --test
+scripts/lib/evidence-store.test.mjs` (24/24), `node --test
+scripts/lib/review-gate.test.mjs` (15/15), `node --test
+scripts/lib/review-integration.test.mjs` (9/9), `node --test
+scripts/lib/typescript-migration-rules.test.mjs` (7/7), `node --test
+scripts/lib/*.test.mjs` (688/688, 0 fail), `node --test
+scripts/lib/evals/*.test.mjs` (575/575), `node --test
+skills/bootstrap-project-harness/scripts/*.test.mjs` (90/90), `node
+scripts/check-sensor-parity.mjs` (2/2), `npx tsc --noEmit` (no errors), `npm
+run --silent boundaries` (162 modules, 524 dependencies, no violations),
+`node scripts/check-docs-assurance.mjs` (0 errors/0 warnings), `node
+scripts/check-capability-transparency.mjs` (6 docs), `node
+scripts/check-catalog.mjs` (15 checks/4 profiles/7 intentional differences),
+`node scripts/check-evidence.mjs` (0 errors/0 warnings), `node
+scripts/validate-skills.mjs --root skills` (18 SKILL.md all clear), `node
+scripts/eval.mjs check --root skills` (137 cases: 135 runnable, 2 manual,
+135 staged, no findings), `git diff --check` (clean), and this spec's
+`spec-check --base HEAD~1` (exit 0; 0 errors; 2 pre-existing
+`depends_on-asymmetric` warnings because dependency specs SPEC-0201 and
+SPEC-0199 do not list this spec in `blocks:`; diff is exactly the nine declared
+files). Residual limits are
+recorded in the evidence page (macOS-only execution, 50 MiB/64 KiB/120 s caps
+not exercised at their full defaults and Git timeout/signal/ENOBUFS branches
+not forced, no power-loss/sandbox/hostile same-user/network-filesystem proof,
+no storage format/performance/security improvement claim, store-io/git-
+observation remain large hotspots; end-to-end journey and property-storage
+slices remain future work).
 
 ## Prompt Notes
 

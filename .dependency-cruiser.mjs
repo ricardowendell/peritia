@@ -58,14 +58,43 @@ export default {
     {
       name: "adapter-purity",
       comment:
-        "SPEC-0199 / ADR-0008: src/adapters/ effect adapters import only adapters, pure capabilities, the narrow kernel and their explicit allowed Node built-ins (crypto, fs, os, path, url). Never CLI, eval lab, scripts, bin, skills, package dependencies, child processes or network modules; pure capabilities cannot import adapters (capability-purity).",
+        "SPEC-0199 / ADR-0008: src/adapters/ effect adapters import only adapters, pure capabilities, the narrow kernel and their explicit allowed Node built-ins (crypto, fs, os, path, url). Never CLI, eval lab, scripts, bin, skills, package dependencies, child processes or network modules; pure capabilities cannot import adapters (capability-purity). SPEC-0202 narrows this rule only for src/adapters/evidence/git-observation.ts, which is governed by the least-privilege evidence-git-observation-effects rule below.",
       severity: "error",
-      from: { path: "^src/adapters/" },
+      from: {
+        path: "^src/adapters/",
+        pathNot: "^src/adapters/evidence/git-observation\\.ts$",
+      },
       to: {
         pathNot: [
           "^src/adapters/",
           "^src/capabilities/",
           "^src/kernel/",
+          "^crypto$",
+          "^node:crypto$",
+          "^fs$",
+          "^node:fs$",
+          "^os$",
+          "^node:os$",
+          "^path$",
+          "^node:path$",
+          "^url$",
+          "^node:url$",
+        ],
+      },
+    },
+    {
+      name: "evidence-git-observation-effects",
+      comment:
+        "SPEC-0202 / ADR-0008: least-privilege effect boundary for src/adapters/evidence/git-observation.ts only. It may import adapters, pure capabilities, the narrow kernel and the explicit bounded Node built-ins (child_process for fixed-argument Git/check observation, crypto, fs, os, path, url). Never CLI, eval lab, scripts, bin, skills, package dependencies or network modules.",
+      severity: "error",
+      from: { path: "^src/adapters/evidence/git-observation\\.ts$" },
+      to: {
+        pathNot: [
+          "^src/adapters/",
+          "^src/capabilities/",
+          "^src/kernel/",
+          "^child_process$",
+          "^node:child_process$",
           "^crypto$",
           "^node:crypto$",
           "^fs$",
