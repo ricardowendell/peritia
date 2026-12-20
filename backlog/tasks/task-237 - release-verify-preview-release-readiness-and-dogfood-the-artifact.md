@@ -1,11 +1,10 @@
 ---
 id: TASK-237
-title: >-
-  release: verify preview release readiness and dogfood the artifact
-status: To Do
+title: 'release: verify preview release readiness and dogfood the artifact'
+status: Done
 assignee: []
 created_date: '2026-12-20T04:10:00Z'
-updated_date: '2026-12-20T04:10:00Z'
+updated_date: '2026-12-20T14:37:00Z'
 labels:
   - v2
   - release
@@ -26,5 +25,5 @@ Origin: #71/#102 (V2.30.0 Wave 4 preview-release verification and dogfood gate; 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0211 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; preview-release readiness and extracted-artifact dogfood are reproducible, isolated and honest, with human-gated tag/publish steps documented and not executed.
+- [x] #1 #1 SPEC-0211 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; preview-release readiness and extracted-artifact dogfood are reproducible, isolated and honest, with human-gated tag/publish steps documented and not executed.
 <!-- AC:END -->
