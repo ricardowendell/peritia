@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "e11fcdcf-8c5f-4bc3-847f-a9fe5aa22fea",
+  "slug": "SPEC-0212-type-aware-oxlint-adoption-and-baseline",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T16:10:52.254Z",
+      "ended_at": "2026-12-20T16:10:53.441Z",
+      "duration_ms": 1187,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "a7443dc164b5d0a4736273a84b01017f2f0975e2622cf69b10287d5092fae7dd",
+        "head_sha": "31f9be4edafc450b1a3277455f2235191bd305b8",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-20T16:56:34.720Z",
+      "ended_at": "2026-12-20T16:56:34.851Z",
+      "duration_ms": 131,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "087fd4c8bb4fe1d2bb9f531691fddc0786cb6e44cabb01c4250712889f0654a4",
+        "head_sha": "76346e84469acec922169c82f0e12dd66795d7b0",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T16:56:38.997Z",
+      "ended_at": "2026-12-20T16:56:42.369Z",
+      "duration_ms": 3372,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "087fd4c8bb4fe1d2bb9f531691fddc0786cb6e44cabb01c4250712889f0654a4",
+        "head_sha": "76346e84469acec922169c82f0e12dd66795d7b0",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T16:56:42.372Z",
+      "ended_at": "2026-12-20T16:58:21.291Z",
+      "duration_ms": 98919,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "087fd4c8bb4fe1d2bb9f531691fddc0786cb6e44cabb01c4250712889f0654a4",
+        "head_sha": "76346e84469acec922169c82f0e12dd66795d7b0",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T16:56:38.868Z",
+      "ended_at": "2026-12-20T16:58:21.481Z",
+      "duration_ms": 102613,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "087fd4c8bb4fe1d2bb9f531691fddc0786cb6e44cabb01c4250712889f0654a4",
+        "head_sha": "76346e84469acec922169c82f0e12dd66795d7b0",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T16:58:26.429Z",
+      "ended_at": "2026-12-20T16:58:27.923Z",
+      "duration_ms": 1494,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "087fd4c8bb4fe1d2bb9f531691fddc0786cb6e44cabb01c4250712889f0654a4",
+        "head_sha": "76346e84469acec922169c82f0e12dd66795d7b0",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    }
+  ]
+}
