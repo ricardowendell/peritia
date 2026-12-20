@@ -205,6 +205,34 @@ test("catalog defines every required deterministic check with complete model-fre
   assert.equal(HOOK.file, ".githooks/pre-commit")
   assert.ok(TOOL_PREREQUISITES.devDependencies.typescript)
   assert.equal(TOOL_PREREQUISITES.devDependencies["fast-check"], "5.0.1")
+  assert.equal(TOOL_PREREQUISITES.devDependencies["@stryker-mutator/core"], "10.2.0")
+  const strykerTooling = TOOL_PREREQUISITES.devOnlyTooling?.["@stryker-mutator/core"]
+  assert.ok(strykerTooling)
+  assert.equal(strykerTooling.name, "@stryker-mutator/core")
+  assert.equal(strykerTooling.version, "10.2.0")
+  assert.equal(strykerTooling.license, "Apache-2.0")
+  assert.equal(strykerTooling.engines, ">=22.0.0")
+  assert.equal(strykerTooling.resolved, "https://registry.npmjs.org/@stryker-mutator/core/-/core-10.2.0.tgz")
+  assert.match(strykerTooling.integrity, /^sha512-[A-Za-z0-9+/=]+$/)
+  assert.match(strykerTooling.provenance, /SLSA provenance v1 observed/)
+  assert.match(strykerTooling.provenance, /not independently verified/)
+  assert.equal(strykerTooling.closure.addedLockEntries, 187)
+  assert.equal(strykerTooling.closure.uniquePackageNames, 161)
+  assert.equal(strykerTooling.closure.uniqueNameVersions, 166)
+  assert.equal(strykerTooling.closure.nestedLockEntries, 28)
+  assert.equal(strykerTooling.closure.allDevOnly, true)
+  assert.equal(strykerTooling.closure.licenses.MIT, 158)
+  assert.equal(strykerTooling.closure.licenses["Apache-2.0"], 14)
+  assert.match(strykerTooling.closure.nestedCommander, /14\.0\.3/)
+  assert.match(strykerTooling.closure.nestedCommander, /root runtime commander remains 15\.1\.0/)
+  assert.match(strykerTooling.archivePolicy, /dev-only/)
+  assert.match(strykerTooling.archivePolicy, /excluded from runtime dependencies, release archive/)
+  assert.match(strykerTooling.archivePolicy, /no scanner\/SBOM\/advisory-clean\/PKI claim/)
+  assert.match(strykerTooling.evaluationOnly, /no automatic adoption/)
+  assert.match(strykerTooling.evaluationOnly, /no mandatory gate/)
+  assert.equal(strykerTooling.adr, "docs/decisions/ADR-0013-stryker-dev-only-evaluation-pilot.md")
+  assert.equal(existsSync(join(REPO, strykerTooling.adr)), true)
+  assert.equal(Object.hasOwn(TOOL_PREREQUISITES.dependencies, "@stryker-mutator/core"), false)
   const fastCheckTooling = TOOL_PREREQUISITES.devOnlyTooling?.["fast-check"]
   assert.ok(fastCheckTooling)
   assert.equal(fastCheckTooling.name, "fast-check")
@@ -313,9 +341,33 @@ test("package and pipeline declarations preserve legacy aliases and add only che
   assert.deepEqual(pkg.dependencies, TOOL_PREREQUISITES.dependencies)
   assert.deepEqual(pkg.dependencies, { commander: "15.1.0" })
   assert.equal(pkg.devDependencies["fast-check"], "5.0.1")
+  assert.equal(pkg.devDependencies["@stryker-mutator/core"], "10.2.0")
+  assert.equal(pkg.scripts.stryker, undefined)
   const lock = JSON.parse(readFileSync(join(REPO, "package-lock.json"), "utf8"))
   assert.deepEqual(lock.packages[""].dependencies, { commander: "15.1.0" })
   assert.deepEqual(lock.packages[""].devDependencies, pkg.devDependencies)
+  const stryker = lock.packages["node_modules/@stryker-mutator/core"]
+  assert.equal(stryker.version, "10.2.0")
+  assert.equal(stryker.dev, true)
+  assert.equal(stryker.license, "Apache-2.0")
+  assert.equal(stryker.engines.node, ">=22.0.0")
+  assert.equal(stryker.resolved, TOOL_PREREQUISITES.devOnlyTooling["@stryker-mutator/core"].resolved)
+  assert.equal(stryker.integrity, TOOL_PREREQUISITES.devOnlyTooling["@stryker-mutator/core"].integrity)
+  const nestedCommander = lock.packages["node_modules/@stryker-mutator/core/node_modules/commander"]
+  assert.equal(nestedCommander.version, "14.0.3")
+  assert.equal(nestedCommander.dev, true)
+  assert.equal(nestedCommander.license, "MIT")
+  const runtimeCommander = lock.packages["node_modules/commander"]
+  assert.equal(runtimeCommander.version, "15.1.0")
+  assert.equal(runtimeCommander.dev, undefined)
+  const strykerConfig = JSON.parse(readFileSync(join(REPO, "stryker.config.json"), "utf8"))
+  assert.match(strykerConfig.mutate[0], /^src\/capabilities\/evidence\/eligibility\.ts:\d+:\d+-\d+:\d+$/)
+  assert.equal(strykerConfig.testRunner, "command")
+  assert.match(strykerConfig.commandRunner.command, /^node --test scripts\/lib\/evidence-contract\.test\.mjs$/)
+  assert.equal(strykerConfig.coverageAnalysis, "off")
+  assert.equal(strykerConfig.concurrency, 1)
+  assert.ok(strykerConfig.timeoutMS > 0 && strykerConfig.timeoutFactor > 0)
+  assert.equal(strykerConfig.thresholds.break, null)
   const fastCheck = lock.packages["node_modules/fast-check"]
   assert.equal(fastCheck.version, "5.0.1")
   assert.equal(fastCheck.dev, true)
@@ -457,6 +509,16 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
         const file = join(root, "package.json")
         const pkg = JSON.parse(readFileSync(file, "utf8"))
         pkg.devDependencies.extra = "1.0.0"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
+      },
+    },
+    {
+      name: "stryker dev dependency version drift",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.devDependencies["@stryker-mutator/core"] = "^10.2.0"
         writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
       },
     },

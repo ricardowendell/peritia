@@ -1105,15 +1105,16 @@ test("release archive CLI builds, verifies, extracts notes and fails closed with
   }
 })
 
-test("fast-check, pure-rand and dev tooling are excluded from archive, runtime checkout and clean-consumer smoke", () => {
+test("fast-check, pure-rand, Stryker and dev tooling are excluded from archive, runtime checkout and clean-consumer smoke", () => {
   const built = buildReleaseArchive({ root: REPO })
   const archivePaths = built.manifest.entries.map((entry) => entry.path)
   assert.equal(
     archivePaths.some((path) =>
-      /(?:^|\/)(?:fast-check|pure-rand|typescript|dependency-cruiser|@swc)(?:\/|$)|^node_modules\/\.bin\//.test(path),
+      /(?:^|\/)(?:fast-check|pure-rand|typescript|dependency-cruiser|@swc|@stryker-mutator|stryker)(?:\/|$)|^node_modules\/\.bin\//.test(path),
     ),
     false,
   )
+  assert.equal(archivePaths.includes("stryker.config.json"), false)
   assert.deepEqual(
     archivePaths.filter((path) => path.startsWith("node_modules/")),
     [...RUNTIME_DEPENDENCY_FILES].sort(),
@@ -1127,6 +1128,13 @@ test("fast-check, pure-rand and dev tooling are excluded from archive, runtime c
     writeFileSync(join(fixture, "node_modules", "fast-check", "lib", "fast-check.js"), "export {}\n")
     mkdirSync(join(fixture, "node_modules", "pure-rand"), { recursive: true })
     writeFileSync(join(fixture, "node_modules", "pure-rand", "package.json"), "{\"name\":\"pure-rand\"}\n")
+    mkdirSync(join(fixture, "node_modules", "@stryker-mutator", "core"), { recursive: true })
+    writeFileSync(
+      join(fixture, "node_modules", "@stryker-mutator", "core", "package.json"),
+      "{\"name\":\"@stryker-mutator/core\"}\n",
+    )
+    writeFileSync(join(fixture, "node_modules", "@stryker-mutator", "core", "stryker.js"), "export {}\n")
+    writeFileSync(join(fixture, "stryker.config.json"), "{}\n")
     mkdirSync(join(fixture, "node_modules", ".bin"), { recursive: true })
     writeFileSync(join(fixture, "node_modules", ".bin", "tsc"), "#!/usr/bin/env node\n")
 
@@ -1134,14 +1142,14 @@ test("fast-check, pure-rand and dev tooling are excluded from archive, runtime c
     const collectedPaths = collected.files.map((file) => file.path)
     assert.equal(
       collectedPaths.some((path) =>
-        /fast-check|pure-rand|node_modules\/\.bin|node_modules\/typescript|node_modules\/dependency-cruiser/.test(path),
+        /fast-check|pure-rand|@stryker-mutator|stryker\.config\.json|node_modules\/\.bin|node_modules\/typescript|node_modules\/dependency-cruiser/.test(path),
       ),
       false,
     )
     assert.deepEqual(collected.packageJson.dependencies, { commander: "15.1.0" })
     assert.equal(
       collected.files.some((file) =>
-        /(?:^|\n)\s*(?:import|export)\s+(?:[^;"']*?\s+from\s+)?["'](?:fast-check|pure-rand)["']/.test(
+        /(?:^|\n)\s*(?:import|export)\s+(?:[^;"']*?\s+from\s+)?["'](?:fast-check|pure-rand|@stryker-mutator\/[^"']+)["']/.test(
           file.data.toString("utf8"),
         ),
       ),
@@ -1153,14 +1161,17 @@ test("fast-check, pure-rand and dev tooling are excluded from archive, runtime c
       rebuilt.manifest.entries.map((entry) => entry.path).filter((path) => path.startsWith("node_modules/")),
       [...RUNTIME_DEPENDENCY_FILES].sort(),
     )
+    assert.equal(rebuilt.manifest.entries.some((entry) => entry.path === "stryker.config.json"), false)
 
     const checkout = writeRuntimeCheckout(fixture, join(checkoutRoot, "checkout"))
     assert.equal(
-      checkout.files.some((path) => /fast-check|pure-rand|node_modules\/\.bin|node_modules\/typescript/.test(path)),
+      checkout.files.some((path) => /fast-check|pure-rand|@stryker-mutator|stryker\.config\.json|node_modules\/\.bin|node_modules\/typescript/.test(path)),
       false,
     )
     assert.equal(existsSync(join(checkoutRoot, "checkout", "node_modules", "fast-check")), false)
     assert.equal(existsSync(join(checkoutRoot, "checkout", "node_modules", "pure-rand")), false)
+    assert.equal(existsSync(join(checkoutRoot, "checkout", "node_modules", "@stryker-mutator")), false)
+    assert.equal(existsSync(join(checkoutRoot, "checkout", "stryker.config.json")), false)
     assert.equal(existsSync(join(checkoutRoot, "checkout", "node_modules", "commander")), true)
   } finally {
     rmSync(fixture, { recursive: true, force: true })
@@ -1173,7 +1184,7 @@ test("fast-check, pure-rand and dev tooling are excluded from archive, runtime c
     const source = readFileSync(join(REPO, path), "utf8")
     assert.doesNotMatch(
       source,
-      /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](?:fast-check|pure-rand)["']/,
+      /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](?:fast-check|pure-rand|@stryker-mutator\/[^"']+)["']/,
       `${path} must not import dev-only testing tooling`,
     )
   }
@@ -1187,7 +1198,7 @@ test("fast-check, pure-rand and dev tooling are excluded from archive, runtime c
   assert.deepEqual(smoke.modes.archive.dependencyClosure.topLevel, ["commander"])
   assert.equal(
     smoke.modes.archive.dependencyClosure.files.some((path) =>
-      /fast-check|pure-rand|typescript|dependency-cruiser|@swc|node_modules\/\.bin/.test(path),
+      /fast-check|pure-rand|@stryker-mutator|stryker\.config\.json|typescript|dependency-cruiser|@swc|node_modules\/\.bin/.test(path),
     ),
     false,
   )
