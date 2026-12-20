@@ -1,9 +1,10 @@
 ---
 id: TASK-225
 title: 'activation: typed effect adapters and independent differential oracle'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-20T00:18:00Z'
 labels:
   - v2
   - architecture
@@ -24,5 +25,5 @@ Origin: #120 slices 3-4 (V2.29.0; depends TASK-224). Move activation effect impl
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0199 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; pure/effect boundaries enforced, activation-io compatibility/digests/async/behavior preserved, independent differential oracle and honest #116-protocol measurements/limits recorded.
+- [x] #1 #1 SPEC-0199 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; pure/effect boundaries enforced, activation-io compatibility/digests/async/behavior preserved, independent differential oracle and honest #116-protocol measurements/limits recorded.
 <!-- AC:END -->

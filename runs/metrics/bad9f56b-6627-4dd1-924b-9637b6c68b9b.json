@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "bad9f56b-6627-4dd1-924b-9637b6c68b9b",
+  "slug": "SPEC-0199-activation-typed-effect-adapters-and-independent-differential-oracle",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-19T23:28:21.199Z",
+      "ended_at": "2026-12-19T23:28:21.992Z",
+      "duration_ms": 793,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "00a3b480e5aca3875f0e00ac90ab1ca218e61802e4b6529b9fdec1fa6f388d36",
+        "head_sha": "c54c2948adba61239779ad535cc71f9d3d63c48d",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-20T00:16:18.937Z",
+      "ended_at": "2026-12-20T00:16:19.047Z",
+      "duration_ms": 110,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "00a3b480e5aca3875f0e00ac90ab1ca218e61802e4b6529b9fdec1fa6f388d36",
+        "head_sha": "4bb3e75204ef0e4de707539abf31171d660ed887",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T00:16:19.318Z",
+      "ended_at": "2026-12-20T00:16:20.978Z",
+      "duration_ms": 1660,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "00a3b480e5aca3875f0e00ac90ab1ca218e61802e4b6529b9fdec1fa6f388d36",
+        "head_sha": "4bb3e75204ef0e4de707539abf31171d660ed887",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T00:16:20.982Z",
+      "ended_at": "2026-12-20T00:18:10.333Z",
+      "duration_ms": 109351,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "00a3b480e5aca3875f0e00ac90ab1ca218e61802e4b6529b9fdec1fa6f388d36",
+        "head_sha": "4bb3e75204ef0e4de707539abf31171d660ed887",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T00:16:19.198Z",
+      "ended_at": "2026-12-20T00:18:10.524Z",
+      "duration_ms": 111326,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "00a3b480e5aca3875f0e00ac90ab1ca218e61802e4b6529b9fdec1fa6f388d36",
+        "head_sha": "4bb3e75204ef0e4de707539abf31171d660ed887",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T00:18:11.565Z",
+      "ended_at": "2026-12-20T00:18:12.365Z",
+      "duration_ms": 800,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "00a3b480e5aca3875f0e00ac90ab1ca218e61802e4b6529b9fdec1fa6f388d36",
+        "head_sha": "2fe2cc14d2c4de7ee2bd406d5208792f65b9bacc",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    }
+  ]
+}
