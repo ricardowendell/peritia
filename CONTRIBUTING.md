@@ -9,7 +9,7 @@ needs to build and verify a change without private tooling, then keeps the
 detailed maintainer/eval/PDLC reference below so historical guidance and
 provenance links remain available.
 
-The package identity is `agent-skills@1.0.0` (MIT, see [`LICENSE`](LICENSE)),
+The package identity is `agent-skills@1.1.0-preview.1` (MIT, see [`LICENSE`](LICENSE)),
 with one exact-pinned runtime dependency (`commander@15.1.0`, MIT, confined to
 `src/cli/**` per ADR-0011) and the pinned development tooling in
 [`package.json`](package.json)/`package-lock.json`. **Status:** the project is
@@ -836,7 +836,7 @@ node scripts/check-evidence.mjs
 node scripts/check-catalog.mjs
 node scripts/check-catalog.mjs --json
 # preview release tag/package/CHANGELOG validation and clean-consumer smoke:
-node scripts/release-archive.mjs validate-tag --tag v1.0.0
+node scripts/release-archive.mjs validate-tag --tag v1.1.0-preview.1
 node scripts/check-consumer-smoke.mjs
 ```
 

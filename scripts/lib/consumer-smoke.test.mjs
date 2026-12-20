@@ -58,7 +58,7 @@ test("clean consumer smoke passes from extracted archive and fresh runtime-only 
   assert.equal(result.keptWorkspace, null)
   assert.equal(result.archive.formatVersion, 1)
   assert.equal(result.archive.package.name, "agent-skills")
-  assert.equal(result.archive.package.version, "1.0.0")
+  assert.equal(result.archive.package.version, "1.1.0-preview.1")
   assert.equal(result.archive.dependency.name, "commander")
   assert.equal(result.archive.dependency.version, "15.1.0")
   assert.equal(result.archive.dependency.license, "MIT")

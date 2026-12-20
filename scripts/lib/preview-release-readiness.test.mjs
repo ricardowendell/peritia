@@ -60,7 +60,7 @@ import { publishReviewPacket } from "./evidence-store-io.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, "..", "..")
-const EXPECTED_PACKAGE = { name: "agent-skills", version: "1.0.0" }
+const EXPECTED_PACKAGE = { name: "agent-skills", version: "1.1.0-preview.1" }
 const EVIDENCE_QUERY_RUNTIME = [
   "scripts/evidence-context.mjs",
   "scripts/lib/evidence-context.mjs",
@@ -223,8 +223,8 @@ test("release preconditions validate package identity, CHANGELOG section and tag
   const notes = extractReleaseNotes(changelogText, packageJson.version)
   assert.equal(notes.ok, true, JSON.stringify(notes.findings))
   assert.match(notes.notes, new RegExp(`^## \\[${escapeRegExp(packageJson.version)}\\]`))
-  assert.match(notes.notes, /First stable release/)
-  assert.doesNotMatch(notes.notes, /## \[0\.10\.1\]/)
+  assert.match(notes.notes, /Preview release candidate for `V2\.31\.0`/)
+  assert.doesNotMatch(notes.notes, /## \[1\.0\.0\]/)
   assert.equal(notes.notes, extractReleaseNotes(changelogText, packageJson.version).notes)
 
   // Existing release-archive validation only; no git tag or remote state is
@@ -328,7 +328,7 @@ test("hardened checkout builds, verifies and extracts the preview archive and do
     // Single deterministic build from the hardened checkout.
     const built = buildReleaseArchive({ root: REPO })
     const manifest = built.manifest
-    assert.equal(built.filename, "peritia-1.0.0.tar.gz")
+    assert.equal(built.filename, "peritia-1.1.0-preview.1.tar.gz")
     assert.equal(built.checksum, sha256Hex(built.archiveBytes))
     assert.equal(built.checksumText, formatChecksumText(built.checksum, built.filename))
     assert.equal(manifest.formatVersion, ARCHIVE_FORMAT_VERSION)

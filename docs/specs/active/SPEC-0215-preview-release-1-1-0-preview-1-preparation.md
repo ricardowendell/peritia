@@ -1,7 +1,7 @@
 ---
 id: SPEC-0215
 title: Preview release 1.1.0-preview.1 preparation and fresh readiness evidence
-status: ready
+status: implemented
 priority: high
 milestone: V2.31.0
 capabilities:
@@ -129,4 +129,86 @@ tagged, published, or falsely claimed as a live release or external outcome.
 
 ## Results
 
-Pending implementation in the dispatch worktree.
+Implemented in the dispatch worktree on base `55d1491` (after
+`git merge --ff-only main`; branch
+`pdlc/SPEC-0215-preview-release-1-1-0-preview-1-preparation`). All changes are
+confined to the 14 declared files.
+
+- **Version, CHANGELOG and dependency posture:** `package.json` and
+  `package-lock.json` top-level/root versions set to exactly
+  `1.1.0-preview.1`; the lock diff is only those two version lines and no
+  dependency, nested lock entry or lockfile version changed. `CHANGELOG.md`
+  adds a non-empty `## [1.1.0-preview.1] — 2026-12-20` section covering the
+  V2.31.0 Oxlint, Linux CI, dependency-baseline and preview-preparation
+  changes without any publication claim. `validate-tag --tag
+  v1.1.0-preview.1` exits 0 with `ok: true`, package
+  `agent-skills@1.1.0-preview.1` and `findings: []`; no tag was created,
+  moved, deleted or pushed, the pre-existing annotated `v1.0.0` tag (tag
+  object `0e229dac…`, commit `88f517c`) was left untouched and
+  `v1.1.0-preview.1` is absent locally.
+- **Docs and tests:** `README.md`, `CONTRIBUTING.md`, `docs/cli.md`,
+  `docs/guides/release-archive.md` and `docs/guides/preview-release.md` now
+  truthfully report `1.1.0-preview.1`/`v1.1.0-preview.1` and the matching
+  filenames; the runbook defines exact preconditions/commands/expected
+  outputs, explicit Gate A/B/C/D human approval boundaries, never to
+  move/reuse `v1.0.0`, rollback/withdrawal, evidence checklist and honest
+  unverified live/admin/external limits. `scripts/lib/release-archive.test.mjs`,
+  `scripts/lib/consumer-smoke.test.mjs`,
+  `scripts/lib/preview-release-readiness.test.mjs` and
+  `scripts/lib/dependency-baseline.test.mjs` assert the exact preview
+  version/tag/CHANGELOG/filenames while preserving the real negative,
+  tamper, upgrade, rollback and cleanup assertions.
+- **Fresh readiness/archive/dogfood evidence:**
+  [`docs/evals/preview-release-readiness.md`](../../evals/preview-release-readiness.md)
+  is rewritten from the final candidate tree. The default candidate archive
+  `peritia-1.1.0-preview.1.tar.gz` is **696,198 bytes**, SHA-256
+  `f767e522172d6b91cbf5c6a91c5b65ed9e0a9c7035670d9ff921a0b9b18bf7e0`, with
+  268 manifest / 269 tar entries, 2,610,259 source file bytes, untagged source
+  metadata `{ tag: null, commit: null, validated: false }`, the unchanged
+  9-file `commander@15.1.0` closure (129,880 bytes) and allowlist counts 20
+  scripts / 39 libraries / 71 required runtime files / 9 dependency files.
+  The extracted-archive dogfood at `peritia 1.1.0-preview.1` passes every
+  journey step with unchanged isolated HOME/extracted/project/standalone/dist/
+  repo state, absent `forbidden-tools.log` and removed workspace; the
+  non-vacuous negative control rejects tampered bytes (`exitCode 1`,
+  `archive-parse-error` + `checksum-mismatch`, no destination), a wrong
+  checksum (`checksum-mismatch`) and a missing required evidence runtime file
+  (`missing-required-runtime-file`); fresh single-host timing samples are
+  recorded with honest no-threshold/no-live-release limits. The local
+  candidate archive is explicitly distinguished from the later human-tagged
+  workflow artifact.
+- **Observed gates (macOS arm64, Node `v24.22.3`, npm `11.19.1`):**
+  `node --test scripts/lib/preview-release-readiness.test.mjs` exit 0 — tests
+  4, pass 4, fail 0; `release-archive.test.mjs` 16/16; `consumer-smoke.test.mjs`
+  5/5; `cli-contract.test.mjs` 9/9; `dependency-baseline.test.mjs` 4/4;
+  `node --test scripts/lib/*.test.mjs` exit 0 — tests 760, pass 760, fail 0,
+  duration_ms 85985.2885 (plus evals 575/575, bootstrap 90/90, staleness 7/7,
+  rust scan 4/4, typed src 11/11); `npx tsc --noEmit` exit 0 with empty
+  stdout (0 bytes) and empty stderr (0 bytes); `npm run --silent boundaries`
+  exit 0 — 174 modules, 565 dependencies, no violations; `npm run --silent
+  lint:code` exit 0 — 85 findings across 50 files match 85 explicit baseline
+  entries, 0 new, 0 stale; `npm run --silent security:deps` exit 0 — `ok
+  dependency baseline — package agent-skills@1.1.0-preview.1; lockfileVersion
+  3; 1 runtime package; 296 dev-only; 297 non-root entries; 1 install-script
+  entry (@swc/core); 0 errors`; `node scripts/check-consumer-smoke.mjs --json`
+  exit 0 (archive package `agent-skills@1.1.0-preview.1`, isolated HOME
+  unchanged, cleaned); `node scripts/check-docs-assurance.mjs` exit 0 — 7
+  documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external link advisories,
+  0 errors, 0 warnings; `check-capability-transparency.mjs` exit 0 — 6
+  documents; `check-catalog.mjs` exit 0 — 20 checks, 4 profiles, 8
+  intentional differences; `check-evidence.mjs` exit 0 — 6 documents, 0
+  errors, 0 warnings; `validate-skills.mjs --root skills` exit 0 — 18
+  SKILL.md, All clear; `eval.mjs check --root skills` exit 0 — 137 cases,
+  135 runnable/2 manual, 135 staged, No findings (existing fixture-target
+  warnings only); `check-sensor-parity.mjs` exit 0 — 2/2 in parity;
+  `spec-check.mjs --spec
+  docs/specs/active/SPEC-0215-preview-release-1-1-0-preview-1-preparation.md
+  --base HEAD~1` exit 0 after the local commit — contract holds; `git diff
+  --check` exit 0.
+- **Scope and limits:** only the 14 declared files changed; no tag/release/
+  workflow trigger/publication, no `.github/workflows/release.yml`, archive
+  format/allowlist/runtime closure, dependency/lock closure, production/CLI/
+  schema/policy/skills change, no historical evidence/ADR/`docs/README.md`
+  edit and no temporary artifacts left. Live GitHub Actions execution, draft
+  upload, publication, admin protections, external consumer outcomes and
+  cross-platform archive byte identity remain unverified/unclaimed.

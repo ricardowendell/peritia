@@ -25,12 +25,14 @@ This section holds the package identity and distribution detail relocated from
 the [README](../../README.md#package-identity-and-distribution); the README
 keeps the concise status summary and backlink.
 
-`package.json` currently says `"name": "agent-skills"`, `"version": "1.0.0"`,
+`package.json` currently says `"name": "agent-skills"`, `"version": "1.1.0-preview.1"`,
 `"private": true`, with `"bin": { "peritia": "./bin/peritia.mjs" }` and
-`"engines": { "node": ">=24" }`. That is the deliberate compatibility state
+`"engines": { "node": ">=24" }`. The name is the deliberate compatibility state
 recorded in [`ADR-0001`](../decisions/ADR-0001-peritia-identity.md): renaming
 published package/command surfaces is deferred until external-consumer evidence
-justifies a breaking change. The repository is the only source; there is no
+justifies a breaking change; the version is the `V2.31.0` preview release
+candidate and no tag or published release is claimed. The repository is the
+only source; there is no
 registry package, global installer, marketplace distribution or claimed
 published release artifact. The single runtime dependency is one exact pin,
 `commander@15.1.0` (MIT, zero transitive runtime dependencies, lockfile
@@ -146,32 +148,32 @@ and never copies dev dependencies or runs npm/network in smoke.
 
 ```sh
 # Validate a release tag against package.json and CHANGELOG.md
-node scripts/release-archive.mjs validate-tag --tag v1.0.0
+node scripts/release-archive.mjs validate-tag --tag v1.1.0-preview.1
 
 # Build deterministic archive + external checksum + matching CHANGELOG notes
 mkdir -p dist
 node scripts/release-archive.mjs build \
-  --tag v1.0.0 \
+  --tag v1.1.0-preview.1 \
   --source-commit "$(git rev-parse HEAD)" \
-  --out dist/peritia-v1.0.0.tar.gz \
+  --out dist/peritia-v1.1.0-preview.1.tar.gz \
   --notes dist/RELEASE-NOTES.md \
   --json
 
 # Verify checksum, manifest, allowlist/content security, tag/version/CHANGELOG
-node scripts/release-archive.mjs verify --archive dist/peritia-v1.0.0.tar.gz --tag v1.0.0
+node scripts/release-archive.mjs verify --archive dist/peritia-v1.1.0-preview.1.tar.gz --tag v1.1.0-preview.1
 
 # Print deterministic release notes for a tag's CHANGELOG section
-node scripts/release-archive.mjs notes --tag v1.0.0
+node scripts/release-archive.mjs notes --tag v1.1.0-preview.1
 
 # Verify first, then safely extract into a fresh destination (never partial)
 node scripts/release-archive.mjs extract \
-  --archive dist/peritia-v1.0.0.tar.gz \
-  --dest /tmp/peritia-v1.0.0
+  --archive dist/peritia-v1.1.0-preview.1.tar.gz \
+  --dest /tmp/peritia-v1.1.0-preview.1
 
 # Clean-consumer smoke: build/accept archive, safe extract, isolated HOME/project
 node scripts/check-consumer-smoke.mjs
 # or against an explicit verified archive:
-node scripts/check-consumer-smoke.mjs --archive dist/peritia-v1.0.0.tar.gz --json
+node scripts/check-consumer-smoke.mjs --archive dist/peritia-v1.1.0-preview.1.tar.gz --json
 # package script alias:
 npm run release:check
 ```
@@ -248,8 +250,9 @@ There is no global installer or background update service. An "upgrade" is a
 new verified extracted/copied archive directory (or a refreshed checkout); a
 "rollback" is switching back to the previous extracted/copied directory and/or
 running `peritia activation rollback` for project-local activation links. The
-consumer smoke exercises two temp extracted versions (`1.0.0` and `1.0.1`)
-switching and rolling back while project files/profile/state stay preserved.
+consumer smoke exercises two temp extracted versions (`1.1.0-preview.1` and
+`1.1.1-preview.1`) switching and rolling back while project files/profile/state
+stay preserved.
 Uninstall by removing the directory you extracted or copied and any
 project-local links you created (`peritia activation rollback` removes managed
 links; manual symlinks/copies are removed only after inspecting their targets).

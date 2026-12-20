@@ -757,11 +757,11 @@ model-free Node-builtins-only scripts, not `peritia` subcommands and not an
 installer:
 
 ```sh
-node scripts/release-archive.mjs validate-tag --tag v1.0.0
-node scripts/release-archive.mjs build --tag v1.0.0 --source-commit "$(git rev-parse HEAD)" --out dist/peritia-v1.0.0.tar.gz --notes dist/RELEASE-NOTES.md --json
-node scripts/release-archive.mjs verify --archive dist/peritia-v1.0.0.tar.gz --tag v1.0.0 --json
-node scripts/release-archive.mjs extract --archive dist/peritia-v1.0.0.tar.gz --dest /tmp/peritia-v1.0.0
-node scripts/release-archive.mjs notes --tag v1.0.0
+node scripts/release-archive.mjs validate-tag --tag v1.1.0-preview.1
+node scripts/release-archive.mjs build --tag v1.1.0-preview.1 --source-commit "$(git rev-parse HEAD)" --out dist/peritia-v1.1.0-preview.1.tar.gz --notes dist/RELEASE-NOTES.md --json
+node scripts/release-archive.mjs verify --archive dist/peritia-v1.1.0-preview.1.tar.gz --tag v1.1.0-preview.1 --json
+node scripts/release-archive.mjs extract --archive dist/peritia-v1.1.0-preview.1.tar.gz --dest /tmp/peritia-v1.1.0-preview.1
+node scripts/release-archive.mjs notes --tag v1.1.0-preview.1
 node scripts/check-consumer-smoke.mjs
 npm run release:check
 ```

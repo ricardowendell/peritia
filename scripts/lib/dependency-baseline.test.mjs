@@ -76,7 +76,7 @@ test("real repository passes the offline dependency baseline deterministically",
   assert.equal(first.stdout, second.stdout)
   assert.match(
     first.stdout,
-    /^ok dependency baseline — package agent-skills@1\.0\.0; lockfileVersion 3; 1 runtime package; 296 dev-only; 297 non-root entries; 1 install-script entry \(@swc\/core\); 0 errors\n$/,
+    /^ok dependency baseline — package agent-skills@1\.1\.0-preview\.1; lockfileVersion 3; 1 runtime package; 296 dev-only; 297 non-root entries; 1 install-script entry \(@swc\/core\); 0 errors\n$/,
   )
 
   const jsonRun = runCli(["--json"])

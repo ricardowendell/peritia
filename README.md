@@ -8,7 +8,7 @@ Peritia (formerly `agent-skills`) is a portable, composable, neuro-symbolic loca
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node 24+](https://img.shields.io/badge/node-%3E%3D24-339933.svg)](docs/guides/getting-started.md#priority-hosts)
 
-Jump to [Try it in five minutes](#try-it-in-five-minutes), [How it works](#how-it-works), [Capabilities](#capabilities), [Evidence and limitations](#evidence-and-limitations) or [Documentation](#documentation). Package metadata keeps `agent-skills@1.0.0` (`private: true`) for compatibility ([ADR-0001](docs/decisions/ADR-0001-peritia-identity.md)); no published npm/registry package or release artifact exists — see [package identity and distribution](#package-identity-and-distribution).
+Jump to [Try it in five minutes](#try-it-in-five-minutes), [How it works](#how-it-works), [Capabilities](#capabilities), [Evidence and limitations](#evidence-and-limitations) or [Documentation](#documentation). Package metadata reports `agent-skills@1.1.0-preview.1` (`private: true`) and keeps the `agent-skills` name for compatibility ([ADR-0001](docs/decisions/ADR-0001-peritia-identity.md)); no published npm/registry package or release artifact exists — see [package identity and distribution](#package-identity-and-distribution).
 
 ## Why Peritia
 
@@ -47,7 +47,7 @@ Prerequisites: Node 24+ (`node --version`) and git. An agent host that loads `SK
 git clone https://github.com/ricardowendell/peritia.git ~/src/peritia
 SRC="${SRC:-$HOME/src/peritia}"
 node --version                                  # Node 24+ required
-node "$SRC/bin/peritia.mjs" --version           # peritia 1.0.0 (package metadata)
+node "$SRC/bin/peritia.mjs" --version           # peritia 1.1.0-preview.1 (package metadata)
 node "$SRC/bin/peritia.mjs" skill lint --root "$SRC/skills"
 node "$SRC/bin/peritia.mjs" eval check --root "$SRC/skills"
 ```
@@ -102,12 +102,12 @@ pinned provenance. Full commands are in the [release archive guide](docs/guides/
 SRC="${SRC:-$HOME/src/peritia}"
 cd "$SRC" && npm ci --ignore-scripts --no-audit --no-fund
 TMP=$(mktemp -d)
-node "$SRC/scripts/release-archive.mjs" build --root "$SRC" --tag v1.0.0 \
+node "$SRC/scripts/release-archive.mjs" build --root "$SRC" --tag v1.1.0-preview.1 \
   --source-commit "$(git -C "$SRC" rev-parse HEAD)" \
-  --out "$TMP/peritia-v1.0.0.tar.gz"
+  --out "$TMP/peritia-v1.1.0-preview.1.tar.gz"
 node "$SRC/scripts/release-archive.mjs" verify --root "$SRC" \
-  --archive "$TMP/peritia-v1.0.0.tar.gz" --tag v1.0.0
-rm "$TMP/peritia-v1.0.0.tar.gz" "$TMP/peritia-v1.0.0.tar.gz.sha256" && rmdir "$TMP"
+  --archive "$TMP/peritia-v1.1.0-preview.1.tar.gz" --tag v1.1.0-preview.1
+rm "$TMP/peritia-v1.1.0-preview.1.tar.gz" "$TMP/peritia-v1.1.0-preview.1.tar.gz.sha256" && rmdir "$TMP"
 ```
 
 Expected: build reports the archive entry count and SHA-256; verify exits 0 with `formatVersion: 1`. A tag-triggered `v*` workflow uploads only a **draft** GitHub Release for human publication; nothing is published automatically.
@@ -173,7 +173,7 @@ Skills work when a host loads `SKILL.md`; no repository layout change is require
 
 ## Package identity and distribution
 
-`package.json` keeps the compatibility name/version `agent-skills@1.0.0` (`private: true`) with `bin.peritia` -> `bin/peritia.mjs` and Node `>=24` ([ADR-0001](docs/decisions/ADR-0001-peritia-identity.md)); it declares one exact-pinned runtime dependency, `commander@15.1.0` (MIT, zero transitive runtime dependencies, lockfile integrity, confined to `src/cli/**` by [ADR-0011](docs/decisions/ADR-0011-commander-cli-runtime-dependency.md) for the bounded read-only `capability list|show|doctor` CLI pilot), and pinned dev tooling that remains development-only. The preview release archive remains self-contained and offline after extraction with no npm install: it includes only the allowlisted `node_modules/commander` runtime closure (`package.json`, `index.js`, `lib/*.js`, `LICENSE`) with pinned license/integrity/provenance metadata, and the clean-consumer smoke stages the same runtime-only closure from an `npm ci` checkout without dev dependencies. The repository is the only source: no published release artifact, npm/registry package, published tarball, global installer or automated publication exists. Local preview archive build/verify/extract and the draft GitHub Release workflow with a human publication gate are documented in the [release archive guide](docs/guides/release-archive.md#package-identity-and-distribution); package identity detail and distribution status live there and in the [roadmap](docs/roadmap.md).
+`package.json` reports `agent-skills@1.1.0-preview.1` (`private: true`), keeping the `agent-skills` name for compatibility ([ADR-0001](docs/decisions/ADR-0001-peritia-identity.md)), with `bin.peritia` -> `bin/peritia.mjs` and Node `>=24`; it declares one exact-pinned runtime dependency, `commander@15.1.0` (MIT, zero transitive runtime dependencies, lockfile integrity, confined to `src/cli/**` by [ADR-0011](docs/decisions/ADR-0011-commander-cli-runtime-dependency.md) for the bounded read-only `capability list|show|doctor` CLI pilot), and pinned dev tooling that remains development-only. The preview release archive remains self-contained and offline after extraction with no npm install: it includes only the allowlisted `node_modules/commander` runtime closure (`package.json`, `index.js`, `lib/*.js`, `LICENSE`) with pinned license/integrity/provenance metadata, and the clean-consumer smoke stages the same runtime-only closure from an `npm ci` checkout without dev dependencies. The repository is the only source: no published release artifact, npm/registry package, published tarball, global installer or automated publication exists. Local preview archive build/verify/extract and the draft GitHub Release workflow with a human publication gate are documented in the [release archive guide](docs/guides/release-archive.md#package-identity-and-distribution); package identity detail and distribution status live there and in the [roadmap](docs/roadmap.md).
 
 ## Documentation
 

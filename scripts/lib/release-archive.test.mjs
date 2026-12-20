@@ -98,14 +98,14 @@ test("build produces byte-identical deterministic archive, sorted manifest entri
   assert.equal(Buffer.compare(first.archiveBytes, second.archiveBytes), 0)
   assert.deepEqual(first.manifest, second.manifest)
   assert.equal(first.checksumText, second.checksumText)
-  assert.match(first.checksumText, /^[0-9a-f]{64}  peritia-1\.0\.0\.tar\.gz\n$/)
+  assert.match(first.checksumText, /^[0-9a-f]{64}  peritia-1\.1\.0-preview\.1\.tar\.gz\n$/)
   assert.equal(first.checksum, sha256Hex(first.archiveBytes))
   assert.equal(parseChecksumText(first.checksumText).ok, true)
 
   const manifest = first.manifest
   assert.equal(manifest.formatVersion, ARCHIVE_FORMAT_VERSION)
   assert.equal(manifest.format, "peritia-release-archive")
-  assert.deepEqual(manifest.package, { name: "agent-skills", version: "1.0.0" })
+  assert.deepEqual(manifest.package, { name: "agent-skills", version: "1.1.0-preview.1" })
   assert.deepEqual(manifest.source, { tag: null, commit: null, validated: false })
   assert.deepEqual(manifest.dependencies, canonicalRuntimeDependencyMetadata())
   assert.equal(manifest.dependencies.name, "commander")
@@ -595,13 +595,13 @@ test("tag, source commit and CHANGELOG release-notes validation rejects mismatch
 
   const notes = extractReleaseNotes(changelog, pkg.version)
   assert.equal(notes.ok, true)
-  assert.match(notes.notes, /^## \[1\.0\.0\]/)
-  assert.match(notes.notes, /First stable release/)
-  assert.doesNotMatch(notes.notes, /## \[0\.10\.1\]/)
+  assert.match(notes.notes, /^## \[1\.1\.0-preview\.1\]/)
+  assert.match(notes.notes, /Preview release candidate for `V2\.31\.0`/)
+  assert.doesNotMatch(notes.notes, /## \[1\.0\.0\]/)
   assert.equal(notes.notes, extractReleaseNotes(changelog, pkg.version).notes)
 
   const badFormat = validateReleaseTag({
-    tag: "1.0.0",
+    tag: "1.1.0-preview.1",
     packageName: pkg.name,
     packageVersion: pkg.version,
     changelogText: changelog,
@@ -1018,14 +1018,14 @@ test("safe extraction verifies checksum/manifest first and writes no partial out
 test("release archive CLI builds, verifies, extracts notes and fails closed with 0/1/2 exits without repo writes", () => {
   const root = tempRoot("release-cli-test-")
   try {
-    const out = join(root, "peritia-v1.0.0.tar.gz")
+    const out = join(root, "peritia-v1.1.0-preview.1.tar.gz")
     const beforeRepo = snapshot(join(REPO, "scripts"))
     const build = runCli([
       "build",
       "--out",
       out,
       "--tag",
-      "v1.0.0",
+      "v1.1.0-preview.1",
       "--source-commit",
       "b".repeat(40),
       "--notes",
@@ -1037,12 +1037,12 @@ test("release archive CLI builds, verifies, extracts notes and fails closed with
     assert.equal(existsSync(`${out}.sha256`), true)
     const buildResult = JSON.parse(build.stdout)
     assert.equal(buildResult.ok, true)
-    assert.equal(buildResult.package.version, "1.0.0")
-    assert.equal(buildResult.source.tag, "v1.0.0")
-    assert.match(readFileSync(join(root, "notes.md"), "utf8"), /^## \[1\.0\.0\]/)
-    assert.match(readFileSync(`${out}.sha256`, "utf8"), /^[0-9a-f]{64}  peritia-v1\.0\.0\.tar\.gz\n$/)
+    assert.equal(buildResult.package.version, "1.1.0-preview.1")
+    assert.equal(buildResult.source.tag, "v1.1.0-preview.1")
+    assert.match(readFileSync(join(root, "notes.md"), "utf8"), /^## \[1\.1\.0-preview\.1\]/)
+    assert.match(readFileSync(`${out}.sha256`, "utf8"), /^[0-9a-f]{64}  peritia-v1\.1\.0-preview\.1\.tar\.gz\n$/)
 
-    const verify = runCli(["verify", "--archive", out, "--tag", "v1.0.0", "--json"])
+    const verify = runCli(["verify", "--archive", out, "--tag", "v1.1.0-preview.1", "--json"])
     assert.equal(verify.status, 0, verify.stderr + verify.stdout)
     const verifyResult = JSON.parse(verify.stdout)
     assert.equal(verifyResult.ok, true)
@@ -1082,16 +1082,16 @@ test("release archive CLI builds, verifies, extracts notes and fails closed with
     assert.equal(existsSync(`${badOut}.sha256`), false)
 
     // Notes extraction command is deterministic and read-only.
-    const notesA = runCli(["notes", "--tag", "v1.0.0"])
-    const notesB = runCli(["notes", "--tag", "v1.0.0"])
+    const notesA = runCli(["notes", "--tag", "v1.1.0-preview.1"])
+    const notesB = runCli(["notes", "--tag", "v1.1.0-preview.1"])
     assert.equal(notesA.status, 0)
     assert.equal(notesA.stdout, notesB.stdout)
-    assert.match(notesA.stdout, /^## \[1\.0\.0\]/)
+    assert.match(notesA.stdout, /^## \[1\.1\.0-preview\.1\]/)
     const notesBad = runCli(["notes", "--tag", "v9.9.9"])
     assert.equal(notesBad.status, 1)
 
     // Validate-tag matches package/CHANGELOG, rejects mismatch.
-    const validTag = runCli(["validate-tag", "--tag", "v1.0.0"])
+    const validTag = runCli(["validate-tag", "--tag", "v1.1.0-preview.1"])
     assert.equal(validTag.status, 0, validTag.stderr)
     const invalidTag = runCli(["validate-tag", "--tag", "v9.9.9"])
     assert.equal(invalidTag.status, 1)

@@ -15,6 +15,38 @@ skills, which cases, and which published measurements.
   `ricardowendell/peritia`. Package name, skill identifiers, executable
   interfaces and V1.0 history are preserved (ADR-0001).
 
+## [1.1.0-preview.1] — 2026-12-20
+
+Preview release candidate for `V2.31.0`. It is prepared and verified locally;
+no tag, GitHub Release or publication is created until a human approves the
+[preview-release runbook](docs/guides/preview-release.md).
+
+### Added
+
+- Type-aware Oxlint adoption (SPEC-0212, #91/#110): exact-pinned dev-only
+  `oxlint@1.98.0` and `oxlint-tsgolint@7.1.2000`, lint-only `.oxlintrc.json`
+  rules, a fail-closed no-write baseline runner/test with an explicit
+  current-tree finding reassessment/exception-remediation baseline, and the
+  mandatory `lint:code` package/CI/catalog gate. No formatter, auto-fix or
+  repository-wide rewrite is adopted.
+- Offline dependency and lockfile baseline (SPEC-0214, #111):
+  `scripts/check-dependency-baseline.mjs`, the `security:deps` package gate,
+  positive/negative temporary-fixture tests, CI/catalog wiring and a bounded
+  observed advisory/source-analysis snapshot documented with its limits; no
+  new scanner, dependency, SBOM/PKI or clean-bill claim.
+
+### Changed
+
+- Linux CI now runs parallel pinned `ubuntu-24.04`/Node 24 `static`, `tests`
+  and `release` jobs preserving every mandatory command once behind one
+  fail-closed aggregate `validate` status; no macOS or Windows runner is
+  added (SPEC-0213, #110).
+- Package and lock-root version set to `1.1.0-preview.1`, with updated current
+  README/CONTRIBUTING/CLI/release-guide docs, refreshed deterministic
+  readiness/archive/dogfood evidence and a human-gated `v1.1.0-preview.1`
+  runbook. Tag creation/push, draft upload and publication remain human gates,
+  and the pre-existing `v1.0.0` tag is untouched (SPEC-0215, #71/#102).
+
 ## [1.0.0] — 2026-12-15
 
 First stable release. It carries the 0.11.0 content under a 1.0 version claim:
