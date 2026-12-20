@@ -7,7 +7,7 @@ task: TASK-58
 milestone: V0.12.0
 capabilities: [design, evals]
 created_at: 2026-11-08
-updated_at: 2026-11-30
+updated_at: 2026-12-20
 source_docs:
   - https://github.com/ricardowendell/agent-skills/issues/8
   - backlog/tasks/task-58 - skill-planejamento-de-mudanca-visual-ancorado-em-elemento-e-design-tokens.md
@@ -26,7 +26,6 @@ files:
   - docs/evals/visual-corpus.md
   - docs/evals/coverage.md
   - docs/README.md
-  - CHANGELOG.md
   - docs/specs/active/SPEC-0036-visual-change-planning.md
 tests:
   - node scripts/validate-skills.mjs --root skills
