@@ -315,40 +315,75 @@ test("typecheck and boundary gates are mandatory in package, CI workflow and che
   )
 })
 
-test("test discovery covers .mjs globs only and does not claim typed test auto-discovery", () => {
+test("test discovery wires both standalone suites and the quoted recursive typed glob without duplicates", () => {
   const packageJson = readJson("package.json")
-  assert.match(packageJson.scripts.selftest, /node --test scripts\/lib\/evals\/\*\.test\.mjs/)
-  assert.match(packageJson.scripts.selftest, /node --test scripts\/lib\/\*\.test\.mjs/)
-  assert.match(packageJson.scripts.selftest, /node --test skills\/bootstrap-project-harness\/scripts\/\*\.test\.mjs/)
-  assert.doesNotMatch(packageJson.scripts.selftest, /--test[^&|]*\.test\.ts/)
-  for (const script of Object.values(packageJson.scripts)) {
-    assert.doesNotMatch(script, /--test[^&|]*\.ts\b/)
+  const selftest = packageJson.scripts.selftest.split(" && ")
+  const legacyCommands = [
+    "node --test scripts/lib/evals/*.test.mjs",
+    "node --test scripts/lib/*.test.mjs",
+    "node --test skills/bootstrap-project-harness/scripts/*.test.mjs",
+  ]
+  const wiredCommands = [
+    "node --test scripts/check-staleness.test.mjs",
+    "node --test skills/rust-luminary/scripts/scan.test.mjs",
+    'node --test "src/**/*.test.ts"',
+  ]
+  for (const command of [...legacyCommands, ...wiredCommands]) {
+    assert.equal(selftest.filter((item) => item === command).length, 1, `selftest runs ${command} once`)
   }
+  assert.equal(new Set(selftest).size, selftest.length, "selftest has no duplicate command")
 
   const workflow = read(".github/workflows/skills.yml")
-  assert.match(workflow, /node --test scripts\/lib\/\*\.test\.mjs/)
-  assert.doesNotMatch(workflow, /--test[^\n]*\.test\.ts/)
-
+  for (const command of wiredCommands) {
+    assert.ok(workflow.includes(`- run: ${command}\n`), `workflow runs ${command}`)
+  }
   const hook = read(".githooks/pre-commit")
-  const pipeline = read("docs/pipeline.md")
-  const catalogText = JSON.stringify({
-    checks: CATALOG.checks,
-    hook: HOOK,
-    workflow: WORKFLOW,
-    packageScripts: PACKAGE_SCRIPTS,
-  })
-  const gateText = [JSON.stringify(packageJson.scripts), workflow, hook, pipeline, catalogText].join("\n")
-  assert.match(gateText, /skills\/bootstrap-project-harness\/scripts\/\*\.test\.mjs/)
-  assert.doesNotMatch(gateText, /rust-luminary\/scripts\/scan\.test\.mjs/)
-  assert.doesNotMatch(gateText, /check-staleness\.test\.mjs/)
-  assert.doesNotMatch(gateText, /node --test[^\n]*rust-luminary/)
+  for (const command of wiredCommands) {
+    assert.ok(hook.includes(`${command} > /dev/null\n`), `hook runs ${command}`)
+  }
 
-  // Current discoverable test suites are .mjs only; typed fixture files live
-  // under frozen audit fixtures and are data, not test discovery targets.
-  // Tracked standalone tests outside the configured globs are not wired in.
-  assert.equal(countFiles("src", (file) => file.endsWith(".test.ts")), 0)
+  const byId = new Map(CATALOG.checks.map((entry) => [entry.id, entry]))
+  const expected = [
+    {
+      id: "staleness-tests",
+      argv: ["node", "--test", "scripts/check-staleness.test.mjs"],
+      files: ["scripts/check-staleness.test.mjs"],
+      testGlobs: ["scripts/check-staleness.test.mjs"],
+    },
+    {
+      id: "rust-luminary-tests",
+      argv: ["node", "--test", "skills/rust-luminary/scripts/scan.test.mjs"],
+      files: ["skills/rust-luminary/scripts/scan.test.mjs"],
+      testGlobs: ["skills/rust-luminary/scripts/scan.test.mjs"],
+    },
+    {
+      id: "typed-tests",
+      argv: ["node", "--test", "src/**/*.test.ts"],
+      files: ["src/**/*.test.ts"],
+      testGlobs: ["src/**/*.test.ts"],
+    },
+  ]
+  for (const item of expected) {
+    const entry = byId.get(item.id)
+    assert.ok(entry, `catalog defines ${item.id}`)
+    assert.deepEqual(entry.argv, item.argv)
+    assert.deepEqual(entry.files, item.files)
+    assert.deepEqual(entry.testGlobs, item.testGlobs)
+    assert.equal(entry.modality, "model-free")
+    assert.equal(entry.classification, "required")
+    for (const profile of ["full", "ci", "hook"]) assert.ok(entry.profiles.includes(profile))
+    assert.ok(PACKAGE_SCRIPTS.selftest.some((segment) => segment.entry === item.id))
+    assert.ok(HOOK.steps.some((step) => step.entry === item.id))
+    assert.ok(WORKFLOW.steps.some((step) => step.entry === item.id))
+  }
+
+  assert.equal(countFiles("src", (file) => file.endsWith(".test.ts")), 1)
+  assert.deepEqual(
+    walkFiles(join(REPO, "src"), (file) => file.endsWith(".test.ts")),
+    ["kernel/contracts/markdown.test.ts"],
+  )
   assert.equal(countFiles("scripts", (file) => file.endsWith(".test.ts")), 0)
-  assert.equal(countFiles("scripts", (file) => file.endsWith(".test.mjs")) >= 73, true)
+  assert.equal(countFiles("scripts", (file) => file.endsWith(".test.mjs")) >= 86, true)
   assert.equal(countFiles("skills", (file) => file.includes("/scripts/") && file.endsWith(".test.mjs")), 10)
   assert.equal(
     countFiles("skills/bootstrap-project-harness/scripts", (file) => file.endsWith(".test.mjs")),
@@ -379,9 +414,10 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   )
   assert.equal(libModules.length, 35)
   const libTests = flatFiles("scripts/lib").filter((name) => name.endsWith(".test.mjs"))
-  assert.equal(libTests.length >= 46, true)
+  assert.equal(libTests.length >= 59, true)
   assert.equal(libTests.includes("activation-characterization.test.mjs"), true)
   assert.equal(libTests.includes("typescript-migration-rules.test.mjs"), true)
+  assert.equal(libTests.includes("test-integrity.test.mjs"), true)
 
   const evalLabModules = flatFiles("scripts/lib/evals").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),

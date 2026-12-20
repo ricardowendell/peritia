@@ -28,6 +28,9 @@ node scripts/eval.mjs check --root skills > /dev/null
 node --test scripts/lib/evals/*.test.mjs > /dev/null
 node --test scripts/lib/*.test.mjs > /dev/null
 node --test skills/bootstrap-project-harness/scripts/*.test.mjs > /dev/null
+node --test scripts/check-staleness.test.mjs > /dev/null
+node --test skills/rust-luminary/scripts/scan.test.mjs > /dev/null
+node --test "src/**/*.test.ts" > /dev/null
 node scripts/check-sensor-parity.mjs > /dev/null
 node scripts/check-evidence.mjs > /dev/null
 echo "skills pre-commit: ok"

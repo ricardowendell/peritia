@@ -15,9 +15,9 @@ tooling prerequisite for the one exact pinned runtime dependency
 `commander@15.1.0` (MIT, confined to `src/cli/**`), the allowlisted
 self-contained archive closure/license/provenance and the offline
 extracted-archive/runtime-only consumer smoke; no new runner, package script,
-CI job or catalog check was added (the catalog remains 15 checks, 4 profiles and
-7 intentional differences; the validator stays static and never executes a
-check). Extended for `V2.29.0` (`SPEC-0203`/ADR-0012) with the exact pinned
+CI job or catalog check were added (at that slice the catalog remained 15
+checks, 4 profiles and 7 intentional differences; the validator stayed static
+and never executes a check). Extended for `V2.29.0` (`SPEC-0203`/ADR-0012) with the exact pinned
 dev-only `fast-check@5.0.1` and its transitive `pure-rand@8.4.2` dev closure
 (MIT, Node `>=22.12.0`, pinned resolved/integrity, excluded from runtime,
 release archive, runtime checkout and clean-consumer smoke) in
@@ -31,8 +31,22 @@ nested dev-only `commander@14.0.3`, excluded from runtime, release archive,
 runtime checkout and clean-consumer smoke) and bounded `stryker.config.json`
 metadata; targeted-mutation evidence is in
 [`targeted-mutation.md`](targeted-mutation.md). No new runner, package script,
-CI job or catalog check was added (15 checks, 4 profiles and 7 intentional
-differences are unchanged).
+CI job or catalog check was added (at that slice 15 checks, 4 profiles and 7
+intentional differences were unchanged).
+Extended for `V2.30.0` (`SPEC-0207`) with three catalog checks and matching
+package `selftest`, pre-commit hook, CI validate-job and pipeline-parity wiring:
+`staleness-tests` runs the previously unwired tracked
+`scripts/check-staleness.test.mjs`, `rust-luminary-tests` runs the previously
+unwired `skills/rust-luminary/scripts/scan.test.mjs`, and `typed-tests` runs the
+shell-safe quoted recursive `node --test "src/**/*.test.ts"` glob that discovers
+the first real typed test `src/kernel/contracts/markdown.test.ts` under Node 24
+native type stripping. Existing `.mjs` globs and their unquoted commands are
+preserved; the catalog now validates safe repo-relative test globs, rejects
+shell syntax in argv, quotes recursive glob arguments when rendering shell
+commands and rejects duplicate discovery of any test file. Discovery/wiring
+evidence and the failing-typed-test probe are in
+[`test-integrity.md`](test-integrity.md). The catalog is now 18 checks, 4
+profiles and 7 intentional differences.
 
 Environment: macOS arm64, Node `v24.22.3`, npm `11.19.1`, TypeScript `7.0.2`
 (pinned dev tooling including dev-only `fast-check@5.0.1`/`pure-rand@8.4.2`
@@ -65,6 +79,9 @@ store), `full` (local complete deterministic gate), `ci` (GitHub Actions
 | `eval-harness-tests` | full, ci, hook | required | temp-fixture-write | 300s | eval-harness |
 | `lib-tests` | full, ci, hook | required | temp-fixture-write | 300s | repository-libraries |
 | `bootstrap-tests` | full, ci, hook | required | temp-fixture-write | 180s | bootstrap-project-harness |
+| `staleness-tests` | full, ci, hook | required | temp-fixture-write | 180s | repository-libraries |
+| `rust-luminary-tests` | full, ci, hook | required | temp-fixture-write | 300s | rust-luminary |
+| `typed-tests` | full, ci, hook | required | temp-fixture-write | 180s | typescript-core |
 | `check-sensor-parity` | fast, full, ci, hook | required | read-only | 60s | docs-check-sensors |
 | `check-evidence` | full, hook | required | local-evidence-read | 120s | evidence |
 | `typecheck` | fast, full, ci | required | read-only | 120s | typescript-core |
@@ -111,8 +128,8 @@ staging; its effect remains `temp-fixture-write` with no npm/network in smoke.
 | --- | --- |
 | `check-evidence-local-only` | runs in local full/hook and pipeline `selftest`; absent from package scripts and CI workflow (no eval store) |
 | `spec-check-pr-only` | CI has no direct `spec-check` step; PR-only changed-spec step delegates to `check-changed-specs --base "$BASE_SHA"`; local pre-merge uses explicit `--base` |
-| `hook-subset` | `.githooks/pre-commit` keeps `set -e` and runs validate-skills, boundaries, eval-check, eval/sensor tests and check-evidence; omits typecheck, catalog, docs assurance, release smoke, changed-spec and the inline CI third-party guard |
-| `legacy-aliases-preserved` | package `lint`, `selftest`, `typecheck`, `boundaries` keep exact commands; only `check:catalog`, `release:check` and `docs:check` are added |
+| `hook-subset` | `.githooks/pre-commit` keeps `set -e` and runs validate-skills, boundaries, eval-check, eval/sensor/bootstrap tests, the two newly wired standalone suites, the quoted recursive typed test glob and check-evidence; omits typecheck, catalog, docs assurance, release smoke, changed-spec and the inline CI third-party guard |
+| `legacy-aliases-preserved` | package `lint`, `selftest`, `typecheck`, `boundaries` keep their alias names and commands; `selftest` extends only with the wired standalone suites and quoted recursive typed glob, and only `check:catalog`, `release:check` and `docs:check` are added |
 | `ci-coverage-flag` | CI `eval-harness-tests` runs `node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs`; report only, no floor |
 | `paid-evals-local-only` | no `eval.mjs run` / `eval.mjs compare` / `inspect --judge` in workflow, package scripts, hook or pipeline gates |
 | `install-variants` | CI runs plain `npm ci`, hook installs only when `.bin/depcruise` is absent, pipeline `lint` uses `--silent` `npm ci` |
@@ -121,26 +138,30 @@ staging; its effect remains `temp-fixture-write` with no npm/network in smoke.
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (extended for SPEC-0206 Stryker pin/nested commander/config and dev-dependency drift; green) |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (extended for SPEC-0207 safe-glob validation, duplicate-discovery rejection and standalone/typed-glob parity; green) |
+| `node --test scripts/check-staleness.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0` (previously unwired standalone suite, now catalog `staleness-tests`) |
+| `node --test skills/rust-luminary/scripts/scan.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` (previously unwired standalone suite, now catalog `rust-luminary-tests`) |
+| `node --test "src/**/*.test.ts"` | exit 0 — `tests 6`, `pass 6`, `fail 0` (recursive typed glob discovers `src/kernel/contracts/markdown.test.ts`, catalog `typed-tests`) |
+| `node --test scripts/lib/test-integrity.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` (wiring/duplicate-discovery proof and temporary failing-typed-test exit-1 probe) |
 | `node --test scripts/lib/property-baseline.test.mjs` | exit 0 — `tests 3`, `pass 3`, `fail 0` |
 | `node --test scripts/lib/property-invariants.test.mjs` | exit 0 — `tests 12`, `pass 12`, `fail 0` (default budget; deep mode passes identically) |
 | `node --test scripts/lib/property-storage.test.mjs` | exit 0 — `tests 10`, `pass 10`, `fail 0` (default and `PERITIA_PROPERTY_DEEP=1` budgets) |
 | `node --test scripts/lib/targeted-mutation.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` (25 seeds: 22 detected, 1 equivalent, 2 excluded) |
 | `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 16`, `pass 16`, `fail 0` (includes fast-check/pure-rand/Stryker/dev-tool archive/checkout/smoke exclusion) |
-| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 15 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
-| `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 15`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
+| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 18 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
+| `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 18`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
 | `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` (`SPEC-0206` rerun with pinned dev tooling) |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (162 modules, 524 dependencies cruised)` (`SPEC-0206` current observed run; Stryker is test/config tooling not imported by src/scripts) |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 719`, `pass 719`, `fail 0`, `duration_ms 85567.792917` (`SPEC-0206` observed run including property-storage and targeted-mutation tests over the merged V2.29 base) |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 727`, `pass 727`, `fail 0`, `duration_ms 81853.357625` (SPEC-0207 re-observation including `test-integrity.test.mjs`, check-catalog and migration-rule tests) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
 | `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) (historical SPEC-0180 row) |
 
 Rows labelled for other specs (for example the `SPEC-0180` spec-check row) are
-historical observations retained from their slice; the `SPEC-0206` rows and
-catalog parity counts (15 checks, 4 profiles, 7 intentional differences) are
-current re-observations on this branch.
+historical observations retained from their slice; the `SPEC-0206`/`SPEC-0207`
+rows and catalog parity counts (18 checks, 4 profiles, 7 intentional
+differences) are current re-observations on this branch.
 
 Warm single local timing for `node scripts/check-catalog.mjs` (macOS arm64):
 `/usr/bin/time -p` → `real 0.30`, `user 0.03`, `sys 0.01` (one sample, not a
@@ -175,8 +196,11 @@ uses temporary fixture roots and in-memory catalog mutations (cleaned up in
   `missing-file`), local-only `check-evidence` leaked into CI
   (`intentional-difference-mismatch`/`workflow-drift`), removed hook command
   (`hook-drift`), removed pipeline `selftest` command (`pipeline-drift`),
-  missing referenced script (`missing-file`), and empty test glob
-  (`empty-test-glob`) — each exits 1;
+  missing referenced script (`missing-file`), empty test globs including the
+  new typed/standalone globs (`empty-test-glob`), unsafe or quoted `testGlobs`
+  and `argv` shell syntax (`unsafe-glob`/`shell-in-argv`, in-memory), and
+  duplicate test-file discovery (`duplicate-test-discovery`, in-memory) — each
+  CLI failure exits 1;
 - usage/read/parse: unknown option, malformed `package.json` and missing root
   input exit 2;
 - workflow wiring: mandatory `npm run typecheck`,
@@ -225,10 +249,19 @@ It reuses `scripts/spec-check.mjs` and duplicates none of its logic.
 `package.json` only gains `"check:catalog": "node scripts/check-catalog.mjs"`,
 (for `SPEC-0184`) `"release:check": "node scripts/check-consumer-smoke.mjs"`
 and (for `SPEC-0186`) `"docs:check": "node scripts/check-docs-assurance.mjs"`.
-No new package script, CI job or catalog check was added; `SPEC-0195` adds only
-the declared exact `dependencies: { "commander": "15.1.0" }` entry and matching
-`package-lock.json` root/commander runtime metadata (no package scripts,
-devDependencies or workflows change). `SPEC-0203` adds only the exact dev-only
+The SPEC-0207 extension changes only the body of the existing `selftest`
+script: it appends `node --test scripts/check-staleness.test.mjs`,
+`node --test skills/rust-luminary/scripts/scan.test.mjs` and the quoted
+recursive `node --test "src/**/*.test.ts"` while preserving every existing
+`.mjs` glob and script name. `.githooks/pre-commit` and the CI `validate` job
+add the same three test commands; `.github/workflows/skills.yml` keeps every
+existing mandatory step and adds no `continue-on-error`. No new package script,
+CI job or catalog executable was added by SPEC-0207 (the three new catalog
+checks are entries in the existing validator).
+`SPEC-0195` added no package script, CI job or catalog check at its slice; it
+adds only the declared exact `dependencies: { "commander": "15.1.0" }` entry
+and matching `package-lock.json` root/commander runtime metadata (no package
+scripts, devDependencies or workflows change). `SPEC-0203` adds only the exact dev-only
 `devDependencies: { "fast-check": "5.0.1" }` entry and matching lock entries for
 `fast-check@5.0.1` plus transitive `pure-rand@8.4.2` (both `"dev": true`, MIT,
 integrity/resolved matched; no package scripts, workflows or runtime
@@ -238,13 +271,14 @@ entry and matching lock entries for its 187-entry dev-only closure (161 unique
 package names, 166 unique `name@version` pairs, 28 nested entries; nested
 `commander@14.0.3` dev-only; root runtime `commander@15.1.0` unchanged; no
 package scripts, workflows or runtime dependency change; see
-[`targeted-mutation.md`](targeted-mutation.md)). No
+[`targeted-mutation.md`](targeted-mutation.md)). In `SPEC-0195` no
 `docs/pipeline.md`,
 `scripts/spec-check.mjs`, eval harness, contract, CLI or frozen artifact was
-changed except the declared SPEC-0195 26-file scope. `.github/workflows/skills.yml` adds the mandatory
+changed except the declared 26-file scope. `.github/workflows/skills.yml` adds the mandatory
 `node scripts/check-consumer-smoke.mjs` validate step (SPEC-0184) and
 `node scripts/check-docs-assurance.mjs` validate step (SPEC-0186) without
-`continue-on-error`; the separate tag-triggered draft workflow and its static
+`continue-on-error` (SPEC-0207 adds its three test steps without
+`continue-on-error`); the separate tag-triggered draft workflow and its static
 checks are recorded in [`release-archive.md`](release-archive.md).
 
 ## Honest limits

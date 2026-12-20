@@ -67,6 +67,11 @@ jobs:
       # The state script decides "complete" for every repo the bootstrap touches,
       # so its list and the templates must agree.
       - run: node --test skills/bootstrap-project-harness/scripts/*.test.mjs
+      # Previously undiscovered tracked standalone suites and the recursive
+      # typed test glob are now part of the mandatory validate job.
+      - run: node --test scripts/check-staleness.test.mjs
+      - run: node --test skills/rust-luminary/scripts/scan.test.mjs
+      - run: node --test "src/**/*.test.ts"
       # The JS and Python docs-check sensors must agree (references/docs-check.md).
       - run: node scripts/check-sensor-parity.mjs
       # Portable release archive integrity/security and clean-consumer smoke:

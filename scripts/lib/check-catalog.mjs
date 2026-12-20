@@ -209,7 +209,7 @@ export const CHECKS = [
     id: "lib-tests",
     title: "Repository library node:test suite",
     description:
-      "Runs scripts/lib/*.test.mjs, including property-baseline/property-invariants/property-storage/targeted-mutation, contract, CLI pilot/CLI, archive/consumer-smoke and check-catalog tests; temporary fixtures only.",
+      "Runs scripts/lib/*.test.mjs, including property-baseline/property-invariants/property-storage/targeted-mutation, contract, CLI pilot/CLI, archive/consumer-smoke, check-catalog and test-integrity tests; temporary fixtures only.",
     modality: "model-free",
     argv: ["node", "--test", "scripts/lib/*.test.mjs"],
     profiles: ["full", "ci", "hook"],
@@ -244,6 +244,68 @@ export const CHECKS = [
     files: ["skills/bootstrap-project-harness/scripts/*.test.mjs"],
     testGlobs: ["skills/bootstrap-project-harness/scripts/*.test.mjs"],
     intentionalDifferences: ["hook redirects stdout to /dev/null"],
+  },
+  {
+    id: "staleness-tests",
+    title: "Check-staleness scanner node:test suite",
+    description:
+      "Runs the previously unwired tracked top-level scripts/check-staleness.test.mjs suite against temporary checkout/store fixtures; wired into selftest, hook, CI and catalog.",
+    modality: "model-free",
+    argv: ["node", "--test", "scripts/check-staleness.test.mjs"],
+    profiles: ["full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "writable temporary directory for checkout/store fixtures"],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 180,
+    exitCodes: { 0: "all tests pass", 1: "test failures", 2: "usage/input error" },
+    output: "node:test summary",
+    skipRules: [],
+    owner: "repository-libraries",
+    files: ["scripts/check-staleness.test.mjs"],
+    testGlobs: ["scripts/check-staleness.test.mjs"],
+    intentionalDifferences: ["hook redirects stdout to /dev/null"],
+  },
+  {
+    id: "rust-luminary-tests",
+    title: "Rust luminary scan skill script tests",
+    description:
+      "Runs the previously unwired skills/rust-luminary/scripts/scan.test.mjs suite against temporary source fixtures; wired into selftest, hook, CI and catalog.",
+    modality: "model-free",
+    argv: ["node", "--test", "skills/rust-luminary/scripts/scan.test.mjs"],
+    profiles: ["full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "writable temporary directory for scan fixtures"],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 300,
+    exitCodes: { 0: "all tests pass", 1: "test failures", 2: "usage/input error" },
+    output: "node:test summary",
+    skipRules: [],
+    owner: "rust-luminary",
+    files: ["skills/rust-luminary/scripts/scan.test.mjs"],
+    testGlobs: ["skills/rust-luminary/scripts/scan.test.mjs"],
+    intentionalDifferences: ["hook redirects stdout to /dev/null"],
+  },
+  {
+    id: "typed-tests",
+    title: "Recursive typed src/**/*.test.ts node:test suite",
+    description:
+      "Runs strict Node 24 native .test.ts modules discovered recursively under src/ by the shell-safe quoted src/**/*.test.ts glob; no build step or new runner.",
+    modality: "model-free",
+    argv: ["node", "--test", "src/**/*.test.ts"],
+    profiles: ["full", "ci", "hook"],
+    classification: "required",
+    prerequisites: ["node>=24", "writable temporary directory for typed test fixtures"],
+    effect: "temp-fixture-write",
+    timeoutSeconds: 180,
+    exitCodes: { 0: "all tests pass", 1: "test failures", 2: "usage/input error" },
+    output: "node:test summary",
+    skipRules: [],
+    owner: "typescript-core",
+    files: ["src/**/*.test.ts"],
+    testGlobs: ["src/**/*.test.ts"],
+    intentionalDifferences: [
+      "quoted glob is shell-safe and expanded recursively by Node's test runner; hook redirects stdout to /dev/null",
+    ],
   },
   {
     id: "check-sensor-parity",
@@ -556,7 +618,7 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "legacy-aliases-preserved",
     summary:
-      "package.json keeps lint, selftest, typecheck and boundaries behavior unchanged and adds only check:catalog, release:check and docs:check.",
+      "package.json keeps lint, selftest, typecheck and boundaries aliases and adds only check:catalog, release:check and docs:check; selftest extends only with the wired standalone suites and quoted recursive typed glob.",
   },
   {
     id: "ci-coverage-flag",
@@ -582,6 +644,9 @@ export const PACKAGE_SCRIPTS = {
     { entry: "eval-harness-tests" },
     { entry: "lib-tests" },
     { entry: "bootstrap-tests" },
+    { entry: "staleness-tests" },
+    { entry: "rust-luminary-tests" },
+    { entry: "typed-tests" },
     { entry: "check-sensor-parity" },
   ],
   typecheck: [{ entry: "typecheck" }],
@@ -635,6 +700,9 @@ export const WORKFLOW = {
     { entry: "eval-harness-tests", profile: "ci" },
     { entry: "lib-tests" },
     { entry: "bootstrap-tests" },
+    { entry: "staleness-tests" },
+    { entry: "rust-luminary-tests" },
+    { entry: "typed-tests" },
     { entry: "check-sensor-parity" },
     {
       entry: "release-check",
@@ -656,6 +724,9 @@ export const HOOK = {
     { entry: "eval-harness-tests" },
     { entry: "lib-tests" },
     { entry: "bootstrap-tests" },
+    { entry: "staleness-tests" },
+    { entry: "rust-luminary-tests" },
+    { entry: "typed-tests" },
     { entry: "check-sensor-parity" },
     { entry: "check-evidence" },
   ],
@@ -875,12 +946,12 @@ function renderSegments(segments, entryById, profile = null) {
   const parts = []
   for (const segment of segments) {
     if (Array.isArray(segment.argv)) {
-      parts.push(segment.argv.join(" "))
+      parts.push(renderShellCommand(segment.argv))
       continue
     }
     const entry = entryById.get(segment.entry)
     if (!entry) return null
-    parts.push(argvFor(entry, profile ?? segment.profile ?? null).join(" "))
+    parts.push(renderShellCommand(argvFor(entry, profile ?? segment.profile ?? null)))
   }
   return parts.join(" && ")
 }
@@ -890,7 +961,29 @@ function stringCompare(a, b) {
 }
 
 function hasShellSyntax(value) {
-  return typeof value !== "string" || /(&&|\|\||[;|<>`]|\$\(|\r|\n)/.test(value)
+  return typeof value !== "string" || /(&&|\|\||[;|<>`]|\$\(|\r|\n|["'\\]|\s)/.test(value)
+}
+
+const SAFE_GLOB_PATTERN = /^[A-Za-z0-9._/*-]+$/
+
+/** A repo-relative glob made only of safe path, wildcard and literal characters. */
+export function isSafeGlobPattern(value) {
+  if (typeof value !== "string" || !value || !SAFE_GLOB_PATTERN.test(value)) return false
+  if (value.startsWith("/") || value.includes("\\")) return false
+  return !value.split("/").some((segment) => segment === "" || segment === "." || segment === "..")
+}
+
+function renderShellArg(value) {
+  if (typeof value === "string" && value.includes("**")) {
+    return isSafeGlobPattern(value) ? `"${value}"` : String(value)
+  }
+  return String(value)
+}
+
+/** Render argv as one shell-safe command string, double-quoting safe glob args. */
+export function renderShellCommand(argv) {
+  if (!Array.isArray(argv)) return ""
+  return argv.map(renderShellArg).join(" ")
 }
 
 /** Validate catalog integrity and exact parity against supplied repository facts. */
@@ -908,6 +1001,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
   const checks = Array.isArray(catalog.checks) ? catalog.checks : []
   const entryById = new Map()
   const seenIds = new Set()
+  const discoveredTests = new Map()
 
   for (const entry of checks) {
     if (!entry || typeof entry !== "object") {
@@ -928,8 +1022,14 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
       add("non-model-free-check", id, "catalog checks must be model-free")
     if (!Array.isArray(entry.argv) || entry.argv.length === 0)
       add("catalog-invalid-entry", id, "argv must be a non-empty array")
-    else if (entry.argv.some(hasShellSyntax))
-      add("shell-in-argv", id, "argv entries must be literal arguments without shell syntax")
+    else {
+      if (entry.argv.some(hasShellSyntax))
+        add("shell-in-argv", id, "argv entries must be literal arguments without shell syntax")
+      for (const arg of entry.argv) {
+        if (typeof arg === "string" && arg.includes("*") && !isSafeGlobPattern(arg))
+          add("unsafe-glob", id, `argv glob must be a shell-safe repo-relative glob: ${arg}`)
+      }
+    }
     if (!Array.isArray(entry.profiles) || entry.profiles.length === 0) {
       add("catalog-invalid-entry", id, "profiles must be a non-empty array")
     } else {
@@ -942,8 +1042,14 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
         if (!profileNames.has(profile)) add("unknown-profile", id, `unknown profile ${profile}`)
         if (!Array.isArray(argv) || argv.length === 0)
           add("catalog-invalid-entry", id, `profileArgv.${profile} must be a non-empty array`)
-        else if (argv.some(hasShellSyntax))
-          add("shell-in-argv", id, `profileArgv.${profile} carries shell syntax`)
+        else {
+          if (argv.some(hasShellSyntax))
+            add("shell-in-argv", id, `profileArgv.${profile} carries shell syntax`)
+          for (const arg of argv) {
+            if (typeof arg === "string" && arg.includes("*") && !isSafeGlobPattern(arg))
+              add("unsafe-glob", id, `profileArgv.${profile} glob must be shell-safe: ${arg}`)
+          }
+        }
       }
     }
     if (!["required", "advisory"].includes(entry.classification))
@@ -976,8 +1082,21 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
         add("catalog-invalid-entry", id, "testGlobs must be a non-empty array")
       else {
         for (const glob of entry.testGlobs) {
+          if (!isSafeGlobPattern(glob)) {
+            add(
+              "unsafe-glob",
+              id,
+              `test glob must be a shell-safe repo-relative glob: ${JSON.stringify(glob)}`,
+            )
+            continue
+          }
           const matches = typeof sources.expandGlob === "function" ? sources.expandGlob(glob) : []
           if (!matches.length) add("empty-test-glob", id, `test glob ${glob} matches no files`)
+          for (const file of matches) {
+            const owners = discoveredTests.get(file) ?? []
+            owners.push(id)
+            discoveredTests.set(file, owners)
+          }
           const declared = [
             ...(Array.isArray(entry.argv) ? entry.argv : []),
             ...Object.values(entry.profileArgv ?? {}).flat(),
@@ -985,6 +1104,16 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
           if (!declared.includes(glob)) add("test-glob-mismatch", id, `test glob ${glob} is absent from argv`)
         }
       }
+    }
+  }
+
+  for (const [file, owners] of discoveredTests) {
+    if (owners.length > 1) {
+      add(
+        "duplicate-test-discovery",
+        file,
+        `test file is discovered more than once by ${owners.join(", ")}`,
+      )
     }
   }
 
@@ -1188,7 +1317,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
       add("intentional-difference-mismatch", step.entry, "hook step entry lacks the hook profile")
     }
     expectedHookCommands.push(
-      Array.isArray(step.argv) ? step.argv.join(" ") : argvFor(entry, null).join(" "),
+      Array.isArray(step.argv) ? renderShellCommand(step.argv) : renderShellCommand(argvFor(entry, null)),
     )
   }
   if (hook.hasSetE !== Boolean(catalog.hook?.requiresSetE)) {
@@ -1255,7 +1384,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
       if (!Array.isArray(entry.profiles) || !entry.profiles.includes("ci")) {
         add("intentional-difference-mismatch", entry.id, "workflow step entry lacks the ci profile")
       }
-      const expectedRun = step.run ?? argvFor(entry, step.profile ?? null).join(" ")
+      const expectedRun = step.run ?? renderShellCommand(argvFor(entry, step.profile ?? null))
       const expectedLines = expectedRun.split("\n").map((line) => line.trim()).filter(Boolean)
       if (expectedLines.length === 1) expectedCommandLines.add(expectedLines[0])
       else for (const line of expectedLines) expectedCommandLines.add(line)
