@@ -50,6 +50,7 @@ export const TOOL_PREREQUISITES = {
       "self-contained allowlisted closure (package.json, index.js, lib/*.js, LICENSE) with pinned integrity/license/provenance metadata; offline smoke with no npm/network",
   },
   devDependencies: {
+    "@stryker-mutator/core": "10.2.0",
     "@swc/core": "1.16.31",
     "@types/node": "24.19.5",
     "dependency-cruiser": "18.9.1",
@@ -57,6 +58,39 @@ export const TOOL_PREREQUISITES = {
     typescript: "7.0.2",
   },
   devOnlyTooling: {
+    "@stryker-mutator/core": {
+      name: "@stryker-mutator/core",
+      version: "10.2.0",
+      license: "Apache-2.0",
+      engines: ">=22.0.0",
+      resolved: "https://registry.npmjs.org/@stryker-mutator/core/-/core-10.2.0.tgz",
+      integrity:
+        "sha512-FvvSY6v7E8fDAJVpKy1AToK/gDP7NHV1hihkNoBhpbg9+mXfx/dgMz7jXo9CUQCk2Kc5cm4CKR4MpXCGJPvMXA==",
+      provenance:
+        "registry dist.attestations SLSA provenance v1 observed; registry signatures observed; not independently verified with a signing tool",
+      closure: {
+        addedLockEntries: 187,
+        uniquePackageNames: 161,
+        uniqueNameVersions: 166,
+        nestedLockEntries: 28,
+        allDevOnly: true,
+        licenses: {
+          MIT: 158,
+          "Apache-2.0": 14,
+          "CC-BY-4.0": 1,
+          ISC: 9,
+          "BSD-3-Clause": 3,
+          "BlueOak-1.0.0": 1,
+          "0BSD": 1,
+        },
+        nestedCommander: "14.0.3 (dev-only under @stryker-mutator/core; root runtime commander remains 15.1.0)",
+      },
+      archivePolicy:
+        "dev-only evaluation-only mutation pilot; excluded from runtime dependencies, release archive, runtime-only checkout and clean-consumer smoke; no scanner/SBOM/advisory-clean/PKI claim",
+      adr: "docs/decisions/ADR-0013-stryker-dev-only-evaluation-pilot.md",
+      evaluationOnly:
+        "evaluation-only pilot in SPEC-0206; no automatic adoption, no mandatory gate, no mutation-score threshold and no runtime/archive inclusion",
+    },
     "fast-check": {
       name: "fast-check",
       version: "5.0.1",
@@ -175,7 +209,7 @@ export const CHECKS = [
     id: "lib-tests",
     title: "Repository library node:test suite",
     description:
-      "Runs scripts/lib/*.test.mjs, including property-baseline/property-invariants, contract, CLI pilot/CLI, archive/consumer-smoke and check-catalog tests; temporary fixtures only.",
+      "Runs scripts/lib/*.test.mjs, including property-baseline/property-invariants/property-storage/targeted-mutation, contract, CLI pilot/CLI, archive/consumer-smoke and check-catalog tests; temporary fixtures only.",
     modality: "model-free",
     argv: ["node", "--test", "scripts/lib/*.test.mjs"],
     profiles: ["full", "ci", "hook"],

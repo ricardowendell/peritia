@@ -1,7 +1,7 @@
 ---
 id: SPEC-0206
 title: Storage properties, targeted mutation report and optional Stryker evaluation
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -108,6 +108,102 @@ Storage/evidence adapters are covered by deterministic bounded fast-check proper
 ## Open Questions
 
 None.
+
+## Results
+
+Implemented model-free in the `SPEC-0206` worktree on base commit `1967e90`
+(merged V2.29 slices `0197`–`0204`; host macOS arm64 `Darwin 27.2.0`, Node
+`v24.22.3`, npm `11.19.1`, Git `2.56.1`, pinned `typescript@7.0.2`,
+`fast-check@5.0.1`, evaluation-only `@stryker-mutator/core@10.2.0`, runtime
+`commander@15.1.0` unchanged). Exactly the 14 declared files changed; no
+runtime behavior/schema/storage/format/authority/CLI change, no new package
+script/CI job/mandatory gate/runtime dependency, no `docs/README.md` edit, no
+global/real-project mutation, no paid/model/network runtime draw, no push/tag.
+
+- **Storage properties (`scripts/lib/property-storage.test.mjs`):** 10/10 tests
+  pass default and deep (`PERITIA_PROPERTY_DEEP=1`), deterministic bounded
+  fast-check over the real migrated adapter exports (`evidence-store-io.mjs`)
+  and evidence contract wrapper with isolated OS-temp fixtures/cleanup and
+  non-vacuity counters. Six properties use seeds `20401`–`20406` with runs
+  `16/80`, `16/80`, `16/80`, `12/60`, `16/80`, `14/70` (default/deep) and
+  reused budgets `30000/120000` ms: same-ID idempotence/conflict, corrupt/
+  missing/truncated/tamper refusal, bounded read/list + path/symlink
+  containment, direct-vs-stored equivalence/no trust uplift, invalid/
+  unsupported version/layout refusal, and cleanup dry-run/approval/stale-plan/
+  protection with cleanup/no repo-global writes. The shrink/replay control
+  (seed `20412`, path `0:0:0:0`) records byte-identical failure, shrunk
+  counterexample `{"payload":{},"tag":"a"}` and `Shrunk 0 time(s)` replay;
+  default observed ~2.3–3.0 s, deep ~11.5 s.
+- **Targeted mutation fixture/report
+  (`scripts/lib/fixtures/mutation-seeds-v1.json`,
+  `scripts/lib/targeted-mutation.test.mjs`,
+  `docs/evals/targeted-mutation.md`):** 25 chosen seeds cover all required
+  critical categories with independently implemented oracles and deterministic
+  expected/actual results: 22 detected, 1 explicit equivalent survivor
+  (`eligibility.ts:227` dead results fallback after structural validation,
+  observed in the committed repository pilot range) and 2 explicit excluded
+  survivors (`store.ts:1188` invalid-limit `truncated` flag and `store.ts:1190`
+  non-authoritative detail text, observed in the isolated `store.ts` feasibility
+  run); no silent survivor and no global threshold/score. The frozen SPEC-0203 baseline (`property-baseline-v1.json`
+  SHA-256 `3fb2dcebad497292fe68277526d6a72ddb59f4853882d8c7b9aca90e4d71cc4b`,
+  21 mutant IDs) is reused by reference/verified, not duplicated.
+- **Optional Stryker evaluation (performed, evaluation-only):** verified
+  `@stryker-mutator/core@10.2.0` metadata/license/engines/integrity/provenance
+  (Apache-2.0, Node `>=22.0.0`, resolved/integrity match lock, SLSA v1
+  attestation/signature observed not independently verified, no
+  scanner/SBOM/PKI claim), 187 added dev-only lock entries = 161 unique package
+  names / 166 unique `name@version` pairs / 28 nested entries (all `dev: true`,
+  no missing license/integrity; licenses sum 187: MIT 158, Apache-2.0 14, ISC 9,
+  BSD-3-Clause 3, BlueOak-1.0.0 1, 0BSD 1, CC-BY-4.0 1; nested dev-only
+  `commander@14.0.3`, root runtime `commander@15.1.0` unchanged), and Node 24
+  native TypeScript +
+  `node:test` execution through Stryker's built-in `command` runner (no
+  dedicated node:test runner; one synthetic test result, no per-test coverage/
+  filtering; range-targeted to avoid source-purity instrumentation conflict
+  without weakening tests). Accepted evaluation-only `ADR-0013` (no automatic
+  adoption/mandatory gate/score threshold/runtime/archive inclusion), decisions
+  README row, exact dev-only pin + lock closure, `TOOL_PREREQUISITES`/catalog
+  tests/docs and `stryker.config.json` bounded to
+  `src/capabilities/evidence/eligibility.ts:178:1-353:1` with
+  `node --test scripts/lib/evidence-contract.test.mjs`,
+  `coverageAnalysis:"off"`, `concurrency:1`, `timeoutMS:5000`,
+  `timeoutFactor:1.5`, `thresholds.break:null`; repository pilot observed
+  exit 0, 159 mutants: 83 killed, 76 survived, 0 timeout, 0 error (~19 s
+  internal / ~21 s wall), raw counts only (no score/coverage/security claim).
+  `release-archive.test.mjs` asserts Stryker/closure/config exclusion from
+  archive, runtime checkout and clean-consumer smoke. Isolated feasibility runs
+  also observed `store.ts:1174-1214` 58 mutants/38 killed/20 survived (~7 s)
+  and `eligibility.ts:90-240` 157 mutants/100 killed/57 survived (~17 s).
+- **Observed model-free gates (all exit 0):**
+  `node --test scripts/lib/property-storage.test.mjs` (10/10 default;
+  `PERITIA_PROPERTY_DEEP=1` 10/10), `node --test
+  scripts/lib/targeted-mutation.test.mjs` (4/4),
+  `node --test scripts/lib/evidence-store-io.test.mjs` (19/19),
+  `node --test scripts/lib/evidence-adapter.test.mjs` (3/3),
+  `node --test scripts/lib/release-archive.test.mjs` (16/16),
+  `node --test scripts/lib/check-catalog.test.mjs` (11/11),
+  `node --test scripts/lib/*.test.mjs` (719/719, `duration_ms 85567.792917`),
+  `npx tsc --noEmit` (no errors), `npm run --silent boundaries` (162 modules,
+  524 dependencies, no violations), `node scripts/check-docs-assurance.mjs`
+  (7 documents, 2 SVG diagrams, 7 Mermaid blocks, 0 errors/0 warnings),
+  `node scripts/check-capability-transparency.mjs` (6 documents),
+  `node scripts/check-catalog.mjs` (15 checks, 4 profiles, 7 intentional
+  differences, 0 errors/0 warnings), `node scripts/check-evidence.mjs` (6
+  documents, 0 errors/0 warnings), `node scripts/validate-skills.mjs --root
+  skills` (18 SKILL.md all clear), `node scripts/eval.mjs check --root skills`
+  (137 cases: 135 runnable, 2 manual; no findings), `git diff --check` clean
+  (`HEAD~1..HEAD`), and this spec's `spec-check --spec ... --base HEAD~1`
+  (exit 0; 0 errors; 3 pre-existing `depends_on-asymmetric` warnings for
+  SPEC-0202/SPEC-0203/SPEC-0204 not listing SPEC-0206 in `blocks`; diff is
+  exactly the 14 declared files). Worktree clean after the local commit. No
+  push or tag.
+- **Limits:** single macOS arm64/Node `v24.22.3` host; no Linux/Windows, CI,
+  external consumer, registry re-download, independent signature/SLSA/legal
+  review or paid/model/network draw; property sampling and bounded mutation
+  are not exhaustive proof/formal verification; no global mutation score,
+  coverage, performance or security claim; Stryker command-runner coverage is
+  coarse and 76 pilot survivors were not all individually classified; baseline
+  fixture/historical provenance and `docs/README.md` were not rewritten.
 
 ## Prompt Notes
 

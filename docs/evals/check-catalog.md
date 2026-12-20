@@ -22,18 +22,31 @@ dev-only `fast-check@5.0.1` and its transitive `pure-rand@8.4.2` dev closure
 (MIT, Node `>=22.12.0`, pinned resolved/integrity, excluded from runtime,
 release archive, runtime checkout and clean-consumer smoke) in
 `TOOL_PREREQUISITES.devDependencies`/`devOnlyTooling`; property-testing
-evidence is in [`property-testing.md`](property-testing.md). No new runner,
-package script, CI job or catalog check was added (15 checks, 4 profiles and
-7 intentional differences are unchanged).
+evidence is in [`property-testing.md`](property-testing.md). Extended for
+`V2.29.0` (`SPEC-0206`/ADR-0013) with the exact dev-only evaluation-only
+`@stryker-mutator/core@10.2.0` pin, its dev-only closure metadata (Apache-2.0,
+Node `>=22.0.0`, pinned resolved/integrity, 187 added dev-only lock entries =
+161 unique package names / 166 unique `name@version` pairs / 28 nested entries,
+nested dev-only `commander@14.0.3`, excluded from runtime, release archive,
+runtime checkout and clean-consumer smoke) and bounded `stryker.config.json`
+metadata; targeted-mutation evidence is in
+[`targeted-mutation.md`](targeted-mutation.md). No new runner, package script,
+CI job or catalog check was added (15 checks, 4 profiles and 7 intentional
+differences are unchanged).
 
 Environment: macOS arm64, Node `v24.22.3`, npm `11.19.1`, TypeScript `7.0.2`
 (pinned dev tooling including dev-only `fast-check@5.0.1`/`pure-rand@8.4.2`
-plus one exact pinned runtime dependency, `commander@15.1.0` MIT), package
-`agent-skills@1.0.0` from the worktree. `npm ci --ignore-scripts --no-audit
---no-fund` installed 53 packages (runtime `commander` plus pinned dev tooling);
-`node_modules/` is ignored and `package-lock.json` holds the exact commander
-runtime entry (integrity preserved, no `dev: true`, root `dependencies` matching
-`package.json`) plus the dev-only fast-check/pure-rand entries (`dev: true`).
+and evaluation-only `@stryker-mutator/core@10.2.0` plus one exact pinned
+runtime dependency, `commander@15.1.0` MIT), package `agent-skills@1.0.0` from
+the worktree. `npm ci --ignore-scripts --no-audit --no-fund` installed 240
+packages (212 top-level + 28 nested; runtime `commander` plus pinned dev
+tooling); `node_modules/` is ignored and `package-lock.json` holds the exact
+commander runtime entry
+(integrity preserved, no `dev: true`, root `dependencies` matching
+`package.json`) plus the dev-only fast-check/pure-rand and Stryker closure
+entries (`dev: true`; 271 lock entries including the root; the 187 Stryker
+additions are 161 unique package names, 166 unique `name@version` pairs and
+28 nested entries).
 
 ## Catalog, profiles and intentional differences
 
@@ -71,15 +84,23 @@ never catalog checks or CI gates.
 `TOOL_PREREQUISITES` records the exact dependency inventory: `node: ">=24"`,
 `dependencies: { commander: "15.1.0" }` with `runtimeDependency` metadata
 (Commander, `15.1.0`, MIT, Node `>=22.12.0`, allowlisted self-contained archive
-closure + offline smoke) and five pinned `devDependencies` (`@swc/core`,
-`@types/node`, `dependency-cruiser`, `fast-check`, `typescript`).
+closure + offline smoke) and six pinned `devDependencies` (`@stryker-mutator/core`,
+`@swc/core`, `@types/node`, `dependency-cruiser`, `fast-check`, `typescript`).
 `devOnlyTooling.fast-check` records the exact `fast-check@5.0.1` dev pin,
 `pure-rand@8.4.2` transitive closure, MIT license, Node `>=22.12.0`, resolved
 tarball/integrity, ADR-0012 pointer, runtime/archive exclusion policy and
-evaluation-only Stryker note. `validateCatalog` checks `package.json`
-`dependencies` and `devDependencies` against these exact pins and reports
-`package-drift` for missing, changed (including a range) or unexpected
-runtime/dev dependencies. `release-check`
+evaluation-only Stryker note. `devOnlyTooling["@stryker-mutator/core"]` records
+the exact `@stryker-mutator/core@10.2.0` evaluation-only dev pin, Apache-2.0
+license, Node `>=22.0.0`, resolved tarball/integrity, observed provenance
+limits, 187 added dev-only lock entries (161 unique package names / 166 unique
+`name@version` pairs / 28 nested entries)/license summary/nested dev-only
+commander, ADR-0013 pointer, archive/runtime exclusion policy and
+no-automatic-adoption/no-mandatory-gate note. `validateCatalog` checks
+`package.json` `dependencies` and `devDependencies` against these exact pins
+and reports `package-drift` for missing, changed (including a range) or
+unexpected runtime/dev dependencies; `check-catalog.test.mjs` also checks the
+Stryker lock entry/nested commander/root runtime commander and bounded
+`stryker.config.json`. `release-check`
 describes the deterministic Node-builtins-only archive build/verify including
 the exact commander closure/license/integrity/provenance, and its prerequisites
 record that `npm ci --ignore-scripts --no-audit --no-fund` completed before
@@ -100,19 +121,26 @@ staging; its effect remains `temp-fixture-write` with no npm/network in smoke.
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (extended for SPEC-0203 dev-dependency drift/fast-check closure; green) |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (extended for SPEC-0206 Stryker pin/nested commander/config and dev-dependency drift; green) |
 | `node --test scripts/lib/property-baseline.test.mjs` | exit 0 — `tests 3`, `pass 3`, `fail 0` |
 | `node --test scripts/lib/property-invariants.test.mjs` | exit 0 — `tests 12`, `pass 12`, `fail 0` (default budget; deep mode passes identically) |
-| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 16`, `pass 16`, `fail 0` (includes fast-check/pure-rand/dev-tool archive/checkout/smoke exclusion) |
+| `node --test scripts/lib/property-storage.test.mjs` | exit 0 — `tests 10`, `pass 10`, `fail 0` (default and `PERITIA_PROPERTY_DEEP=1` budgets) |
+| `node --test scripts/lib/targeted-mutation.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` (25 seeds: 22 detected, 1 equivalent, 2 excluded) |
+| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 16`, `pass 16`, `fail 0` (includes fast-check/pure-rand/Stryker/dev-tool archive/checkout/smoke exclusion) |
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 15 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
 | `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 15`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
-| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` (`SPEC-0203` rerun with pinned dev tooling) |
-| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (159 modules, 515 dependencies cruised)` (`SPEC-0203` rerun) |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 695`, `pass 695`, `fail 0` (`SPEC-0203` rerun including property-baseline/property-invariants tests; single observed run, `duration_ms 93228.285667`) |
+| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` (`SPEC-0206` rerun with pinned dev tooling) |
+| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (162 modules, 524 dependencies cruised)` (`SPEC-0206` current observed run; Stryker is test/config tooling not imported by src/scripts) |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 719`, `pass 719`, `fail 0`, `duration_ms 85567.792917` (`SPEC-0206` observed run including property-storage and targeted-mutation tests over the merged V2.29 base) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
-| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0180-check-catalog-and-ci-enforcement.md --base HEAD~1` | exit 0 — no errors; one warning `depends_on-asymmetric` (SPEC-0179 does not list SPEC-0180 in `blocks:`) (historical SPEC-0180 row) |
+
+Rows labelled for other specs (for example the `SPEC-0180` spec-check row) are
+historical observations retained from their slice; the `SPEC-0206` rows and
+catalog parity counts (15 checks, 4 profiles, 7 intentional differences) are
+current re-observations on this branch.
 
 Warm single local timing for `node scripts/check-catalog.mjs` (macOS arm64):
 `/usr/bin/time -p` → `real 0.30`, `user 0.03`, `sys 0.01` (one sample, not a
@@ -137,8 +165,8 @@ uses temporary fixture roots and in-memory catalog mutations (cleaned up in
 - repository parity: changed/removed package script (`package-drift`), changed
   or unexpected runtime dependency pin (`package-drift`, added for the SPEC-0195
   Commander pin), changed exact dev dependency range and unexpected dev
-  dependency (`package-drift`, added for the SPEC-0203 dev-only fast-check pin),
-  removed
+  dependency (`package-drift`, added for the SPEC-0203 dev-only fast-check pin
+  and SPEC-0206 `@stryker-mutator/core` version drift), removed
   or `continue-on-error` workflow step (`workflow-drift`), missing required
   `release` smoke step and `release:check` script drift (`workflow-drift`/
   `package-drift`), missing docs-assurance workflow step, `continue-on-error`
@@ -204,7 +232,13 @@ devDependencies or workflows change). `SPEC-0203` adds only the exact dev-only
 `devDependencies: { "fast-check": "5.0.1" }` entry and matching lock entries for
 `fast-check@5.0.1` plus transitive `pure-rand@8.4.2` (both `"dev": true`, MIT,
 integrity/resolved matched; no package scripts, workflows or runtime
-dependency change; see [`property-testing.md`](property-testing.md)). No
+dependency change; see [`property-testing.md`](property-testing.md)). `SPEC-0206`
+adds only the exact dev-only `devDependencies: { "@stryker-mutator/core": "10.2.0" }`
+entry and matching lock entries for its 187-entry dev-only closure (161 unique
+package names, 166 unique `name@version` pairs, 28 nested entries; nested
+`commander@14.0.3` dev-only; root runtime `commander@15.1.0` unchanged; no
+package scripts, workflows or runtime dependency change; see
+[`targeted-mutation.md`](targeted-mutation.md)). No
 `docs/pipeline.md`,
 `scripts/spec-check.mjs`, eval harness, contract, CLI or frozen artifact was
 changed except the declared SPEC-0195 26-file scope. `.github/workflows/skills.yml` adds the mandatory

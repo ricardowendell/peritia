@@ -1,0 +1,658 @@
+{
+  "schema": "mutation-seeds-v1",
+  "version": 1,
+  "description": "Manual seeded-mutant controls with independent oracles for critical predicates across migrated storage/evidence adapters, pure contract/gate/activation boundaries and report exclusions/equivalences from the SPEC-0206 targeted pilot (no global threshold, no score claim).",
+  "baselineReuse": {
+    "fixture": "scripts/lib/fixtures/property-baseline-v1.json",
+    "sha256": "3fb2dcebad497292fe68277526d6a72ddb59f4853882d8c7b9aca90e4d71cc4b",
+    "note": "Reuses the frozen SPEC-0203 baseline controls by reference (not duplicated here); this fixture extends coverage to migrated storage/evidence adapters, adapter-side seeded defects and explicitly justified equivalent/excluded survivors.",
+    "mutantIds": [
+      "reversed-authorization",
+      "omitted-required-evidence",
+      "omitted-required-check",
+      "stale-evidence-accepted",
+      "forged-evidence-accepted",
+      "forged-handover-accepted",
+      "irrelevant-evidence-accepted",
+      "unknown-evidence-accepted",
+      "wrong-canonical-permutation",
+      "false-recovery-claim",
+      "false-restoration-claim",
+      "unmanaged-overwrite",
+      "journal-lock-ownership-unknown",
+      "profile-visibility-policy-override",
+      "store-idempotence-conflict",
+      "store-same-id-conflict-accepted",
+      "store-corrupt-accepted",
+      "store-digest-mismatch-accepted",
+      "store-missing-accepted",
+      "store-truncated-accepted",
+      "archive-tamper-accepted"
+    ]
+  },
+  "requiredCategories": [
+    "authorization",
+    "required-evidence",
+    "required-check",
+    "gate-monotonicity",
+    "stale-evidence",
+    "forged-evidence",
+    "recovery",
+    "restoration",
+    "unmanaged-overwrite",
+    "journal-lock-ownership",
+    "profile-visibility",
+    "store-idempotence",
+    "store-conflict",
+    "store-corrupt",
+    "store-missing",
+    "store-truncated",
+    "store-version",
+    "path-containment",
+    "stored-packet-tamper",
+    "cleanup-stale-plan",
+    "archive-tamper",
+    "equivalent",
+    "excluded"
+  ],
+  "summary": {
+    "total": 25,
+    "detected": 22,
+    "equivalent": 1,
+    "excluded": 2
+  },
+  "seeds": [
+    {
+      "id": "cleanup-approval-bypass",
+      "category": "authorization",
+      "target": "storage-adapter",
+      "predicate": "explicit cleanup approval authorization",
+      "origin": "manual-extension",
+      "mutantModel": "runs applyCleanupPlan with approved:true even though caller supplied approved:false",
+      "case": {
+        "cacheFile": ".peritia/cache/a.json"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "approval-required with file retained",
+        "mutant": "rejected",
+        "oracleCode": "authorization-required",
+        "rationale": "deletion requires explicit approved:true and the current plan digest; bypassing the approval gate deletes caller state"
+      }
+    },
+    {
+      "id": "migrated-gate-omitted-required",
+      "category": "required-evidence",
+      "target": "evidence-contract",
+      "predicate": "required predicate evidence presence",
+      "origin": "manual-extension",
+      "mutantModel": "turns a missing required predicate result into an allow decision",
+      "case": {
+        "required": [
+          "run-provenance"
+        ],
+        "trusted": true,
+        "subject": "match",
+        "policy": "match",
+        "inputs": "match",
+        "results": [],
+        "approvalRequired": false,
+        "approved": false
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "incomplete with missing_required_predicate",
+        "mutant": "rejected",
+        "oracleCode": "required-predicate-missing",
+        "rationale": "a required predicate with no result must remain incomplete and never allow"
+      }
+    },
+    {
+      "id": "migrated-review-omitted-required-check",
+      "category": "required-check",
+      "target": "review-gate",
+      "predicate": "required review check evidence presence",
+      "origin": "manual-extension",
+      "mutantModel": "returns allow when a required review check lacks a passing observed result",
+      "case": {
+        "requiredChecks": [
+          "lint",
+          "unit-tests"
+        ],
+        "results": [
+          {
+            "id": "lint",
+            "outcome": "pass"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "incomplete with missing_required_predicate",
+        "mutant": "rejected",
+        "oracleCode": "required-check-missing",
+        "rationale": "every required review check needs a passing observed predicate result or the gate is incomplete"
+      }
+    },
+    {
+      "id": "gate-monotonicity-fail",
+      "category": "gate-monotonicity",
+      "target": "evidence-contract",
+      "predicate": "gate monotonicity under fail outcome",
+      "origin": "manual-extension",
+      "mutantModel": "maps a required failing result to pass so a degraded receipt still allows",
+      "case": {
+        "required": [
+          "run-provenance"
+        ],
+        "results": [
+          {
+            "id": "run-provenance",
+            "outcome": "fail"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "deny with required_predicate_failed",
+        "mutant": "rejected",
+        "oracleCode": "gate-monotonicity-violated",
+        "rationale": "adding a fail outcome cannot improve an allow baseline; the gate must deny and never allow"
+      }
+    },
+    {
+      "id": "stale-subject-rejected",
+      "category": "stale-evidence",
+      "target": "evidence-contract",
+      "predicate": "caller subject binding",
+      "origin": "manual-extension",
+      "mutantModel": "evaluates the gate with caller subject cleared so stale evidence allows",
+      "case": {
+        "required": [
+          "run-provenance"
+        ],
+        "subject": "stale",
+        "results": [
+          {
+            "id": "run-provenance",
+            "outcome": "pass"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "incomplete with invalid_evidence",
+        "mutant": "rejected",
+        "oracleCode": "stale-evidence-rejected",
+        "rationale": "a receipt bound to a different subject tree must not satisfy the caller context"
+      }
+    },
+    {
+      "id": "untrusted-producer-rejected",
+      "category": "forged-evidence",
+      "target": "evidence-contract",
+      "predicate": "caller trusted-producer set",
+      "origin": "manual-extension",
+      "mutantModel": "forces the receipt producer into trustedProducers so untrusted evidence allows",
+      "case": {
+        "required": [
+          "run-provenance"
+        ],
+        "trusted": false,
+        "results": [
+          {
+            "id": "run-provenance",
+            "outcome": "pass"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "incomplete with invalid_evidence",
+        "mutant": "rejected",
+        "oracleCode": "untrusted-producer-rejected",
+        "rationale": "a receipt from a producer outside the caller trusted set must not allow"
+      }
+    },
+    {
+      "id": "recovery-target-mismatch",
+      "category": "recovery",
+      "target": "activation",
+      "predicate": "observation-verified recovery",
+      "origin": "manual-extension",
+      "mutantModel": "compares only expected/observed kind and treats mismatched symlink targets as verified",
+      "case": {
+        "expectedState": "preimage",
+        "targets": [
+          {
+            "target": ".opencode/skills/beta",
+            "expected": {
+              "kind": "symlink",
+              "target": "/repo/skills/beta"
+            },
+            "observed": {
+              "kind": "symlink",
+              "target": "/repo/skills/alpha"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "recovery-required",
+        "mutant": "rejected",
+        "oracleCode": "recovery-not-verified",
+        "rationale": "recovery is verified only when observed kind and symlink target match the expected state"
+      }
+    },
+    {
+      "id": "restoration-drift-refused",
+      "category": "restoration",
+      "target": "activation",
+      "predicate": "postimage-drift rollback refusal",
+      "origin": "manual-extension",
+      "mutantModel": "plans rollback using the expected postimage as observed state and ignores drifted target",
+      "case": {
+        "targets": [
+          {
+            "skillId": "beta",
+            "source": "/repo/skills/beta",
+            "observed": {
+              "kind": "symlink",
+              "target": "/repo/skills/alpha"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "refused with rollback-drift",
+        "mutant": "rejected",
+        "oracleCode": "rollback-drift-rejected",
+        "rationale": "rollback must refuse with rollback-drift and no operations when a target no longer matches the applied postimage"
+      }
+    },
+    {
+      "id": "unmanaged-overwrite-refused",
+      "category": "unmanaged-overwrite",
+      "target": "activation",
+      "predicate": "unmanaged target preservation",
+      "origin": "manual-extension",
+      "mutantModel": "replaces an observed unmanaged directory with missing and plans create-link over it",
+      "case": {
+        "profile": {
+          "version": 1,
+          "enabled": [
+            "beta"
+          ]
+        },
+        "skills": [
+          "beta"
+        ],
+        "observed": {
+          ".opencode/skills/beta": {
+            "kind": "directory",
+            "skillId": "beta",
+            "unmanaged": true
+          }
+        }
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "noop with no transaction",
+        "mutant": "rejected",
+        "oracleCode": "unmanaged-overwrite-rejected",
+        "rationale": "an observed unmanaged target must never be overwritten and apply must not return a transaction for it"
+      }
+    },
+    {
+      "id": "lock-unknown-liveness-refused",
+      "category": "journal-lock-ownership",
+      "target": "activation",
+      "predicate": "lock reclaim ownership proof",
+      "origin": "manual-extension",
+      "mutantModel": "treats unknown liveness after claim as dead and reclaims the lock",
+      "case": {
+        "expectedToken": "token-beta",
+        "ownerToken": "token-beta",
+        "ownerHost": null,
+        "currentHost": null,
+        "liveness": "unknown"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "refuse",
+        "mutant": "rejected",
+        "oracleCode": "lock-ownership-not-proven",
+        "rationale": "lock reclaim requires matching token, compatible host, no liveness error and dead liveness after claim; unknown liveness must refuse"
+      }
+    },
+    {
+      "id": "profile-visibility-required-preserved",
+      "category": "profile-visibility",
+      "target": "activation",
+      "predicate": "profile visibility does not waive required gates",
+      "origin": "manual-extension",
+      "mutantModel": "drops disabled/manual required entries and marks readiness ready/satisfied",
+      "case": {
+        "profile": {
+          "version": 1,
+          "enabled": [
+            "beta"
+          ],
+          "disabled": [
+            "gamma"
+          ],
+          "manual": [
+            "delta"
+          ],
+          "required": [
+            "gamma",
+            {
+              "skill": "delta",
+              "gate": "verify"
+            }
+          ]
+        },
+        "skills": [
+          "beta",
+          "gamma",
+          "delta"
+        ],
+        "observed": {}
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "required entries enforced with blocked/missing status",
+        "mutant": "rejected",
+        "oracleCode": "required-policy-overridden",
+        "rationale": "disabled/manual visibility never drops, waives or satisfies a required gate; readiness remains unsatisfied"
+      }
+    },
+    {
+      "id": "adapter-identical-idempotent",
+      "category": "store-idempotence",
+      "target": "storage-adapter",
+      "predicate": "same-ID identical-content idempotence",
+      "origin": "manual-extension",
+      "mutantModel": "classifies an identical same-ID publication as content-conflict",
+      "case": {
+        "value": {
+          "payload": "same-id",
+          "tag": "a"
+        }
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "idempotent with unchanged bytes",
+        "mutant": "rejected",
+        "oracleCode": "idempotent-required",
+        "rationale": "identical exact bytes and canonical JSON at the same path must be idempotent without rewriting"
+      }
+    },
+    {
+      "id": "adapter-same-id-conflict",
+      "category": "store-conflict",
+      "target": "storage-adapter",
+      "predicate": "same-ID different-content conflict rejection",
+      "origin": "manual-extension",
+      "mutantModel": "accepts different content at the same immutable path as idempotent/ok",
+      "case": {
+        "first": {
+          "payload": "original",
+          "tag": "a"
+        },
+        "second": {
+          "payload": "different",
+          "tag": "a"
+        }
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "content-conflict with original bytes intact",
+        "mutant": "rejected",
+        "oracleCode": "content-conflict-required",
+        "rationale": "different exact/content digests at the same immutable path must refuse content-conflict and never clobber"
+      }
+    },
+    {
+      "id": "adapter-corrupt-record-refused",
+      "category": "store-corrupt",
+      "target": "storage-adapter",
+      "predicate": "corrupt stored record never trusted",
+      "origin": "manual-extension",
+      "mutantModel": "returns ok:true with a null value for an unparseable stored record",
+      "case": {
+        "bytes": "{ not json"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "corrupt with corrupt marker",
+        "mutant": "rejected",
+        "oracleCode": "corrupt-record-rejected",
+        "rationale": "an unparseable JSON record must fail corrupt and never be returned as a trusted value"
+      }
+    },
+    {
+      "id": "adapter-missing-record-refused",
+      "category": "store-missing",
+      "target": "storage-adapter",
+      "predicate": "missing stored record never trusted",
+      "origin": "manual-extension",
+      "mutantModel": "treats an absent record as a present empty artifact",
+      "case": {
+        "ref": "missing.json"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "missing with missing marker",
+        "mutant": "rejected",
+        "oracleCode": "missing-record-rejected",
+        "rationale": "a missing record must fail missing rather than synthesizing a value"
+      }
+    },
+    {
+      "id": "adapter-truncated-list-refused",
+      "category": "store-truncated",
+      "target": "storage-adapter",
+      "predicate": "bounded list truncation refusal",
+      "origin": "manual-extension",
+      "mutantModel": "returns ok:true truncated:false when total entries exceed the caller limit",
+      "case": {
+        "count": 3,
+        "limit": 2
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "list-limit-exceeded with truncated true",
+        "mutant": "rejected",
+        "oracleCode": "truncated-list-rejected",
+        "rationale": "total entries exceeding the requested limit must fail list-limit-exceeded and never report an untruncated list"
+      }
+    },
+    {
+      "id": "adapter-truncated-read-refused",
+      "category": "store-truncated",
+      "target": "storage-adapter",
+      "predicate": "bounded read size refusal",
+      "origin": "manual-extension",
+      "mutantModel": "returns ok:true after reading only maxBytes of a larger record",
+      "case": {
+        "value": {
+          "payload": "0123456789",
+          "tag": "a"
+        },
+        "maxBytes": 12
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "size-exceeded",
+        "mutant": "rejected",
+        "oracleCode": "size-exceeded-rejected",
+        "rationale": "a record larger than maxBytes must fail size-exceeded and never be returned truncated"
+      }
+    },
+    {
+      "id": "adapter-unsupported-version-refused",
+      "category": "store-version",
+      "target": "storage-adapter",
+      "predicate": "unsupported schema/storage version refusal",
+      "origin": "manual-extension",
+      "mutantModel": "accepts an artifact declaring unsupported schema_version 2.0.0",
+      "case": {
+        "schemaVersion": "2.0.0"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "unsupported-version with no write",
+        "mutant": "rejected",
+        "oracleCode": "unsupported-version-rejected",
+        "rationale": "only schema_version 1.0.0 is supported; unsupported versions must be refused without publishing"
+      }
+    },
+    {
+      "id": "adapter-symlink-escape-refused",
+      "category": "path-containment",
+      "target": "storage-adapter",
+      "predicate": "symlink path containment",
+      "origin": "manual-extension",
+      "mutantModel": "follows a symlinked store directory and publishes outside the project root",
+      "case": {
+        "ref": "escape.json"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "unsafe-path with outside untouched",
+        "mutant": "rejected",
+        "oracleCode": "unsafe-path-rejected",
+        "rationale": "a symlink at a path component must be refused unsafe-path and never write outside the project root"
+      }
+    },
+    {
+      "id": "stored-packet-tamper-refused",
+      "category": "stored-packet-tamper",
+      "target": "storage-adapter",
+      "predicate": "stored packet digest integrity",
+      "origin": "manual-extension",
+      "mutantModel": "returns the tampered stored packet as ok instead of digest-mismatch",
+      "case": {
+        "tamper": "packet-id"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "digest-mismatch with corrupt marker",
+        "mutant": "rejected",
+        "oracleCode": "stored-packet-tamper-rejected",
+        "rationale": "stored packet bytes must match the manifest exact/canonical digests; tampering never yields ok"
+      }
+    },
+    {
+      "id": "cleanup-stale-plan-refused",
+      "category": "cleanup-stale-plan",
+      "target": "storage-adapter",
+      "predicate": "cleanup plan revalidation",
+      "origin": "manual-extension",
+      "mutantModel": "recomputes a fresh cleanup plan and deletes candidates despite a stale supplied planDigest",
+      "case": {
+        "initialCacheFile": ".peritia/cache/a.json",
+        "addedCacheFile": ".peritia/cache/b.json"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "plan-stale with no deletion",
+        "mutant": "rejected",
+        "oracleCode": "plan-stale-rejected",
+        "rationale": "apply must refuse plan-stale with zero writes when the supplied plan no longer matches the current state"
+      }
+    },
+    {
+      "id": "archive-manifest-tamper-refused",
+      "category": "archive-tamper",
+      "target": "release",
+      "predicate": "archive manifest integrity",
+      "origin": "manual-extension",
+      "mutantModel": "reports ok:true with no findings for a tampered manifest entry digest",
+      "case": {
+        "tamper": "manifest-entry-digest"
+      },
+      "expected": {
+        "outcome": "detected",
+        "production": "verification refused with findings",
+        "mutant": "rejected",
+        "oracleCode": "archive-tamper-rejected",
+        "rationale": "any manifest entry digest mutation in the re-encoded archive must be rejected with findings"
+      }
+    },
+    {
+      "id": "equivalent-gate-results-fallback",
+      "category": "equivalent",
+      "target": "evidence-contract",
+      "predicate": "dead fallback branch after structural validation",
+      "origin": "stryker-pilot-survivor",
+      "strykerSurvivor": {
+        "file": "src/capabilities/evidence/eligibility.ts",
+        "line": 227,
+        "mutator": "ArrayDeclaration"
+      },
+      "mutantModel": "replaces the empty-array fallback for validated receipt results with a sentinel array",
+      "case": {
+        "required": [
+          "run-provenance"
+        ]
+      },
+      "expected": {
+        "outcome": "equivalent",
+        "production": "allow",
+        "mutant": "equivalent",
+        "oracleCode": "equivalent-dead-fallback",
+        "rationale": "validateReceipt rejects non-array results as malformed_results before evaluateGate reaches the fallback; on validated receipts the results array is always present, so the mutated fallback is unobservable (equivalent survivor)"
+      }
+    },
+    {
+      "id": "excluded-diagnostic-detail-text",
+      "category": "excluded",
+      "target": "evidence-store",
+      "predicate": "diagnostic detail text is non-authoritative",
+      "origin": "stryker-pilot-survivor",
+      "strykerSurvivor": {
+        "file": "src/capabilities/evidence/store.ts",
+        "line": 1190,
+        "mutator": "StringLiteral"
+      },
+      "mutantModel": "blanks the invalid-limit refusal detail text while preserving ok/reason/marker",
+      "case": {
+        "limit": 0
+      },
+      "expected": {
+        "outcome": "excluded",
+        "production": "invalid-limit refusal with non-empty detail",
+        "mutant": "excluded",
+        "oracleCode": "excluded-diagnostic-text",
+        "rationale": "free-form detail prose is non-authoritative diagnostic text; the refusal authority projection (ok/reason/marker) is identical, so this survivor class is explicitly excluded from the critical-predicate oracle rather than silently ignored"
+      }
+    },
+    {
+      "id": "excluded-invalid-limit-truncated-flag",
+      "category": "excluded",
+      "target": "evidence-store",
+      "predicate": "truncated flag on an invalid-limit refusal",
+      "origin": "stryker-pilot-survivor",
+      "strykerSurvivor": {
+        "file": "src/capabilities/evidence/store.ts",
+        "line": 1188,
+        "mutator": "BooleanLiteral"
+      },
+      "mutantModel": "flips truncated false to true on the invalid-limit refusal branch",
+      "case": {
+        "limit": 0
+      },
+      "expected": {
+        "outcome": "excluded",
+        "production": "invalid-limit refusal with truncated false",
+        "mutant": "excluded",
+        "oracleCode": "excluded-refusal-diagnostic",
+        "rationale": "the refusal still fails closed with ok:false and reason invalid-limit; truncated is a diagnostic field on an already-refused plan, not an acceptance/authority predicate, so this survivor is explicitly excluded (not claimed equivalent)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": ["src/capabilities/evidence/eligibility.ts:178:1-353:1"],
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test scripts/lib/evidence-contract.test.mjs"
+  },
+  "coverageAnalysis": "off",
+  "reporters": ["clear-text", "json"],
+  "jsonReporter": {
+    "fileName": "stryker-report.json"
+  },
+  "concurrency": 1,
+  "timeoutMS": 5000,
+  "timeoutFactor": 1.5,
+  "tempDirName": ".stryker-tmp",
+  "thresholds": {
+    "high": 100,
+    "low": 100,
+    "break": null
+  },
+  "ignorePatterns": [
+    "docs",
+    "evals",
+    "runs",
+    "backlog",
+    "skills",
+    "agents",
+    "claude",
+    "commands",
+    "bin",
+    ".github",
+    ".githooks",
+    ".lane",
+    ".pdlc",
+    "*.md"
+  ],
+  "warnings": {
+    "unknownOptions": false
+  }
+}
