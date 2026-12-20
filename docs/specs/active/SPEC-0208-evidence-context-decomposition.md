@@ -28,6 +28,8 @@ source_docs:
   - scripts/lib/evidence-context.mjs
   - scripts/lib/evidence-context.test.mjs
   - scripts/lib/evidence-adapter-domains.test.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
+  - scripts/lib/test-integrity.test.mjs
   - scripts/lib/review-gate.mjs
   - docs/specs/active/SPEC-0207-test-integrity-and-typed-test-discovery.md
 depends_on:
@@ -47,6 +49,8 @@ files:
   - src/capabilities/evidence/context-decomposition.test.ts
   - scripts/lib/evidence-context.test.mjs
   - scripts/lib/evidence-adapter-domains.test.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
+  - scripts/lib/test-integrity.test.mjs
   - docs/analysis/architecture/typescript-migration-rules.md
   - docs/architecture.md
   - docs/diagrams/README.md
@@ -55,6 +59,8 @@ files:
 tests:
   - node --test scripts/lib/evidence-context.test.mjs
   - node --test scripts/lib/evidence-adapter-domains.test.mjs
+  - node --test scripts/lib/typescript-migration-rules.test.mjs
+  - node --test scripts/lib/test-integrity.test.mjs
   - node --test scripts/lib/evidence-vertical-journey.test.mjs
   - node --test "src/**/*.test.ts"
   - node --test scripts/lib/*.test.mjs
@@ -113,6 +119,7 @@ test keeps working without output, exit, budget, ordering or authority changes.
 - The implementation MUST NOT change query output, exit codes, CLI/bin behavior, schema, storage format, authority, dependencies, package.json, lockfile, CI workflow, policy, skills or historical evidence/specs/ADRs.
 - The implementation MUST NOT edit `docs/README.md`, touch `src/capabilities/evidence/store.ts` or any file outside the declared list, or leave temporary fixtures behind.
 - The implementation SHOULD keep each extracted module cohesive (single reason to change), document its responsibility/consumers at the top of the file, and avoid shared mutable state or cyclic imports between the context modules.
+- The implementation MUST update `scripts/lib/typescript-migration-rules.test.mjs` and `scripts/lib/test-integrity.test.mjs` only to make the SPEC-0207 typed-test discovery assertions additive while keeping them non-vacuous (the expected typed test set includes `src/capabilities/evidence/context-decomposition.test.ts` and `src/kernel/contracts/markdown.test.ts`; the real typed glob still executes markdown.test.ts's six tests and reports the additive totals, with fail 0), instead of pinning exactly one typed file/six tests.
 
 ## Non-Goals
 
@@ -123,7 +130,7 @@ test keeps working without output, exit, budget, ordering or authority changes.
 
 1. `context.ts` is a compatibility barrel over the eight declared context modules with the complete existing export surface and identical behavior across existing context/evidence/adapter/journey tests and new typed decomposition tests.
 2. The decomposed modules are strict Node 24 erasable TypeScript, pure/effect-free with allowed relative imports only, and pass `tsc --noEmit` plus the boundary gate.
-3. Existing source-purity assertions are updated to follow the barrel/modules without weakening behavioral checks; new typed tests are discovered and pass.
+3. Existing source-purity assertions are updated to follow the barrel/modules without weakening behavioral checks; the two SPEC-0207 typed-discovery guardrail tests are made additively tolerant while remaining non-vacuous; new typed tests are discovered and pass.
 4. `evaluateReceipt()` versus review-gate eligibility analysis and ownership/consolidation decision are recorded honestly; no unproven consolidation occurs.
 5. D3/D8/registry/accessible text and migration-rules inventory match the measured layout/counts, and `docs/evals/evidence-context-decomposition.md` records exact commands/results/limits.
 6. Only the declared files change; no behavior/schema/CLI/authority/dependency/package/CI/policy/history/docs README edit; all declared gates pass and spec-check holds.
