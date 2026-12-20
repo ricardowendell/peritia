@@ -1,7 +1,7 @@
 ---
 id: SPEC-0204
 title: Minimal D3/D4/D5/D6/D8 diagram and architecture refresh
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -94,6 +94,85 @@ After activation and evidence domain slices establish new pure/adapter boundarie
 ## Open Questions
 
 None.
+
+## Results
+
+Implemented for `V2.29.0` (`TASK-230`; #114 minimal refresh) on a branch based
+on `3d181b2` (approved scope amendment `docs(specs): add frozen D5 hash
+expectation update to SPEC-0204`; D8 baseline observed at `6ed3790`) with
+exactly the nine declared files changed and no code/runtime/schema/authority/
+dependency/package/lock/CI/policy/history/`docs/README.md` change, global/real
+project mutation, paid/model/network draw, push or tag.
+
+- **D3/D4/D8 (`docs/architecture.md`):** refreshed D3 for actual strict-TS pure
+  capabilities (`src/capabilities/{evidence,exploration,profiles}`), explicit
+  effect adapters (`src/adapters/activation|evidence`), `src/cli` Commander
+  pilot, `src/kernel`, legacy `scripts/lib` facades, eval lab, skills and the
+  four known debt edges with a current-vs-proposed split and no orchestration;
+  added D4 (`%% diagram-id: D4`) with analytical Intent/Verification/Evidence/
+  Assurance plus supporting contexts, caller-authority/effect boundaries,
+  current-vs-proposed labels and one canonical-source rule, using the #121
+  domain context map/evidence as source reference while labelling delivered
+  SPEC-0199/0200/0201/0202 modules actual; added D8 (`%% diagram-id: D8`) with
+  collapsed observed graph, 162 modules/524 dependencies/0 violations baseline
+  at `6ed3790`, dependency-cruiser 18.9.1/@swc 1.16.31/config provenance and
+  regeneration rule; updated rules/fitness text only factually for the
+  implemented layout and 13-rule boundary configuration.
+- **D5 (`contracts/evidence/README.md`):** refreshed lifecycle for pure typed
+  contract/eligibility/gate boundaries, collector/store adapters, read-only
+  queries, store states/limits, separate pure assessment versus enforced
+  boundary, never-trust-uplift and ADR-0009/ADR-0010 limits.
+- **D6 (`docs/analysis/profiles/activation.md`):** added `%% diagram-id: D6`
+  state machine and accessible legend covering exact plan digest/`--yes`,
+  cooperative lock refusal, durable journal phases, verified observed
+  restoration versus `recovery-required`, rollback drift refusal, interrupted
+  reconciliation, no-op idempotence, unknown/refusal and durability limits.
+- **Registry/docs-assurance:** updated D3/D5 rows and added D4/D6/D8 rows with
+  all nine required columns, unique canonical sources, owner/source/accessible
+  references and review/regeneration metadata; added
+  `docs/analysis/profiles/activation.md` to `SCOPED_DOCS` (7 documents) and
+  `D4,D6,D8` to `REQUIRED_DIAGRAM_IDS`; tests updated with positive/negative
+  required-ID, source, accessible-reference and unregistered-ID coverage,
+  preserving deterministic pure/no-dependency/no-render/no-network checks.
+- **Scope amendment `3d181b2` / frozen hash:** changed only the expected
+  SHA-256 of `contracts/evidence/README.md` in
+  `scripts/lib/evidence-contract-typed.test.mjs` from
+  `e2b3c62567cc2e2bb3e155fbf65fd4ff51605f1ec4021ba8aac4ed0b7b59bd10` to
+  `4204276eb26d4fb79c4837bb52871315b726d0c8d40813d56d7ef39804d0e811`; every
+  other frozen artifact hash, fixture oracle and behavior assertion is
+  unchanged. The hash changed because the living contract README document's
+  D5 diagram/accessible text was refreshed; no evidence-contract schema,
+  version, fixture, digest, error code, authority or runtime behavior changed.
+- **Evidence:** `docs/evals/diagrams-refresh.md` records exact commands,
+  results, counts, scope, provenance, hash change, accessible/registry checks,
+  observed-versus-unverified rendering/external limits and no visual approval
+  claim.
+
+**Gates observed (all exit 0):** `node --test scripts/lib/docs-assurance.test.mjs`
+15/15; `node --test scripts/lib/evidence-contract-typed.test.mjs` 12/12;
+`node --test scripts/lib/*.test.mjs` 705/705 (0 fail);
+`node --test scripts/lib/evals/*.test.mjs` 575/575; `node --test
+skills/bootstrap-project-harness/scripts/*.test.mjs` 90/90; `node
+scripts/check-sensor-parity.mjs` 2/2; `node scripts/check-docs-assurance.mjs`
+(7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 advisory external links not
+fetched; 0 errors, 0 warnings); `npx tsc --noEmit` no errors; `npm run
+--silent boundaries` 162 modules / 524 dependencies / 0 violations; `node
+scripts/check-capability-transparency.mjs` 6 documents; `node
+scripts/check-catalog.mjs` 15 checks / 4 profiles / 7 intentional differences;
+`node scripts/check-evidence.mjs` 6 documents / 0 errors / 0 warnings; `node
+scripts/validate-skills.mjs --root skills` 18 SKILL.md clear; `node
+scripts/eval.mjs check --root skills` 137 cases / 135 runnable / 2 manual /
+135 staged / no findings; `node scripts/spec-check.mjs --spec
+docs/specs/active/SPEC-0204-architecture-minimal-d3-d4-d5-d6-d8-diagram-and-architecture-refresh.md
+--base HEAD~1` and `--base main` hold (exit 0; one pre-existing
+`depends_on-asymmetric` warning because SPEC-0202 does not list SPEC-0204 in
+`blocks:`); `git diff --check` clean; `git diff --name-only 3d181b2` lists
+exactly the nine declared files; normal pre-commit hook passed. No blockers.
+Residual limits: static checks do not prove semantic diagram correctness;
+browser/GitHub/Mermaid rendering, assistive technology, themes and external
+consumers were not observed; external links are advisory and never fetched;
+historical specs/runs/evals remain exempt provenance; D7/D9/D10/D11 remain
+deferred.
 
 ## Prompt Notes
 

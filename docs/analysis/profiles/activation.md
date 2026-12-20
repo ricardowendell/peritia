@@ -10,10 +10,104 @@ protocol adds
 an explicit, authorized, project-local **Activation** apply and rollback over
 the existing Capability profile v1 resolver plan (`SPEC-0164`). It is separate
 from planning: `peritia activation plan` remains read-only/plan-only. Apply and
-rollback are thin effect adapters over the pure model in
-`src/capabilities/profiles/activation.ts`; no installer, registry, release
+rollback are thin effect adapters (`src/adapters/activation/*`, re-exported by
+the compatibility facade `scripts/lib/activation-io.mjs`) over the pure model
+in `src/capabilities/profiles/activation.ts` and
+`src/capabilities/profiles/activation/*`; no installer, registry, release
 tarball/npm publication, global/personal root mutation or contextual automatic
 activation is added (#70/#71 remain planned).
+
+## Activation state machine (D6)
+
+The state machine below summarizes the implemented activation protocol: exact
+plan-digest/approval guards, cooperative exclusive lock refusal, durable journal
+phases, observed restoration versus `recovery-required`, rollback drift
+refusal and interrupted-transaction reconciliation. Solid transitions are
+implemented paths; the diagram makes no claim of success from attempted writes
+alone. The canonical source of D6 is the Mermaid block in this document.
+
+```mermaid
+%% diagram-id: D6
+stateDiagram-v2
+    state "Observed project state (plan and doctor read-only, no lock)" as Observed
+    state "Refused (exit 1, zero writes)" as Refused
+    state "Noop or idempotent (exit 0, no writes)" as Noop
+    state "Cooperative exclusive project lock" as Locked
+    state "Prepared (journal phase prepared, prior snapshot)" as Prepared
+    state "Backup (durable preimage backup.json)" as Backup
+    state "Mutating (journal phase mutating)" as Mutating
+    state "Applied (receipt schema 1.0.0, journal applied, exit 0)" as Applied
+    state "Failed (compensation attempted, exit 1)" as Failed
+    state "Verified prior-state restored (observed, failed receipt)" as Verified
+    state "Recovery required (manual inspect-first, exit 1)" as RecoveryRequired
+    state "Interrupted or incomplete journal detected" as Interrupted
+    state "Rollback verified against applied postimage" as RollbackCheck
+    state "Rolled back (receipt status rolled_back, exit 0)" as RolledBack
+    state "Unknown or malformed, incompatible or unsafe state" as Unknown
+    [*] --> Observed
+    Observed --> Refused: missing digest or --yes, stale plan digest, blocking or conflict or unsafe path
+    Observed --> Noop: applied receipt same digest and postimage, or only skip/preserve
+    Observed --> Locked: apply or rollback acquires lock
+    Observed --> Unknown: malformed, version-incompatible or unknown state
+    Unknown --> Refused: fail closed with zero writes or documented parse exit
+    Locked --> Refused: lock-busy, lock-malformed, lock-incompatible, lock-unsafe or lock-unreadable
+    Locked --> Prepared: apply eligible with exact plan digest and --yes
+    Locked --> RollbackCheck: rollback has valid applied receipt and backup
+    Prepared --> Backup: durable journal prepared written
+    Prepared --> Interrupted: process termination before completion
+    Backup --> Mutating: durable preimage backup written
+    Backup --> Interrupted: process termination before mutation
+    Mutating --> Applied: mutations succeed and durable receipt written
+    Mutating --> Failed: mutation or receipt failure
+    Mutating --> Interrupted: process termination or crash
+    Applied --> RollbackCheck: rollback requested
+    Interrupted --> Refused: apply refuses journal-incomplete, no new mutation or retry
+    Interrupted --> RollbackCheck: rollback observes journal, backup and targets
+    Interrupted --> RecoveryRequired: rollback reconciliation ambiguous, unexpected or unreadable, zero mutations
+    RollbackCheck --> Refused: missing, non-applied, drifted or unsafe target, rollback-drift, no removals
+    RollbackCheck --> RolledBack: exact postimage verified, preimage restored and created links removed
+    RollbackCheck --> RecoveryRequired: rollback failure with ambiguous or partial observed state
+    RollbackCheck --> Unknown: malformed or unsupported receipt or backup
+    RolledBack --> Noop: repeat rollback verifies restored preimage
+    Failed --> Verified: observed targets match preimage and compensation has no error
+    Failed --> RecoveryRequired: observed state differs or compensation error recorded
+```
+
+Accessible text equivalent: `plan` and `doctor` observe project state without
+taking the lock or mutating; apply/rollback acquire one cooperative exclusive
+per-project lock and refuse `lock-busy`, `lock-malformed`, `lock-incompatible`,
+`lock-unsafe` or `lock-unreadable` with zero writes. Apply requires the exact
+caller-supplied plan digest (`--plan-digest`), explicit `--yes`, a non-blocking
+resolution and eligible project-local native-root targets; missing, stale,
+blocking, conflicting or unsafe input is refused (`refused`, exit 1, no write
+plan). An applied receipt with the same plan digest and matching postimage, or a
+plan containing only `skip`/`preserve`, returns idempotent `noop` (exit 0, no
+writes). Otherwise apply writes durable journal `prepared`, durable preimage
+`backup.json`, journal `mutating`, revalidates the path chain/target immediately
+before each mutation, writes the receipt, and finalizes journal `applied`
+(`applied`, exit 0). Failures after mutation starts attempt reverse-order
+compensation only for verified targets changed by this transaction, then
+observe every transaction target: `verified` restoration is reported only when
+the preimage matches with no compensation error; otherwise the state is
+`recovery-required` with expected versus observed facts, affected targets,
+errors and next steps, never "restored" or "applied" from attempted writes
+alone. Interrupted transactions (journal `prepared`, `mutating`, `rolling-back`
+or `applied` without a matching applied receipt) make apply refuse
+`journal-incomplete`/`recovery-required` with no automatic retry; rollback
+observes journal/backup/targets and restores only preimage/postimage-proven
+states, reporting ambiguous/unexpected/unreadable observations as
+`recovery-required` with zero mutations. Rollback verifies every applied
+postimage before mutating: missing, changed or drifted targets refuse
+`rollback-drift` with no removals and no receipt change; exact postimage
+verification removes created links, restores replaced managed preimages and
+writes `rolled_back` (exit 0); repeat rollback verifies the restored preimage
+and returns `noop`. Unknown, malformed, version-incompatible or unsafe state is
+refused fail-closed (or parse/usage exit 2 where documented). Authority remains
+caller-supplied approval and explicit command request; no model, host API or
+unrelated file infers approval. Durability is ordered temp + file fsync + rename
++ parent-directory fsync where supported, with no power-loss claim on
+unsupported filesystems or platforms; writes report observed state, not a
+sandbox or hostile same-user guarantee.
 
 ## Approval and eligibility
 

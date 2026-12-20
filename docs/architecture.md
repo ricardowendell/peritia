@@ -29,9 +29,9 @@ evaluator boundary and did not adopt a runtime; [`ADR-0007`](decisions/ADR-0007-
 keeps Node 24 ESM and adopts strict incremental TypeScript only for new shared
 domain logic, behind evidence; [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md)
 bounds the narrow pure kernel used for shared contract primitives. The
-[diagram registry](diagrams/README.md) records ownership, status and
-regeneration rules for the baseline diagrams in this document (D2, D3) and their
-accessible text.
+[diagram registry](diagrams/README.md) is the canonical list of ownership, status,
+regeneration rules and accessible text for the baseline diagrams (D1, D2, D3,
+D4, D5, D6, D8 and BP); this document owns D2, D3, D4 and D8.
 
 ## System context (D2)
 
@@ -74,52 +74,244 @@ flowchart LR
 
 ## Component architecture (D3)
 
-Actual current component architecture and import direction, with the known
-legacy exceptions from [`docs/evals/architecture-core.md`](evals/architecture-core.md)
-and [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md). Solid arrows are
-current imports or dispatch used by the shipped baseline; dashed arrows labelled
-legacy exception are known debt to remove in bounded migrations, not a pattern
-to copy. The separate proposed-direction subgraph records only the
-`ADR-0007`/`ADR-0008` target layout direction; it is not shipped, requires
-bounded migrations and does not present any unapproved target as delivered. The
-eval lab is isolated from runtime modules and may depend on the kernel, never
-the reverse.
+Actual current component architecture and import direction at commit `6ed3790`,
+with the known legacy/debt exceptions from
+[`docs/evals/architecture-core.md`](evals/architecture-core.md),
+[`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) and the current boundary
+config. Solid arrows are current imports or explicit dispatch used by the
+shipped baseline; dashed arrows are known legacy debt to remove in bounded
+migrations or the ADR-0007/ADR-0008 proposed direction, not a pattern to copy.
+Implemented strict-TS pure capability modules live under `src/capabilities/`
+and explicit effect adapters under `src/adapters/activation/` and
+`src/adapters/evidence/`; legacy `scripts/lib/*.mjs` paths remain compatibility
+facades or legacy modules. The separate proposed-direction subgraph records only
+remaining bounded migrations; it is not shipped and asserts no orchestration
+layer. The evaluation lab is isolated from runtime modules and may depend on
+the kernel, never the reverse.
 
 ```mermaid
 %% diagram-id: D3
 flowchart LR
-    subgraph Current["Current baseline (shipped)"]
-        Entry["CLI and wrappers<br/>bin/peritia.mjs thin launcher<br/>scripts/*.mjs CLIs and legacy wrappers"]
-        TypedCli["Typed CLI pilot src/cli/*.ts<br/>Commander capability list|show|doctor<br/>parser/handlers only; ADR-0011"]
-        TypedCaps["Typed capability modules (current)<br/>src/capabilities/evidence/tdd-signature.ts<br/>src/capabilities/exploration/experiment-contract.ts<br/>src/capabilities/profiles/*"]
-        Domain["Capability and domain modules<br/>scripts/lib/*.mjs<br/>evidence-contract, review-gate, spec-contract, implementation-contract, implementation-receipt, decision-frontier, domain-projection, capability-transparency, check-catalog"]
-        Adapters["Explicit effect adapters<br/>scripts/lib/review-collector.mjs, backlog-tasks.mjs<br/>local model clients and FS/process entry points"]
-        Kernel["Narrow pure kernel<br/>src/kernel/contracts/markdown.ts<br/>deterministic, no ambient effects"]
-        Lab["Isolated evaluation lab<br/>scripts/lib/evals/*.mjs<br/>evals/ case corpus, runs/ records"]
-        Skills["Portable skill directories<br/>skills/*/ SKILL.md, references/, scripts/<br/>self-contained; no repository imports"]
+    subgraph Current["Current baseline (shipped at 6ed3790)"]
+        Bin["bin/peritia.mjs thin launcher<br/>static dispatch plus lazy capability pilot"]
+        LegacyScripts["Legacy entry wrappers scripts/*.mjs<br/>CLIs and compatibility entry points"]
+        TypedCli["Typed CLI pilot src/cli/*.ts<br/>main, registry, errors, commands/capabilities<br/>Commander capability list|show|doctor only"]
+        Commander["Runtime dependency commander@15.1.0<br/>MIT; imported only under src/cli/**"]
+        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,tdd-signature}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
+        LegacyLib["Legacy library and compatibility facades scripts/lib/*.mjs<br/>re-exports, legacy pure domain and effect composition"]
+        AdaptersAct["Explicit effect adapters src/adapters/activation/*.ts<br/>executor, filesystem, lock, observation, recovery, state-store"]
+        AdaptersEv["Explicit effect adapters src/adapters/evidence/*.ts<br/>git-observation (only child_process), filesystem-io, store-io"]
+        Kernel["Narrow pure kernel src/kernel/contracts/markdown.ts<br/>deterministic; imports no internal module"]
+        Lab["Isolated evaluation lab<br/>scripts/lib/evals/*.mjs, evals/ corpus, local eval runs"]
+        Skills["Portable skill directories skills/*/<br/>SKILL.md, references, skill-local scripts; no repository imports"]
     end
     subgraph Proposed["Proposed direction only (ADR-0007 / ADR-0008; not shipped)"]
-        ProposedCaps["src/capabilities/{capability}/ shared domain moves"]
-        ProposedAdapters["src/adapters/ shared effects only with reuse"]
+        ProposedCaps["Remaining legacy scripts/lib/*.mjs pure domain<br/>moves only in bounded parity slices behind wrappers"]
+        ProposedAdapters["Remaining legacy effect composition<br/>moves only where reuse justifies an adapter"]
     end
-    Entry -->|"imports or static dispatch"| TypedCaps
-    Entry -->|"lazy import of bounded pilot"| TypedCli
-    TypedCli -->|"imports commander only here"| Commander["Runtime dependency commander@15.1.0<br/>MIT; src/cli/** only"]
-    Entry -->|"imports"| Domain
-    Entry -->|"assembles effects"| Adapters
-    Domain -->|"imports"| TypedCaps
-    Domain -->|"imports neutral primitives"| Kernel
-    Domain -.->|"known legacy exception debt: eval-economics to evals/cache and runcheck; review-enforcement-e3 to evals/verdict"| Lab
-    Domain -.->|"known legacy exception debt: implementation-receipt to bootstrap-operational skill helper"| Skills
+    Bin -->|"lazy import"| TypedCli
+    Bin -.->|"static spawn dispatch (no shell)"| LegacyScripts
+    TypedCli -->|"imports commander only here"| Commander
+    LegacyScripts -->|"imports"| LegacyLib
+    LegacyScripts -->|"imports typed capabilities"| TypedCaps
+    LegacyLib -->|"compatibility facades re-export"| TypedCaps
+    LegacyLib -->|"facade re-exports"| AdaptersAct
+    LegacyLib -->|"facade re-exports"| AdaptersEv
+    LegacyLib -->|"imports neutral primitives"| Kernel
+    AdaptersAct -->|"imports pure capability model"| TypedCaps
+    AdaptersEv -->|"imports pure evidence contract/gate/store"| TypedCaps
+    AdaptersEv -->|"imports parser primitives"| Kernel
+    TypedCaps -->|"imports markdown parser"| Kernel
+    LegacyLib -.->|"known debt: eval-economics to evals/cache and evals/runcheck, review-enforcement-e3 to evals/verdict"| Lab
+    LegacyLib -.->|"known debt: implementation-receipt to bootstrap-operational skill helper"| Skills
     Lab -->|"may import kernel only"| Kernel
-    Entry -.->|"current wrapper dispatch to documented skill commands"| Skills
+    Bin -.->|"wrapper dispatch to documented skill commands"| Skills
+    LegacyLib -.->|"proposed bounded migration only"| ProposedCaps
+    LegacyLib -.->|"proposed bounded migration only"| ProposedAdapters
 ```
 
 Legend: solid arrows are the shipped baseline direction (entry points ->
-capability/domain modules -> narrow pure kernel; the evaluation lab -> kernel
-only); dashed arrows are known legacy exception debt or explicit wrapper
-dispatch. The proposed-direction subgraph is a direction for bounded migrations
-from `ADR-0007`/`ADR-0008`, not a shipped layout or a big-bang plan.
+typed capabilities/legacy library -> narrow pure kernel; effect adapters ->
+pure capabilities/kernel; the evaluation lab -> kernel only); dashed arrows are
+known legacy exception debt, explicit wrapper dispatch or the proposed-direction
+subgraph. The proposed-direction subgraph is a direction for bounded migrations
+from `ADR-0007`/`ADR-0008`, not a shipped layout or a big-bang plan. No
+orchestration, policy engine, authority layer or additional runtime dependency
+is present.
+
+## Domain context map (D4)
+
+DDD-style context map of the evidence, verification, assurance and supporting
+contexts, adapted from the #121 evidence domain context map in
+[`docs/analysis/evidence/domain-context-map.md`](analysis/evidence/domain-context-map.md)
+(companion evidence in
+[`docs/evals/evidence-domain-map.md`](evals/evidence-domain-map.md)). The map's
+analytical headings **Intent**, **Verification**, **Evidence** and **Assurance**
+are navigation labels, not accepted glossary terms or a new domain model; this
+section creates no policy, schema or authority. The #121 analysis recorded the
+V2.29.0 typed extractions as proposed at commit `14c1cf4`; the bounded slices
+`SPEC-0199`, `SPEC-0200`, `SPEC-0201` and `SPEC-0202` delivered them, so this
+D4 labels the implemented modules actual and keeps only still-undelivered items
+(such as `#119` portable export/bundles and `#70` native host adapters) as
+proposed/not shipped. The canonical source of D4 is this Mermaid block in this
+document; the domain analysis remains the source reference and accessible
+rationale, not a second diagram source.
+
+```mermaid
+%% diagram-id: D4
+flowchart LR
+    subgraph Intent["Intent context (analytical heading; authored Markdown authoritative)"]
+        IntentDocs["Specs, prompts, decisions, glossary Markdown<br/>pure projections: spec-contract, implementation-contract, decision-frontier, decision-integrity, domain-projection"]
+    end
+    subgraph Verification["Verification context"]
+        VerifyChecks["Deterministic checks, tests, tools and eval-lab checks<br/>scripts/*.mjs and scripts/lib/evals/*"]
+        VerifyCollector["Review collector and observation producer<br/>src/adapters/evidence/git-observation.ts and evidence-adapter.mjs"]
+        VerifyGate["Pure review assessment and enforced boundary<br/>src/capabilities/evidence/review-gate.ts"]
+    end
+    subgraph Evidence["Evidence context"]
+        EvidenceContract["EvidenceReceipt v1 pure contract, eligibility/gate/provenance<br/>src/capabilities/evidence/contract.ts and eligibility.ts"]
+        EvidenceStore["Project-local evidence store contract and effect adapter<br/>src/capabilities/evidence/store.ts and src/adapters/evidence/store-io.ts<br/>.peritia/evidence opt-in; filesystem authoritative"]
+        EvidenceQuery["Read-only evidence queries and context<br/>src/capabilities/evidence/context.ts and scripts/lib/evidence-context.mjs<br/>query_only; never approval"]
+    end
+    subgraph Assurance["Assurance context (analytical heading; several surfaces)"]
+        AssuranceGates["Review and implementation assessment/closeout<br/>src/capabilities/evidence/review-gate.ts and implementation-receipt.ts"]
+        AssuranceChecks["Read-only docs, claims, catalog and citation checks<br/>docs-assurance, capability-transparency, check-catalog, check-evidence"]
+    end
+    subgraph Supporting["Supporting contexts"]
+        SupportProfiles["Profiles and activation<br/>src/capabilities/profiles/* and src/adapters/activation/*<br/>.peritia/profile.json tracked; .peritia/activation/* separate"]
+        SupportExplore["Exploration and eval lab<br/>experiment-contract.ts, scripts/lib/evals/*, evals/*"]
+        SupportSkills["Portable skills skills/*<br/>optional helper references; manual fallback preserved"]
+        SupportPdlc["Tracked pdlc runs/* and runs/metrics/*<br/>external process provenance; no repository evidence consumer"]
+    end
+    Caller["Caller authority and supplied facts<br/>trusted producers, authorized exceptions, required checks, valid time, human approval, observed current facts"]
+    Proposed["Proposed only (not shipped)<br/>#119 portable export/bundles/import; #70 native host adapters"]
+    IntentDocs -->|"obligations, AC/OB and spec/contract digests as pure projections"| AssuranceGates
+    IntentDocs -->|"adapted expected obligations"| VerifyGate
+    VerifyChecks -->|"observed outcomes"| VerifyCollector
+    VerifyCollector -->|"ReviewPacket and receipt claims, never authority"| VerifyGate
+    VerifyCollector -->|"produced EvidenceReceipt"| EvidenceContract
+    EvidenceContract -->|"validated records and provenance classification, never trust uplift"| AssuranceGates
+    EvidenceContract -->|"pure store layout, validation and lineage"| EvidenceStore
+    EvidenceStore -->|"stored artifacts read-time validated; never replaces fresh observation"| VerifyGate
+    EvidenceStore -->|"read-only run projections"| EvidenceQuery
+    AssuranceGates -->|"assessment or gate decision, never approval"| Caller
+    AssuranceChecks -->|"findings over docs, claims and citations"| Caller
+    SupportProfiles -->|"profile plan and activation state; separate from evidence store"| EvidenceStore
+    SupportExplore -->|"checkRun mapped by evidence-adapter runcheck@1.0.0"| EvidenceContract
+    SupportSkills -.->|"optional helper invocation by host or agent"| AssuranceGates
+    Caller -->|"explicit authority and current facts supplied separately"| VerifyGate
+    Caller -->|"explicit authority and approval supplied separately"| AssuranceGates
+    Caller -->|"explicit approval for mutation"| SupportProfiles
+    Caller -->|"explicit authority for publication and cleanup"| EvidenceStore
+    EvidenceStore -.->|"proposed portable export/bundles (#119); never trust uplift"| Proposed
+    SupportPdlc -.->|"separate external provenance; not an evidence store"| EvidenceStore
+```
+
+Accessible text equivalent: the Intent context is authored Markdown (specs,
+prompts, decisions, glossary) plus pure deterministic projections
+(`spec-contract.mjs`, `implementation-contract.mjs`, `decision-frontier.mjs`,
+`decision-integrity.mjs`, `domain-projection.mjs`); it supplies obligations,
+AC/OB and digests but never writes status or approves. The Verification context
+covers deterministic checks and the eval lab, the review collector/observation
+producer (`src/adapters/evidence/git-observation.ts`,
+`scripts/lib/evidence-adapter.mjs`) and the pure review gate plus explicit
+enforced boundary (`src/capabilities/evidence/review-gate.ts`); checks are
+explicit caller action and packet claims are never authority. The Evidence
+context holds the pure `EvidenceReceipt` contract/eligibility/provenance
+(`src/capabilities/evidence/contract.ts`, `eligibility.ts`), the project-local
+store contract and adapter (`store.ts`, `src/adapters/evidence/store-io.ts`,
+`.peritia/evidence` opt-in, filesystem authoritative) and the read-only query
+layer (`context.ts`, `evidence-context.mjs`); structural or stored validity
+never grants trust, current-subject match or authority, and query output is
+assessment data only. The Assurance context is several existing surfaces, not
+one module: pure review/implementation assessment/closeout and read-only
+docs/claims/catalog/citation checks; they return findings or gate decisions and
+own no merge or approval authority. Supporting contexts cover profiles and
+activation (`src/capabilities/profiles/*`, `src/adapters/activation/*`;
+tracked `.peritia/profile.json` and separate `.peritia/activation/*`),
+exploration/eval lab (the isolated lab and local runs bridged only by the
+`runcheck@1.0.0` adapter), portable skills (self-contained with optional helper
+references) and tracked pdlc `runs/` provenance (external historical record,
+not an evidence store). Caller-supplied authority/current facts/approval are
+explicit separate inputs to verification, assurance, activation and store
+effects; they are never inferred from packets, fixtures, stored artifacts or
+persistence. The only proposed/not-shipped items shown are `#119` portable
+export/bundles/import and `#70` native host adapters, drawn dashed and carrying
+no approval.
+
+## Actual dependency view (D8)
+
+Collapsed actual dependency view derived from the committed boundary graph at
+commit `6ed379078e593255fdcb5cb9b0c29647cae989bb` (`6ed3790`) with
+`dependency-cruiser@18.9.1` (parser `@swc/core@1.16.31`, config
+`.dependency-cruiser.mjs`, `tsconfig.json`; Node `v24.22.3`). This is a
+hand-maintained collapsed view, not generated output: the reproducible command
+`npm run --silent boundaries` (`depcruise --config .dependency-cruiser.mjs src
+scripts bin skills/*/scripts`) reported **162 modules, 524 dependencies cruised,
+0 violations** and the `no-circular` rule passed. Those 162 modules are 153
+repository modules (1 kernel, 24 capabilities, 9 adapters, 4 CLI, 1 `bin`, 48
+top-level scripts, 35 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node
+built-ins and 1 `commander` module. Solid arrows are observed import/dispatch
+direction; dashed arrows are the four allowlisted debt edges or the proposed
+remaining-migration direction. Regeneration/update rule: when the import graph
+or `.dependency-cruiser.mjs` changes, re-run `npm run --silent boundaries`,
+record the new module/dependency counts and commit in this section and the
+registry row, and update the collapsed nodes/edges in the same bounded change.
+
+```mermaid
+%% diagram-id: D8
+flowchart LR
+    subgraph Observed["Observed current baseline at commit 6ed3790<br/>162 modules, 524 dependencies cruised, 0 violations, 0 cycles"]
+        D8Bin["bin/peritia.mjs (1)"]
+        D8Cli["src/cli/** (4 TS)<br/>commander confined here"]
+        D8Kernel["src/kernel/** (1 TS)<br/>imports no internal module"]
+        D8Caps["src/capabilities/** (24 TS)<br/>evidence, exploration, profiles; node:crypto only"]
+        D8Adapters["src/adapters/** (9 TS)<br/>activation/* and evidence/*"]
+        D8Scripts["scripts/*.mjs (48 entry CLIs/wrappers)"]
+        D8Lib["scripts/lib/*.mjs (35)<br/>legacy pure modules and compatibility facades"]
+        D8Lab["scripts/lib/evals/*.mjs (24)<br/>isolated eval lab"]
+        D8Skills["skills/*/scripts/* (7 .mjs cruised)<br/>portable skill-local helpers"]
+        D8Debt["Known debt edges (4 across 3 modules)<br/>eval-economics to evals/cache and evals/runcheck<br/>review-enforcement-e3 to evals/verdict<br/>implementation-receipt to bootstrap-operational"]
+    end
+    subgraph Proposed["Proposed only (not shipped)"]
+        D8Proposed["Remaining legacy scripts/lib migrations<br/>bounded parity slices behind facades only"]
+    end
+    CommanderD8["commander@15.1.0 (npm runtime dependency)"]
+    D8Bin -->|"1 lazy import"| D8Cli
+    D8Bin -.->|"spawn dispatch (not imported)"| D8Scripts
+    D8Cli -->|"2 imports, src/cli only"| CommanderD8
+    D8Scripts -->|"49 imports"| D8Lib
+    D8Scripts -->|"11 imports"| D8Caps
+    D8Scripts -->|"27 imports"| D8Lab
+    D8Lib -->|"6 facade re-exports"| D8Adapters
+    D8Lib -->|"7 imports"| D8Caps
+    D8Lib -->|"3 imports"| D8Kernel
+    D8Adapters -->|"20 imports"| D8Caps
+    D8Adapters -->|"1 import"| D8Kernel
+    D8Caps -->|"1 import"| D8Kernel
+    D8Lab -->|"1 import"| D8Kernel
+    D8Lib -.->|"3 allowlisted debt edges"| D8Debt
+    D8Debt -.->|"eval-lab dependency debt"| D8Lab
+    D8Lib -.->|"1 allowlisted reverse skill edge"| D8Skills
+    D8Lib -.->|"proposed bounded migration only"| D8Proposed
+```
+
+Accessible text equivalent: the observed baseline has 162 modules and 524
+dependencies with no violations or cycles: `bin/peritia.mjs` lazily imports
+`src/cli/**` (one edge) and statically spawns `scripts/*.mjs` entry wrappers
+(dispatch, not an import); `src/cli/**` imports `commander@15.1.0` twice and is
+the only layer allowed to; top-level `scripts/*.mjs` import `scripts/lib/*.mjs`
+(49), typed capabilities (11) and the eval lab (27); `scripts/lib/*.mjs` re-export
+typed adapters (6), import typed capabilities (7) and the kernel (3); the two
+explicit adapter groups import pure capabilities (20) and the kernel parser (1);
+`src/capabilities/**` imports the kernel parser (1) and only `node:crypto` as a
+built-in; the kernel imports no internal module; the eval lab imports the kernel
+parser (1) and never the reverse. Known allowlisted debt is exactly four edges:
+`scripts/lib/eval-economics.mjs` -> `evals/cache.mjs` and `evals/runcheck.mjs`,
+`scripts/lib/review-enforcement-e3.mjs` -> `evals/verdict.mjs`, and
+`scripts/lib/implementation-receipt.mjs` ->
+`skills/bootstrap-project-harness/scripts/bootstrap-operational.mjs`. The
+remaining-migration node is proposed only and carries no delivery claim.
 
 ## Capability model
 
@@ -185,9 +377,14 @@ flowchart TD
 - The target layout direction is `src/kernel/<primitive>/` for shared pure
   primitives, `src/capabilities/<capability>/` for migrated shared domain
   logic, `src/adapters/` for shared effect adapters only when reuse justifies
-  them and `src/cli/` only if wrapper logic outgrows static dispatch. This is
-  a direction for bounded migrations, not a requirement to move existing
-  `scripts/` or skill-local helpers.
+  them and `src/cli/` for a bounded pilot only if wrapper logic outgrows static
+  dispatch. The implemented strict-TS layout places migrated pure domain
+  modules under `src/capabilities/<capability>/`, explicit effect adapters
+  under `src/adapters/activation/` and `src/adapters/evidence/`, and the
+  bounded CLI pilot under `src/cli/`; legacy `scripts/lib/*.mjs` paths remain
+  thin compatibility facades/reexports. The direction applies to remaining
+  bounded migrations one slice at a time, not as a requirement to move existing
+  `scripts/` or skill-local helpers wholesale.
 
 ### 3. Pure domain versus explicit effects
 
@@ -195,11 +392,12 @@ flowchart TD
   no filesystem, process, git, network, clock, randomness or model access.
   Deterministic hashing of caller-supplied data (`node:crypto` digests) is
   allowed; it must not read a clock or environment.
-- Effects live in explicit adapters and entry points: `bin/peritia.mjs`,
-  top-level `scripts/*.mjs` CLIs, skill-local command entry points, the
-  review collector, the eval runner/agent adapters and model/embedding
-  clients. A pure module may be imported by an effectful entry point, never
-  the reverse.
+- Effects live in explicit adapters and entry points: the strict-TS adapters
+  under `src/adapters/activation/` and `src/adapters/evidence/` (re-exported by
+  the legacy `scripts/lib/*.mjs` compatibility facades), `bin/peritia.mjs`,
+  top-level `scripts/*.mjs` CLIs, skill-local command entry points, the eval
+  runner/agent adapters and model/embedding clients. A pure module may be
+  imported by an effectful entry point or adapter, never the reverse.
 - Keep authority caller-supplied. Validators and projections report readiness,
   findings or gate decisions from explicit inputs; they do not write state,
   flip statuses, infer approval, or turn `unknown` into `pass`/`0`.
@@ -235,8 +433,14 @@ flowchart TD
   helpers. Entry-point scripts own argv parsing, I/O and exit codes.
 - Dependency direction is: CLI/entry points -> capability/domain modules ->
   `src/kernel/` shared contract primitives. The kernel imports no internal
-  modules; adapters implement effects used by capabilities/entry points; the
-  evaluation lab may depend on kernel but not the reverse. A domain module must
+  modules outside itself; adapters implement effects for entry points and call
+  pure capabilities; the evaluation lab may depend on kernel but not the
+  reverse. In the implemented typed layout, `src/capabilities/**` is
+  effect-free and may import only capabilities/kernel and deterministic
+  `crypto` (`capability-purity`), while `src/adapters/**` may import adapters,
+  pure capabilities, the kernel and its explicit allowed built-ins, with
+  `child_process` confined to `src/adapters/evidence/git-observation.ts`
+  (`adapter-purity`, `evidence-git-observation-effects`). A domain module must
   not import an entry point, a skill-local implementation detail or the
   evaluation lab. Pure modules must not pull in effectful modules. The one
   approved runtime CLI library (`commander`) may be imported only from
@@ -324,12 +528,15 @@ This document records the architecture contract those rules implement:
   script/CI/catalog change. Fixture `.test.ts` files under
   `evals/*/fixtures/**` are data, not tests.
 - **Preserve the boundaries.** Keep kernel purity/inward-only, no cycles,
-  domain-no-eval-lab, portable-skill self-containment, repo-runtime-no-skills
-  and explicit effect adapters; add no new debt edges. CLI-only runtime library
+  domain-no-eval-lab, portable-skill self-containment, repo-runtime-no-skills,
+  capability/adapter purity and explicit effect adapters; add no new debt edges.
+  `capability-purity`, `adapter-purity` and `evidence-git-observation-effects`
+  enforce the implemented typed layout, and CLI-only runtime library
   confinement is enforced for the approved `commander` dependency: only
   `src/cli/**` may import it (`cli-library-confinement`, `ADR-0011`), with
-  positive/negative fixtures in `scripts/lib/cli-pilot.test.mjs`. Do not add a
-  bespoke AST scanner, analyzer or threshold framework.
+  positive/negative fixtures in `scripts/lib/cli-pilot.test.mjs` and
+  `scripts/lib/evidence-adapter-domains.test.mjs`. Do not add a bespoke AST
+  scanner, analyzer or threshold framework.
 - **Exceptions are explicit.** Every exception uses the taxonomy in the
   analysis page — legacy maintained `.mjs`, compatibility wrapper, portable
   skill, frozen corpus/fixture, generated/template — with an owner, reason and
@@ -351,7 +558,7 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 
 | Invariant | Observable rule | Current status |
 | --- | --- | --- |
-| Pure domain and kernel have no ambient effects | Pure modules and `src/kernel/` import no `fs`, process, network, clock or model APIs; kernel imports no internal module outside itself | Holds for pure contract modules; kernel invariant is enforced by the boundary gate from its first slice |
+| Pure domain and kernel have no ambient effects | Pure modules and `src/kernel/` import no `fs`, process, network, clock or model APIs; kernel imports no internal module outside itself | Holds for pure contract modules; `capability-purity`, `adapter-purity` and `evidence-git-observation-effects` enforce the implemented typed layout; the kernel invariant is enforced by the boundary gate from its first slice |
 | Kernel stays narrow and inward | `src/kernel/` imports only kernel-internal modules and the allowed deterministic built-ins; capability/CLI/adapters may import kernel | Kernel rules are strict in the boundary gate; admission requires ≥2 consumers or debt removal (ADR-0008) |
 | Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt after `SPEC-0156`: `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (3 lab edges; the five `speccheck.mjs` edges were removed by the kernel parser slice) |
 | Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
@@ -361,8 +568,8 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 | Dependencies are justified | No new runtime dependency without an ADR and lockfile review | One exact-pinned runtime dependency `commander@15.1.0` (MIT, zero transitive runtime deps) per ADR-0011, confined to `src/cli/**` and shipped only as the allowlisted archive closure; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is development-only |
 | CLI library confinement | Only `src/cli/**` imports `commander`; kernel/capabilities/adapters/scripts/bin/skills do not | Enforced by the strict `cli-library-confinement` dependency-cruiser rule with positive/negative fixtures |
 | Strict TypeScript baseline stays enforceable | `src/**/*.ts` stays strict/NodeNext/erasable/`noEmit` under `tsconfig.json`; new shared code defaults to strict TypeScript and exceptions are explicit | `npm run typecheck` is required in the catalog fast/full/ci profiles and CI; the migration guardrail test verifies config, gates and bounded fixtures; migration/escape discipline is review-checked |
-| Boundary and exception debt stays explicit | New effect/eval-lab/cycle/skill boundary edges fail the boundary gate; existing debt edges are per-edge allowlists with removal notes | 10 strict error rules in `.dependency-cruiser.mjs` (including `cli-library-confinement`; 4 explicit baseline debt edges); the guardrail/pilot fixtures prove valid imports pass and forbidden shapes fail |
-| No dependency cycles | Relative-import graph has no cycles | Holds in the SPEC-0152 baseline scan (0 cycles across 96 non-test modules); the boundary gate enforces no cycles over the current production graph |
+| Boundary and exception debt stays explicit | New effect/eval-lab/cycle/skill boundary edges fail the boundary gate; existing debt edges are per-edge allowlists with removal notes | 13 `severity: error` rules in `.dependency-cruiser.mjs`: 10 general boundary/purity/confinement/cycle/skill rules (including `capability-purity`, `adapter-purity`, `evidence-git-observation-effects` and `cli-library-confinement`) plus 3 per-edge debt-exception rules covering 4 explicit baseline debt edges; the guardrail/adapter/pilot fixtures prove valid imports pass and forbidden shapes fail |
+| No dependency cycles | Relative-import graph has no cycles | Holds: 0 cycles in the current boundary graph (162 modules, 524 dependencies at commit `6ed3790`); the baseline SPEC-0152 scan recorded 0 cycles across 96 non-test modules; the boundary gate enforces no cycles over the current production graph |
 
 ## Change checklist
 
@@ -401,6 +608,13 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
   ESM, incremental strict TypeScript, alternatives and migration protocol.
 - [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) — narrow pure kernel,
   admission rules, boundary gate and migration sequence.
+- [`ADR-0009`](decisions/ADR-0009-explicit-review-enforcement-and-provenance.md)
+  — explicit review enforcement, provenance and caller-supplied authority
+  limits.
+- [`docs/analysis/evidence/domain-context-map.md`](analysis/evidence/domain-context-map.md)
+  and [`docs/evals/evidence-domain-map.md`](evals/evidence-domain-map.md) —
+  #121 evidence domain context map and evidence behind the D4 source
+  reference (analysis, not policy).
 - [`docs/analysis/architecture/typescript-migration-rules.md`](analysis/architecture/typescript-migration-rules.md)
   — verified typed/legacy/exception inventory and normative migration,
   typing, test-discovery, boundary and deferred-decision rules.
@@ -424,3 +638,6 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
   production-readiness matrix (`SPEC-0196`).
 - [`docs/evals/architecture-assessment.md`](evals/architecture-assessment.md)
   — model-free commands, results and limits for the assessment.
+- [`docs/evals/diagrams-refresh.md`](evals/diagrams-refresh.md) — model-free
+  commands, counts, registry/required-ID outcomes and limits for the scoped
+  D3/D4/D5/D6/D8 refresh (`SPEC-0204`).

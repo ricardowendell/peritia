@@ -20,6 +20,7 @@ export const SCOPED_DOCS = Object.freeze([
   "README.md",
   "docs/architecture.md",
   "contracts/evidence/README.md",
+  "docs/analysis/profiles/activation.md",
   "docs/diagrams/README.md",
   "docs/product/service-blueprint.md",
   "CONTRIBUTING.md",
@@ -45,7 +46,7 @@ export const REGISTRY_REQUIRED_COLUMNS = Object.freeze([
   { key: "accessibleText", label: "Accessible text" },
 ])
 
-export const REQUIRED_DIAGRAM_IDS = Object.freeze(["D1", "D2", "D3", "D5", "BP"])
+export const REQUIRED_DIAGRAM_IDS = Object.freeze(["D1", "D2", "D3", "D4", "D5", "D6", "D8", "BP"])
 
 export const DOCUMENTED_AVAILABILITY_EXPECTATIONS = Object.freeze([
   {

@@ -7,10 +7,13 @@ canonical product conceptual model is the editable SVG [product model](product-m
 kept in this owner document below and in the registry row.
 
 Other diagrams use native Mermaid blocks in the document that owns the concept:
-the capability model and system context/component architecture in the canonical
-[architecture rules](../architecture.md), the evidence lifecycle in the
-[evidence contract](../../contracts/evidence/README.md) and the consumer-facing
-journeys in the [service blueprint](../product/service-blueprint.md). Capability
+the capability model, system context (D2), component architecture (D3), domain
+context map (D4) and actual dependency view (D8) in the canonical
+[architecture rules](../architecture.md), the evidence lifecycle (D5) in the
+[evidence contract](../../contracts/evidence/README.md), the activation state
+machine (D6) in the [activation protocol](../analysis/profiles/activation.md)
+and the consumer-facing journeys in the
+[service blueprint](../product/service-blueprint.md). Capability
 value sheets live in [docs/capabilities.md](../capabilities.md) and the skill
 inventory is [`skills.index.json`](../../skills.index.json). The journey and
 evidence matrices are maintained as accessible Markdown tables.
@@ -20,13 +23,14 @@ evidence matrices are maintained as accessible Markdown tables.
 Each diagram has exactly one canonical source, recorded in the registry below.
 Use an editable static SVG under `docs/diagrams/` for the product conceptual
 model and the service blueprint; use a native inline Mermaid block in the owning
-document for system context, component architecture, the evidence lifecycle and
-other flow/sequence/state diagrams that fit GitHub Markdown. Link to the
-canonical source and its accessible text instead of copying a diagram or
-duplicating its Mermaid block in another document. Registered Mermaid blocks
-carry their canonical ID marker `%% diagram-id: <ID>`; registered SVGs carry the
-editable source and accessible text referenced from the owner document. No
-rendering dependency is required.
+document for system context, component architecture, domain context map,
+evidence lifecycle, activation state machine, actual dependency view and other
+flow/sequence/state diagrams that fit GitHub Markdown. Link to the canonical
+source and its accessible text instead of copying a diagram or duplicating its
+Mermaid block in another document. Registered Mermaid blocks carry their
+canonical ID marker `%% diagram-id: <ID>`; registered SVGs carry the editable
+source and accessible text referenced from the owner document. No rendering
+dependency is required.
 
 ## D1 accessible text equivalent
 
@@ -66,6 +70,9 @@ regeneration method and review trigger.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | D1 | Product conceptual model | `docs/diagrams/README.md` | `docs/diagrams/product-model.svg` | current | `SPEC-0186`; `docs/architecture.md#capability-model`; `README.md#how-it-works`; `scripts/lib/docs-assurance.test.mjs` | Edit `docs/diagrams/product-model.svg` directly; keep title/desc, at most 7 major nodes, the legend and the accessible text in this document and README in sync. | Any change to product capabilities, intent/authority, checks/observations, evidence or the decision loop. | `docs/diagrams/README.md` |
 | D2 | System context (C4-style) | `docs/architecture.md` | `docs/architecture.md` | current | `docs/architecture.md#context`; `ADR-0007`; `ADR-0008`; `scripts/lib/docs-assurance.test.mjs` | Edit the D2 Mermaid block in `docs/architecture.md` in place; keep the `%% diagram-id: D2` marker, legend and registry row in sync. | Any new documented host, integration, CLI surface, external boundary or network/model default change. | `docs/architecture.md` |
-| D3 | Current component architecture | `docs/architecture.md` | `docs/architecture.md` | current | `docs/architecture.md#rules`; `docs/evals/architecture-core.md`; `ADR-0007`; `ADR-0008`; `scripts/lib/docs-assurance.test.mjs` | Edit the D3 Mermaid block in `docs/architecture.md` in place; keep the `%% diagram-id: D3` marker, current-vs-proposed split, legacy-exception arrows and registry row in sync. | Any change to repository layout, import direction, kernel rules, TypeScript capability paths or known legacy exceptions. | `docs/architecture.md` |
-| D5 | Evidence lifecycle | `contracts/evidence/README.md` | `contracts/evidence/README.md` | current | `contracts/evidence/README.md`; `ADR-0002`; `ADR-0009`; `scripts/lib/docs-assurance.test.mjs` | Edit the D5 Mermaid block in `contracts/evidence/README.md` in place; keep the `%% diagram-id: D5` marker, authority/gate boundary text and registry row in sync. | Any change to the evidence contract, review gate or enforced boundary, freshness/relevance/lineage rules or ADR-0009 limits. | `contracts/evidence/README.md` |
+| D3 | Current component architecture | `docs/architecture.md` | `docs/architecture.md` | current | `docs/architecture.md#rules`; `docs/evals/architecture-core.md`; `SPEC-0199`; `SPEC-0200`; `SPEC-0201`; `SPEC-0202`; `SPEC-0204`; `ADR-0007`; `ADR-0008`; `ADR-0011`; `scripts/lib/docs-assurance.test.mjs`; commit `6ed3790` | Edit the D3 Mermaid block in `docs/architecture.md` in place; keep the `%% diagram-id: D3` marker, typed pure-capability versus explicit-adapter layout, current-vs-proposed split, legacy/debt arrows, accessible text and registry row in sync. | Any change to repository layout, import direction, kernel rules, TypeScript capability/adapter/CLI paths, runtime dependency confinement or known legacy/debt exceptions. | `docs/architecture.md` |
+| D4 | Domain context map (analytical contexts) | `docs/architecture.md` | `docs/architecture.md` | current | `docs/analysis/evidence/domain-context-map.md`; `docs/evals/evidence-domain-map.md`; `SPEC-0204`; `ADR-0002`; `ADR-0009`; `ADR-0010`; `scripts/lib/docs-assurance.test.mjs`; commit `6ed3790` | Edit the D4 Mermaid block in `docs/architecture.md` in place; keep the `%% diagram-id: D4` marker, actual-vs-proposed labels, caller-authority/effect boundaries, accessible text and registry row in sync; the #121 domain context map remains source reference, not a second diagram source. | Any change to evidence, verification, assurance or supporting contexts, typed capability/adapter ownership, authority/effect boundaries, store/query boundaries or proposed #119/#70 items. | `docs/architecture.md` |
+| D5 | Evidence lifecycle | `contracts/evidence/README.md` | `contracts/evidence/README.md` | current | `contracts/evidence/README.md`; `docs/analysis/evidence/lifecycle-inventory.md`; `SPEC-0200`; `SPEC-0201`; `SPEC-0202`; `SPEC-0204`; `ADR-0002`; `ADR-0009`; `ADR-0010`; `scripts/lib/docs-assurance.test.mjs`; commit `6ed3790` | Edit the D5 Mermaid block in `contracts/evidence/README.md` in place; keep the `%% diagram-id: D5` marker, typed contract/store/collector/gate boundaries, separate assessment/enforced exits, authority/lineage text, accessible text and registry row in sync. | Any change to the evidence contract, typed contract/eligibility/store/context modules, collector or store adapters, review assessment/enforced boundary, freshness/relevance/lineage rules or ADR-0009/ADR-0010 limits. | `contracts/evidence/README.md` |
+| D6 | Activation state machine | `docs/analysis/profiles/activation.md` | `docs/analysis/profiles/activation.md` | current | `docs/analysis/profiles/activation.md`; `SPEC-0176`; `SPEC-0182`; `SPEC-0183`; `SPEC-0199`; `SPEC-0204`; `ADR-0010`; `docs/evals/activation-recovery-protocol.md`; `scripts/lib/docs-assurance.test.mjs`; commit `6ed3790` | Edit the D6 Mermaid block in `docs/analysis/profiles/activation.md` in place; keep the `%% diagram-id: D6` marker, exact-digest/approval/lock guards, journal phases, observed restoration versus recovery-required, drift/interruption/unknown refusals, accessible text and registry row in sync. | Any change to activation apply/rollback states or transitions, guards, lock/journal/durability semantics, recovery/refusal behavior or caller approval authority. | `docs/analysis/profiles/activation.md` |
+| D8 | Actual dependency view | `docs/architecture.md` | `docs/architecture.md` | current | `docs/architecture.md`; `.dependency-cruiser.mjs`; `src/kernel`; `src/capabilities`; `src/adapters`; `src/cli`; `scripts/lib/typescript-migration-rules.test.mjs`; `scripts/lib/evidence-adapter-domains.test.mjs`; `scripts/lib/docs-assurance.test.mjs`; `SPEC-0204`; commit `6ed3790`; `dependency-cruiser@18.9.1`; `@swc/core@1.16.31` | Re-run `npm run --silent boundaries` at the recorded baseline commit, update the collapsed D8 Mermaid block, counts/provenance, accessible text and this row in the same bounded change; never invent graph counts or present proposed migrations as shipped. | Any import-graph, boundary-rule, runtime dependency, module-layout, debt-edge or provenance baseline change. | `docs/architecture.md` |
 | BP | Service blueprint (target state) | `docs/product/service-blueprint.md` | `docs/diagrams/service-blueprint.svg` | proposed | `docs/product/service-blueprint.md`; `docs/product/vision.md`; `SPEC-0186`; `scripts/lib/docs-assurance.test.mjs` | Edit `docs/diagrams/service-blueprint.svg` directly and keep the `docs/product/service-blueprint.md` text equivalent, tables and registry row in sync. | Any change to service categories, consumer journeys, touchpoints or availability claims. | `docs/product/service-blueprint.md` |

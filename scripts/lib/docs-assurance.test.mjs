@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url"
 import {
   AVAILABILITY_VALUES,
   REGISTRY_PATH,
+  REQUIRED_DIAGRAM_IDS,
   SCOPED_DOCS,
   checkAvailabilityClaims,
   checkDocsAssurance,
@@ -126,6 +127,16 @@ function minimalFixtureFiles() {
       accessible: "docs/architecture.md",
     }),
     registryRow({
+      id: "D4",
+      title: "Domain context map",
+      owner: "docs/architecture.md",
+      source: "docs/architecture.md",
+      model: "docs/analysis/evidence/domain-context-map.md; ADR-0009; scripts/lib/docs-assurance.test.mjs",
+      regeneration: "Edit the D4 Mermaid block and this row together.",
+      review: "Any context, boundary or authority change.",
+      accessible: "docs/architecture.md",
+    }),
+    registryRow({
       id: "D5",
       title: "Evidence lifecycle",
       owner: "contracts/evidence/README.md",
@@ -134,6 +145,26 @@ function minimalFixtureFiles() {
       regeneration: "Edit the D5 Mermaid block and this row together.",
       review: "Any evidence contract or review-boundary change.",
       accessible: "contracts/evidence/README.md",
+    }),
+    registryRow({
+      id: "D6",
+      title: "Activation state machine",
+      owner: "docs/analysis/profiles/activation.md",
+      source: "docs/analysis/profiles/activation.md",
+      model: "SPEC-0176; SPEC-0199; ADR-0010; scripts/lib/docs-assurance.test.mjs",
+      regeneration: "Edit the D6 Mermaid block and this row together.",
+      review: "Any activation state, guard, recovery or refusal change.",
+      accessible: "docs/analysis/profiles/activation.md",
+    }),
+    registryRow({
+      id: "D8",
+      title: "Actual dependency view",
+      owner: "docs/architecture.md",
+      source: "docs/architecture.md",
+      model: ".dependency-cruiser.mjs; commit 6ed3790; scripts/lib/docs-assurance.test.mjs",
+      regeneration: "Re-run boundaries, update the D8 block, counts and this row together.",
+      review: "Any import-graph, boundary-rule or dependency change.",
+      accessible: "docs/architecture.md",
     }),
     registryRow({
       id: "BP",
@@ -155,8 +186,15 @@ function minimalFixtureFiles() {
       "# Architecture\n\n## System context (D2)\n\n" +
       mermaidBlock("D2") +
       "\n## Component architecture (D3)\n\n" +
-      mermaidBlock("D3"),
+      mermaidBlock("D3") +
+      "\n## Domain context map (D4)\n\n" +
+      mermaidBlock("D4") +
+      "\n## Actual dependency view (D8)\n\n" +
+      mermaidBlock("D8"),
     "contracts/evidence/README.md": "# Evidence contract\n\n" + mermaidBlock("D5"),
+    "docs/analysis/profiles/activation.md":
+      "# Activation protocol\n\n## Activation state machine (D6)\n\n" +
+      mermaidBlock("D6", "stateDiagram-v2", "    [*] --> Applied"),
     "docs/diagrams/README.md":
       "# Diagram sources\n\n" +
       "D1 accessible text equivalent: human intent and authority -> agent knowledge and contracts -> checks and observations -> evidence -> decision and feedback.\n\n" +
@@ -604,6 +642,94 @@ test("registry source consistency requires registered Mermaid blocks/SVG accessi
   assert.ok(rules(required).includes("registry-missing-required-diagram"))
 })
 
+test("refreshed scope registers and validates D4/D6/D8 sources, accessibility and required IDs", () => {
+  assert.ok(SCOPED_DOCS.includes("docs/analysis/profiles/activation.md"))
+  assert.deepEqual(REQUIRED_DIAGRAM_IDS, ["D1", "D2", "D3", "D4", "D5", "D6", "D8", "BP"])
+
+  const files = minimalFixtureFiles()
+  const io = fixture(files)
+  const clean = checkDocsAssurance({
+    documents: io.documents,
+    registryMarkdown: files[REGISTRY_PATH],
+    exists: io.exists,
+    isDirectory: io.isDirectory,
+    readText: io.readText,
+  })
+  assert.deepEqual(clean.findings, [])
+  const parsed = parseDiagramRegistry(files[REGISTRY_PATH])
+  for (const id of REQUIRED_DIAGRAM_IDS) {
+    assert.ok(parsed.entries.some((entry) => entry.id === id), `missing registry fixture entry ${id}`)
+  }
+  assert.ok(clean.mermaidBlocks.some((block) => block.id === "D4" && block.file === "docs/architecture.md"))
+  assert.ok(clean.mermaidBlocks.some((block) => block.id === "D6" && block.file === "docs/analysis/profiles/activation.md"))
+  assert.ok(clean.mermaidBlocks.some((block) => block.id === "D8" && block.file === "docs/architecture.md"))
+
+  const missingD6Row = files[REGISTRY_PATH].replace(/^\| D6 \|.*$/m, "")
+  const missingRequired = validateDiagramRegistry({
+    registryMarkdown: missingD6Row,
+    exists: io.exists,
+    isDirectory: io.isDirectory,
+    readText: io.readText,
+    documents: io.documents,
+    requiredIds: REQUIRED_DIAGRAM_IDS,
+  })
+  assert.ok(rules(missingRequired).includes("registry-missing-required-diagram"))
+
+  const withoutD6Block = {
+    ...files,
+    "docs/analysis/profiles/activation.md": "# Activation protocol\n\nNo state machine.\n",
+  }
+  const ioWithoutD6 = fixture(withoutD6Block)
+  const missingBlock = validateDiagramRegistry({
+    registryMarkdown: files[REGISTRY_PATH],
+    exists: ioWithoutD6.exists,
+    isDirectory: ioWithoutD6.isDirectory,
+    readText: ioWithoutD6.readText,
+    documents: ioWithoutD6.documents,
+    requiredIds: REQUIRED_DIAGRAM_IDS,
+  })
+  assert.ok(rules(missingBlock).includes("registry-mermaid-missing"))
+
+  const d4AccessibleDriftFiles = {
+    ...files,
+    "README.md": "# Peritia\n\nNo diagram reference here.\n",
+  }
+  const d4AccessibleDrift = validateDiagramRegistry({
+    registryMarkdown: registryMarkdown([
+      registryRow({
+        id: "D4",
+        owner: "docs/architecture.md",
+        source: "docs/architecture.md",
+        accessible: "README.md",
+        model: "docs/analysis/evidence/domain-context-map.md; scripts/lib/docs-assurance.test.mjs",
+      }),
+    ]),
+    exists: fixture(d4AccessibleDriftFiles).exists,
+    isDirectory: () => false,
+    readText: fixture(d4AccessibleDriftFiles).readText,
+    documents: fixture(d4AccessibleDriftFiles).documents,
+    requiredIds: ["D4"],
+  })
+  assert.ok(rules(d4AccessibleDrift).includes("registry-accessible-text-reference-missing"))
+
+  const d6SourceMismatch = checkMermaidBlocks({
+    documents: [
+      {
+        path: "docs/analysis/profiles/activation.md",
+        text: mermaidBlock("D6", "stateDiagram-v2", "    [*] --> Applied"),
+      },
+    ],
+    registry: [{ id: "D6", source: "docs/architecture.md" }],
+  })
+  assert.ok(rules(d6SourceMismatch.findings).includes("mermaid-registry-source-mismatch"))
+
+  const unregisteredD8 = checkMermaidBlocks({
+    documents: [{ path: "docs/architecture.md", text: mermaidBlock("D8") }],
+    registry: [],
+  })
+  assert.ok(rules(unregisteredD8.findings).includes("mermaid-unregistered-id"))
+})
+
 test("availability and obsolete-command fixture hooks report mismatches without duplicating transparency rules", () => {
   assert.deepEqual(AVAILABILITY_VALUES, ["available", "planned", "not available"])
   const okIo = fixture({
@@ -689,7 +815,7 @@ test("CLI exits 0 on the real repository deterministically in text and JSON with
   assert.equal(first.stderr, "")
   assert.match(
     first.stdout,
-    /^ok docs assurance — 6 documents, 2 SVG diagrams, 4 Mermaid blocks, \d+ external links advisory \(not fetched\); 0 errors, 0 warnings\n$/,
+    /^ok docs assurance — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, \d+ external links advisory \(not fetched\); 0 errors, 0 warnings\n$/,
   )
   const second = runCli(null)
   assert.equal(second.stdout, first.stdout)
@@ -717,7 +843,7 @@ test("CLI fixture root exits 0 clean, 1 on findings and 2 on usage/read errors",
   try {
     const clean = runCli(root)
     assert.equal(clean.status, 0, clean.stdout + clean.stderr)
-    assert.match(clean.stdout, /^ok docs assurance — 6 documents, 2 SVG diagrams, 3 Mermaid blocks, 0 external links advisory/)
+    assert.match(clean.stdout, /^ok docs assurance — 7 documents, 2 SVG diagrams, 6 Mermaid blocks, 0 external links advisory/)
 
     writeFileSync(join(root, "README.md"), "# Peritia\n\n[broken](docs/nope.md)\n")
     const broken = runCli(root)

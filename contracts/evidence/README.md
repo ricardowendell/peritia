@@ -3,8 +3,10 @@
 The evidence contract is Peritia's small shared boundary vocabulary for
 observations, predicate outcomes and producer receipts; canonical terms are in
 [`docs/glossary.md`](../../docs/glossary.md). The schema documents the boundary
-and `scripts/lib/evidence-contract.mjs` implements its pure core rules without
-a runtime dependency. Nothing here rewrites the eval harness or historical runs.
+and the pure strict-TS implementation lives in
+`src/capabilities/evidence/contract.ts` and `eligibility.ts`, re-exported by the
+compatibility facade `scripts/lib/evidence-contract.mjs`, without a runtime
+dependency. Nothing here rewrites the eval harness or historical runs.
 Ownership, regeneration and review metadata for the evidence lifecycle diagram
 (D5) live in the [diagram registry](../../docs/diagrams/README.md).
 
@@ -26,53 +28,82 @@ flowchart TD
         Obligation["Obligation or policy<br/>required predicates and checks, AC and OB eligibility map"]
         Authority["Trusted producers, authorized exceptions, required checks, valid time and explicit semantic judgments"]
     end
+    subgraph Validation["Pure typed evidence contract (effect-free)"]
+        Structure["Structural validator src/capabilities/evidence/contract.ts<br/>schema 1.0.0, outcomes pass/fail/unknown/error/not_applicable<br/>bases execution/replay/derived_grading"]
+        Eligibility["Contextual validator, gate and provenance src/capabilities/evidence/eligibility.ts<br/>validateReceipt, evaluateGate, regradeEligibility, provenance classification"]
+    end
     Obligation --> Eligible["Eligible predicate or evidence reference<br/>expected obligation with applicable inputs"]
-    Eligible --> Observed["Observed execution<br/>fresh current-subject facts or protected caller-controlled handover"]
-    Observed --> Receipt["Observation or EvidenceReceipt<br/>execution_identity, grading_identity and predicate results"]
-    Receipt --> Fresh["Freshness, relevance and lineage<br/>current subject, policy and inputs match; derived_grading names one immutable parent via derived_from"]
+    Eligible --> Observed["Observed execution<br/>fresh current-subject facts and caller-authorized checks<br/>collector src/adapters/evidence/git-observation.ts, runcheck adapter"]
+    Observed --> Receipt["Observation or EvidenceReceipt<br/>execution_identity, grading_identity and predicate results<br/>never authority by itself"]
+    Receipt --> Structure
+    Structure --> Eligibility
+    Eligibility --> Fresh["Freshness, relevance and lineage<br/>current subject, policy and inputs match, derived_grading names one immutable parent via derived_from<br/>stored validity never replaces fresh observation"]
     Receipt -.->|"explicit opt-in immutable publication (SPEC-0190)"| StoreData
-    subgraph Store["Project-local evidence store (ADR-0010, SPEC-0190; never trust uplift)"]
-        StoreData["Operational paths .peritia/evidence, reports, state, cache<br/>tracked profile.json stays config; exact-byte vs canonical-json digests; filesystem authoritative"]
-        StoreRetention["Read-time validation of manifest/packet/receipt version, digest, integrity, lineage, containment<br/>Retention: dry-run cleanup/migration/gitignore, explicit approval only, no auto-GC; export/bundles planned (#119)"]
+    subgraph Store["Project-local evidence store (ADR-0010; never trust uplift)"]
+        StoreData["Pure store contract src/capabilities/evidence/store.ts<br/>effect adapter src/adapters/evidence/store-io.ts via legacy facade<br/>.peritia/evidence runs with manifest, artifacts and receipts, filesystem authoritative"]
+        StoreRetention["Read-time validation of manifest/packet/receipt version, digest, integrity, lineage and containment<br/>explicit-approval cleanup/migration/gitignore, no auto-GC, portable export/bundles planned #119"]
         StoreData --> StoreRetention
     end
-    StoreData -.->|"stored packet read validated at read time; same caller authority and fresh observation"| Fresh
+    StoreData -.->|"stored packet read validated at read time, same caller authority and fresh observation required"| Fresh
+    StoreRetention --> Query["Read-only evidence queries and context<br/>src/capabilities/evidence/context.ts and scripts/lib/evidence-context.mjs<br/>query_only true, historical validity never current eligibility"]
     Authority --> Fresh
-    Fresh --> Assessment["Pure assessment gate<br/>evaluateReviewGate over supplied packet and findings; exits 0 or 2"]
-    Fresh --> Enforced["Enforced review boundary<br/>fresh observation required; exits 0 allow, 1 deny or incomplete or requires_approval, 2 invalid"]
+    Fresh --> Assessment["Pure assessment gate src/capabilities/evidence/review-gate.ts<br/>evaluateReviewGate over supplied packet and findings, exits 0 or 2"]
+    Fresh --> Enforced["Enforced review boundary src/capabilities/evidence/review-gate.ts<br/>fresh observation required, exits 0 allow, 1 deny or incomplete or requires_approval, 2 invalid"]
     Authority --> Assessment
     Authority --> Enforced
-    Assessment --> Decision["Review or gate decision<br/>advisory assessment, never inferred approval"]
+    Assessment --> Decision["Review or gate decision<br/>allow/deny/incomplete/requires_approval, advisory assessment, never inferred approval"]
     Enforced --> Decision
     Fresh -.->|"missing, stale, mismatched or unknown leads to withhold or fail closed"| Withheld["Incomplete, deny or unknown<br/>never a silent pass"]
     Decision --> Feedback["Feedback to intent, knowledge and checks"]
+    Query -.->|"assessment data only, never a gate allow"| Decision
+    StoreData -.->|"store states missing, corrupt, incomplete, unsupported or invalid-lineage<br/>never trust uplift"| Query
     subgraph Limits["Explicit limits (not claimed)"]
-        NoAuthority["No PKI or signature authority, no sandbox, no merge or approval authority<br/>residual same-user handover trust limits documented; schema 1.0.0 pending #106"]
+        NoAuthority["No PKI or signature authority, no sandbox, no merge or approval authority<br/>residual same-user handover limits documented, schema 1.0.0 pending #106"]
     end
 ```
 
 Accessible text equivalent and legend: obligation/policy supplies the required
 predicates and check basis; an eligible predicate or evidence reference binds the
 expected obligation; observed execution supplies fresh current-subject facts
-(or a protected caller-controlled handover); observations and
+(or a protected caller-controlled handover) through the collector
+(`src/adapters/evidence/git-observation.ts`, re-exported by
+`scripts/lib/review-collector.mjs`) or the run-check adapter; observations and
 `EvidenceReceipt` records carry execution/grading identity and predicate
-results; freshness, relevance and lineage require current subject/policy/input
-match and, for `derived_grading`, one immutable parent via `derived_from`; the
-review or gate separates the unchanged pure assessment (`evaluateReviewGate`,
-exits `0`/`2`) from the explicit enforced boundary (fresh observation required,
-exits `0` allow, `1` deny/incomplete/requires_approval, `2` invalid). Caller
-authority (trusted producers, authorized exceptions, required checks, valid
-time and semantic judgments) is supplied separately from the packet or fixture
-and is never inferred from a structurally valid receipt. Missing, stale,
-mismatched or unknown evidence is withheld or fails closed, never a silent pass.
-No PKI, signature authority, sandbox or merge/approval authority is claimed.
-The project-local evidence store (ADR-0010, `SPEC-0190`) sits beside this flow
-as an explicit opt-in operational sink: publication and stored reads validate
-manifest/packet/receipt version, exact-byte and canonical-json digests,
+results. The pure typed contract validates structure in
+`src/capabilities/evidence/contract.ts` (schema `1.0.0`, outcomes
+`pass`/`fail`/`unknown`/`error`/`not_applicable`, bases
+`execution`/`replay`/`derived_grading`) and then contextual eligibility, gate
+and provenance rules in `src/capabilities/evidence/eligibility.ts`
+(`validateReceipt`, `evaluateGate`, `regradeEligibility`, provenance
+classification); the legacy `scripts/lib/evidence-contract.mjs` path is a thin
+compatibility re-export. Freshness, relevance and lineage require current
+subject/policy/input match and, for `derived_grading`, one immutable parent via
+`derived_from`; the review or gate separates the unchanged pure assessment
+(`evaluateReviewGate` in `src/capabilities/evidence/review-gate.ts`, exits
+`0`/`2`) from the explicit enforced boundary (`evaluateEnforcedReviewBoundary`,
+fresh observation required, exits `0` allow, `1` deny/incomplete/
+`requires_approval`, `2` invalid). Caller authority (trusted producers,
+authorized exceptions, required checks, valid time and semantic judgments) is
+supplied separately from the packet or fixture and is never inferred from a
+structurally valid receipt. Missing, stale, mismatched or unknown evidence is
+withheld or fails closed, never a silent pass. The project-local evidence store
+(ADR-0010, `SPEC-0190`) sits beside this flow as an explicit opt-in operational
+sink: pure layout/path/lifecycle decisions live in
+`src/capabilities/evidence/store.ts` and effects in
+`src/adapters/evidence/store-io.ts` (re-exported by the legacy
+`scripts/lib/evidence-store-io.mjs` facade); publication and stored reads
+validate manifest/packet/receipt version, exact-byte and canonical-json digests,
 integrity, lineage and containment at read time, never raise provenance or
 supply caller authority, and never replace fresh observation in the enforced
-boundary; cleanup/migration/gitignore effects require explicit approval and no
-automatic GC or rewrite occurs.
+boundary. Missing, corrupt, incomplete, unsupported or invalid-lineage store
+outcomes are explicit findings, not trust uplift; cleanup/migration/gitignore
+effects require explicit approval and no automatic GC or rewrite occurs.
+Read-only queries and context (`src/capabilities/evidence/context.ts`,
+`scripts/lib/evidence-context.mjs`) report `query_only` assessment data only,
+never an enforced gate allow; historical validity is never current eligibility
+without explicitly supplied current facts. No PKI, signature authority, sandbox
+or merge/approval authority is claimed. Portable export/bundles (`#119`) remain
+planned.
 
 ## Shape and identity
 
@@ -191,7 +222,8 @@ evidence schema.
   Project docs/specs/ADRs/`REASONS`/eval topics remain authored knowledge and
   are never migrated into the store. The filesystem is authoritative: there is
   no database, CAS, index, daemon or network service.
-- **Immutable publication (actual):** `scripts/lib/evidence-store-io.mjs`
+- **Immutable publication (actual):** `src/adapters/evidence/store-io.ts`
+  (re-exported by the compatibility facade `scripts/lib/evidence-store-io.mjs`)
   publishes through same-directory exclusive temp + file fsync + atomic
   no-clobber link + parent-directory fsync where supported (fail closed when
   durability cannot be established, with verified rollback or explicit
@@ -312,7 +344,11 @@ deterministic proof. See `docs/analysis/evidence/relevance-lineage.md` and
 The first real existing binding is the deterministic `checkRun()` verdict
 producer in `scripts/lib/evals/runcheck.mjs` consumed by
 `scripts/check-eval-run.mjs` through the thin
-`scripts/lib/evidence-adapter.mjs`. The adapter declares its producer
+`scripts/lib/evidence-adapter.mjs`. The review collector effects
+(`scripts/lib/review-collector.mjs`) are a compatibility facade over
+`src/adapters/evidence/git-observation.ts` (with bounded filesystem reads in
+`filesystem-io.ts`), preserving the existing `ReviewPacket`/receipt producer
+contract. The adapter declares its producer
 name/version mapping, maps missing identity to explicit `unknown`, and
 `check-eval-run.mjs` validates the receipt in memory before its existing
 report/exit status. Default output/exit semantics are unchanged; no new flag is
