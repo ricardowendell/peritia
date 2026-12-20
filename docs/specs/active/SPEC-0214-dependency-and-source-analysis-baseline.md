@@ -191,7 +191,7 @@ Implemented in the isolated worktree as a local commit (not pushed or tagged).
   - `node --test scripts/lib/static-analysis-evaluation.test.mjs` exit 0 — `tests 6`, `pass 6`, `fail 0`
   - `node --test scripts/lib/property-baseline.test.mjs` exit 0 — `tests 3`, `pass 3`, `fail 0`
   - `node --test scripts/lib/*.test.mjs` exit 0 — `tests 760`, `pass 760`, `fail 0`, `duration_ms 82504.357083`
-  - `npx tsc --noEmit` exit 0 — `TypeScript: No errors found`
+  - `npx tsc --noEmit` exit 0 — empty stdout (0 bytes), empty stderr (0 bytes)
   - `npm run --silent boundaries` exit 0 — `✔ no dependency violations found (174 modules, 565 dependencies cruised)`
   - `node scripts/check-docs-assurance.mjs` exit 0 — `ok docs assurance — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`
   - `node scripts/check-capability-transparency.mjs` exit 0 — `ok capability transparency — 6 documents checked`

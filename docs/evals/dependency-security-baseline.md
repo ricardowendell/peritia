@@ -189,7 +189,7 @@ lockfile unchanged).
 | `node --test scripts/lib/property-baseline.test.mjs` | exit 0 — `tests 3`, `pass 3`, `fail 0` (exact package-script/catalog assertions updated for `security:deps`; fast-check/pure-rand/Stryker/archive assertions preserved) |
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings` |
 | `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.checks: 20`, `summary.profiles: 4`, `summary.intentionalDifferences: 8`, `findings: []` |
-| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` |
+| `npx tsc --noEmit` | exit 0 — empty stdout (0 bytes), empty stderr (0 bytes) |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (174 modules, 565 dependencies cruised)` |
 | `node scripts/check-docs-assurance.mjs` | exit 0 — `ok docs assurance — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings` |
 | `node scripts/check-capability-transparency.mjs` | exit 0 — `ok capability transparency — 6 documents checked` |

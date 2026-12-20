@@ -433,7 +433,7 @@ export const CHECKS = [
     effect: "read-only",
     timeoutSeconds: 120,
     exitCodes: { 0: "no type errors", 1: "type errors", 2: "usage or config error" },
-    output: "TypeScript diagnostics; No errors found on a clean tree",
+    output: "TypeScript diagnostics; empty stdout/stderr and exit 0 on a clean tree",
     skipRules: [],
     owner: "typescript-core",
     files: ["tsconfig.json"],

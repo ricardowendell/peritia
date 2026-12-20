@@ -214,7 +214,7 @@ unexecuted human admin checklist.
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings` |
 | `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 20`, `summary.profiles: 4`, `summary.intentionalDifferences: 8`, `findings: []` |
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
-| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` (`SPEC-0214` re-observation with pinned dev tooling) |
+| `npx tsc --noEmit` | exit 0 — empty stdout (0 bytes), empty stderr (0 bytes) (`SPEC-0214` re-observation with pinned dev tooling) |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (174 modules, 565 dependencies cruised)` (`SPEC-0214` re-observation; new baseline checker is a maintainer script not imported by runtime src) |
 | `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 760`, `pass 760`, `fail 0`, `duration_ms 82504.357083` (`SPEC-0214` re-observation including `dependency-baseline.test.mjs`, `ci-platform.test.mjs`, `test-integrity.test.mjs`, check-catalog and migration-rule tests) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
