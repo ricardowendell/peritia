@@ -4,12 +4,14 @@ Status: **bounded read-only evaluation — recommendation and draft ADR directio
 no candidate is adopted, configured or integrated.** This record evaluates Biome,
 Oxlint (fast and type-aware modes), ESLint with TypeScript lint support and the
 owned strict `tsc`/review baseline against pre-declared criteria and a frozen seeded
-fixture. Nothing in repository `package.json`, `package-lock.json`, `tsconfig.json`,
+fixture. This evaluation changed nothing in repository `package.json`, `package-lock.json`, `tsconfig.json`,
 `.dependency-cruiser.mjs`, CI, hooks, scripts, policy, source, tests, schema, accepted
-ADRs or historical evidence changed; candidates were installed only in isolated OS
-temporary directories outside the repository and removed after measurement.
+ADRs or historical evidence; later approved V2.30.0 slices may change some of those
+files, and the frozen evaluation-baseline records remain tied to the base commit.
+Candidates were installed only in isolated OS temporary directories outside the
+repository and removed after measurement.
 
-- Base commit: `d5a10f6d4f6310da3f941323ca4cf4852c67f267` (`main` after V2.30.0 activation)
+- Base commit: `d5a10f6d4f6310da3f941323ca4cf4852c67f267` (`main` after V2.30.0 activation; evaluation baseline)
 - Evaluation date: 2026-12-20
 - Host: `Ricardos-MacBook-Pro.local`, macOS 27.2.1 (BuildVersion 26B131), Darwin 27.2.0 arm64, Apple M4 Max, 14 logical CPUs, `38654705664` bytes memory
 - Runtime: Node `v24.22.3`, npm `11.19.1`, Git `2.56.1`, registry `https://registry.npmjs.org/` (public; no auth tokens)
@@ -41,7 +43,7 @@ recommendation is the no-adopt baseline.
 - **DC-3 — acceptable license:** candidate and closure have permissive/acceptable licenses (metadata record only; not legal advice or a security/SBOM clean claim).
 - **DC-4 — offline/scoped install:** installs only in isolated OS temp dirs with exact pins, `--ignore-scripts`, public registry/no credentials; post-install lint runs offline; temp dirs removed.
 - **DC-5 — deterministic lint-only commands:** repeated runs yield identical normalized diagnostics and deterministic exit semantics (clean 0, findings nonzero with declared command); no auto-fix/format rewrite; inputs byte-identical after runs.
-- **DC-6 — zero or justified false positives:** seeded clean/negative controls yield zero findings; current strict-TypeScript `src/**/*.ts` corpus findings are zero or each is justified as a genuine pre-existing escape-hatch violation under the migration rules.
+- **DC-6 — zero or justified false positives:** seeded clean/negative controls yield zero findings; evaluation-baseline strict-TypeScript `src/**/*.ts` corpus findings are zero or each is justified as a genuine pre-existing escape-hatch violation under the migration rules.
 - **DC-7 — no formatting rewrite requirement:** declared lint-only command requires no repository formatting rewrite or formatter policy change; formatter-check behavior is recorded separately.
 - **DC-8 — no runtime/archive/CI-weight regression:** no runtime dependency, archive inclusion or production code change; dev footprint and lint invocation cost are recorded and do not create a material runtime/archive/CI-weight regression (CI wiring is out of scope and human-gated).
 - **DC-9 — rule coverage/value:** detects every pre-declared seeded escape-hatch category (explicit `any`, non-null assertion, `@ts-ignore`, `@ts-expect-error`, unsafe double cast) with no false negatives; unsupported rules/categories are an explicit gap.
@@ -54,10 +56,16 @@ The fixture freezes seven seeded cases (`explicit-any`, `non-null-assertion`,
 repo input digests (`package.json`, `package-lock.json`, `tsconfig.json`,
 `.dependency-cruiser.mjs`, `.github/workflows/skills.yml`, `.githooks/pre-commit`,
 `docs/pipeline.md`, the migration rules/assessment/tooling evidence inputs); and
-the 38-file strict-TypeScript `src/**/*.ts` corpus with per-file SHA-256
-(aggregate `a0267718bd87e208b840369c0ccda784531d08e3350906c731b06d5eef97c1cf`,
-1,033,451 bytes, 29,916 newline-split lines). Full metadata, closure lists,
-integrity, provenance, rules and commands are in the fixture and evidence page.
+the evaluation-baseline 38-file strict-TypeScript `src/**/*.ts` corpus at `d5a10f6`
+with per-file SHA-256 (aggregate `a0267718bd87e208b840369c0ccda784531d08e3350906c731b06d5eef97c1cf`,
+1,033,451 bytes, 29,916 newline-split lines). These digests are frozen
+historical records at the evaluation baseline; later approved slices may
+legitimately edit or add files (for example SPEC-0207 adds
+`src/kernel/contracts/markdown.test.ts`, and SPEC-0208/0209 change/add evidence and
+CLI source), so the model-free test validates record integrity, referenced path
+existence and live no-candidate-adoption facts rather than current-tree byte
+equality. Full metadata, closure lists, integrity, provenance, rules and commands
+are in the fixture and evidence page.
 
 | Arm id | Exact evaluator packages (verified registry metadata) | License / engines | Mode and declared rule intent |
 | --- | --- | --- | --- |
@@ -95,7 +103,7 @@ remained byte-identical (Biome JSON `changed: 0`).
 | Seeded violations detected (5 categories) | 0/5 automated (review convention 5/5 manual) | 4/5 (misses `@ts-expect-error`) | 4/5 (misses unsafe double cast) | **5/5** | 4/5 (misses unsafe double cast) | **5/5** |
 | Seeded true positives / false negatives / false positives | n/a / n/a / 0 | 4 / 1 / 0 | 4 / 1 / 0 | 5 / 0 / 0 | 4 / 1 / 0 | 5 / 0 / 0 |
 | Clean/negative controls findings | 0 (clean 0; type-error-control exit 1 TS2322) | 0 | 0 | 0 | 0 | 0 |
-| Current `src/**/*.ts` corpus findings (38 files) | 0 (`tsc` exit 0) | 122 in 12 files, all `noUnsafeTypeAssertion` | 0 (exit 0) | 84 in 12 files, all `no-unsafe-type-assertion` | 0 (exit 0) | 84 in 12 files, all `no-unsafe-type-assertion` |
+| Evaluation-baseline `src/**/*.ts` corpus findings (38 files at `d5a10f6`) | 0 (`tsc` exit 0) | 122 in 12 files, all `noUnsafeTypeAssertion` | 0 (exit 0) | 84 in 12 files, all `no-unsafe-type-assertion` | 0 (exit 0) | 84 in 12 files, all `no-unsafe-type-assertion` |
 | Exit semantics (clean / violation / corpus) | tsc 0 / 0 for escapes, 1 type error / 0 | 0 / 1 with `--error-on-warnings` (0 default warning-only) / 1 | 0 / 1 / 0 | 0 / 1 / 1 | 0 / 1 / 0 | 0 / 1 / 1 |
 | Repeat deterministic normalized diagnostics | tsc deterministic | yes | yes | yes | yes | yes |
 | Offline sandbox exit / diagnostics match online | n/a (local) | yes | yes | yes | yes | yes |
@@ -115,8 +123,8 @@ TS2322 only on `type-error-control`; it does not reject escape hatches automatic
 **Corpus false-positive / findings analysis:**
 
 - All seeded clean/negative controls produced **0** findings for every candidate.
-- Oxlint fast and non-type-aware ESLint produced **0** findings on the 38-file
-  current strict corpus for their declared rules (`no-explicit-any`,
+- Oxlint fast and non-type-aware ESLint produced **0** findings on the
+  evaluation-baseline 38-file strict corpus for their declared rules (`no-explicit-any`,
   `no-non-null-assertion`, `ban-ts-comment`).
 - Oxlint type-aware and type-aware ESLint produced the **same 84 findings** on the
   same line set across 12 files, all `no-unsafe-type-assertion` (e.g.

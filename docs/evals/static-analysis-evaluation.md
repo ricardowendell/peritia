@@ -6,7 +6,7 @@ read-only static-analysis evaluation (`SPEC-0210`). Analysis and decision record
 Frozen fixture/oracle (pre-declared constraints, criteria, seeded cases,
 candidate manifest, repo input digests):
 [`docs/analysis/architecture/static-analysis-fixtures.json`](../analysis/architecture/static-analysis-fixtures.json)
-(`SPEC-0210` fixture SHA-256 `07bedf2d493b4b1b7e885deedc6086ddaa44425bbf5012dde2c021b86be6a1ee`).
+(`SPEC-0210` fixture SHA-256 `242f5e9ef61b4f76d251615e90544c1d9f7920f8d4516e2e60f034bb6dcf29c4`).
 
 No candidate was adopted, configured or installed in the repository. No model or
 paid draw was made. Network access occurred only for isolated registry metadata,
@@ -18,18 +18,18 @@ capture. Only the five declared SPEC-0210 files changed.
 
 | Field | Value |
 | --- | --- |
-| Branch / base commit | `pdlc/SPEC-0210-static-analysis-lint-tooling-evaluation` / `d5a10f6d4f6310da3f941323ca4cf4852c67f267` (base `d5a10f6`) |
+| Branch / base commit | `pdlc/SPEC-0210-static-analysis-lint-tooling-evaluation` / `d5a10f6d4f6310da3f941323ca4cf4852c67f267` (evaluation baseline `d5a10f6`) |
 | Evaluation date | 2026-12-20 |
 | Host / OS | `Ricardos-MacBook-Pro.local`, macOS 27.2.1 (BuildVersion 26B131), Darwin 27.2.0 |
 | CPU / memory | Apple M4 Max, 14 logical CPUs; 38654705664 bytes |
 | Node / npm / git | Node `v24.22.3`, npm `11.19.1`, Git `2.56.1` |
 | Registry / auth | `https://registry.npmjs.org/`; no `NPM_TOKEN`/`NODE_AUTH_TOKEN`/`_AUTH_TOKEN`/`NPM_CONFIG__AUTH`, no authToken config; no repo credential/.npmrc change |
 | Temp work root | `/private/var/folders/4y/djb3lgn91gl9t5hxytq19y600000gn/T/spec-0210-work` (macOS temp outside repo; `/var` symlink to `/private/var`; removed after capture) |
-| Frozen fixture | `docs/analysis/architecture/static-analysis-fixtures.json` SHA-256 `07bedf2d493b4b1b7e885deedc6086ddaa44425bbf5012dde2c021b86be6a1ee` (155,696 bytes) |
+| Frozen fixture | `docs/analysis/architecture/static-analysis-fixtures.json` SHA-256 `242f5e9ef61b4f76d251615e90544c1d9f7920f8d4516e2e60f034bb6dcf29c4` (156,101 bytes) |
 | Seeded cases | 7: `explicit-any`, `non-null-assertion`, `ts-ignore`, `ts-expect-error`, `unsafe-double-cast`, `clean-baseline`, `type-error-control` |
-| Strict TS corpus | 38 `src/**/*.ts` files, 1,033,451 bytes, 29,916 newline-split lines, aggregate SHA-256 `a0267718bd87e208b840369c0ccda784531d08e3350906c731b06d5eef97c1cf` |
+| Evaluation-baseline strict TS corpus | 38 `src/**/*.ts` files at `d5a10f6`, 1,033,451 bytes, 29,916 newline-split lines, aggregate SHA-256 `a0267718bd87e208b840369c0ccda784531d08e3350906c731b06d5eef97c1cf` |
 
-### Repository input digests (verified unchanged at evaluation and by the model-free test)
+### Repository input digests (frozen evaluation-baseline snapshot at `d5a10f6`)
 
 | Path | Bytes | SHA-256 |
 | --- | --- | --- |
@@ -45,6 +45,15 @@ capture. Only the five declared SPEC-0210 files changed.
 | docs/evals/architecture-tooling.md | 12294 | 5ad5d494c48e184987f951c82095938c3998be6f35f8f3305c1e1e47ddadc488 |
 | docs/analysis/architecture/schema-tooling-spike.md | 29140 | aed8680f12fb04e673e2858e7d7e0b5e946c06d9f151e06386fa8e33975ac84c |
 | docs/evals/schema-tooling.md | 36122 | 9e0b4f932fcf0fc73fdeb5a7873d7756e8730ab87ef9bb861c477a7bdec44854 |
+
+These digests are frozen evaluation-baseline records at `d5a10f6`; later approved
+V2.30.0 slices legitimately change some of these inputs (SPEC-0207 test discovery
+edited `package.json`, check-catalog, `.github/workflows/skills.yml`,
+`.githooks/pre-commit` and the migration-rules doc and added
+`src/kernel/contracts/markdown.test.ts`; SPEC-0208/0209 add/change evidence/CLI
+sources). The model-free validation test checks fixture record integrity,
+referenced path existence and live no-candidate-adoption facts rather than
+current-tree byte equality.
 
 Seeded case source digests (frozen in the fixture; each case source is embedded there):
 | Case | Category | Violation | tsc expected exit | Source SHA-256 |
@@ -202,7 +211,7 @@ categories by policy, not as an executable/measured detector.
 - ESLint non-type-aware: `no-explicit-any` 1, `no-non-null-assertion` 1, `ban-ts-comment` 2, unsafe double cast 0; controls 0.
 - ESLint type-aware: all five categories 1 each (including `@typescript-eslint/no-unsafe-type-assertion`), controls 0.
 
-## Current strict-TypeScript corpus results (38 files)
+## Evaluation-baseline strict-TypeScript corpus results (38 files at `d5a10f6`)
 
 | Arm | Files scanned | Findings total | Findings by rule | Files with findings | Corpus exit |
 | --- | --- | --- | --- | --- | --- |
@@ -212,11 +221,14 @@ categories by policy, not as an executable/measured detector.
 | eslint-typescript | 38 | 0 | none | 0 | 0 |
 | eslint-typescript-typeaware | 38 | 84 | @typescript-eslint/no-unsafe-type-assertion × 84 | 12 | 1 |
 
-`src/**/*.ts` corpus file digests and aggregate are frozen in the fixture; the
-model-free test verifies them unchanged. Zero findings on the corpus for baseline
+`src/**/*.ts` corpus file digests and aggregate are frozen evaluation-baseline
+records in the fixture; later slices such as SPEC-0207 add `src/kernel/contracts/markdown.test.ts`
+(and SPEC-0208/0209 add/change modules), so the model-free test validates record
+integrity and path existence rather than current-tree equality. Zero findings on the
+evaluation-baseline corpus for baseline
 `tsc`, fast Oxlint and non-type-aware ESLint. `biome` and both type-aware arms
 report only assertion-rule findings (no explicit-any, non-null or ts-comment
-comments found in current src). Per-file counts are in the fixture
+comments found in the evaluation-baseline src). Per-file counts are in the fixture
 `evaluation_matrix.corpus.*.findings_by_file`.
 
 **Biome per-file (122 total, all `lint/nursery/noUnsafeTypeAssertion`):**
@@ -304,12 +316,13 @@ verbatim; no p95/statistical-significance/threshold/portable performance claim.
 
 - Temp work root `/private/var/folders/4y/djb3lgn91gl9t5hxytq19y600000gn/T/spec-0210-work` was removed with `rm -rf` after
   capture; the model-free test asserts the fixture-recorded temp dirs are absent.
-- No repository file outside the five declared SPEC-0210 files changed; repo input
-  digests in the fixture and the model-free test verify `package.json`,
-  `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`,
-  `.github/workflows/skills.yml`, `.githooks/pre-commit`, `docs/pipeline.md` and
-  the strict corpus are unchanged, with no candidate dependency/config/script/CI/
-  boundary leak and no candidate config or `node_modules` package in the repo.
+- At evaluation time no repository file outside the five declared SPEC-0210 files
+  changed; the fixture records the evaluation-baseline input/corpus digests at
+  `d5a10f6`, and the model-free test now validates those records' integrity, path
+  existence and live no-candidate-adoption facts (no candidate
+  dependency/config/script/CI/boundary leak and no candidate config or
+  `node_modules` package in the repo) without asserting current-tree byte equality
+  after later approved slices.
 - No adoption/config/CI/source/schema/policy/history/ADR edit, no tag/push, no paid
   or model draw.
 

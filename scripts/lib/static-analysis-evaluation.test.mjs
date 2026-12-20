@@ -5,8 +5,8 @@
 
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
-import { dirname, join, relative, resolve, sep } from "node:path"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 
@@ -17,16 +17,6 @@ const fixture = JSON.parse(readFileSync(join(ROOT, FIXTURE_REL), "utf8"))
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex")
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 const nonEmptyString = (v) => typeof v === "string" && v.trim().length > 0
-
-function walkAllTs(dir, base = dir) {
-  const out = []
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name)
-    if (entry.isDirectory()) out.push(...walkAllTs(full, base))
-    else if (entry.name.endsWith(".ts")) out.push(relative(base, full))
-  }
-  return out.sort().map((p) => p.split(sep).join("/"))
-}
 
 const candidateArms = () => fixture.candidate_manifest.filter((arm) => arm.kind === "candidate")
 const violationCases = () => fixture.seeded_cases.filter((c) => c.violation)
@@ -107,18 +97,24 @@ test("fixture declares pre-declared constraints, criteria, seeded cases and dige
   )
 })
 
-test("repo baseline input digests and corpus file digests match the current checkout", () => {
+test("repo baseline inputs and corpus records are internally consistent frozen evaluation snapshots", () => {
+  // The records were frozen at environment.base_commit; later approved slices
+  // may change those files or add source modules, so this validates record
+  // integrity and path existence rather than current-tree byte equality. The
+  // live no-candidate-adoption invariant is checked by the next test.
+  assert.match(fixture.environment.base_commit, /^[0-9a-f]{40}$/)
+  assert.ok(nonEmptyString(fixture.baseline_scope))
   assert.ok(Array.isArray(fixture.repo_inputs) && fixture.repo_inputs.length >= 9)
   const seen = new Set()
   for (const input of fixture.repo_inputs) {
-    assert.ok(nonEmptyString(input.path))
+    assert.ok(nonEmptyString(input.path) && !input.path.includes(".."))
     assert.ok(!seen.has(input.path))
     seen.add(input.path)
+    assert.ok(Number.isInteger(input.bytes) && input.bytes > 0, `invalid bytes ${input.path}`)
+    assert.match(input.sha256, /^[0-9a-f]{64}$/, `invalid sha256 ${input.path}`)
     const full = join(ROOT, input.path)
-    assert.ok(existsSync(full), `missing repo input ${input.path}`)
-    const buf = readFileSync(full)
-    assert.equal(buf.length, input.bytes, `byte length changed ${input.path}`)
-    assert.equal(sha256(buf), input.sha256, `digest changed ${input.path}`)
+    assert.ok(existsSync(full), `missing referenced repo input ${input.path}`)
+    assert.ok(statSync(full).isFile(), `repo input not a file ${input.path}`)
   }
   for (const required of [
     "package.json",
@@ -138,19 +134,19 @@ test("repo baseline input digests and corpus file digests match the current chec
   assert.equal(corpus.glob, "src/**/*.ts")
   assert.ok(Array.isArray(corpus.files) && corpus.files.length > 0)
   assert.equal(corpus.file_count, corpus.files.length)
-  const actualTs = walkAllTs(join(ROOT, "src"))
-  assert.deepEqual(actualTs, corpus.files.map((f) => f.path.slice("src/".length)))
-  let totalBytes = 0
-  let totalLines = 0
+  const corpusPaths = []
   for (const f of corpus.files) {
-    assert.ok(f.path.startsWith("src/") && !f.path.includes(".."))
-    const buf = readFileSync(join(ROOT, f.path))
-    assert.equal(buf.length, f.bytes, `corpus bytes changed ${f.path}`)
-    assert.equal(buf.toString("utf8").split("\n").length, f.lines, `corpus lines changed ${f.path}`)
-    assert.equal(sha256(buf), f.sha256, `corpus digest changed ${f.path}`)
-    totalBytes += f.bytes
-    totalLines += f.lines
+    assert.ok(f.path.startsWith("src/") && !f.path.includes("..") && !corpusPaths.includes(f.path))
+    corpusPaths.push(f.path)
+    assert.ok(Number.isInteger(f.bytes) && f.bytes > 0)
+    assert.ok(Number.isInteger(f.lines) && f.lines > 0)
+    assert.match(f.sha256, /^[0-9a-f]{64}$/)
+    assert.ok(existsSync(join(ROOT, f.path)), `missing referenced corpus input ${f.path}`)
+    assert.ok(statSync(join(ROOT, f.path)).isFile(), `corpus input not a file ${f.path}`)
   }
+  assert.deepEqual(corpusPaths, [...corpusPaths].sort())
+  const totalBytes = corpus.files.reduce((sum, f) => sum + f.bytes, 0)
+  const totalLines = corpus.files.reduce((sum, f) => sum + f.lines, 0)
   assert.equal(totalBytes, corpus.total_bytes)
   assert.equal(totalLines, corpus.total_lines)
   const aggregate = sha256(Buffer.from(corpus.files.map((f) => `${f.path}\n${f.sha256}\n`).join(""), "utf8"))

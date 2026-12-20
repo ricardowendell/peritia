@@ -20,6 +20,7 @@
     ],
     "note": "Constraints, criteria, seeded cases, candidate selection/rule mapping, exact pins determined from registry metadata and repo input digests were fixed before candidate detection/corpus/timing measurement; observed matrix/decision were appended after measurement and are derived from captured outputs. All temp installs were outside the repository and removed."
   },
+  "baseline_scope": "repo_inputs and corpus are frozen evaluation-time snapshots at environment.base_commit (d5a10f6d4f6310da3f941323ca4cf4852c67f267). Later approved V2.30.0 slices may legitimately change those files or add source modules; the model-free validation test checks fixture internal integrity, referenced path existence and live no-candidate-adoption facts, not current-tree byte equality.",
   "environment": {
     "evaluation_date": "2026-12-20",
     "base_commit": "d5a10f6d4f6310da3f941323ca4cf4852c67f267",

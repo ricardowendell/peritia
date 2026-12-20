@@ -125,12 +125,13 @@ no repository dependency/package/lockfile/config/CI/policy/source/history edit, 
 tag/push and no paid/model draw occurred.
 
 - **Frozen fixture:** `docs/analysis/architecture/static-analysis-fixtures.json`
-  (SHA-256 `07bedf2d493b4b1b7e885deedc6086ddaa44425bbf5012dde2c021b86be6a1ee`)
+  (SHA-256 `242f5e9ef61b4f76d251615e90544c1d9f7920f8d4516e2e60f034bb6dcf29c4`)
   freezes HC-1–HC-6, DC-1–DC-9, seven seeded cases (explicit-any, non-null-assertion,
   ts-ignore, ts-expect-error, unsafe-double-cast, clean-baseline, type-error-control)
-  with source digests, exact candidate/rule manifest, 12 repo input digests and the
-  38-file `src/**/*.ts` corpus digests/aggregate (`a0267718bd87e208b840369c0ccda784531d08e3350906c731b06d5eef97c1cf`),
-  plus observed matrix/decision recorded after measurement.
+  with source digests, exact candidate/rule manifest, 12 frozen evaluation-baseline
+  repo input digests and the evaluation-baseline 38-file `src/**/*.ts` corpus
+  digests/aggregate (`a0267718bd87e208b840369c0ccda784531d08e3350906c731b06d5eef97c1cf`) at
+  `d5a10f6`, plus observed matrix/decision recorded after measurement.
 - **Evaluation evidence:** `docs/evals/static-analysis-evaluation.md` records exact
   provisioning/metadata commands, candidate versions/licenses/engines/integrity/
   shasum/provenance/footprint, isolated temp dirs and cleanup, seeded/corpus results,
@@ -175,10 +176,11 @@ tag/push and no paid/model draw occurred.
   spec/ADR, exact pins, lint-only no-formatter/no-autofix config, runtime/archive
   exclusion and triage of the 84 pre-existing corpus findings before any gate.
 - **Model-free validation:** `scripts/lib/static-analysis-evaluation.test.mjs`
-  checks fixture schema/digests, repo-input/corpus digests, exact pins/metadata/
-  provisioning/closure completeness and cleanup, criteria/matrix/decision
-  consistency, referenced docs and repo-unchanged facts without invoking candidates,
-  npx, network or model/paid draws.
+  checks fixture schema/internal digests, frozen baseline record consistency and
+  referenced path existence, exact pins/metadata/provisioning/closure completeness
+  and cleanup, criteria/matrix/decision consistency, referenced docs and live
+  repo-unchanged/no-candidate-adoption facts without invoking candidates, npx,
+  network or model/paid draws.
 - **Verification (exact commands/results on this commit tree):**
   `node --test scripts/lib/static-analysis-evaluation.test.mjs` → exit 0, tests 6,
   pass 6, fail 0 (duration_ms 47.37 first run; 67.03 post-commit rerun). `node --test scripts/lib/*.test.mjs` → exit 0,
@@ -200,6 +202,14 @@ tag/push and no paid/model draw occurred.
   `selftest` → exit 0 (wall 1:34.64; includes eval check, 575 evals tests, 729 lib
   tests, 90 bootstrap tests, sensor parity 2/2, check-evidence). `git diff --check`
   → exit 0. Only the five declared files changed; worktree clean after commit.
+- **Post-merge compatibility amendment (SPEC-0210 follow-up commit):** the
+  evaluation baseline was frozen at `d5a10f6`; after SPEC-0207 (Wave 1 peer)
+  merged and changed package/check-catalog/workflow/hook/migration docs and added
+  `src/kernel/contracts/markdown.test.ts`, the validation test was scoped to
+  fixture record integrity, path existence and live no-candidate-adoption facts
+  rather than current-tree byte equality, and docs/evidence wording was scoped to
+  the evaluation baseline. No candidate adoption, dependency/config/source change
+  or evaluation result changed.
 - **Limits:** single macOS 27.2.1 arm64 / Apple M4 Max host, Node v24.22.3, 7 timing
   samples/scenario (no p95/memory/portable claim), registry metadata/audit observed
   at one time without signing/PKI/SBOM verification, no Linux/Windows local run,
