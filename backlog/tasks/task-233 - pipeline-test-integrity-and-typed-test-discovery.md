@@ -1,11 +1,10 @@
 ---
 id: TASK-233
-title: >-
-  pipeline: test integrity and typed test discovery
-status: To Do
+title: 'pipeline: test integrity and typed test discovery'
+status: Done
 assignee: []
 created_date: '2026-12-20T04:10:00Z'
-updated_date: '2026-12-20T04:10:00Z'
+updated_date: '2026-12-20T12:17:00Z'
 labels:
   - v2
   - pipeline
@@ -25,5 +24,5 @@ Origin: #91/#110 (V2.30.0 Wave 1; issue #110 unified model-free harness and #91 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0207 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; unwired suites and typed `.test.ts` tests are genuinely discovered and a failing typed test fails the gate with evidence recorded.
+- [x] #1 #1 SPEC-0207 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; unwired suites and typed `.test.ts` tests are genuinely discovered and a failing typed test fails the gate with evidence recorded.
 <!-- AC:END -->
