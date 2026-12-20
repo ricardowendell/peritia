@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0215
-spec_sha: 24b0be3efc5e08adbd604fa899aeb74711061d240b4e0915cf5187d06e62f4ab
-contract_sha: cd15ac57e11c36499e29292bdf84f2dd9c4c976fce6b70e51933811807e4614f
+spec_sha: 0ea69e8b55d51b0b90ef5d4aa3b09d589a92667c4adae8a5367c3f087b2fcbe1
+contract_sha: a263a56d277e2f031912108a4b8674e15a1d38f6a6cb3f647a3912bd308c1f76
 ---
 
 # Implementation Prompt: SPEC-0215 Preview release 1.1.0-preview.1 preparation and fresh readiness evidence
@@ -15,12 +15,13 @@ contract_sha: cd15ac57e11c36499e29292bdf84f2dd9c4c976fce6b70e51933811807e4614f
 - [required] [OB-1] The implementation MUST set `package.json` and `package-lock.json` root versions to exactly `1.1.0-preview.1` (without touching unrelated lock entries or dependencies), add a non-empty `CHANGELOG.md` section matching that exact version with accurate V2.31.0 changes and Keep-a-Changelog structure, and validate `v1.1.0-preview.1` through the existing release-archive tag/version/CHANGELOG validation. (source: SPEC-0215 OB-1).
 - [required] [OB-2] The implementation MUST update current canonical/consumer documentation and examples that assert the package version, CLI version output, release tag or archive filenames (at minimum `README.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/guides/release-archive.md`, `docs/guides/preview-release.md`) to `1.1.0-preview.1` / `v1.1.0-preview.1` truthfully while preserving the pre-existing `v1.0.0` tag as untouched historical state and making no published-release claim. (source: SPEC-0215 OB-2).
 - [required] [OB-3] The implementation MUST update `scripts/lib/release-archive.test.mjs`, `scripts/lib/consumer-smoke.test.mjs` and `scripts/lib/preview-release-readiness.test.mjs` expectations for the exact preview version/tag/CHANGELOG/filenames and keep their real negative/tamper/upgrade/rollback/cleanup assertions intact (temporary fixture versions unrelated to the repo package may stay as intentional temp cases). (source: SPEC-0215 OB-3).
-- [required] [OB-4] The implementation MUST re-run the deterministic archive build/verify/extract and isolated extracted-consumer dogfood from the final candidate tree and rewrite `docs/evals/preview-release-readiness.md` with exact commands/results/counts, current archive bytes/SHA-256/manifest/runtime-closure/package/CHANGELOG facts, dogfood journey at the preview version, negative-control outcome, timing samples and honest single-host/no-live-release limits; values must come from the final worktree, not the old 1.0.0 evidence. (source: SPEC-0215 OB-4).
-- [required] [OB-5] The implementation MUST update `docs/guides/preview-release.md` as the human-gated runbook for the `v1.1.0-preview.1` candidate: exact preconditions/commands/filenames/expected outputs, explicit Gate A/B/C/D human approval boundaries, warning never to move/reuse `v1.0.0`, rollback/withdrawal, evidence checklist and unverified live/admin/external items. (source: SPEC-0215 OB-5).
-- [required] [OB-6] The implementation MUST verify the candidate with the existing deterministic readiness/archive/consumer-smoke/CLI contract and declared repository gates (source: SPEC-0215 OB-6).
-- [required] [OB-7] but MUST NOT create, move, delete, push or locally tag `v1.1.0-preview.1` or `v1.0.0`, create/edit/publish a GitHub Release, trigger the release workflow, or claim live publication/external-consumer outcomes. (source: SPEC-0215 OB-7).
-- [required] [OB-8] The implementation MUST NOT change `.github/workflows/release.yml`, release archive format/allowlist/runtime dependency, dependencies/lock closure, production behavior, CLI contract files, policy, schema, skills, historical evidence/specs/ADRs or `docs/README.md` (source: SPEC-0215 OB-8).
-- [required] [OB-9] and MUST NOT edit files outside the declared list or leave temporary artifacts behind. (source: SPEC-0215 OB-9).
+- [required] [OB-4] The implementation MUST update `scripts/lib/dependency-baseline.test.mjs`'s real-repository baseline expectation for the new package version `1.1.0-preview.1` without weakening its negative fixture assertions. (source: SPEC-0215 OB-4).
+- [required] [OB-5] The implementation MUST re-run the deterministic archive build/verify/extract and isolated extracted-consumer dogfood from the final candidate tree and rewrite `docs/evals/preview-release-readiness.md` with exact commands/results/counts, current archive bytes/SHA-256/manifest/runtime-closure/package/CHANGELOG facts, dogfood journey at the preview version, negative-control outcome, timing samples and honest single-host/no-live-release limits; values must come from the final worktree, not the old 1.0.0 evidence. (source: SPEC-0215 OB-5).
+- [required] [OB-6] The implementation MUST update `docs/guides/preview-release.md` as the human-gated runbook for the `v1.1.0-preview.1` candidate: exact preconditions/commands/filenames/expected outputs, explicit Gate A/B/C/D human approval boundaries, warning never to move/reuse `v1.0.0`, rollback/withdrawal, evidence checklist and unverified live/admin/external items. (source: SPEC-0215 OB-6).
+- [required] [OB-7] The implementation MUST verify the candidate with the existing deterministic readiness/archive/consumer-smoke/CLI contract and declared repository gates (source: SPEC-0215 OB-7).
+- [required] [OB-8] but MUST NOT create, move, delete, push or locally tag `v1.1.0-preview.1` or `v1.0.0`, create/edit/publish a GitHub Release, trigger the release workflow, or claim live publication/external-consumer outcomes. (source: SPEC-0215 OB-8).
+- [required] [OB-9] The implementation MUST NOT change `.github/workflows/release.yml`, release archive format/allowlist/runtime dependency, dependencies/lock closure, production behavior, CLI contract files, policy, schema, skills, historical evidence/specs/ADRs or `docs/README.md` (source: SPEC-0215 OB-9).
+- [required] [OB-10] and MUST NOT edit files outside the declared list or leave temporary artifacts behind. (source: SPEC-0215 OB-10).
 
 ## Entities
 
