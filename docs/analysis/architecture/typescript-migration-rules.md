@@ -21,9 +21,10 @@ Pinned development tooling:
 runtime dependency requires an accepted exact-pin ADR; see ADR-0011).
 
 Inventory counts below are a **baseline snapshot** (SPEC-0192, updated for
-SPEC-0193's characterization test/fixture). Additive slices may add strict `.ts`
-modules (e.g. `src/cli/` in SPEC-0195), test modules, fixtures, boundary rules
-or ADR-approved runtime dependencies; the guardrail test enforces the baseline
+SPEC-0193's characterization test/fixture, SPEC-0195's `src/cli/` pilot and the
+SPEC-0198/SPEC-0199 typed activation modules/adapters). Additive slices may add
+strict `.ts` modules, test modules, fixtures, boundary rules or ADR-approved
+runtime dependencies; the guardrail test enforces the baseline
 modules/wrappers/debt edges/frozen corpora presence and exact legacy production
 `.mjs` counts, not frozen additive totals.
 
@@ -41,24 +42,50 @@ find skills -path '*/scripts/*' -type f | LC_ALL=C sort
 find evals -type f | wc -l
 ```
 
-### Maintained typed modules — 11 at baseline
+### Maintained typed modules — 11 SPEC-0192 baseline modules, 31 current
 
 `src/**/*.ts` is the complete `tsconfig.json` include (the only typed tree it
-covers). All 11 files are strict Node 24 native erasable TypeScript: 10 under
-`src/capabilities/<capability>/` and 1 under `src/kernel/`. There are no
-`.tsx`, `.mts`, `.cts` or `.test.ts` files under `src/`.
+covers). All 31 current files are strict Node 24 native erasable TypeScript:
+6 under `src/adapters/activation/` (SPEC-0199), 20 under
+`src/capabilities/<capability>/` (the 10 SPEC-0192 capability baseline files
+plus the 10 pure activation modules from SPEC-0198), 4 under `src/cli/`
+(SPEC-0195) and 1 under `src/kernel/`. There are no `.tsx`, `.mts`, `.cts` or
+`.test.ts` files under `src/`.
+
+The 11 SPEC-0192 baseline modules remain present (the guardrail test pins this
+subset) together with the additive typed modules:
 
 ```text
+src/adapters/activation/executor.ts
+src/adapters/activation/filesystem.ts
+src/adapters/activation/lock.ts
+src/adapters/activation/observation.ts
+src/adapters/activation/recovery.ts
+src/adapters/activation/state-store.ts
 src/capabilities/evidence/context.ts
 src/capabilities/evidence/store.ts
 src/capabilities/evidence/tdd-signature.ts
 src/capabilities/exploration/experiment-contract.ts
 src/capabilities/profiles/activation.ts
+src/capabilities/profiles/activation/apply-plan.ts
+src/capabilities/profiles/activation/contracts/backup.ts
+src/capabilities/profiles/activation/contracts/journal.ts
+src/capabilities/profiles/activation/contracts/lock.ts
+src/capabilities/profiles/activation/contracts/receipt.ts
+src/capabilities/profiles/activation/model.ts
+src/capabilities/profiles/activation/ownership.ts
+src/capabilities/profiles/activation/recovery.ts
+src/capabilities/profiles/activation/rollback-plan.ts
+src/capabilities/profiles/activation/safety-state.ts
 src/capabilities/profiles/builtins.ts
 src/capabilities/profiles/discovery.ts
 src/capabilities/profiles/first-run.ts
 src/capabilities/profiles/model.ts
 src/capabilities/profiles/resolver.ts
+src/cli/commands/capabilities.ts
+src/cli/errors.ts
+src/cli/main.ts
+src/cli/registry.ts
 src/kernel/contracts/markdown.ts
 ```
 
@@ -67,12 +94,16 @@ typed baseline: one analysis candidate
 (`docs/analysis/language-readiness/candidate.ts`, not production code and not
 typechecked by `tsconfig.json`) and 13 frozen evaluation-fixture `.ts` files
 under `evals/bootstrap-project-harness/fixtures/**` and
-`evals/implement-from-prompt/fixtures/**` (25 `.ts` files total in the checkout
-including the 11 under `src/`; dependency-cruiser excludes `/fixtures/` and
-`/templates/`). Ten of the 11 typed modules have direct production `.mjs`
-importers (17 production `.mjs` files import typed modules directly by `.ts`
-extension; tests also import them). `src/capabilities/profiles/builtins.ts` has
-no direct production `.mjs` importer; it is reached through typed
+`evals/implement-from-prompt/fixtures/**` (45 `.ts` files total in the checkout
+including the 31 under `src/`; dependency-cruiser excludes `/fixtures/` and
+`/templates/`). 17 production `.mjs` files import typed modules directly by
+`.ts` extension (the capability/experiment/profile/doctor/review scripts plus
+`scripts/lib/activation-io.mjs`, the other domain libraries and the
+`speccheck.mjs` wrapper); tests also import them. `src/capabilities/profiles/builtins.ts`
+and several internal pure/CLI/activation-adapter modules have no direct
+production `.mjs` importer; the activation adapters are reached through the
+`scripts/lib/activation-io.mjs` compatibility facade and internal adapter
+imports, and `builtins.ts` is reached through typed
 `resolver.ts`/`first-run.ts` and tests.
 
 ### Legacy maintained `.mjs` entry points and libraries — 108 production modules
@@ -237,19 +268,24 @@ src scripts bin skills/*/scripts`); it has no `build` script and no bundler.
     differences with 0 errors/warnings (verified by the guardrail test and
     `node scripts/check-catalog.mjs`).
 
-### Dependency-cruiser boundary rules — 9 strict `error` baseline rules
+### Dependency-cruiser boundary rules — 12 strict `error` rules
 
-`.dependency-cruiser.mjs` has 9 baseline rules, all `severity: "error"`, no warnings or
-ignore rules (later slices may add strict `error` rules such as CLI-only
-confinement; all rules must stay error severity). Options use the pinned `@swc/core` parser (`parser: "swc"`),
-`tsConfig.fileName: "tsconfig.json"`, and exclude tests (`.test.(mjs|js|ts)`),
-`/fixtures/`, `/templates/`, `evals/`, `docs/`, `backlog/`, `runs/`, `.lane/`,
-`.pdlc/` and `node_modules`.
+`.dependency-cruiser.mjs` has 12 rules, all `severity: "error"`, no warnings or
+ignore rules: the 9 SPEC-0192 baseline rules plus `capability-purity`
+(SPEC-0198), `cli-library-confinement` (ADR-0011) and `adapter-purity`
+(SPEC-0199), so there were 11 rules before the SPEC-0199 adapter rule. Options
+use the pinned `@swc/core` parser (`parser: "swc"`), `tsConfig.fileName:
+"tsconfig.json"`, and exclude tests (`.test.(mjs|js|ts)`), `/fixtures/`,
+`/templates/`, `evals/`, `docs/`, `backlog/`, `runs/`, `.lane/`, `.pdlc/` and
+`node_modules`.
 
 | Rule | Invariant |
 | --- | --- |
 | `kernel-purity` | `src/kernel/` imports no filesystem, process, git, network, OS, clock, randomness or model built-ins. |
 | `kernel-inward-only` | `src/kernel/` imports only `src/kernel/` modules plus the allowed deterministic built-ins (`crypto` / `node:crypto`); never capabilities, adapters, CLI, eval lab, scripts, bin or skills. |
+| `capability-purity` | `src/capabilities/` imports only typed capability modules, `src/kernel/` and the deterministic `crypto`/`node:crypto` built-in; never adapters, effects, CLI, eval lab, scripts, bin, skills or package dependencies. |
+| `cli-library-confinement` | The approved runtime dependency `commander` may be imported only from `src/cli/**`; kernel, capabilities, adapters, scripts, bin and skills may not import it. |
+| `adapter-purity` | `src/adapters/` effect adapters import only adapters, pure capabilities, `src/kernel/` and their explicit allowed Node built-ins (`crypto`, `fs`, `os`, `path`, `url`); never CLI, eval lab, scripts, bin, skills, package dependencies, child processes or network modules. |
 | `no-circular` | Production import graph has no cycles. |
 | `domain-no-eval-lab` | Non-lab `scripts/lib/` modules do not import `scripts/lib/evals/`; the two legacy debt modules are excluded from the generic rule and constrained per-edge below. |
 | `debt-eval-economics-lab` | `scripts/lib/eval-economics.mjs` may import only `evals/cache.mjs` and `evals/runcheck.mjs` from the lab. |

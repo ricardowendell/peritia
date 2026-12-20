@@ -282,12 +282,31 @@ test("activation modules match the frozen export surfaces, imports and file base
     "6e84c8b9f2c9daa91cfca08f942d2d0bb34125ab0ef86ccbd43602cf3e61b080",
   )
 
+  const historicalIo = historical.ioAdapter
+  assert.ok(historicalIo, "historical ioAdapter baseline must be preserved")
+  assert.equal(historicalIo.lines, 3874)
+  assert.equal(historicalIo.bytes, 132460)
+  assert.equal(
+    historicalIo.sha256,
+    "2fd814eeaf8d8be18d7a4721565ec1136d5d609a1bce77e97bb3dcf82bf3116b",
+  )
+  assert.equal(historicalIo.exportCount, 10)
+  assert.deepEqual(historicalIo.classes, [
+    "ActivationInputError",
+    "ActivationRevalidationError",
+  ])
+  assert.equal(historicalIo.functions.length, 8)
+
   const layout = fixture.baseline.layout
   assert.equal(layout.barrel, activationPath)
   assert.equal(layout.ioAdapter, ioPath)
+  assert.equal(layout.adapterDir, "src/adapters/activation")
   const activationFiles = activationModuleFiles("src/capabilities/profiles/activation")
   assert.equal(activationFiles.length, 10)
   assert.deepEqual(activationFiles, [...layout.pureModules].sort())
+  const adapterFiles = activationModuleFiles(layout.adapterDir)
+  assert.equal(adapterFiles.length, 6)
+  assert.deepEqual(adapterFiles, [...layout.adapterModules].sort())
 
   const activationBaseline = fileBaseline(activationPath)
   const bootstrapBaseline = fileBaseline(ioPath)
@@ -309,10 +328,30 @@ test("activation modules match the frozen export surfaces, imports and file base
     assert.deepEqual(importSpecifiers(actual.text), expected.imports, `${rel}: imports`)
   }
 
+  for (const rel of layout.adapterModules) {
+    const expected = fixture.baseline.modules[rel]
+    assert.ok(expected, `fixture baseline must declare adapter ${rel}`)
+    const actual = fileBaseline(rel)
+    assert.equal(actual.lines, expected.lines, `${rel}: lines`)
+    assert.equal(actual.bytes, expected.bytes, `${rel}: bytes`)
+    assert.equal(actual.sha256, expected.sha256, `${rel}: sha256`)
+    assert.deepEqual(importSpecifiers(actual.text), expected.imports, `${rel}: imports`)
+    assert.doesNotMatch(
+      actual.text,
+      /from\s+["'](?:\.\.\/){3,}(?:scripts|bin|skills|src\/cli)\//,
+      `${rel}: adapter must not import scripts, bin, skills or CLI`,
+    )
+  }
+
   assert.equal(bootstrapBaseline.lines, expectedIo.lines)
   assert.equal(bootstrapBaseline.bytes, expectedIo.bytes)
   assert.equal(bootstrapBaseline.sha256, expectedIo.sha256)
   assert.deepEqual(importSpecifiers(bootstrapBaseline.text), expectedIo.imports)
+  assert.doesNotMatch(
+    bootstrapBaseline.text,
+    /^export\s+(?:async\s+)?(?:class|function|const)\s/m,
+    "compatibility facade must re-export behavior, not own it",
+  )
 
   const frozenSurface = historical.activation
   const constants = frozenSurface.constants
@@ -328,11 +367,15 @@ test("activation modules match the frozen export surfaces, imports and file base
   assert.deepEqual(barrelSurface.types, types)
   assert.equal(barrelSurface.values.length + barrelSurface.types.length, 97)
 
-  const ioClasses = exportedNames(bootstrapBaseline.text, "class")
-  const ioFunctions = exportedNames(bootstrapBaseline.text, "function")
-  assert.deepEqual(ioClasses, expectedIo.classes)
-  assert.deepEqual(ioFunctions, expectedIo.functions)
+  const facadeSurface = reexportedNames(bootstrapBaseline.text)
+  const ioClasses = expectedIo.classes
+  const ioFunctions = expectedIo.functions
+  assert.deepEqual(facadeSurface.values, [...ioClasses, ...ioFunctions].sort())
+  assert.deepEqual(facadeSurface.types, [])
+  assert.equal(facadeSurface.values.length, 10)
   assert.equal(ioClasses.length + ioFunctions.length, 10)
+  assert.deepEqual(ioClasses, historicalIo.classes)
+  assert.deepEqual(ioFunctions, historicalIo.functions)
 
   assert.deepEqual(Object.keys(activation).sort(), fixture.baseline.runtimeExports[activationPath])
   assert.deepEqual(

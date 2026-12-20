@@ -76,6 +76,9 @@ const REQUIRED_COMPILER_OPTIONS = {
 const EXPECTED_RULES = [
   "kernel-purity",
   "kernel-inward-only",
+  "capability-purity",
+  "adapter-purity",
+  "cli-library-confinement",
   "no-circular",
   "domain-no-eval-lab",
   "debt-eval-economics-lab",
@@ -220,7 +223,7 @@ test("tsconfig retains strict Node 24 erasable flags and includes the maintained
   assert.equal(srcFiles.some((file) => !file.endsWith(".ts")), false)
   assert.equal(
     srcFiles.every((file) =>
-      /^src\/(capabilities|kernel|cli)\//.test(file),
+      /^src\/(capabilities|kernel|cli|adapters)\//.test(file),
     ),
     true,
   )
