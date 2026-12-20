@@ -1,9 +1,10 @@
 ---
 id: TASK-230
 title: 'architecture: minimal D3/D4/D5/D6/D8 diagram and architecture refresh'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-20T02:21:00Z'
 labels:
   - v2
   - architecture
@@ -24,5 +25,5 @@ Origin: #114 minimal diagram refresh coordinated with V2.29.0 (#120/#121; depend
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0204 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; D3/D4/D5/D6/D8 canonical sources/registry/accessibility docs-assurance and evidence updated truthfully with no code/policy change.
+- [x] #1 #1 SPEC-0204 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; D3/D4/D5/D6/D8 canonical sources/registry/accessibility docs-assurance and evidence updated truthfully with no code/policy change.
 <!-- AC:END -->
