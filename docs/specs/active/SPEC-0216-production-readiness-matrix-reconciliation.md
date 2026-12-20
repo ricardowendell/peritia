@@ -1,7 +1,7 @@
 ---
 id: SPEC-0216
 title: Production readiness matrix reconciliation with V2.31 evidence
-status: ready
+status: implemented
 priority: medium
 milestone: V2.31.0
 capabilities:
@@ -105,4 +105,8 @@ unverified. No product behavior or policy changes.
 
 ## Results
 
-Pending implementation in the dispatch worktree.
+Reconciled the matrix against base `349d55f4aa90d4d8a481cd795bd709de8f9a2076`;
+exact model-free measurements, historical corrections and unverified limits
+are in `docs/evals/readiness-reconciliation.md`. No production readiness,
+live CI/admin/publication or external outcome is claimed. Independent review
+and merge remain human gates.
