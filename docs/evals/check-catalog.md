@@ -45,22 +45,29 @@ preserved; the catalog now validates safe repo-relative test globs, rejects
 shell syntax in argv, quotes recursive glob arguments when rendering shell
 commands and rejects duplicate discovery of any test file. Discovery/wiring
 evidence and the failing-typed-test probe are in
-[`test-integrity.md`](test-integrity.md). The catalog is now 18 checks, 4
-profiles and 7 intentional differences.
+[`test-integrity.md`](test-integrity.md). Extended for `V2.31.0`
+(`SPEC-0212`/ADR-0014) with catalog check `code-lint`, package script
+`lint:code`, mandatory CI `npm run lint:code`, the exact dev-only
+`oxlint@1.98.0` + `oxlint-tsgolint@7.1.2000` pins and their 27-entry all-MIT
+dev closure metadata, and the `code-lint-baseline` intentional difference;
+lint-adoption evidence is in [`code-lint-adoption.md`](code-lint-adoption.md).
+The catalog is now 19 checks, 4 profiles and 8 intentional differences.
 
 Environment: macOS arm64, Node `v24.22.3`, npm `11.19.1`, TypeScript `7.0.2`
-(pinned dev tooling including dev-only `fast-check@5.0.1`/`pure-rand@8.4.2`
-and evaluation-only `@stryker-mutator/core@10.2.0` plus one exact pinned
-runtime dependency, `commander@15.1.0` MIT), package `agent-skills@1.0.0` from
-the worktree. `npm ci --ignore-scripts --no-audit --no-fund` installed 240
-packages (212 top-level + 28 nested; runtime `commander` plus pinned dev
-tooling); `node_modules/` is ignored and `package-lock.json` holds the exact
+(pinned dev tooling including dev-only `fast-check@5.0.1`/`pure-rand@8.4.2`,
+evaluation-only `@stryker-mutator/core@10.2.0`, and lint-only
+`oxlint@1.98.0`/`oxlint-tsgolint@7.1.2000` plus one exact pinned runtime
+dependency, `commander@15.1.0` MIT), package `agent-skills@1.0.0` from the
+worktree. `npm ci --ignore-scripts --no-audit --no-fund` installed 244 packages
+(216 top-level + 28 nested; runtime `commander` plus pinned dev tooling);
+`node_modules/` is ignored and `package-lock.json` holds the exact
 commander runtime entry
 (integrity preserved, no `dev: true`, root `dependencies` matching
-`package.json`) plus the dev-only fast-check/pure-rand and Stryker closure
-entries (`dev: true`; 271 lock entries including the root; the 187 Stryker
-additions are 161 unique package names, 166 unique `name@version` pairs and
-28 nested entries).
+`package.json`) plus the dev-only fast-check/pure-rand, Stryker and
+Oxlint/tsgolint closure entries (`dev: true`; 298 lock entries including the
+root; the 187 Stryker additions are 161 unique package names, 166 unique
+`name@version` pairs and 28 nested entries; the 27 Oxlint/tsgolint additions
+are 27 unique package names/versions, 0 nested, all MIT).
 
 ## Catalog, profiles and intentional differences
 
@@ -85,6 +92,7 @@ store), `full` (local complete deterministic gate), `ci` (GitHub Actions
 | `check-sensor-parity` | fast, full, ci, hook | required | read-only | 60s | docs-check-sensors |
 | `check-evidence` | full, hook | required | local-evidence-read | 120s | evidence |
 | `typecheck` | fast, full, ci | required | read-only | 120s | typescript-core |
+| `code-lint` | fast, full, ci | required | read-only | 120s | static-analysis |
 | `check-catalog` | fast, full, ci | required | read-only | 60s | pipeline |
 | `docs-check` | fast, full, ci | required | read-only | 60s | documentation |
 | `spec-check` | full, ci (via `check-changed-specs`) | required | read-only | 60s | pipeline |
@@ -101,8 +109,9 @@ never catalog checks or CI gates.
 `TOOL_PREREQUISITES` records the exact dependency inventory: `node: ">=24"`,
 `dependencies: { commander: "15.1.0" }` with `runtimeDependency` metadata
 (Commander, `15.1.0`, MIT, Node `>=22.12.0`, allowlisted self-contained archive
-closure + offline smoke) and six pinned `devDependencies` (`@stryker-mutator/core`,
-`@swc/core`, `@types/node`, `dependency-cruiser`, `fast-check`, `typescript`).
+closure + offline smoke) and eight pinned `devDependencies` (`@stryker-mutator/core`,
+`@swc/core`, `@types/node`, `dependency-cruiser`, `fast-check`, `oxlint`,
+`oxlint-tsgolint`, `typescript`).
 `devOnlyTooling.fast-check` records the exact `fast-check@5.0.1` dev pin,
 `pure-rand@8.4.2` transitive closure, MIT license, Node `>=22.12.0`, resolved
 tarball/integrity, ADR-0012 pointer, runtime/archive exclusion policy and
@@ -112,7 +121,13 @@ license, Node `>=22.0.0`, resolved tarball/integrity, observed provenance
 limits, 187 added dev-only lock entries (161 unique package names / 166 unique
 `name@version` pairs / 28 nested entries)/license summary/nested dev-only
 commander, ADR-0013 pointer, archive/runtime exclusion policy and
-no-automatic-adoption/no-mandatory-gate note. `validateCatalog` checks
+no-automatic-adoption/no-mandatory-gate note. `devOnlyTooling.oxlint` and
+`devOnlyTooling["oxlint-tsgolint"]` record the exact lint-only dev pins
+`oxlint@1.98.0` and `oxlint-tsgolint@7.1.2000`, MIT licenses, resolved
+tarballs/integrities, observed SLSA provenance v1/signature limits, the joint
+27-entry all-MIT dev-only closure (0 nested, optional platform bindings locked
+per platform), ADR-0014 pointer, runtime/archive exclusion and
+no-formatter/auto-fix/npx-fallback lint-only note. `validateCatalog` checks
 `package.json` `dependencies` and `devDependencies` against these exact pins
 and reports `package-drift` for missing, changed (including a range) or
 unexpected runtime/dev dependencies; `check-catalog.test.mjs` also checks the
@@ -128,8 +143,9 @@ staging; its effect remains `temp-fixture-write` with no npm/network in smoke.
 | --- | --- |
 | `check-evidence-local-only` | runs in local full/hook and pipeline `selftest`; absent from package scripts and CI workflow (no eval store) |
 | `spec-check-pr-only` | CI has no direct `spec-check` step; PR-only changed-spec step delegates to `check-changed-specs --base "$BASE_SHA"`; local pre-merge uses explicit `--base` |
-| `hook-subset` | `.githooks/pre-commit` keeps `set -e` and runs validate-skills, boundaries, eval-check, eval/sensor/bootstrap tests, the two newly wired standalone suites, the quoted recursive typed test glob and check-evidence; omits typecheck, catalog, docs assurance, release smoke, changed-spec and the inline CI third-party guard |
-| `legacy-aliases-preserved` | package `lint`, `selftest`, `typecheck`, `boundaries` keep their alias names and commands; `selftest` extends only with the wired standalone suites and quoted recursive typed glob, and only `check:catalog`, `release:check` and `docs:check` are added |
+| `hook-subset` | `.githooks/pre-commit` keeps `set -e` and runs validate-skills, boundaries, eval-check, eval/sensor/bootstrap tests, the two newly wired standalone suites, the quoted recursive typed test glob and check-evidence; omits typecheck, code-lint, catalog, docs assurance, release smoke, changed-spec and the inline CI third-party guard |
+| `legacy-aliases-preserved` | package `lint`, `selftest`, `typecheck`, `boundaries` keep their alias names and commands; `selftest` extends only with the wired standalone suites and quoted recursive typed glob, and only `check:catalog`, `release:check`, `docs:check` and `lint:code` are added |
+| `code-lint-baseline` | `code-lint` (`npm run lint:code`) is mandatory read-only type-aware lint-only baseline enforcement in fast/full/ci and CI; not wired into hook/selftest, keeps each existing finding explicit in `scripts/lib/fixtures/oxlint-baseline.json` without wildcard suppression, and adds no formatter, auto-fix or network fallback |
 | `ci-coverage-flag` | CI `eval-harness-tests` runs `node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs`; report only, no floor |
 | `paid-evals-local-only` | no `eval.mjs run` / `eval.mjs compare` / `inspect --judge` in workflow, package scripts, hook or pipeline gates |
 | `install-variants` | CI runs plain `npm ci`, hook installs only when `.bin/depcruise` is absent, pipeline `lint` uses `--silent` `npm ci` |
@@ -138,7 +154,9 @@ staging; its effect remains `temp-fixture-write` with no npm/network in smoke.
 
 | Command | Result |
 | --- | --- |
-| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (extended for SPEC-0207 safe-glob validation, duplicate-discovery rejection and standalone/typed-glob parity; green) |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0` (extended for SPEC-0207 safe-glob validation, duplicate-discovery rejection and standalone/typed-glob parity; SPEC-0212 catalog/count/code-lint parity scenarios green) |
+| `npm run lint:code` | exit 0 — `ok code lint — 85 findings across 50 files match 85 explicit baseline entries; 0 new, 0 stale` (SPEC-0212 current-tree re-measurement; historical SPEC-0210 baseline 84 findings/12 files at `d5a10f6`) |
+| `node --test scripts/lib/code-lint.test.mjs` | exit 0 — `tests 6`, `pass 6`, `fail 0` (real-tree pass, rule firing, clean fixture, new/stale/fingerprint drift, malformed baseline/config/tool-absence/no-npx and no-write/cleanup controls) |
 | `node --test scripts/check-staleness.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0` (previously unwired standalone suite, now catalog `staleness-tests`) |
 | `node --test skills/rust-luminary/scripts/scan.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` (previously unwired standalone suite, now catalog `rust-luminary-tests`) |
 | `node --test "src/**/*.test.ts"` | exit 0 — `tests 6`, `pass 6`, `fail 0` (recursive typed glob discovers `src/kernel/contracts/markdown.test.ts`, catalog `typed-tests`) |
@@ -151,7 +169,7 @@ staging; its effect remains `temp-fixture-write` with no npm/network in smoke.
 | `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 18 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings` |
 | `node scripts/check-catalog.mjs --json` | exit 0 — `ok: true`, `summary.errors: 0`, `summary.checks: 18`, `summary.profiles: 4`, `summary.intentionalDifferences: 7`, `findings: []` |
 | `node scripts/check-catalog.mjs --help` | exit 0 — usage text |
-| `npx tsc --noEmit` | exit 0 — `TypeScript: No errors found` (`SPEC-0206` rerun with pinned dev tooling) |
+| `npx tsc --noEmit` | exit 0 — empty stdout/stderr (0 bytes each, no errors; `SPEC-0212` re-observation with pinned dev tooling) |
 | `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (162 modules, 524 dependencies cruised)` (`SPEC-0206` current observed run; Stryker is test/config tooling not imported by src/scripts) |
 | `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 727`, `pass 727`, `fail 0`, `duration_ms 81853.357625` (SPEC-0207 re-observation including `test-integrity.test.mjs`, check-catalog and migration-rule tests) |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` (existing fixture warnings only), `No findings.` |
@@ -186,8 +204,10 @@ uses temporary fixture roots and in-memory catalog mutations (cleaned up in
 - repository parity: changed/removed package script (`package-drift`), changed
   or unexpected runtime dependency pin (`package-drift`, added for the SPEC-0195
   Commander pin), changed exact dev dependency range and unexpected dev
-  dependency (`package-drift`, added for the SPEC-0203 dev-only fast-check pin
-  and SPEC-0206 `@stryker-mutator/core` version drift), removed
+  dependency (`package-drift`, added for the SPEC-0203 dev-only fast-check pin,
+  SPEC-0206 `@stryker-mutator/core` version drift and SPEC-0212 `lint:code`
+  script drift), removed/missing or `continue-on-error` `lint:code` workflow
+  step (`workflow-drift`), removed
   or `continue-on-error` workflow step (`workflow-drift`), missing required
   `release` smoke step and `release:check` script drift (`workflow-drift`/
   `package-drift`), missing docs-assurance workflow step, `continue-on-error`
@@ -246,9 +266,14 @@ argv (no shell). It exits 1 on any failing spec, 2 on usage/invalid-base/git
 errors, and 0 with an explicit message for a valid base with no changed specs.
 It reuses `scripts/spec-check.mjs` and duplicates none of its logic.
 
-`package.json` only gains `"check:catalog": "node scripts/check-catalog.mjs"`,
-(for `SPEC-0184`) `"release:check": "node scripts/check-consumer-smoke.mjs"`
-and (for `SPEC-0186`) `"docs:check": "node scripts/check-docs-assurance.mjs"`.
+`package.json` gains `"check:catalog": "node scripts/check-catalog.mjs"`,
+(for `SPEC-0184`) `"release:check": "node scripts/check-consumer-smoke.mjs"`,
+(for `SPEC-0186`) `"docs:check": "node scripts/check-docs-assurance.mjs"` and
+(for `SPEC-0212`/ADR-0014) `"lint:code": "node scripts/check-code-lint.mjs"`
+plus the exact dev-only `oxlint@1.98.0`/`oxlint-tsgolint@7.1.2000` pins.
+`.github/workflows/skills.yml` adds the mandatory `npm run lint:code` validate
+step without `continue-on-error` (`SPEC-0212`); `.githooks/pre-commit` and
+`docs/pipeline.md` are unchanged by `SPEC-0212` (intentional difference).
 The SPEC-0207 extension changes only the body of the existing `selftest`
 script: it appends `node --test scripts/check-staleness.test.mjs`,
 `node --test skills/rust-luminary/scripts/scan.test.mjs` and the quoted
@@ -289,8 +314,10 @@ checks are recorded in [`release-archive.md`](release-archive.md).
   pending until the branch is pushed and observed.
 - **Linux-only current workflow.** `.github/workflows/skills.yml` pins
   `ubuntu-24.04` / Node 24; there is no macOS/Windows matrix, caching, coverage
-  floor/ratchet, lint/format ratchet, Dependabot or ruleset/branch-protection
-  change in this slice. The separate `v*`-tag-triggered
+  floor/ratchet, formatter/format ratchet, Dependabot or ruleset/branch-protection
+  change in this slice. The `SPEC-0212` lint gate is lint-only against an
+  explicit baseline and is verified locally on macOS arm64; the Linux CI step
+  is wired statically and remains unobserved until push. The separate `v*`-tag-triggered
   `.github/workflows/release.yml` draft-release workflow is statically tested
   in `scripts/lib/consumer-smoke.test.mjs` and recorded in
   [`release-archive.md`](release-archive.md), not a live CI/publication run.

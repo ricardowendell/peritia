@@ -44,15 +44,15 @@ find skills -path '*/scripts/*' -type f | LC_ALL=C sort
 find evals -type f | wc -l
 ```
 
-### Maintained typed modules — 11 SPEC-0192 baseline modules, 48 current
+### Maintained typed modules — 11 SPEC-0192 baseline modules, 50 current
 
 `src/**/*.ts` is the complete `tsconfig.json` include (the only typed tree it
-covers). All 48 current files are strict Node 24 native erasable TypeScript:
+covers). All 50 current files are strict Node 24 native erasable TypeScript:
 9 under `src/adapters/` (6 activation + 3 evidence), 33 under
 `src/capabilities/<capability>/` (the 10 SPEC-0192 capability baseline files
 plus the 10 pure activation modules from SPEC-0198, 4 later evidence modules,
 the 8 SPEC-0208 project-local context decomposition modules and the SPEC-0208
-typed decomposition test), 4 under `src/cli/` (SPEC-0195) and 2 under
+typed decomposition test), 6 under `src/cli/` (SPEC-0195 and later CLI modules) and 2 under
 `src/kernel/` (the pure contracts parser plus SPEC-0207's first typed test).
 There are no `.tsx`, `.mts` or `.cts` files under `src/`; the two
 `.test.ts` files there are `src/capabilities/evidence/context-decomposition.test.ts`
@@ -118,8 +118,8 @@ typed baseline: one analysis candidate
 (`docs/analysis/language-readiness/candidate.ts`, not production code and not
 typechecked by `tsconfig.json`) and 13 frozen evaluation-fixture `.ts` files
 under `evals/bootstrap-project-harness/fixtures/**` and
-`evals/implement-from-prompt/fixtures/**` (62 `.ts` files total in the checkout
-including the 48 under `src/`; dependency-cruiser excludes `/fixtures/` and
+`evals/implement-from-prompt/fixtures/**` (64 `.ts` files total in the checkout
+including the 50 under `src/`; dependency-cruiser excludes `/fixtures/` and
 `/templates/`). 19 production `.mjs` files import or re-export typed modules
 statically by `.ts` extension (the capability/experiment/profile/doctor/review
 scripts plus `scripts/lib/activation-io.mjs`, the other domain libraries and
@@ -133,22 +133,22 @@ production `.mjs` importer; the activation adapters are reached through the
 imports, and `builtins.ts` is reached through typed
 `resolver.ts`/`first-run.ts` and tests.
 
-### Legacy maintained `.mjs` entry points and libraries — 108 production modules
+### Legacy maintained `.mjs` entry points and libraries — 109 production modules
 
 | Surface | Count | Notes |
 | --- | --- | --- |
 | `bin/peritia.mjs` | 1 | Thin static CLI dispatcher/help wrapper; no business rules. |
-| Top-level `scripts/*.mjs` (non-test CLIs/adapters) | 48 | Legacy CLIs and effect adapters remain authoritative until migrated behind a thin wrapper. |
+| Top-level `scripts/*.mjs` (non-test CLIs/adapters) | 49 | Legacy CLIs and effect adapters remain authoritative until migrated behind a thin wrapper; includes SPEC-0212's `check-code-lint.mjs` lint gate. |
 | Top-level `scripts/lib/*.mjs` (non-test) | 35 | Domain, contract and effect-adapter modules; includes the `tdd-signature.mjs` compatibility wrapper. |
 | `scripts/lib/evals/*.mjs` (non-test lab) | 24 | Isolated evaluation lab; includes the `speccheck.mjs` wrapper with remaining lab logic. |
-| **Total repo-side legacy production `.mjs`** | **108** | `1 + 48 + 35 + 24`; no bulk `.mjs` conversion is authorized. |
+| **Total repo-side legacy production `.mjs`** | **109** | `1 + 49 + 35 + 24`; no bulk `.mjs` conversion is authorized. |
 
-Top-level `scripts/*.mjs` non-test entry points/adapters (48):
+Top-level `scripts/*.mjs` non-test entry points/adapters (49):
 
 ```text
 activation-apply.mjs activation-rollback.mjs adr-transaction.mjs audit-eval-economics.mjs
 backlog-comment.mjs capability-discovery.mjs capability-profile.mjs check-capability-transparency.mjs
-check-catalog.mjs check-changed-specs.mjs check-consumer-smoke.mjs check-controlled-language.mjs
+check-catalog.mjs check-changed-specs.mjs check-code-lint.mjs check-consumer-smoke.mjs check-controlled-language.mjs
 check-correction-corpus.mjs check-decision-corpus.mjs check-decision-replay.mjs check-discovery-protocol.mjs
 check-docs-assurance.mjs check-eval-run.mjs check-evidence.mjs check-prose.mjs check-review-gate.mjs
 check-sensor-parity.mjs check-staleness.mjs check-tdd-signature.mjs classify-eval.mjs compress-eval.mjs
@@ -194,19 +194,19 @@ result.mjs runcheck.mjs runs.mjs schedule.mjs speccheck.mjs transcript.mjs verdi
 `bin/peritia.mjs` is the thin static CLI entry path over existing legacy
 `scripts/*.mjs` operations, not a business-rule module.
 
-### Test modules — 96 wired `.test.mjs`, 2 frozen fixture `.test.mjs` plus 2 discovered `.test.ts`
+### Test modules — 100 wired `.test.mjs`, 2 frozen fixture `.test.mjs` plus 2 discovered `.test.ts`
 
 | Surface | Count | Discovery |
 | --- | --- | --- |
-| `scripts/lib/*.test.mjs` (top-level, including this slice's guardrail, SPEC-0193's characterization test and SPEC-0207's `test-integrity.test.mjs`) | 59 | `node --test scripts/lib/*.test.mjs` in selftest/hook/CI and catalog `lib-tests`. |
+| `scripts/lib/*.test.mjs` (top-level, including this slice's guardrail, SPEC-0193's characterization test, SPEC-0207's `test-integrity.test.mjs` and SPEC-0212's `code-lint.test.mjs`) | 63 | `node --test scripts/lib/*.test.mjs` in selftest/hook/CI and catalog `lib-tests`. |
 | `scripts/lib/evals/*.test.mjs` | 26 | `node --test scripts/lib/evals/*.test.mjs` in selftest/hook; CI adds `--experimental-test-coverage` (report only). |
 | `scripts/check-staleness.test.mjs` | 1 | `node --test scripts/check-staleness.test.mjs` in package selftest, pre-commit hook, CI validate job and catalog `staleness-tests` (wired by SPEC-0207; previously undiscovered). |
 | `skills/bootstrap-project-harness/scripts/*.test.mjs` | 9 | `node --test skills/bootstrap-project-harness/scripts/*.test.mjs` in selftest/hook/CI and catalog `bootstrap-tests`. |
 | `skills/rust-luminary/scripts/scan.test.mjs` | 1 | `node --test skills/rust-luminary/scripts/scan.test.mjs` in package selftest, pre-commit hook, CI validate job and catalog `rust-luminary-tests` (wired by SPEC-0207; previously undiscovered). |
 | `src/**/*.test.ts` (currently `src/capabilities/evidence/context-decomposition.test.ts`, `src/kernel/contracts/markdown.test.ts`) | 2 | Quoted `node --test "src/**/*.test.ts"` in package selftest, pre-commit hook, CI validate job and catalog `typed-tests`; Node 24 expands `**` recursively and strips types natively (SPEC-0207; additive decomposition test SPEC-0208). |
-| **Total wired `.mjs` test modules** | **96** | Every one of these tracked `.test.mjs` suites is matched by a configured package/hook/CI/catalog gate; no gate-tracked standalone test remains unwired. |
+| **Total wired `.mjs` test modules** | **100** | Every one of these tracked `.test.mjs` suites is matched by a configured package/hook/CI/catalog gate; no gate-tracked standalone test remains unwired. |
 
-`git ls-files '*.test.mjs'` lists **98** tracked files: these 96 wired suites
+`git ls-files '*.test.mjs'` lists **102** tracked files: these 100 wired suites
 plus 2 frozen bootstrap fixture copies
 (`evals/bootstrap-project-harness/fixtures/14/test/index.test.mjs` and
 `evals/bootstrap-project-harness/fixtures/15/test/index.test.mjs`), which are
@@ -239,13 +239,13 @@ remain self-contained: no repository-only imports (`scripts/`, `src/`, `bin/`,
 | --- | --- | --- |
 | `evals/` files | 514 | 17 `cases.md`, 493 fixture files (including 2 `.test.ts` + 10 `.test.js` fixture inputs), 4 workspace/baseline inputs; plus 137 parsed cases (135 runnable, 2 manual; 135 fixtures staged) at baseline. Frozen corpus; do not rewrite fixtures or historical digests. |
 | `contracts/**/fixtures/` | 22 | Frozen contract fixtures under `contracts/evidence/fixtures/` and `contracts/review/fixtures/`. |
-| `scripts/lib/fixtures/*.json` | 11 | Frozen contract/fixture data for model-free tests (includes SPEC-0193's `activation-characterization.json` and later contract/mutation/property fixtures). |
+| `scripts/lib/fixtures/*.json` | 12 | Frozen contract/fixture data for model-free tests (includes SPEC-0193's `activation-characterization.json`, later contract/mutation/property fixtures and SPEC-0212's explicit `oxlint-baseline.json`). |
 | `scripts/lib/evals/fixtures/stream.jsonl` | 1 | Frozen event transcript fixture. |
 | Skill baseline fixtures | 6 | `skills/bootstrap-project-harness/scripts/fixtures/*.json`. |
 | Tracked `runs/` records | 252 | Historical pdlc run provenance; never rewritten. |
-| `docs/evals/` files | 198 | 170 markdown evidence pages (including SPEC-0207's `test-integrity.md`, SPEC-0208's `evidence-context-decomposition.md` and SPEC-0210's `static-analysis-evaluation.md`) plus 28 other evidence/experiment inputs; historical evidence is provenance (the docs-assurance scope exempts `docs/evals/**`). |
-| `docs/specs/` markdown | 211 | Historical/active specs; durable record, not a typed source tree. |
-| `docs/decisions/` markdown | 14 | 13 ADRs (`ADR-0001`..`ADR-0013`) plus `README.md`; ADR record (supersede with new ADRs, never rewrite accepted history). |
+| `docs/evals/` files | 201 | 173 markdown evidence pages (including SPEC-0207's `test-integrity.md`, SPEC-0208's `evidence-context-decomposition.md`, SPEC-0210's `static-analysis-evaluation.md` and SPEC-0212's `code-lint-adoption.md`) plus 28 other evidence/experiment inputs; historical evidence is provenance (the docs-assurance scope exempts `docs/evals/**`). |
+| `docs/specs/` markdown | 216 | Historical/active specs; durable record, not a typed source tree. |
+| `docs/decisions/` markdown | 15 | 14 ADRs (`ADR-0001`..`ADR-0014`) plus `README.md`; ADR record (supersede with new ADRs, never rewrite accepted history). |
 
 ### Generated/template surfaces
 
@@ -296,6 +296,12 @@ src scripts bin skills/*/scripts`); it has no `build` script and no bundler.
   - `typecheck` — `model-free`, `required`, profiles `fast`/`full`/`ci` (not
     `hook`), argv `["tsc","--noEmit"]`, owner `typescript-core`, file
     `tsconfig.json`, effect `read-only`.
+  - `code-lint` — `model-free`, `required`, profiles `fast`/`full`/`ci` (not
+    `hook` or `selftest`), argv `["node","scripts/check-code-lint.mjs"]`
+    (`npm run lint:code` in CI), owner `static-analysis`, files
+    `.oxlintrc.json`, `scripts/check-code-lint.mjs`,
+    `scripts/lib/fixtures/oxlint-baseline.json` and
+    `scripts/lib/code-lint.test.mjs`, effect `read-only` (ADR-0014).
   - `staleness-tests`, `rust-luminary-tests` and `typed-tests` — `model-free`,
     `required`, profiles `full`/`ci`/`hook`, `temp-fixture-write`; exact argv
     `node --test scripts/check-staleness.test.mjs`,
@@ -307,7 +313,7 @@ src scripts bin skills/*/scripts`); it has no `build` script and no bundler.
     `npm run --silent boundaries`; `selftest` stays dependency-free and
     includes test/sensor/eval checks, not `typecheck`/`boundaries`; the
     pre-commit hook includes `boundaries` but not `typecheck` yet.
-  - Catalog parity reports 18 checks, 4 profiles and 7 intentional
+  - Catalog parity reports 19 checks, 4 profiles and 8 intentional
     differences with 0 errors/warnings (verified by the guardrail test and
     `node scripts/check-catalog.mjs`).
 
@@ -402,9 +408,19 @@ allowlists).
   precedent; test fixtures may remain `.mjs` unless intentionally migrated.
   If an existing wrapper must preserve a legacy API, keep the escape at the
   thin compatibility seam rather than spreading it into new domain code.
-- These escape-hatch rules are review-checked; `tsc` enforces the strict
-  compiler flags and erasable syntax, not the stylistic prohibition itself
-  (do not claim an automated rejection that does not exist).
+- These escape-hatch rules are lint-enforced by the adopted dev-only
+  type-aware Oxlint gate (`ADR-0014`/`SPEC-0212`, `npm run lint:code`):
+  `.oxlintrc.json` enables only the declared lint-only rules
+  (`typescript/no-explicit-any`, `typescript/no-non-null-assertion`,
+  `typescript/no-unsafe-type-assertion`, `typescript/ban-ts-comment`) with all
+  rule categories disabled, no formatter and no auto-fix/`--fix`/`--write`.
+  Existing findings are an explicit fingerprinted baseline (85 findings across
+  16 files on the SPEC-0212 tree; historical SPEC-0210 baseline 84 across 12
+  files at `d5a10f6`); new or changed findings and stale baseline entries fail.
+  `tsc` still enforces only the strict compiler flags and erasable syntax, not
+  the stylistic prohibition itself; removing the 85 baselined assertions is
+  separate remediation debt, and judgment about a safer type guard remains
+  review work (do not claim automatic rejection beyond the declared rules).
 
 ### 4. Tests, placement and discovery
 
@@ -470,19 +486,25 @@ the inventory above and its guardrail test keep the baseline explicit.
 
 | Kind | Current baseline | Owner | Reason | Removal / exit condition |
 | --- | --- | --- | --- | --- |
-| Legacy maintained `.mjs` | 108 production `.mjs` modules (48 top-level CLIs/adapters, 35 `scripts/lib`, 24 eval-lab, 1 `bin/peritia.mjs`) | Capability/architecture maintainers | ADR-0007/SPEC-0125 retained Node ESM/`.mjs` baseline; shared code migrates incrementally. | Migrate one coherent slice behind a thin wrapper with old/new parity; no bulk conversion. |
+| Legacy maintained `.mjs` | 109 production `.mjs` modules (49 top-level CLIs/adapters, 35 `scripts/lib`, 24 eval-lab, 1 `bin/peritia.mjs`) | Capability/architecture maintainers | ADR-0007/SPEC-0125 retained Node ESM/`.mjs` baseline; shared code migrates incrementally. | Migrate one coherent slice behind a thin wrapper with old/new parity; no bulk conversion. |
 | Compatibility wrapper | 2 (`scripts/lib/tdd-signature.mjs`, `scripts/lib/evals/speccheck.mjs`) | Capability/kernel owner + architecture | Preserve existing legacy module paths and exports during migration. | Retire when all callers import the typed owner directly and export/behavior parity is recorded; keep behavior unchanged until then. |
 | Portable skill | 17 non-test helpers (7 `.mjs` + 10 `.py`) under `skills/*/scripts/` | Skill owner + architecture | Distributed skill directories must stay self-contained and work outside the checkout. | Change only with the skill owner via an explicit packaging/adapter decision; never import repository paths. |
-| Frozen corpus/fixture | 514 `evals/` files (17 cases + 493 fixtures), 22 contract fixtures, 11 `scripts/lib/fixtures`, 1 stream fixture, 6 skill fixtures, 252 tracked `runs/` files, historical `docs/evals`/`docs/specs`/`docs/decisions` | Eval-harness/evidence/capability owners | Historical provenance and fixtures are immutable evidence; rehashing or rewriting destroys meaning. | Replace only by explicit new spec/ADR preserving provenance; tests use temp copies; fixtures stay `.mjs`/JSON unless intentionally migrated. |
+| Frozen corpus/fixture | 514 `evals/` files (17 cases + 493 fixtures), 22 contract fixtures, 12 `scripts/lib/fixtures`, 1 stream fixture, 6 skill fixtures, 252 tracked `runs/` files, historical `docs/evals`/`docs/specs`/`docs/decisions` | Eval-harness/evidence/capability owners | Historical provenance and fixtures are immutable evidence; rehashing or rewriting destroys meaning. | Replace only by explicit new spec/ADR preserving provenance; tests use temp copies; fixtures stay `.mjs`/JSON unless intentionally migrated. |
 | Generated/template | 46 bootstrap template files, 3 issue templates, 1 PR template; 0 committed emit/build outputs | Bootstrap/docs maintainers | Consuming-project template content or repository templates, not Peritia runtime modules; no build output exists. | Regenerate/update in the owning skill/docs change; never treat templates as typechecked source or add a build step for them. |
 
 Deferred decisions (not adopted here, no silent expansion):
 
-- **Biome / lint / format:** remains deferred per the `SPEC-0153` pilot result
-  ([`docs/evals/architecture-tooling.md`](../../evals/architecture-tooling.md)):
-  Biome 2.6.11 was evaluated and not adopted because its default formatting
-  conflicts with repository style and `tsc --noEmit` supplies the needed type
-  check. No Biome config/dependency or bulk formatting.
+- **Biome / ESLint / formatter:** remain not adopted per the `SPEC-0153` pilot
+  result ([`docs/evals/architecture-tooling.md`](../../evals/architecture-tooling.md))
+  and the `SPEC-0210` evaluation
+  ([`docs/analysis/architecture/static-analysis-evaluation.md`](../architecture/static-analysis-evaluation.md)):
+  Biome 2.6.11 failed coverage/noise criteria and its `check` includes
+  formatting; ESLint 10.17.0 + typescript-eslint 8.76.0 failed TypeScript 7
+  peer compatibility and is heavier. `SPEC-0212`/`ADR-0014` adopts only the
+  exact-pinned dev-only lint-only type-aware Oxlint gate (`npm run lint:code`)
+  for the four declared escape-hatch rules with an explicit fingerprinted
+  baseline; no Biome/ESLint config/dependency, formatter, auto-fix,
+  `--fix`/`--write` or bulk formatting is authorized.
 - **Property/mutation testing (#123):** remains a separate deferred decision;
   no property framework or mutation tool is added.
 - **Coverage and arbitrary quotas:** no coverage floor, line/function quota or
@@ -500,10 +522,10 @@ Deferred decisions (not adopted here, no silent expansion):
 | Catalog/package/CI/hook/pipeline wiring parity and packages pinned | Executable: `node scripts/check-catalog.mjs` (`npm run check:catalog`, catalog required fast/full/ci; CI) plus guardrail assertions. |
 | Test discovery and coverage of tracked suites | Executable: package `selftest`, pre-commit hook, CI `validate` and catalog `lib-tests`/`staleness-tests`/`rust-luminary-tests`/`typed-tests`; `test-integrity.test.mjs` proves non-vacuous discovery and a failing typed fixture exits nonzero. |
 | Model-free unit/harness tests and native Node 24 `.ts` execution | Executable: `node --test` suites (including quoted recursive `src/**/*.test.ts`) and direct Node 24 import/execution; no build. |
-| No new `any`, `@ts-ignore`/`@ts-expect-error`, non-null or `as` escapes; explicit boundary validation/discriminated unknown states | Review-only convention (not enforced by `tsc`; explicitly not faked in the guardrail test). |
+| No new `any`, `@ts-ignore`/`@ts-expect-error`, non-null or `as` escapes; explicit boundary validation/discriminated unknown states | Executable rules: `npm run lint:code` (catalog required fast/full/ci; CI mandatory; not hook/selftest) runs type-aware Oxlint lint-only `.oxlintrc.json` over `src/**/*.ts` against the explicit fingerprinted baseline (85 current findings across 16 files; historical 84/12 at `d5a10f6`); new/changed findings or stale entries fail closed, no formatter/auto-fix. `tsc` itself still does not reject them; baseline rationale quality and choosing a type guard remain review work. |
 | Coherent-slice migration, thin-wrapper parity, no behavior+typing change in one move, stop/rollback protocol | Review-only change discipline backed by required evidence; not a gate. |
-| Exception taxonomy/owner/removal accuracy and future CLI-only library confinement | Review-checked; inventory/config consistency is guarded, but new unsupported conventions are not automatically rejected beyond the existing import rules. |
-| Runtime value purity beyond import-graph rules, template/fixture immutability, deferred Biome/lint/property/coverage decisions | Review-only (some module-specific purity source tests exist, but there is no global analyzer). |
+| Exception taxonomy/owner/removal accuracy and future CLI-only library confinement | Review-checked; inventory/config consistency is guarded, but new unsupported conventions are not automatically rejected beyond the existing import/lint rules. |
+| Runtime value purity beyond import-graph rules, template/fixture immutability, deferred Biome/ESLint/formatter/property/coverage decisions | Review-only (some module-specific purity source tests exist, but there is no global analyzer); the adopted Oxlint gate is lint-only and makes no semantic/formatter/security claim. |
 
 ## Related records
 
@@ -517,6 +539,11 @@ Deferred decisions (not adopted here, no silent expansion):
   — this baseline slice.
 - [`docs/evals/typescript-migration-rules.md`](../../evals/typescript-migration-rules.md)
   — commands, observed results, fixture outcomes and limits.
+- [`ADR-0014`](../../decisions/ADR-0014-type-aware-oxlint-dev-only-adoption.md)
+  — approved dev-only lint-only Oxlint adoption and explicit baseline.
+- [`docs/evals/code-lint-adoption.md`](../../evals/code-lint-adoption.md) —
+  SPEC-0212 commands, current/historical finding counts, baseline triage and
+  negative-control evidence.
 - [`docs/evals/test-integrity.md`](../../evals/test-integrity.md) — SPEC-0207
   wiring commands, counts, failing-typed-test probe and limits.
 - [`docs/evals/architecture-tooling.md`](../../evals/architecture-tooling.md)

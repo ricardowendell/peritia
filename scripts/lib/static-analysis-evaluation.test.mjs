@@ -414,7 +414,7 @@ test("evaluation matrix is consistent with seeded cases, corpus inputs, timing a
   assert.ok(Array.isArray(decision.stop_refine_criteria) && decision.stop_refine_criteria.length >= 3)
 })
 
-test("referenced docs exist and repository package/config/CI/boundary surfaces remain unchanged", () => {
+test("historical SPEC-0210 record stays intact while the live tree matches approved ADR-0014 adoption exactly", () => {
   assert.ok(Array.isArray(fixture.referenced_files) && fixture.referenced_files.length >= 5)
   for (const rel of fixture.referenced_files) {
     const full = join(ROOT, rel)
@@ -442,6 +442,16 @@ test("referenced docs exist and repository package/config/CI/boundary surfaces r
     assert.ok(evidence.includes(needle), `evidence missing metadata needle ${needle}`)
   }
 
+  // Approved ADR-0014 adoption: accepted authority and exact dev-only pins.
+  const adrRel = "docs/decisions/ADR-0014-type-aware-oxlint-dev-only-adoption.md"
+  const adr = readFileSync(join(ROOT, adrRel), "utf8")
+  assert.match(adr, /- \*\*Status:\*\* Accepted/)
+  assert.match(adr, /oxlint@1\.98\.0/)
+  assert.match(adr, /oxlint-tsgolint@7\.1\.2000/)
+  const decisionsIndex = readFileSync(join(ROOT, "docs/decisions/README.md"), "utf8")
+  assert.match(decisionsIndex, /ADR-0014-type-aware-oxlint-dev-only-adoption\.md/)
+  assert.match(decisionsIndex, /ADR-0014[^\n]*\| Accepted \|/)
+
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"))
   assert.deepEqual(pkg.dependencies, { commander: "15.1.0" })
   assert.deepEqual(pkg.devDependencies, {
@@ -450,14 +460,89 @@ test("referenced docs exist and repository package/config/CI/boundary surfaces r
     "@types/node": "24.19.5",
     "dependency-cruiser": "18.9.1",
     "fast-check": "5.0.1",
-    "typescript": "7.0.2",
+    oxlint: "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    typescript: "7.0.2",
   })
-  assert.deepEqual(Object.keys(pkg.scripts).sort(), ["boundaries", "check:catalog", "docs:check", "lint", "release:check", "selftest", "typecheck"])
+  assert.deepEqual(Object.keys(pkg.scripts).sort(), [
+    "boundaries",
+    "check:catalog",
+    "docs:check",
+    "lint",
+    "lint:code",
+    "release:check",
+    "selftest",
+    "typecheck",
+  ])
+  assert.equal(pkg.scripts["lint:code"], "node scripts/check-code-lint.mjs")
+  assert.equal(existsSync(join(ROOT, "scripts/check-code-lint.mjs")), true)
+  assert.equal(existsSync(join(ROOT, ".oxlintrc.json")), true)
+
+  const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"))
+  assert.deepEqual(Object.keys(config.rules).sort(), [
+    "typescript/ban-ts-comment",
+    "typescript/no-explicit-any",
+    "typescript/no-non-null-assertion",
+    "typescript/no-unsafe-type-assertion",
+  ])
+  assert.deepEqual(config.plugins, ["typescript"])
+  assert.deepEqual(config.categories, {
+    correctness: "allow",
+    suspicious: "allow",
+    pedantic: "allow",
+    perf: "allow",
+    style: "allow",
+    restriction: "allow",
+    nursery: "allow",
+  })
+  assert.equal(config.options.denyWarnings, true)
+  assert.equal(config.rules["typescript/no-explicit-any"], "error")
+  assert.equal(config.rules["typescript/no-non-null-assertion"], "error")
+  assert.equal(config.rules["typescript/no-unsafe-type-assertion"], "error")
+  assert.equal(config.rules["typescript/ban-ts-comment"][0], "error")
+  assert.equal(config.rules["typescript/ban-ts-comment"][1]["ts-ignore"], true)
+  assert.equal(config.rules["typescript/ban-ts-comment"][1]["ts-nocheck"], true)
+  assert.equal(config.rules["typescript/ban-ts-comment"][1]["ts-expect-error"], "allow-with-description")
+  assert.ok(config.rules["typescript/ban-ts-comment"][1].minimumDescriptionLength >= 10)
+
+  const lock = JSON.parse(readFileSync(join(ROOT, "package-lock.json"), "utf8"))
+  assert.deepEqual(lock.packages[""].dependencies, { commander: "15.1.0" })
+  assert.deepEqual(lock.packages[""].devDependencies, pkg.devDependencies)
+  for (const [name, version] of [
+    ["oxlint", "1.98.0"],
+    ["oxlint-tsgolint", "7.1.2000"],
+  ]) {
+    const entry = lock.packages[`node_modules/${name}`]
+    assert.equal(entry.version, version)
+    assert.equal(entry.dev, true)
+    assert.equal(entry.license, "MIT")
+  }
+
+  const workflow = readFileSync(join(ROOT, ".github/workflows/skills.yml"), "utf8")
+  assert.match(workflow, /^\s*-\s+run: npm run lint:code\s*$/m)
+  assert.doesNotMatch(workflow, /npm run lint:code\n\s+continue-on-error:\s*true/)
+  assert.doesNotMatch(workflow, /continue-on-error:\s*true/)
+
+  const baseline = JSON.parse(
+    readFileSync(join(ROOT, "scripts/lib/fixtures/oxlint-baseline.json"), "utf8"),
+  )
+  assert.equal(baseline.version, 1)
+  assert.ok(Array.isArray(baseline.entries) && baseline.entries.length === 85)
+  for (const entry of baseline.entries) {
+    assert.match(entry.file, /^src\//)
+    assert.equal(entry.file.includes("*"), false)
+    assert.ok(config.rules[entry.rule])
+    assert.match(entry.source_sha256, /^[0-9a-f]{64}$/)
+    for (const field of ["category", "rationale", "remediation_trigger"]) {
+      assert.ok(typeof entry[field] === "string" && entry[field].trim().length > 0)
+    }
+  }
+
   const packageText = readFileSync(join(ROOT, "package.json"), "utf8")
   const lockText = readFileSync(join(ROOT, "package-lock.json"), "utf8")
-  const candidatePattern = /biome|oxlint|eslint/i
-  assert.equal(candidatePattern.test(packageText), false, "candidate leaked into package.json")
-  assert.equal(candidatePattern.test(lockText), false, "candidate leaked into package-lock.json")
+  const rejectedCandidatePattern = /biome|eslint/i
+  assert.equal(rejectedCandidatePattern.test(packageText), false, "Biome/ESLint leaked into package.json")
+  assert.equal(rejectedCandidatePattern.test(lockText), false, "Biome/ESLint leaked into package-lock.json")
   for (const rel of [
     "tsconfig.json",
     ".dependency-cruiser.mjs",
@@ -466,14 +551,13 @@ test("referenced docs exist and repository package/config/CI/boundary surfaces r
     "docs/pipeline.md",
   ]) {
     const text = readFileSync(join(ROOT, rel), "utf8")
-    assert.equal(candidatePattern.test(text), false, `candidate leaked into ${rel}`)
+    assert.equal(rejectedCandidatePattern.test(text), false, `Biome/ESLint leaked into ${rel}`)
   }
   assert.equal(JSON.stringify(pkg).includes("typescript-eslint"), false)
 
   for (const forbidden of [
     "biome.json",
     "biome.jsonc",
-    ".oxlintrc.json",
     ".oxlintrc",
     "oxlint.json",
     "eslint.config.js",
@@ -481,9 +565,12 @@ test("referenced docs exist and repository package/config/CI/boundary surfaces r
     "eslint.config.cjs",
     "eslint.config.ts",
   ]) {
-    assert.equal(existsSync(join(ROOT, forbidden)), false, `adoption config present: ${forbidden}`)
+    assert.equal(existsSync(join(ROOT, forbidden)), false, `unapproved adoption config present: ${forbidden}`)
   }
-  for (const installed of ["@biomejs", "oxlint", "eslint", "typescript-eslint", "oxlint-tsgolint"]) {
-    assert.equal(existsSync(join(ROOT, "node_modules", installed)), false, `candidate installed in repo node_modules: ${installed}`)
+  for (const installed of ["@biomejs", "eslint", "typescript-eslint"]) {
+    assert.equal(existsSync(join(ROOT, "node_modules", installed)), false, `unapproved candidate installed: ${installed}`)
+  }
+  for (const installed of ["oxlint", "oxlint-tsgolint"]) {
+    assert.equal(existsSync(join(ROOT, "node_modules", installed)), true, `approved local tool missing: ${installed}`)
   }
 })

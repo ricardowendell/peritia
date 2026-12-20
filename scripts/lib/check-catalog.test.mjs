@@ -48,6 +48,7 @@ const EXPECTED_CHECKS = [
   "check-changed-specs",
   "check-evidence",
   "check-sensor-parity",
+  "code-lint",
   "docs-check",
   "eval-check",
   "eval-harness-tests",
@@ -146,8 +147,12 @@ function makeValidFixture() {
   }
   for (const rel of [
     ".dependency-cruiser.mjs",
+    ".oxlintrc.json",
     "tsconfig.json",
     "LICENSE",
+    "scripts/check-code-lint.mjs",
+    "scripts/lib/fixtures/oxlint-baseline.json",
+    "scripts/lib/code-lint.test.mjs",
     "scripts/validate-skills.mjs",
     "scripts/eval.mjs",
     "scripts/check-sensor-parity.mjs",
@@ -233,6 +238,7 @@ test("catalog defines every required deterministic check with complete model-fre
     [
       "check-evidence-local-only",
       "ci-coverage-flag",
+      "code-lint-baseline",
       "hook-subset",
       "install-variants",
       "legacy-aliases-preserved",
@@ -245,6 +251,7 @@ test("catalog defines every required deterministic check with complete model-fre
     "check:catalog",
     "docs:check",
     "lint",
+    "lint:code",
     "release:check",
     "selftest",
     "typecheck",
@@ -282,6 +289,46 @@ test("catalog defines every required deterministic check with complete model-fre
   assert.equal(strykerTooling.adr, "docs/decisions/ADR-0013-stryker-dev-only-evaluation-pilot.md")
   assert.equal(existsSync(join(REPO, strykerTooling.adr)), true)
   assert.equal(Object.hasOwn(TOOL_PREREQUISITES.dependencies, "@stryker-mutator/core"), false)
+  const oxlintTooling = TOOL_PREREQUISITES.devOnlyTooling?.oxlint
+  assert.ok(oxlintTooling)
+  assert.equal(oxlintTooling.name, "oxlint")
+  assert.equal(oxlintTooling.version, "1.98.0")
+  assert.equal(oxlintTooling.license, "MIT")
+  assert.equal(oxlintTooling.engines, "^20.19.0 || >=22.12.0")
+  assert.equal(oxlintTooling.resolved, "https://registry.npmjs.org/oxlint/-/oxlint-1.98.0.tgz")
+  assert.match(oxlintTooling.integrity, /^sha512-[A-Za-z0-9+/=]+$/)
+  assert.match(oxlintTooling.provenance, /SLSA provenance v1 observed/)
+  assert.match(oxlintTooling.provenance, /not independently verified/)
+  assert.equal(oxlintTooling.closure.addedLockEntries, 27)
+  assert.equal(oxlintTooling.closure.uniquePackageNames, 27)
+  assert.equal(oxlintTooling.closure.uniqueNameVersions, 27)
+  assert.equal(oxlintTooling.closure.nestedLockEntries, 0)
+  assert.equal(oxlintTooling.closure.allDevOnly, true)
+  assert.equal(oxlintTooling.closure.licenses.MIT, 27)
+  assert.match(oxlintTooling.closure.rootRuntime, /commander@15\.1\.0 unchanged/)
+  assert.match(oxlintTooling.archivePolicy, /dev-only/)
+  assert.match(oxlintTooling.archivePolicy, /excluded from runtime dependencies, release archive/)
+  assert.match(oxlintTooling.archivePolicy, /no formatter, auto-fix or npx\/network fallback/)
+  assert.match(oxlintTooling.archivePolicy, /no scanner\/SBOM\/advisory-clean\/PKI claim/)
+  assert.match(oxlintTooling.lintOnly, /no formatter or --fix\/--write/)
+  assert.equal(oxlintTooling.adr, "docs/decisions/ADR-0014-type-aware-oxlint-dev-only-adoption.md")
+  assert.equal(existsSync(join(REPO, oxlintTooling.adr)), true)
+  const tsgolintTooling = TOOL_PREREQUISITES.devOnlyTooling?.["oxlint-tsgolint"]
+  assert.ok(tsgolintTooling)
+  assert.equal(tsgolintTooling.name, "oxlint-tsgolint")
+  assert.equal(tsgolintTooling.version, "7.1.2000")
+  assert.equal(tsgolintTooling.license, "MIT")
+  assert.equal(
+    tsgolintTooling.resolved,
+    "https://registry.npmjs.org/oxlint-tsgolint/-/oxlint-tsgolint-7.1.2000.tgz",
+  )
+  assert.match(tsgolintTooling.integrity, /^sha512-[A-Za-z0-9+/=]+$/)
+  assert.equal(tsgolintTooling.closure.addedLockEntries, 27)
+  assert.equal(tsgolintTooling.closure.allDevOnly, true)
+  assert.equal(tsgolintTooling.adr, oxlintTooling.adr)
+  assert.match(tsgolintTooling.lintOnly, /exact-pinned optional native engine/)
+  assert.equal(Object.hasOwn(TOOL_PREREQUISITES.dependencies, "oxlint"), false)
+  assert.equal(Object.hasOwn(TOOL_PREREQUISITES.dependencies, "oxlint-tsgolint"), false)
   const fastCheckTooling = TOOL_PREREQUISITES.devOnlyTooling?.["fast-check"]
   assert.ok(fastCheckTooling)
   assert.equal(fastCheckTooling.name, "fast-check")
@@ -309,16 +356,16 @@ test("the real repository passes catalog validation deterministically", () => {
   assert.equal(first.status, 0, first.stdout + first.stderr)
   assert.equal(first.stderr, "")
   assert.equal(first.stdout, second.stdout)
-  assert.match(first.stdout, /^ok check catalog — 18 checks, 4 profiles, 7 intentional differences; 0 errors, 0 warnings\n$/)
+  assert.match(first.stdout, /^ok check catalog — 19 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings\n$/)
 
   const jsonRun = runCatalogCli(null, ["--json"])
   assert.equal(jsonRun.status, 0, jsonRun.stderr)
   const parsed = JSON.parse(jsonRun.stdout)
   assert.equal(parsed.ok, true)
   assert.equal(parsed.summary.errors, 0)
-  assert.equal(parsed.summary.checks, 18)
+  assert.equal(parsed.summary.checks, 19)
   assert.equal(parsed.summary.profiles, 4)
-  assert.equal(parsed.summary.intentionalDifferences, 7)
+  assert.equal(parsed.summary.intentionalDifferences, 8)
   assert.deepEqual(parsed.findings, [])
 
   const help = runCatalogCli(null, ["--help"])
@@ -339,6 +386,7 @@ test("workflow mandates typecheck and catalog validation without continue-on-err
     "node scripts/validate-skills.mjs --root skills",
     "node scripts/eval.mjs check --root skills",
     "npm run typecheck",
+    "npm run lint:code",
     "node scripts/check-catalog.mjs",
     "node scripts/check-docs-assurance.mjs",
     "node --test --experimental-test-coverage scripts/lib/evals/*.test.mjs",
@@ -369,13 +417,14 @@ test("workflow mandates typecheck and catalog validation without continue-on-err
   assert.match(thirdParty.run, /skills\/\(agent-browser\|impeccable\|graphify\|find-skills\|orchestration\|skill-creator\)/)
 })
 
-test("package and pipeline declarations preserve legacy aliases and add only check:catalog, release:check and docs:check", () => {
+test("package and pipeline declarations preserve legacy aliases and add only check:catalog, release:check, docs:check and lint:code", () => {
   const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))
   assert.deepEqual(Object.keys(pkg.scripts).sort(), [
     "boundaries",
     "check:catalog",
     "docs:check",
     "lint",
+    "lint:code",
     "release:check",
     "selftest",
     "typecheck",
@@ -383,6 +432,7 @@ test("package and pipeline declarations preserve legacy aliases and add only che
   assert.equal(pkg.scripts["check:catalog"], "node scripts/check-catalog.mjs")
   assert.equal(pkg.scripts["docs:check"], "node scripts/check-docs-assurance.mjs")
   assert.equal(pkg.scripts["release:check"], "node scripts/check-consumer-smoke.mjs")
+  assert.equal(pkg.scripts["lint:code"], "node scripts/check-code-lint.mjs")
   assert.equal(pkg.scripts.lint, "node scripts/validate-skills.mjs --root skills")
   assert.equal(pkg.scripts.typecheck, "tsc --noEmit")
   assert.equal(
@@ -394,6 +444,8 @@ test("package and pipeline declarations preserve legacy aliases and add only che
   assert.deepEqual(pkg.dependencies, { commander: "15.1.0" })
   assert.equal(pkg.devDependencies["fast-check"], "5.0.1")
   assert.equal(pkg.devDependencies["@stryker-mutator/core"], "10.2.0")
+  assert.equal(pkg.devDependencies.oxlint, "1.98.0")
+  assert.equal(pkg.devDependencies["oxlint-tsgolint"], "7.1.2000")
   assert.equal(pkg.scripts.stryker, undefined)
   const lock = JSON.parse(readFileSync(join(REPO, "package-lock.json"), "utf8"))
   assert.deepEqual(lock.packages[""].dependencies, { commander: "15.1.0" })
@@ -433,6 +485,27 @@ test("package and pipeline declarations preserve legacy aliases and add only che
   assert.equal(pureRand.license, "MIT")
   assert.equal(pureRand.integrity, TOOL_PREREQUISITES.devOnlyTooling["fast-check"].pureRand.integrity)
   assert.equal(pureRand.resolved, TOOL_PREREQUISITES.devOnlyTooling["fast-check"].pureRand.resolved)
+  const oxlintTooling = TOOL_PREREQUISITES.devOnlyTooling.oxlint
+  const tsgolintTooling = TOOL_PREREQUISITES.devOnlyTooling["oxlint-tsgolint"]
+  const oxlint = lock.packages["node_modules/oxlint"]
+  assert.equal(oxlint.version, "1.98.0")
+  assert.equal(oxlint.dev, true)
+  assert.equal(oxlint.license, "MIT")
+  assert.equal(oxlint.engines.node, "^20.19.0 || >=22.12.0")
+  assert.equal(oxlint.integrity, oxlintTooling.integrity)
+  assert.equal(oxlint.resolved, oxlintTooling.resolved)
+  const tsgolint = lock.packages["node_modules/oxlint-tsgolint"]
+  assert.equal(tsgolint.version, "7.1.2000")
+  assert.equal(tsgolint.dev, true)
+  assert.equal(tsgolint.license, "MIT")
+  assert.equal(tsgolint.integrity, tsgolintTooling.integrity)
+  assert.equal(tsgolint.resolved, tsgolintTooling.resolved)
+  for (const [name, entry] of Object.entries(lock.packages)) {
+    if (!/^node_modules\/(?:@oxlint(?:-tsgolint)?\/|oxlint(?:-tsgolint)?$)/.test(name)) continue
+    assert.equal(entry.dev, true, `${name} must stay dev-only`)
+    assert.equal(entry.license, "MIT", `${name} license metadata`)
+    assert.match(entry.integrity, /^sha512-[A-Za-z0-9+/=]+$/, `${name} integrity`)
+  }
   assert.equal(TOOL_PREREQUISITES.runtimeDependency.name, "commander")
   assert.equal(TOOL_PREREQUISITES.runtimeDependency.version, "15.1.0")
   assert.equal(TOOL_PREREQUISITES.runtimeDependency.license, "MIT")
@@ -635,6 +708,41 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
           "      - run: node scripts/check-docs-assurance.mjs\n"
         assert.ok(text.includes(step), "fixture precondition: docs-assurance step missing from workflow")
         writeFileSync(file, text.replace(step, ""))
+      },
+    },
+    {
+      name: "code-lint package script drift",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.scripts["lint:code"] = "node scripts/other.mjs"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
+      },
+    },
+    {
+      name: "workflow drift (missing lint:code step)",
+      rule: /workflow-drift|intentional-difference-mismatch/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        assert.ok(text.includes("      - run: npm run lint:code\n"), "fixture precondition: lint:code step missing")
+        writeFileSync(file, text.replace("      - run: npm run lint:code\n", ""))
+      },
+    },
+    {
+      name: "workflow continue-on-error on lint:code",
+      rule: /workflow-drift/,
+      mutate: (root) => {
+        const file = join(root, ".github/workflows/skills.yml")
+        const text = readFileSync(file, "utf8")
+        writeFileSync(
+          file,
+          text.replace(
+            "      - run: npm run lint:code\n",
+            "      - run: npm run lint:code\n        continue-on-error: true\n",
+          ),
+        )
       },
     },
     {

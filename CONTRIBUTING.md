@@ -72,6 +72,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run lint
 npm run selftest
 npm run typecheck
+npm run lint:code
 npm run boundaries
 npm run check:catalog
 npm run docs:check
@@ -112,7 +113,8 @@ missing store is only a warning. `node scripts/check-changed-specs.mjs --base
 | --- | --- | --- | --- |
 | `npm run lint` (`node scripts/validate-skills.mjs --root skills`) | Every `SKILL.md` frontmatter, id shape, description budget, YAML quoting, consent clauses, broken symlinks and cross-tree drift. | Runtime behavior, eval quality or model output. | Read-only. |
 | `npm run selftest` | `eval.mjs check` (parses/validates cases and stages fixtures), `scripts/lib/evals/*.test.mjs`, `scripts/lib/*.test.mjs`, bootstrap skill script tests and JS/Python docs-check sensor parity. | Typecheck, boundaries, docs assurance, catalog parity, release smoke or local evidence citations. | Stages temporary fixtures under the OS temp directory; tests clean up their temp dirs. No model/network call. |
-| `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over `src/**/*.ts` with the configured Node 24 NodeNext/erasable flags; no emit/build step. | Runtime behavior, legacy `.mjs` semantics or review-only typing conventions (for example no new `any`, `as`, non-null or `@ts-ignore`/`@ts-expect-error` escapes). | Read-only. |
+| `npm run typecheck` (`tsc --noEmit`) | Strict TypeScript checking over `src/**/*.ts` with the configured Node 24 NodeNext/erasable flags; no emit/build step. | Runtime behavior, legacy `.mjs` semantics or escape-hatch conventions (explicit `any`, `as`, non-null, `@ts-ignore`/`@ts-expect-error`), which are lint-enforced by `lint:code`. | Read-only. |
+| `npm run lint:code` (`node scripts/check-code-lint.mjs`) | Type-aware lint-only Oxlint (`oxlint@1.98.0` + `oxlint-tsgolint@7.1.2000`, dev-only per ADR-0014) over `src/**/*.ts` with `.oxlintrc.json`: explicit `any`, non-null assertions, unsafe type assertions and `@ts-ignore`/undescribed `@ts-expect-error`; compares source-fingerprinted diagnostics to the explicit checked-in baseline (85 current findings across 16 files; historical 84/12 at `d5a10f6`) and fails closed on new, changed, stale or malformed entries, config/tool errors or missing local tool. | Formatting, auto-fix, typechecking (use `typecheck`), semantic/security analysis, runtime behavior or removal of the baselined pre-existing debt; never calls npx/network and writes nothing. Missing baselined entries still need review judgment. | Read-only; no `--fix`/`--write` or formatter. |
 | `npm run boundaries` | Dependency-cruiser rules from `.dependency-cruiser.mjs`: module layout, kernel purity/inward, dependency direction, cycles, eval-lab/skill boundaries, CLI-only Commander confinement and explicit per-edge debt exceptions (ADR-0007/ADR-0008/ADR-0011). | Semantic correctness, runtime value flow or conventions without a rule. | Read-only. |
 | `npm run check:catalog` | Static check catalog integrity and parity with package scripts, CI workflow, pre-commit hook and pipeline gates. | It never executes any check or proves a check passes. | Read-only. |
 | `npm run docs:check` (`node scripts/check-docs-assurance.mjs`) | Internal relative links, anchors and images in the six scoped canonical documents, diagram registry metadata, SVG accessibility/security, Mermaid structure and obsolete commands. External links are advisory only and are not fetched. | Historical specs/runs/evals (provenance exempt), external link health or semantic truth of prose. | Read-only. |
@@ -232,14 +234,21 @@ current assertion list link.
   the typing/location move. Do not add unchecked `any`, blanket
   `@ts-ignore`/`@ts-expect-error`, non-null assertion or `as` escape hatches in
   typed production code; validate untrusted input at explicit boundaries with
-  discriminated/unknown states. Preserve the kernel/eval-lab/cycle/portable-
+  discriminated/unknown states. Those escape-hatch conventions are enforced by
+  the adopted dev-only lint-only type-aware Oxlint gate (`npm run lint:code`,
+  `ADR-0014`/`SPEC-0212`) through `.oxlintrc.json` and the explicit
+  fingerprinted baseline (85 current findings across 16 files; historical 84/12
+  at `d5a10f6`): new/changed findings fail, the baseline is debt not an
+  exemption from review, and no formatter/auto-fix/`--fix`/`--write` is used.
+  Preserve the kernel/eval-lab/cycle/portable-
   skill boundaries and explicit per-edge debt list; future CLI-only library
   imports stay confined to `src/cli/` and review-checked until a rule covers
   them. `tsconfig.json` includes `src/**/*.ts`; `.ts` tests are not
   auto-discovered (add only with an approved script/CI/catalog change), and
-  fixtures may stay `.mjs`. No Biome/lint/format adoption, property/mutation
-  framework (#123), coverage/line quota or new dependency/script/CI change is
-  authorized by these rules.
+  fixtures may stay `.mjs`. Biome, ESLint and formatter/format adoption,
+  property/mutation framework (#123), coverage/line quota or any further
+  dependency/script/CI change are not authorized by these rules beyond the
+  recorded ADR-0014 pins and `lint:code` gate.
 
 ### Docs contributor
 
@@ -926,11 +935,15 @@ internal maintainer gate expectations:
 - [ ] `All clear` from the validator.
 - [ ] `--list --check` is clean.
 - [ ] Unit tests pass and `check-sensor-parity` is clean.
-- [ ] `node scripts/check-catalog.mjs` is clean and `npm run typecheck` passes.
+- [ ] `node scripts/check-catalog.mjs` is clean, `npm run typecheck` passes and
+      `npm run lint:code` matches the explicit ADR-0014 lint-only baseline
+      (no new/changed/stale findings).
 - [ ] TypeScript changes follow the migration rules and exception taxonomy in
       `docs/analysis/architecture/typescript-migration-rules.md` (strict
       native TypeScript default, thin-wrapper/parity migration, no new
-      unchecked `any`/`as`/non-null/`@ts-ignore` escapes).
+      unchecked `any`/`as`/non-null/`@ts-ignore` escapes; `lint:code` enforces
+      the declared rules while the checked-in baseline keeps pre-existing debt
+      explicit).
 - [ ] A new case has a prompt, a unique number, and at least one assertion that
       can fail.
 - [ ] No new measurement without a run directory (historical notes are marked

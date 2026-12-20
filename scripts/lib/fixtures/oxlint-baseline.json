@@ -1,0 +1,904 @@
+{
+  "version": 1,
+  "spec": "SPEC-0212",
+  "adr": "docs/decisions/ADR-0014-type-aware-oxlint-dev-only-adoption.md",
+  "rules": [
+    "typescript/ban-ts-comment",
+    "typescript/no-explicit-any",
+    "typescript/no-non-null-assertion",
+    "typescript/no-unsafe-type-assertion"
+  ],
+  "fingerprint": "sha256 (lowercase hex) of the exact UTF-8 source slice at the diagnostic span; matching identity is the multiset of (file, rule, source_sha256), with line/column kept only as review context",
+  "historical_reassessment": {
+    "historical_commit": "d5a10f6d4f6310da3f941323ca4cf4852c67f267",
+    "historical_findings": 84,
+    "historical_files": 12,
+    "historical_by_file": {
+      "src/capabilities/evidence/context.ts": 26,
+      "src/capabilities/evidence/store.ts": 7,
+      "src/capabilities/evidence/tdd-signature.ts": 4,
+      "src/capabilities/exploration/experiment-contract.ts": 1,
+      "src/capabilities/profiles/activation/apply-plan.ts": 1,
+      "src/capabilities/profiles/activation/contracts/backup.ts": 4,
+      "src/capabilities/profiles/activation/contracts/journal.ts": 13,
+      "src/capabilities/profiles/activation/contracts/lock.ts": 5,
+      "src/capabilities/profiles/activation/contracts/receipt.ts": 20,
+      "src/capabilities/profiles/discovery.ts": 1,
+      "src/capabilities/profiles/first-run.ts": 1,
+      "src/capabilities/profiles/resolver.ts": 1
+    },
+    "current_findings": 85,
+    "current_files": 16,
+    "current_by_file": {
+      "src/capabilities/evidence/context-decomposition.test.ts": 1,
+      "src/capabilities/evidence/context/analyze.ts": 3,
+      "src/capabilities/evidence/context/handover.ts": 1,
+      "src/capabilities/evidence/context/normalize.ts": 2,
+      "src/capabilities/evidence/context/render.ts": 20,
+      "src/capabilities/evidence/store.ts": 7,
+      "src/capabilities/evidence/tdd-signature.ts": 4,
+      "src/capabilities/exploration/experiment-contract.ts": 1,
+      "src/capabilities/profiles/activation/apply-plan.ts": 1,
+      "src/capabilities/profiles/activation/contracts/backup.ts": 4,
+      "src/capabilities/profiles/activation/contracts/journal.ts": 13,
+      "src/capabilities/profiles/activation/contracts/lock.ts": 5,
+      "src/capabilities/profiles/activation/contracts/receipt.ts": 20,
+      "src/capabilities/profiles/discovery.ts": 1,
+      "src/capabilities/profiles/first-run.ts": 1,
+      "src/capabilities/profiles/resolver.ts": 1
+    },
+    "notes": "Current tree re-measurement under .oxlintrc.json (not an assumption that the historical 84 persist): the 26 historical context.ts findings now live in context/analyze.ts (3), context/handover.ts (1), context/normalize.ts (2) and context/render.ts (20); context-decomposition.test.ts adds 1 existing test-fixture narrowing assertion. All other historical per-file counts are unchanged (7+4+1+1+4+13+5+20+1+1+1 = 58), so 26 + 58 + 1 = 85 findings across 16 files."
+  },
+  "entries": [
+    {
+      "file": "src/capabilities/evidence/context-decomposition.test.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "8900d6886dfbe67c625d440c85ce582e8e472f5d007292a55f44f7bf1fe7e57a",
+      "line": 480,
+      "column": 49,
+      "category": "test-fixture-narrowing",
+      "rationale": "Pre-existing narrowing assertion `rawSnake as unknown as ContextCatalogInput` at line 480 in the typed context-decomposition test; it narrows a prepared literal object for the test path, not runtime production behavior. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context-decomposition.test.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/analyze.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "3a8db9c68eb85cca522c7d87400d73082e706c2da68979e18ba54649bbe32dbf",
+      "line": 217,
+      "column": 20,
+      "category": "array-element-narrowing",
+      "rationale": "Pre-existing narrowing assertion `eligible .slice() .sort( (left, right) => compareText(left.runId, right.runId...` at line 217; asserts the selected/popped array element after explicit bounds/sort or shape handling. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/analyze.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/analyze.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "6c482723a8ceca9b08064626d808a7a1c9ce9002e0ba911d350992aeb5158a1e",
+      "line": 259,
+      "column": 18,
+      "category": "array-element-narrowing",
+      "rationale": "Pre-existing narrowing assertion `predicateObs .slice() .sort( (left, right) => compareText(left.runId, right.r...` at line 259; asserts the selected/popped array element after explicit bounds/sort or shape handling. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/analyze.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/analyze.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "efeac60f9d02a518416e46e9673a26ad1981a52225807687c6569aabf7b770cf",
+      "line": 489,
+      "column": 20,
+      "category": "array-element-narrowing",
+      "rationale": "Pre-existing narrowing assertion `approved[0] as BindingView` at line 489; asserts the selected/popped array element after explicit bounds/sort or shape handling. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/analyze.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/handover.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "239f1eedf20918143590285979e8c79a664e6015c8df5bfec6acc34771720075",
+      "line": 330,
+      "column": 25,
+      "category": "array-element-narrowing",
+      "rationale": "Pre-existing narrowing assertion `list.pop() as Record<string, unknown>` at line 330; asserts the selected/popped array element after explicit bounds/sort or shape handling. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/handover.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/normalize.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "32ec02d654fccfb8bee9ac0f4d172ff26870ccc17a53f0de2773271688bcdaaa",
+      "line": 34,
+      "column": 19,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `raw as unknown as Record<string, unknown>` at line 34; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/normalize.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/normalize.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "26cb184903f0dd15b10a1a1a1ce6158deac65bfe1cb785ea441e920f083d9705",
+      "line": 135,
+      "column": 59,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.filters as unknown as Record<string, unknown>` at line 135; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/normalize.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "182ff4cd5406fa95a6b30aa9ef748c890de132f350262ba5161b19aa09320e96",
+      "line": 44,
+      "column": 26,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `record.obligation as Record<string, unknown>` at line 44; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "6203fc53bdbba91ffac30c50c9db8a66c0687a04ceef892cecaf8423982cdb39",
+      "line": 45,
+      "column": 23,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `record.binding as Record<string, unknown> | null` at line 45; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "2f44ee68d4c1f5ed44e879980d7c8f06edffa19c3fba77d9757ab366090d1362",
+      "line": 141,
+      "column": 19,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `result.store as Record<string, unknown>` at line 141; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "6c22189eff4533c0fc62a66f5136cbc254875bbf8e36a6df65b7bb03dbd7fc62",
+      "line": 146,
+      "column": 20,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `result.counts as Record<string, unknown>` at line 146; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "2d3a02f31226bd209522ff70e506fdd897e8c5768f463d973dff9d4634ec4309",
+      "line": 161,
+      "column": 21,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `result.current as Record<string, unknown>` at line 161; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "5ef2e6858d2e2c6fb2ecc9fd7e104ac37841637754803b4a4f48af81759d559a",
+      "line": 198,
+      "column": 17,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `result.run as Record<string, unknown> | null` at line 198; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "248fa2d960931c9b2a45c4cb6c443d91bcf730b8585d72e9f9fe2c5281395a7d",
+      "line": 208,
+      "column": 24,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `run.manifest as Record<string, unknown> | null` at line 208; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "0000b02aa9d0c6080bb6213d8f6ed0bc2c82fa6e0fe9c4835bea7465d36b9486",
+      "line": 213,
+      "column": 22,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `run.packet as Record<string, unknown> | null` at line 213; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "d9d420e2a98d1fe121910a807fa0fa6e16a382d03c4cca35dfeeb52bebcc6879",
+      "line": 215,
+      "column": 25,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `packet.subject as Record<string, unknown> | null` at line 215; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "b82dfc74dc3161f9f41908e841cdc344486b4d80994e45529a446012b4e023f7",
+      "line": 216,
+      "column": 22,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `packet.spec as Record<string, unknown> | null` at line 216; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "fa5bee1e33ea592975b22c570119104d910d7562e6e4267b5e2fd64856726153",
+      "line": 232,
+      "column": 158,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `receipt.provenance as Record<string, unknown> | undefined` at line 232; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "32508e58acde3866c5ea34185f81810798db4074ce8a40fccbde927b93d18926",
+      "line": 252,
+      "column": 29,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `observation.receipt as Record<string, unknown>` at line 252; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "c743922704bc32a5ff6a352581921370b084484e1cbf2e0c324f05f4e6944c03",
+      "line": 269,
+      "column": 26,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `trace.obligation as Record<string, unknown>` at line 269; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "a5787c630b8ef20a93b7d69ebd6b979b1041eec92ea655428d35052797d7dac5",
+      "line": 270,
+      "column": 23,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `trace.binding as Record<string, unknown> | null` at line 270; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "91bd9514e2e6b03dd9005e8e82e045b8e2b13a65cad1dfa324f24a5ada498819",
+      "line": 271,
+      "column": 25,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `trace.predicate as Record<string, unknown> | null` at line 271; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "123b9c8ede74ef64c6741023edae18c42aa1790859af594c11a00e59d0d97582",
+      "line": 272,
+      "column": 27,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `trace.observation as Record<string, unknown> | null` at line 272; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "dff326381d1b3c0a210585c8661abee23224b4e070280f59f89e42166293d727",
+      "line": 273,
+      "column": 23,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `trace.receipt as Record<string, unknown> | null` at line 273; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "167bd2bd2b141935beb8ab842b0dc4c8951d845e58e9a7c5f3016337d2636bfa",
+      "line": 274,
+      "column": 26,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `trace.assessment as Record<string, unknown>` at line 274; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "8bbe0c2683ad60563f91bb149e70ed090e1cb5830bcefc7aac36c442271af821",
+      "line": 279,
+      "column": 154,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `receipt.provenance as Record<string, unknown>` at line 279; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/context/render.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "182ff4cd5406fa95a6b30aa9ef748c890de132f350262ba5161b19aa09320e96",
+      "line": 308,
+      "column": 26,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `record.obligation as Record<string, unknown>` at line 308; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/context/render.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/store.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "0943f6fe9453d42f3dcbbb533c208f4bab0d643abdb8944f5e929d7960d41985",
+      "line": 1321,
+      "column": 18,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as Record<string, unknown>` at line 1321; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/store.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/store.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "9eeb6e761f0541a3330c6608abc73455fa790b444a5d278423e52180a2c45c6e",
+      "line": 1336,
+      "column": 20,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `derived as Record<string, unknown>` at line 1336; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/store.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/store.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "a3db7e6eb55a1fd2fb8bc8cff86f5d0a481e43a36bf0d192f905b30a6251b726",
+      "line": 1463,
+      "column": 30,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as StoreReferenceKind` at line 1463; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/store.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/store.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "0943f6fe9453d42f3dcbbb533c208f4bab0d643abdb8944f5e929d7960d41985",
+      "line": 1539,
+      "column": 17,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as Record<string, unknown>` at line 1539; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/store.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/store.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "0943f6fe9453d42f3dcbbb533c208f4bab0d643abdb8944f5e929d7960d41985",
+      "line": 1595,
+      "column": 15,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as Record<string, unknown>` at line 1595; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/store.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/store.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "b700bf7dddf03d305a3347b197e8739205d9a65f569c8e3ea4bf85fe97e808d6",
+      "line": 1657,
+      "column": 21,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `entry as StoreManifestReceiptEntry` at line 1657; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/store.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/store.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "248a620c4fd5c12802e446430fe850fc21d4ee123efd1ac347dee87565051b6e",
+      "line": 1845,
+      "column": 10,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `requested as LifecycleClass` at line 1845; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/store.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/tdd-signature.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "e1c662d08085e29df835cb54c9fd89634e7dad80569daf371f15fbc27aa02c6c",
+      "line": 59,
+      "column": 57,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as LooseRecord` at line 59; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/tdd-signature.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/tdd-signature.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "80db351372acb3077776189b17a3ca52255837d0ef2949172748fa17defcbe45",
+      "line": 93,
+      "column": 19,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `JSON.parse(line) as TranscriptEvent` at line 93; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/tdd-signature.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/tdd-signature.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "d1da3651002fa909df36bda5dd1002311cc4d8a3d11b5bc0491c29700c057668",
+      "line": 109,
+      "column": 21,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `(input.path ?? input.filePath ?? input.file ?? null) as string | null` at line 109; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/tdd-signature.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/evidence/tdd-signature.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "2c3ecdde6144fe6f264f7887013eb3939922d238999d3f1daf51f6a0770061b6",
+      "line": 123,
+      "column": 52,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `entry?.additions as number` at line 123; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/evidence/tdd-signature.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/exploration/experiment-contract.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "6a8bf17b7c0c2a1a52f570964a3d60ac7ecd6832d755dadd175640a0abbbd1b2",
+      "line": 140,
+      "column": 18,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as JsonObject` at line 140; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/exploration/experiment-contract.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/apply-plan.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "d4a7aecfdb41bed6ed7e5ecdf4a1fcc6123f1e1e56fb92c51c5461c46a559afc",
+      "line": 283,
+      "column": 15,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `operation.source as string` at line 283; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/apply-plan.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/backup.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "f05665be09ba04f54d16472a918b2111afb694aadbadd73a6414242158f0a79e",
+      "line": 127,
+      "column": 19,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `raw.source as string` at line 127; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/backup.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/backup.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "c937d5308c847959a4c63c9e0b2f1764d556efd3906846c2241441837fbcaf78",
+      "line": 138,
+      "column": 16,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.createdAt as string` at line 138; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/backup.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/backup.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "b4718b8e8163fef245b23a98067a433cda6dd6b308641bac10ee84d6b9e138c8",
+      "line": 139,
+      "column": 17,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.planDigest as string` at line 139; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/backup.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/backup.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "9d93eff3a169fadf7a8c3165ee4d0de0897cebfa3eb82ee0091b14720e837e0d",
+      "line": 140,
+      "column": 15,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `approval as SealedApproval` at line 140; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/backup.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "9ebff9d56dd3dcf79d3a10da86469a11a200f9a25ee4b1d0ee8187a66527b11e",
+      "line": 229,
+      "column": 13,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `raw.target as string` at line 229; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "ee962a34947f6a6f79aa0e0a458e65155166c27bb572b65535e2ee778c93f5b4",
+      "line": 230,
+      "column": 11,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `raw.host as string` at line 230; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "5553ce4b4ec2c94e353c045814829d3c1c594ff93e6e8efccb21e5003c7f79cc",
+      "line": 231,
+      "column": 14,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `raw.skillId as string` at line 231; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "f05665be09ba04f54d16472a918b2111afb694aadbadd73a6414242158f0a79e",
+      "line": 233,
+      "column": 13,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `raw.source as string` at line 233; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "58039429153e2798691c42a898a3b27606596a1ada7d4fa3f3cfd9f16a9c3326",
+      "line": 279,
+      "column": 28,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.phase as ActivationJournalPhase` at line 279; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "c937d5308c847959a4c63c9e0b2f1764d556efd3906846c2241441837fbcaf78",
+      "line": 358,
+      "column": 16,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.createdAt as string` at line 358; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "b4718b8e8163fef245b23a98067a433cda6dd6b308641bac10ee84d6b9e138c8",
+      "line": 359,
+      "column": 17,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.planDigest as string` at line 359; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "9d93eff3a169fadf7a8c3165ee4d0de0897cebfa3eb82ee0091b14720e837e0d",
+      "line": 360,
+      "column": 15,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `approval as SealedApproval` at line 360; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "22d8743d821c59ede8e3635b874b4f123ff5944129c0c071ccb68ffeeda9f445",
+      "line": 362,
+      "column": 19,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.backupDigest as string` at line 362; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "58039429153e2798691c42a898a3b27606596a1ada7d4fa3f3cfd9f16a9c3326",
+      "line": 363,
+      "column": 12,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.phase as ActivationJournalPhase` at line 363; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "40fd4d9354e16a21356f35353195ce74673534a6aac0ed2a39309a25533f6541",
+      "line": 365,
+      "column": 16,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `postimage as ActivationPostimage` at line 365; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "63a8a9713777a014601b6c3f5e4317de43f80e4f71ecbd9ec5afda494461b43e",
+      "line": 366,
+      "column": 22,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.postimageDigest as string` at line 366; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/journal.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "2ed6d92c16694a4e2ff989445e47ec78e92469cb96c1c06fa2b98fcc18ee6e34",
+      "line": 367,
+      "column": 15,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `previous as ActivationJournalPrevious` at line 367; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/journal.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/lock.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "fb156aaf809ea7edc90aa323792107fcb4e5d8efa9a7466b124bc7314f5d7559",
+      "line": 230,
+      "column": 10,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.pid as number` at line 230; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/lock.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/lock.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "ed837279534a517d99ba9229449615e89def0af51acf4f9edd45022bab77fcf7",
+      "line": 231,
+      "column": 17,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.ownerToken as string` at line 231; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/lock.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/lock.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "66cf6b7766bda0bedf29f0c06423fde9de7cb1bff7e81ed274ec36bf95bc76a0",
+      "line": 232,
+      "column": 12,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.nonce as string` at line 232; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/lock.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/lock.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "c937d5308c847959a4c63c9e0b2f1764d556efd3906846c2241441837fbcaf78",
+      "line": 233,
+      "column": 16,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.createdAt as string` at line 233; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/lock.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/lock.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "a924e68f4f68c25248a90ebe826a28dcf127483aec658bd5777310694f728ea5",
+      "line": 234,
+      "column": 13,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.seenAt as string` at line 234; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/lock.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "64e79d7036eb625239139a3ea75f7b9680a35dd5800c03152ae53c37847155e1",
+      "line": 124,
+      "column": 30,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value.action as PlanAction` at line 124; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "8966ddc7a3aa7d9c7a45baa92970d473e7b7a2c82d5447a246385b90d0ecba35",
+      "line": 125,
+      "column": 26,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value.outcome as ActivationReceiptOperationOutcome` at line 125; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "64e79d7036eb625239139a3ea75f7b9680a35dd5800c03152ae53c37847155e1",
+      "line": 132,
+      "column": 13,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value.action as PlanAction` at line 132; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "8966ddc7a3aa7d9c7a45baa92970d473e7b7a2c82d5447a246385b90d0ecba35",
+      "line": 133,
+      "column": 14,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value.outcome as ActivationReceiptOperationOutcome` at line 133; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "961526f607f649f79f7bd838b006f1eff85d563e4fc9981e505c8d9f1e24813c",
+      "line": 155,
+      "column": 13,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value.source as string` at line 155; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "ff9992cfa93874d2e497a0817a20affa0266ca38b3ba36e61a0006593e287c0b",
+      "line": 243,
+      "column": 13,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value.errors as string[]` at line 243; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "97c0ce495177ca4215e7f2c57a9d8b2a6a9ca864fe7751c04e69b809d36698d2",
+      "line": 244,
+      "column": 16,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value.nextSteps as string[]` at line 244; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "a1d052da8b43907c7db619d7cc23871d564512dd1fd3900d9261f6cace708262",
+      "line": 318,
+      "column": 18,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.summary.created as number` at line 318; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "4d5e025308080c7021f375cca61bf7491467fe8fe58becf4f17bc55076f19673",
+      "line": 319,
+      "column": 19,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.summary.replaced as number` at line 319; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "3d72045445f2f856061726d1a8b5e31d34cc86872812f924eb4302c1f17471b7",
+      "line": 320,
+      "column": 18,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.summary.skipped as number` at line 320; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "4157713f8548ee328391e294d37ac25453c24ff3f05fe489e287568fae79a86d",
+      "line": 321,
+      "column": 20,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.summary.preserved as number` at line 321; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "20301e855d8aa9b50241f9a22d75d08c321a1ea4b1816efedf08ef8adbcf0421",
+      "line": 434,
+      "column": 13,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.status as ActivationReceiptStatus` at line 434; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "c937d5308c847959a4c63c9e0b2f1764d556efd3906846c2241441837fbcaf78",
+      "line": 435,
+      "column": 16,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.createdAt as string` at line 435; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "b4718b8e8163fef245b23a98067a433cda6dd6b308641bac10ee84d6b9e138c8",
+      "line": 436,
+      "column": 17,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.planDigest as string` at line 436; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "9d93eff3a169fadf7a8c3165ee4d0de0897cebfa3eb82ee0091b14720e837e0d",
+      "line": 437,
+      "column": 15,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `approval as SealedApproval` at line 437; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "d9501f8cc916fa35afe5acc40377642e6db2f02826da8adff07373fa896f3821",
+      "line": 438,
+      "column": 17,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.backupPath as string` at line 438; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "22d8743d821c59ede8e3635b874b4f123ff5944129c0c071ccb68ffeeda9f445",
+      "line": 439,
+      "column": 19,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.backupDigest as string` at line 439; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "1e8e39f0a0ba5696f22899e843523890cfd54c2e767105d1a837895d05861e08",
+      "line": 441,
+      "column": 14,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `summary as ActivationSummary` at line 441; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "40fd4d9354e16a21356f35353195ce74673534a6aac0ed2a39309a25533f6541",
+      "line": 442,
+      "column": 16,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `postimage as ActivationPostimage` at line 442; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/activation/contracts/receipt.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "63a8a9713777a014601b6c3f5e4317de43f80e4f71ecbd9ec5afda494461b43e",
+      "line": 443,
+      "column": 22,
+      "category": "validated-field-narrowing",
+      "rationale": "Pre-existing narrowing assertion `input.postimageDigest as string` at line 443; narrows an already validated record field during domain reconstruction. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/activation/contracts/receipt.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/discovery.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "0943f6fe9453d42f3dcbbb533c208f4bab0d643abdb8944f5e929d7960d41985",
+      "line": 216,
+      "column": 18,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as Record<string, unknown>` at line 216; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/discovery.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/first-run.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "313192ed1dc24e1f81404cd1647329c00fff2b2371848b0b6a71868937fabda3",
+      "line": 133,
+      "column": 20,
+      "category": "union-guard-narrowing",
+      "rationale": "Pre-existing narrowing assertion `name as SupportedHost` at line 133; narrows a validated string/object field to its domain union or sealed type after membership/shape checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/first-run.ts to type guards/schema validation; remove this entry only together with the source fix."
+    },
+    {
+      "file": "src/capabilities/profiles/resolver.ts",
+      "rule": "typescript/no-unsafe-type-assertion",
+      "source_sha256": "0943f6fe9453d42f3dcbbb533c208f4bab0d643abdb8944f5e929d7960d41985",
+      "line": 160,
+      "column": 18,
+      "category": "unknown-boundary-narrowing",
+      "rationale": "Pre-existing narrowing assertion `value as Record<string, unknown>` at line 160; narrows a decoded/unknown boundary value to a record or domain type after runtime guard checks. Genuine SPEC-0210 baseline-family escape-hatch debt under typescript-migration-rules §3, not a false positive; not remediated in this lint-adoption slice.",
+      "remediation_trigger": "Re-triage on any change to this assertion (fingerprint drift fails the gate), on removal of the enclosing validation, or when a remediation slice migrates src/capabilities/profiles/resolver.ts to type guards/schema validation; remove this entry only together with the source fix."
+    }
+  ]
+}

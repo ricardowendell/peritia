@@ -18,6 +18,7 @@
   },
   "scripts": {
     "lint": "node scripts/validate-skills.mjs --root skills",
+    "lint:code": "node scripts/check-code-lint.mjs",
     "selftest": "node scripts/eval.mjs check --root skills && node --test scripts/lib/evals/*.test.mjs && node --test scripts/lib/*.test.mjs && node --test skills/bootstrap-project-harness/scripts/*.test.mjs && node --test scripts/check-staleness.test.mjs && node --test skills/rust-luminary/scripts/scan.test.mjs && node --test \"src/**/*.test.ts\" && node scripts/check-sensor-parity.mjs",
     "typecheck": "tsc --noEmit",
     "boundaries": "depcruise --config .dependency-cruiser.mjs src scripts bin skills/*/scripts",
@@ -34,6 +35,8 @@
     "@types/node": "24.19.5",
     "dependency-cruiser": "18.9.1",
     "fast-check": "5.0.1",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
     "typescript": "7.0.2"
   }
 }

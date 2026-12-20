@@ -404,9 +404,10 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const topScripts = flatFiles("scripts").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),
   )
-  assert.equal(topScripts.length, 48)
+  assert.equal(topScripts.length, 49)
   assert.equal(topScripts.includes("eval.mjs"), true)
   assert.equal(topScripts.includes("check-catalog.mjs"), true)
+  assert.equal(topScripts.includes("check-code-lint.mjs"), true)
   assert.equal(topScripts.includes("spec-check.mjs"), true)
   assert.equal(topScripts.includes("check-staleness.test.mjs"), false)
 
@@ -418,8 +419,9 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   )
   assert.equal(libModules.length, 35)
   const libTests = flatFiles("scripts/lib").filter((name) => name.endsWith(".test.mjs"))
-  assert.equal(libTests.length >= 59, true)
+  assert.equal(libTests.length >= 60, true)
   assert.equal(libTests.includes("activation-characterization.test.mjs"), true)
+  assert.equal(libTests.includes("code-lint.test.mjs"), true)
   assert.equal(libTests.includes("typescript-migration-rules.test.mjs"), true)
   assert.equal(libTests.includes("test-integrity.test.mjs"), true)
 
@@ -634,8 +636,82 @@ test("negative strict TypeScript fixtures fail pinned tsc on type, erasable-synt
   assert.match(output, /bad-import\.ts/)
 
   // Explicit `any`, `as`, non-null assertions and `@ts-ignore`/`@ts-expect-error`
-  // are review-only rules for typed production code; tsc does not reject them
-  // and this fixture does not fake an automated failure for them.
+  // are lint-enforced escape-hatch rules for typed production code (ADR-0014):
+  // `tsc` itself does not reject them and this fixture does not fake a tsc
+  // failure for them; `npm run lint:code` enforces them through the lint-only
+  // type-aware Oxlint config and explicit baseline proven by code-lint.test.mjs.
+})
+
+test("adopted lint-only Oxlint gate enforces escape-hatch rules with explicit baseline and no formatter/auto-fix", () => {
+  const packageJson = readJson("package.json")
+  assert.equal(packageJson.scripts["lint:code"], "node scripts/check-code-lint.mjs")
+  assert.equal(packageJson.scripts["lint:code"].includes("--fix"), false)
+  assert.equal(packageJson.scripts["lint:code"].includes("--write"), false)
+  const workflow = read(".github/workflows/skills.yml")
+  assert.match(workflow, /^\s*-\s+run: npm run lint:code\s*$/m)
+  assert.doesNotMatch(workflow, /continue-on-error:\s*true/)
+  const codeLint = CATALOG.checks.find((entry) => entry.id === "code-lint")
+  assert.ok(codeLint)
+  assert.equal(codeLint.modality, "model-free")
+  assert.equal(codeLint.classification, "required")
+  assert.equal(codeLint.effect, "read-only")
+  assert.deepEqual(codeLint.argv, ["node", "scripts/check-code-lint.mjs"])
+  for (const profile of ["fast", "full", "ci"]) assert.ok(codeLint.profiles.includes(profile))
+  assert.equal(codeLint.profiles.includes("hook"), false)
+  assert.deepEqual(PACKAGE_SCRIPTS["lint:code"], [{ entry: "code-lint" }])
+  assert.ok(WORKFLOW.steps.some((step) => step.entry === "code-lint"))
+  assert.equal(HOOK.steps.some((step) => step.entry === "code-lint"), false)
+  assert.equal(TOOL_PREREQUISITES.devDependencies.oxlint, "1.98.0")
+  assert.equal(TOOL_PREREQUISITES.devDependencies["oxlint-tsgolint"], "7.1.2000")
+  const oxlintTooling = TOOL_PREREQUISITES.devOnlyTooling.oxlint
+  assert.equal(oxlintTooling.adr, "docs/decisions/ADR-0014-type-aware-oxlint-dev-only-adoption.md")
+  assert.match(oxlintTooling.lintOnly, /no formatter or --fix\/--write/)
+  assert.match(oxlintTooling.archivePolicy, /excluded from runtime dependencies, release archive/)
+
+  const config = readJson(".oxlintrc.json")
+  assert.deepEqual(Object.keys(config.rules).sort(), [
+    "typescript/ban-ts-comment",
+    "typescript/no-explicit-any",
+    "typescript/no-non-null-assertion",
+    "typescript/no-unsafe-type-assertion",
+  ])
+  assert.deepEqual(config.plugins, ["typescript"])
+  for (const category of ["correctness", "suspicious", "pedantic", "perf", "style", "restriction", "nursery"]) {
+    assert.equal(config.categories[category], "allow", `category ${category} must stay disabled`)
+  }
+  assert.equal(config.options.denyWarnings, true)
+  assert.equal(config.options.fix, undefined)
+
+  const baseline = readJson("scripts/lib/fixtures/oxlint-baseline.json")
+  assert.equal(baseline.version, 1)
+  assert.equal(baseline.historical_reassessment.historical_commit, "d5a10f6d4f6310da3f941323ca4cf4852c67f267")
+  assert.equal(baseline.historical_reassessment.historical_findings, 84)
+  assert.equal(baseline.historical_reassessment.historical_files, 12)
+  assert.equal(baseline.historical_reassessment.current_findings, 85)
+  assert.equal(baseline.historical_reassessment.current_files, 16)
+  assert.equal(baseline.entries.length, 85)
+  const files = new Set(baseline.entries.map((entry) => entry.file))
+  assert.equal(files.size, 16)
+  const byFile = {}
+  for (const entry of baseline.entries) {
+    byFile[entry.file] = (byFile[entry.file] ?? 0) + 1
+    assert.equal(entry.file.includes("*"), false)
+    assert.ok(config.rules[entry.rule])
+    assert.match(entry.source_sha256, /^[0-9a-f]{64}$/)
+    assert.ok(entry.category.trim().length > 0)
+    assert.ok(entry.rationale.trim().length > 0)
+    assert.ok(entry.remediation_trigger.trim().length > 0)
+  }
+  assert.deepEqual(byFile, baseline.historical_reassessment.current_by_file)
+  assert.equal(
+    Object.values(baseline.historical_reassessment.historical_by_file).reduce((a, b) => a + b, 0),
+    84,
+  )
+  assert.equal(
+    Object.values(baseline.historical_reassessment.current_by_file).reduce((a, b) => a + b, 0),
+    85,
+  )
+  assert.doesNotMatch(workflow, /^\s*-\s+run: npx\s/m)
 })
 
 function boundaryFixtureFiles(overrides = {}) {

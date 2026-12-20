@@ -1649,11 +1649,15 @@ test("package, lockfile and check catalog record exact dev-only fast-check 5.0.1
   assert.deepEqual(pkg.dependencies, { commander: "15.1.0" })
   assert.equal(pkg.devDependencies["fast-check"], "5.0.1")
   assert.equal(pkg.devDependencies["pure-rand"], undefined)
+  assert.equal(pkg.devDependencies.oxlint, "1.98.0")
+  assert.equal(pkg.devDependencies["oxlint-tsgolint"], "7.1.2000")
+  assert.equal(pkg.scripts["lint:code"], "node scripts/check-code-lint.mjs")
   assert.deepEqual(Object.keys(pkg.scripts).sort(), [
     "boundaries",
     "check:catalog",
     "docs:check",
     "lint",
+    "lint:code",
     "release:check",
     "selftest",
     "typecheck",
@@ -1694,6 +1698,9 @@ test("package, lockfile and check catalog record exact dev-only fast-check 5.0.1
 
   const catalog = readFileSync(join(REPO, "scripts/lib/check-catalog.mjs"), "utf8")
   assert.match(catalog, /"fast-check": "5\.0\.1"/)
+  assert.match(catalog, /"lint:code": \[\{ entry: "code-lint" \}\]/)
+  assert.match(catalog, /oxlint: "1\.98\.0"/)
+  assert.match(catalog, /"oxlint-tsgolint": "7\.1\.2000"/)
   const fixtureFiles = readdirSync(join(HERE, "fixtures")).sort()
   assert.ok(fixtureFiles.includes("property-baseline-v1.json"))
 })

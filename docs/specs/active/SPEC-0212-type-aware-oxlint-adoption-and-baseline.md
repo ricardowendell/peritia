@@ -1,7 +1,7 @@
 ---
 id: SPEC-0212
 title: Type-aware Oxlint adoption with explicit exception baseline
-status: ready
+status: implemented
 priority: high
 milestone: V2.31.0
 capabilities:
@@ -140,4 +140,79 @@ set rather than assuming the historical 84.
 
 ## Results
 
-Pending implementation in the dispatch worktree.
+Implemented the declared slice in the dispatch worktree on Node `v24.22.3` /
+npm `11.19.1` (macOS 27.2.1 arm64), including the human scope amendment
+`1ad538d` for the `scripts/lib/property-baseline.test.mjs` parity update:
+
+- **ADR-0014** added as accepted authority for exact dev-only
+  `oxlint@1.98.0` + `oxlint-tsgolint@7.1.2000` with verified metadata/
+  provenance/archive-exclusion limits and indexed in `docs/decisions/README.md`;
+  `package.json` adds only those two exact `devDependencies` (root
+  `dependencies` remains `{ "commander": "15.1.0" }`) and `package-lock.json`
+  adds the 27-entry all-MIT dev-only closure (0 nested; optional platform
+  bindings locked; 298 lock entries including root).
+- **Lint-only config/gate:** `.oxlintrc.json` disables every rule category,
+  enables only the `typescript` plugin, denies exactly
+  `typescript/no-explicit-any`, `typescript/no-non-null-assertion`,
+  `typescript/no-unsafe-type-assertion` and `typescript/ban-ts-comment`
+  (`ts-ignore`/`ts-nocheck` rejected; `ts-expect-error` requires a >=10-char
+  description), `denyWarnings: true`, no formatter/auto-fix. Read-only
+  `scripts/check-code-lint.mjs` (`npm run lint:code`) executes only the local
+  exact-pinned closure over `src/**/*.ts`, compares `(file, rule,
+  source_sha256)` multisets to `scripts/lib/fixtures/oxlint-baseline.json`,
+  and fails closed on new/stale/malformed/config/tool/missing-local-tool
+  errors with no npx/network fallback and no writes.
+- **Reassessment:** historical `SPEC-0210` baseline 84 findings across 12 files
+  at `d5a10f6`; current re-measured tree has **85 findings across 16 files**,
+  all `typescript/no-unsafe-type-assertion`: the 26 historical `context.ts`
+  findings moved into `context/analyze.ts` (3), `context/handover.ts` (1),
+  `context/normalize.ts` (2) and `context/render.ts` (20), the other 11 files
+  keep 58 findings unchanged, and `context-decomposition.test.ts` adds 1
+  existing test-fixture assertion. Every finding is an explicit baseline entry
+  with fingerprint, line/column context, category (31 unknown-boundary, 31
+  validated-field, 18 union-guard, 4 array-element, 1 test-fixture),
+  rationale and remediation trigger; no wildcard/blanket suppression.
+- **Tests/catalog/CI/docs:** `scripts/lib/code-lint.test.mjs` has 6 passing
+  model-free positive/negative controls (real tree pass/no-write, rule firing,
+  clean fixture, new finding, fingerprint drift/stale, malformed baseline/
+  config/tool absence with npx sentinel, cleanup). `property-baseline.test.mjs`
+  was updated only for the approved `lint:code` script and `oxlint`/
+  `oxlint-tsgolint` dev pins while preserving its fast-check/pure-rand/Stryker
+  closure, archive-exclusion and property assertions.
+  `check-catalog.mjs`/`check-catalog.test.mjs` register `code-lint`/`lint:code`,
+  dev/tooling metadata and `code-lint-baseline` (19 checks, 4 profiles, 8
+  intentional differences); `.github/workflows/skills.yml` runs mandatory
+  `npm run lint:code` without `continue-on-error`.
+  `static-analysis-evaluation.test.mjs` preserves the historical SPEC-0210
+  fixture/evidence facts and validates the exact ADR-0014 adoption while still
+  rejecting Biome/ESLint/runtime/archive adoption. Migration-rules doc/test,
+  `docs/evals/check-catalog.md`, `CONTRIBUTING.md` and the new
+  `docs/evals/code-lint-adoption.md` state the enforced lint-only gate, exact
+  current counts and limits with no stale review-only claim for the enforced
+  rules.
+- **Observed gates:** `npm run lint:code` exit 0 (`ok code lint — 85 findings
+  across 50 files match 85 explicit baseline entries; 0 new, 0 stale`);
+  `code-lint.test` 6/6; `property-baseline.test` 3/3;
+  `check-catalog.test` 11/11; `typescript-migration-rules.test` 8/8;
+  `static-analysis-evaluation.test` 6/6; `release-archive.test` 16/16;
+  `consumer-smoke.test` 5/5; `node --test scripts/lib/*.test.mjs` exit 0
+  (tests 749, pass 749, fail 0); `npx tsc --noEmit` exit 0 with empty
+  stdout/stderr (0 bytes each, no errors); `npm run --silent boundaries` exit 0 (173 modules, 561
+  dependencies, no dependency violations); `check-docs-assurance.mjs` exit 0;
+  `check-capability-transparency.mjs` exit 0; `check-catalog.mjs` exit 0
+  (19 checks, 4 profiles, 8 intentional differences); `check-evidence.mjs`
+  exit 0; `validate-skills.mjs --root skills` exit 0 (18 SKILL.md, All clear);
+  `eval.mjs check --root skills` exit 0 (137 cases, 135 runnable/2 manual, 135
+  staged, No findings). Offline sandbox run under `sandbox-exec ... (deny
+  network*)` with isolated HOME/XDG/TMPDIR matched the same exit 0/output;
+  7-sample timing raw `[216.908, 127.709, 140.626, 130.536, 120.254, 122.501,
+  120.362]` ms (min 120.254, median 127.709, max 216.908, single host);
+  archive/runtime checkout contain only `node_modules/commander` (no
+  Oxlint/tsgolint).
+- **Final verification:** `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0212-type-aware-oxlint-adoption-and-baseline.md --base
+  HEAD~1` exit 0 — `ok /Users/wendell/code/personal/public/peritia/.lane/trees/SPEC-0212-type-aware-oxlint-adoption-and-baseline/docs/specs/active/SPEC-0212-type-aware-oxlint-adoption-and-baseline.md — contract holds`;
+  `git diff --name-only HEAD~1` lists exactly the 19 declared files; local
+  commit made normally (pre-commit hook passed, no `--no-verify`), no push or
+  tag. No auto-fix/formatter/source rewrite, runtime/archive/CLI/policy/
+  schema/skill/tag/version/CHANGELOG or earlier-ADR change was made.

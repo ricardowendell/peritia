@@ -55,6 +55,8 @@ export const TOOL_PREREQUISITES = {
     "@types/node": "24.19.5",
     "dependency-cruiser": "18.9.1",
     "fast-check": "5.0.1",
+    oxlint: "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
     typescript: "7.0.2",
   },
   devOnlyTooling: {
@@ -116,6 +118,60 @@ export const TOOL_PREREQUISITES = {
       adr: "docs/decisions/ADR-0012-dev-only-property-and-mutation-testing-tooling.md",
       evaluationOnly:
         "Stryker is evaluation-only in SPEC-0206 with no automatic adoption, no mandatory gate and no runtime/archive inclusion",
+    },
+    oxlint: {
+      name: "oxlint",
+      version: "1.98.0",
+      license: "MIT",
+      engines: "^20.19.0 || >=22.12.0",
+      resolved: "https://registry.npmjs.org/oxlint/-/oxlint-1.98.0.tgz",
+      integrity:
+        "sha512-k/3NgYWuZy5u6bTZ0vM5Wp3lFF31iu5fiUZ5VCLE6YtwOigHNg9+KNZpVTVpV5uhwloUAcwrbB5D+xpYmJ+aiQ==",
+      provenance:
+        "registry dist.attestations SLSA provenance v1 observed; registry signatures observed; not independently verified with a signing tool",
+      closure: {
+        addedLockEntries: 27,
+        uniquePackageNames: 27,
+        uniqueNameVersions: 27,
+        nestedLockEntries: 0,
+        allDevOnly: true,
+        licenses: { MIT: 27 },
+        nativeBindings:
+          "optional platform bindings locked for declared platforms; @oxlint/binding-darwin-arm64@1.98.0 and @oxlint-tsgolint/darwin-arm64@7.1.2000 installed on this host; joint closure with oxlint-tsgolint@7.1.2000",
+        rootRuntime: "root runtime commander@15.1.0 unchanged",
+      },
+      archivePolicy:
+        "dev-only lint-only tooling; excluded from runtime dependencies, release archive, runtime-only checkout and clean-consumer smoke; no formatter, auto-fix or npx/network fallback; no scanner/SBOM/advisory-clean/PKI claim",
+      adr: "docs/decisions/ADR-0014-type-aware-oxlint-dev-only-adoption.md",
+      lintOnly:
+        "type-aware lint-only rules (explicit any, non-null assertion, unsafe type assertion, ban-ts-comment) with explicit fingerprinted baseline scripts/lib/fixtures/oxlint-baseline.json; no formatter or --fix/--write",
+    },
+    "oxlint-tsgolint": {
+      name: "oxlint-tsgolint",
+      version: "7.1.2000",
+      license: "MIT",
+      engines: "not declared",
+      resolved: "https://registry.npmjs.org/oxlint-tsgolint/-/oxlint-tsgolint-7.1.2000.tgz",
+      integrity:
+        "sha512-68l34ESlIXFn0JtCinOxbQbGQLBUW26FNXMzyNFjNdpRdHcKGuWF9hbalDC5qaZyc9X1O4Uo3pIQj76GUJIHaA==",
+      provenance:
+        "registry dist.attestations SLSA provenance v1 observed; registry signatures observed; not independently verified with a signing tool",
+      closure: {
+        addedLockEntries: 27,
+        uniquePackageNames: 27,
+        uniqueNameVersions: 27,
+        nestedLockEntries: 0,
+        allDevOnly: true,
+        licenses: { MIT: 27 },
+        nativeBindings:
+          "optional platform bindings locked for declared platforms; @oxlint-tsgolint/darwin-arm64@7.1.2000 and @oxlint/binding-darwin-arm64@1.98.0 installed on this host; joint closure with oxlint@1.98.0",
+        rootRuntime: "root runtime commander@15.1.0 unchanged",
+      },
+      archivePolicy:
+        "dev-only optional type-aware engine; excluded from runtime dependencies, release archive, runtime-only checkout and clean-consumer smoke; no formatter, auto-fix or npx/network fallback; no scanner/SBOM/advisory-clean/PKI claim",
+      adr: "docs/decisions/ADR-0014-type-aware-oxlint-dev-only-adoption.md",
+      lintOnly:
+        "exact-pinned optional native engine for oxlint --type-aware lint-only rules; requires explicit checked-in baseline and performs no writes/fixes",
     },
   },
 }
@@ -386,6 +442,41 @@ export const CHECKS = [
     ],
   },
   {
+    id: "code-lint",
+    title: "Type-aware lint-only Oxlint baseline gate",
+    description:
+      "Runs the exact-pinned local Oxlint type-aware closure with .oxlintrc.json over src/**/*.ts and compares source-fingerprinted diagnostics to the explicit checked-in baseline; fails closed on new, stale, malformed, config/tool or missing-local-tool errors with no formatter, auto-fix or npx/network fallback.",
+    modality: "model-free",
+    argv: ["node", "scripts/check-code-lint.mjs"],
+    profiles: ["fast", "full", "ci"],
+    classification: "required",
+    prerequisites: [
+      "node>=24",
+      "node_modules installed via npm ci (exact-pinned oxlint@1.98.0 and oxlint-tsgolint@7.1.2000 with locked platform closure)",
+      "checked-in .oxlintrc.json and scripts/lib/fixtures/oxlint-baseline.json",
+    ],
+    effect: "read-only",
+    timeoutSeconds: 120,
+    exitCodes: {
+      0: "current findings match the explicit baseline exactly",
+      1: "new/unmatched finding or stale/missing baseline entry",
+      2: "usage, config, baseline, missing local tool or Oxlint execution error",
+    },
+    output:
+      "ok code lint — N findings across M files match N explicit baseline entries; 0 new, 0 stale | deterministic new/stale findings",
+    skipRules: [],
+    owner: "static-analysis",
+    files: [
+      ".oxlintrc.json",
+      "scripts/check-code-lint.mjs",
+      "scripts/lib/fixtures/oxlint-baseline.json",
+      "scripts/lib/code-lint.test.mjs",
+    ],
+    intentionalDifferences: [
+      "fast/full/ci required and mandatory in CI as npm run lint:code; not in the pre-commit hook or pipeline selftest yet",
+    ],
+  },
+  {
     id: "check-catalog",
     title: "Catalog integrity and repository parity validation",
     description:
@@ -618,7 +709,12 @@ export const INTENTIONAL_DIFFERENCES = [
   {
     id: "legacy-aliases-preserved",
     summary:
-      "package.json keeps lint, selftest, typecheck and boundaries aliases and adds only check:catalog, release:check and docs:check; selftest extends only with the wired standalone suites and quoted recursive typed glob.",
+      "package.json keeps lint, selftest, typecheck and boundaries aliases and adds only check:catalog, release:check, docs:check and lint:code; selftest extends only with the wired standalone suites and quoted recursive typed glob.",
+  },
+  {
+    id: "code-lint-baseline",
+    summary:
+      "code-lint (npm run lint:code) is a mandatory read-only type-aware lint-only baseline gate in fast/full/ci and the CI validate job; it is not wired into the pre-commit hook or pipeline selftest, keeps each pre-existing finding explicit in scripts/lib/fixtures/oxlint-baseline.json with no wildcard suppression, and adds no formatter, auto-fix or network fallback.",
   },
   {
     id: "ci-coverage-flag",
@@ -639,6 +735,7 @@ export const INTENTIONAL_DIFFERENCES = [
 
 export const PACKAGE_SCRIPTS = {
   lint: [{ entry: "validate-skills" }],
+  "lint:code": [{ entry: "code-lint" }],
   selftest: [
     { entry: "eval-check" },
     { entry: "eval-harness-tests" },
@@ -689,6 +786,7 @@ export const WORKFLOW = {
     { entry: "validate-skills" },
     { entry: "eval-check" },
     { entry: "typecheck", run: "npm run typecheck" },
+    { entry: "code-lint", run: "npm run lint:code" },
     { entry: "check-catalog" },
     { entry: "docs-check" },
     {
@@ -1195,6 +1293,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
     "spec-check-pr-only",
     "hook-subset",
     "legacy-aliases-preserved",
+    "code-lint-baseline",
     "ci-coverage-flag",
     "paid-evals-local-only",
     "install-variants",
@@ -1472,7 +1571,7 @@ export function validateCatalog({ catalog = CATALOG, sources } = {}) {
     add("intentional-difference-mismatch", "spec-check-pr-only", "CI changed-spec step must stay PR-only via check-changed-specs")
   }
   const hookEntrySet = new Set((catalog.hook?.steps ?? []).map((step) => step.entry))
-  for (const id of ["typecheck", "check-catalog", "docs-check", "check-changed-specs", "spec-check", "release-check", "no-third-party-skills"]) {
+  for (const id of ["typecheck", "code-lint", "check-catalog", "docs-check", "check-changed-specs", "spec-check", "release-check", "no-third-party-skills"]) {
     if (hookEntrySet.has(id)) {
       add("intentional-difference-mismatch", "hook-subset", `${id} must not enter the pre-commit hook subset yet`)
     }
