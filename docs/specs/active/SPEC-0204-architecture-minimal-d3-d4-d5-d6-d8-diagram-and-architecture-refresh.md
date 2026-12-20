@@ -38,6 +38,7 @@ files:
   - docs/diagrams/README.md
   - scripts/lib/docs-assurance.mjs
   - scripts/lib/docs-assurance.test.mjs
+  - scripts/lib/evidence-contract-typed.test.mjs
   - docs/evals/diagrams-refresh.md
   - docs/specs/active/SPEC-0204-architecture-minimal-d3-d4-d5-d6-d8-diagram-and-architecture-refresh.md
 tests:
@@ -73,8 +74,9 @@ After activation and evidence domain slices establish new pure/adapter boundarie
 - The implementation MUST register D4/D6/D8 and update D3/D5 rows in `docs/diagrams/README.md` using the existing registry columns/canonical-source rule/owner-source-accessible-text/status/model-ADR-test/regeneration/review-trigger conventions, ensure all registered Mermaid blocks carry `%% diagram-id: <ID>` and accessible text references, and avoid duplicating diagrams across owner docs.
 - The implementation MUST update `scripts/lib/docs-assurance.mjs` and `scripts/lib/docs-assurance.test.mjs` only as needed to validate the refreshed/new scoped diagram sources, required IDs and registry/source consistency (including `docs/analysis/profiles/activation.md` scope if added), preserving deterministic pure no-dependency/no-render/no-network checks and existing validation coverage.
 - The implementation MUST create `docs/evals/diagrams-refresh.md` with exact model-free commands/results/counts, changed diagram/registry/required-ID scope, docs-assurance outcomes, source/commit/tool provenance, accessible-text checks and honest visual/browser/GitHub/rendering/external-consumer unverified limits; no visual approval claim may be made.
-- The implementation MUST NOT change production code/scripts/bin/skills/contracts/schemas/package/lock/CI/policy/authority, publish D7/D9/D10/D11 or other deferred diagrams, rewrite historical specs/runs/evals/ADRs, edit `docs/README.md`, or change files outside the eight declared files.
+- The implementation MUST NOT change production code/scripts/bin/skills/contracts/schemas/package/lock/CI/policy/authority, publish D7/D9/D10/D11 or other deferred diagrams, rewrite historical specs/runs/evals/ADRs, edit `docs/README.md`, or change files outside the nine declared files.
 - The implementation SHOULD keep the refresh minimal and truthful to implemented V2.29.0 boundaries, name proposed changes explicitly, and leave historical diagram evidence pages untouched while linking current evidence.
+- The implementation MUST update only the frozen `contracts/evidence/README.md` hash expectation in `scripts/lib/evidence-contract-typed.test.mjs` to the refreshed D5 document's SHA-256, preserving every other frozen artifact hash, fixture oracle and behavior assertion in that test.
 
 ## Non-Goals
 
@@ -86,7 +88,7 @@ After activation and evidence domain slices establish new pure/adapter boundarie
 1. D3/D4/D5/D6/D8 canonical sources and registry rows are present, accurate to current implementation/target labels, use unique canonical Mermaid source IDs/accessible references and avoid duplicate owners/diagrams.
 2. `docs/architecture.md` records the implemented pure/adapter direction/layout facts and D4 context map without inventing policy or publishing deferred D7/D9/D10/D11.
 3. Updated docs-assurance checks/tests and required/source registry validation pass with deterministic read-only behavior; evidence records exact commands/results/limits and no unverified render claim.
-4. Only the eight declared files change; no code/runtime/schema/authority/dependency/package/CI/history/docs README edit or global/paid draw.
+4. Only the nine declared files change; no code/runtime/schema/authority/dependency/package/CI/history/docs README edit or global/paid draw.
 5. All declared gates pass and spec-check holds for the bounded #114 refresh.
 
 ## Open Questions
@@ -98,4 +100,4 @@ None.
 - **Entities:** `docs/architecture.md`, `contracts/evidence/README.md`, `docs/analysis/profiles/activation.md` and `docs/diagrams/README.md` show truthful D3/D4/D5/D6/D8 canonical diagrams/accessible descriptions with actual paths/import direction/boundaries and current-versus-proposed status; docs-assurance validates the scoped Mermaid/registry/source references; evidence records exact commands/results/accessibility/render limits without claiming visual/browser verification.
 - **Approach:** Read the declared source docs and current implementation, implement only this bounded slice, validate with isolated model-free fixtures and the declared gates, record exact evidence/results/limits, update this spec's Results and `status: implemented`, and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve compatibility, wire/digest/schema/authority/behavior contracts and existing tests; isolate temp fixtures, clean up, no global/real-project mutation, and distinguish observed from unverified claims.
-- **Safeguards:** Never edit files outside the 8 declared files, change unapproved behavior/dependencies/policy/authority/CI, weaken tests, fabricate results/coverage/security claims, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+- **Safeguards:** Never edit files outside the 9 declared files, change unapproved behavior/dependencies/policy/authority/CI, weaken tests, fabricate results/coverage/security claims, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
