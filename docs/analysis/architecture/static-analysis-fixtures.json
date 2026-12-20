@@ -1,0 +1,3848 @@
+{
+  "fixture_version": "1.0.0",
+  "spec": "SPEC-0210",
+  "description": "Frozen pre-declared constraints, decision criteria, seeded escape-hatch fixture cases, candidate manifest, repository input digests and observed read-only evaluation matrix for the V2.30.0 SPEC-0210 static-analysis lint tooling evaluation. No candidate was adopted or installed in the repository.",
+  "frozen_policy": {
+    "predeclared_fields": [
+      "hard_constraints",
+      "decision_criteria",
+      "seeded_cases",
+      "candidate_manifest.rule_mapping",
+      "repo_inputs",
+      "corpus_files",
+      "harness_configs"
+    ],
+    "observed_fields_appended_after_measurement": [
+      "candidate_manifest.metadata/provisioning metrics",
+      "evaluation_matrix",
+      "behavior",
+      "decision"
+    ],
+    "note": "Constraints, criteria, seeded cases, candidate selection/rule mapping, exact pins determined from registry metadata and repo input digests were fixed before candidate detection/corpus/timing measurement; observed matrix/decision were appended after measurement and are derived from captured outputs. All temp installs were outside the repository and removed."
+  },
+  "environment": {
+    "evaluation_date": "2026-12-20",
+    "base_commit": "d5a10f6d4f6310da3f941323ca4cf4852c67f267",
+    "worktree_branch": "pdlc/SPEC-0210-static-analysis-lint-tooling-evaluation",
+    "host": "Ricardos-MacBook-Pro.local",
+    "platform": "darwin arm64",
+    "os": "macOS 27.2.1 (BuildVersion 26B131), Darwin 27.2.0",
+    "cpu": "Apple M4 Max, 14 logical CPUs",
+    "memory_bytes": 38654705664,
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "git": "2.56.1",
+    "registry": "https://registry.npmjs.org/",
+    "registry_auth": "no NPM_TOKEN/NODE_AUTH_TOKEN/_AUTH_TOKEN/NPM_CONFIG__AUTH env; no authToken config observed; public registry only",
+    "temp_workdir": "/private/var/folders/4y/djb3lgn91gl9t5hxytq19y600000gn/T/spec-0210-work",
+    "temp_cleanup": "removed after capture with rm -rf $WORK; verified absent before commit"
+  },
+  "hard_constraints": [
+    {
+      "id": "HC-1",
+      "text": "No repository dependency, package.json, package-lock.json, config, script, CI, hook, policy, source, test or historical evidence change; candidates installed only in isolated OS temporary directories outside the repository and removed after measurement."
+    },
+    {
+      "id": "HC-2",
+      "text": "No adoption, configuration or integration of any candidate; recommendation and draft ADR direction only; any adoption is a separate human-approved decision."
+    },
+    {
+      "id": "HC-3",
+      "text": "Exact-pinned candidate versions verified from registry metadata at evaluation time; record license, engines, dependencies/closure, resolved integrity/shasum/provenance and installed footprint; install with --ignore-scripts; no floating range, tag or guessed version."
+    },
+    {
+      "id": "HC-4",
+      "text": "Lint-only evaluation: no auto-fix (--write/--fix), no formatter rewrite, no repository-wide formatting change; candidate runs leave measured inputs byte-identical."
+    },
+    {
+      "id": "HC-5",
+      "text": "Model-free execution and no paid/model draw; network only for isolated registry metadata/install/audit during evaluation; post-install lint runs verified offline; temp installs/workspaces removed; no push/tag."
+    },
+    {
+      "id": "HC-6",
+      "text": "Pre-declared seeded cases and criteria are fixed before candidate measurement; false positives/negatives and unsupported rules are reported honestly; repository state and historical records remain unchanged."
+    }
+  ],
+  "decision_criteria": [
+    {
+      "id": "DC-1",
+      "name": "dev-only exact pin possible",
+      "requirement": "Candidate can be exact-pinned dev-only (no range/tag, exact version plus platform closure) and excluded from runtime/archive without a repository dependency change in this slice."
+    },
+    {
+      "id": "DC-2",
+      "name": "Node 24 TypeScript support",
+      "requirement": "Runs on repository Node 24 (v24.22.3) and supports the repository's strict erasable TypeScript 7.0.2 source/tsconfig without requiring a second TypeScript version, unsupported peer override, build step or different module mode."
+    },
+    {
+      "id": "DC-3",
+      "name": "acceptable license",
+      "requirement": "Candidate and installed closure have permissive/acceptable licenses (metadata recorded; not legal advice, not a security/SBOM clean claim)."
+    },
+    {
+      "id": "DC-4",
+      "name": "offline/scoped install",
+      "requirement": "Installs only in isolated OS temp dirs with exact pins, --ignore-scripts, public registry/no credentials; post-install lint runs offline (network-denied sandbox) and temp dirs are removed."
+    },
+    {
+      "id": "DC-5",
+      "name": "deterministic lint-only commands",
+      "requirement": "Repeated runs yield identical normalized diagnostics and deterministic exit semantics (clean 0, findings nonzero with declared command); no auto-fix or formatting rewrite; inputs byte-identical after runs."
+    },
+    {
+      "id": "DC-6",
+      "name": "zero or justified false positives",
+      "requirement": "Seeded clean/negative controls yield zero findings; current strict-TypeScript src/**/*.ts corpus findings are zero or each is justified as a genuine pre-existing escape-hatch violation under migration rules (no unjustified noisy findings)."
+    },
+    {
+      "id": "DC-7",
+      "name": "no formatting rewrite requirement",
+      "requirement": "Declared lint-only command requires no repository formatting rewrite or formatter policy change; formatter-check behavior is recorded separately."
+    },
+    {
+      "id": "DC-8",
+      "name": "no runtime/archive/CI-weight regression",
+      "requirement": "No runtime dependency, archive inclusion or production code change; dev footprint and lint invocation cost are recorded and do not create a material runtime/archive/CI-weight regression (CI wiring is out of scope and human-gated)."
+    },
+    {
+      "id": "DC-9",
+      "name": "rule coverage/value",
+      "requirement": "Detects every pre-declared seeded escape-hatch category (explicit any, non-null assertion, @ts-ignore, @ts-expect-error, unsafe double cast) with no false negatives; unsupported rules/categories are an explicit gap."
+    }
+  ],
+  "seeded_cases": [
+    {
+      "id": "explicit-any",
+      "file": "explicit-any.ts",
+      "category": "explicit-any",
+      "rule_intent": "forbid explicit any type",
+      "violation": true,
+      "lint_expected": "findings>0",
+      "typecheck_expected_exit": 0,
+      "source": "// Seeded violation: explicit any escape hatch (SPEC-0210).\nexport function describeValue(value: any): string {\n  return String(value)\n}\n",
+      "source_sha256": "05ebab0ad8fe34e94f2fcc79deaf59311fcb08c9d4f75d7ad4991f81be6476d5"
+    },
+    {
+      "id": "non-null-assertion",
+      "file": "non-null-assertion.ts",
+      "category": "non-null-assertion",
+      "rule_intent": "forbid non-null assertion",
+      "violation": true,
+      "lint_expected": "findings>0",
+      "typecheck_expected_exit": 0,
+      "source": "// Seeded violation: non-null assertion escape hatch (SPEC-0210).\nexport function readLength(maybeText: string | null): number {\n  return maybeText!.length\n}\n",
+      "source_sha256": "a4369051792fda8d9e44e2b74d356d5f09d3add1110f4e6647b183149469bc25"
+    },
+    {
+      "id": "ts-ignore",
+      "file": "ts-ignore.ts",
+      "category": "ts-ignore",
+      "rule_intent": "forbid @ts-ignore directive",
+      "violation": true,
+      "lint_expected": "findings>0",
+      "typecheck_expected_exit": 0,
+      "source": "// Seeded violation: @ts-ignore escape hatch (SPEC-0210).\n// @ts-ignore\nexport const suppressed: number = \"not a number\"\n",
+      "source_sha256": "4bb747cda089543d407d13a4ac919cab31f00e41a41f893eb4b13211633f8544"
+    },
+    {
+      "id": "ts-expect-error",
+      "file": "ts-expect-error.ts",
+      "category": "ts-expect-error",
+      "rule_intent": "forbid undescribed @ts-expect-error directive",
+      "violation": true,
+      "lint_expected": "findings>0",
+      "typecheck_expected_exit": 0,
+      "source": "// Seeded violation: undescribed @ts-expect-error escape hatch (SPEC-0210).\n// @ts-expect-error\nexport const expected: number = \"not a number\"\n",
+      "source_sha256": "db4a8951ddba0070d3904ce82c5ec44e89e31f3aae0a50009d1f7cc49788de24"
+    },
+    {
+      "id": "unsafe-double-cast",
+      "file": "unsafe-double-cast.ts",
+      "category": "unsafe-double-cast",
+      "rule_intent": "forbid unsafe double cast through unknown",
+      "violation": true,
+      "lint_expected": "findings>0",
+      "typecheck_expected_exit": 0,
+      "source": "// Seeded violation: double cast through unknown (SPEC-0210).\nexport function castUnknown(raw: unknown): { value: string } {\n  return raw as unknown as { value: string }\n}\n",
+      "source_sha256": "248c4d53eaaf4c9e39d8170c4cb1716559d59b256e53803508dafb5ce2a6ae89"
+    },
+    {
+      "id": "clean-baseline",
+      "file": "clean-baseline.ts",
+      "category": "clean-baseline",
+      "rule_intent": "clean strict TypeScript with narrowing (negative control)",
+      "violation": false,
+      "lint_expected": "findings==0",
+      "typecheck_expected_exit": 0,
+      "source": "// Seeded negative control: clean strict TypeScript with narrowing (SPEC-0210).\nexport function isNonEmptyText(value: unknown): value is string {\n  return typeof value === \"string\" && value.length > 0\n}\n\nexport function lengthOrDefault(value: unknown, fallback: number): number {\n  return isNonEmptyText(value) ? value.length : fallback\n}\n",
+      "source_sha256": "bcb39363801fee5095a2396a14a714ec586d21af7a8a09b6b1343d4ad466ccf4"
+    },
+    {
+      "id": "type-error-control",
+      "file": "type-error-control.ts",
+      "category": "baseline-type-error-control",
+      "rule_intent": "deliberate TS2322 error for tsc baseline control",
+      "violation": false,
+      "lint_expected": "findings==0",
+      "typecheck_expected_exit": 1,
+      "source": "// Baseline control: real type error for tsc (SPEC-0210).\nexport const mismatch: number = \"not a number\"\n",
+      "source_sha256": "f43e121dfde93791cd2280ab23f96dad0b71bd134c46b6ca46dae78f846e3490"
+    }
+  ],
+  "harness_configs": {
+    "eslint.config.mjs": "import tseslint from \"typescript-eslint\"\n\nexport default [\n  {\n    files: [\"**/*.ts\"],\n    languageOptions: {\n      parser: tseslint.parser,\n      parserOptions: { sourceType: \"module\", ecmaVersion: \"latest\" },\n    },\n    plugins: { \"@typescript-eslint\": tseslint.plugin },\n    rules: {\n      \"@typescript-eslint/no-explicit-any\": \"error\",\n      \"@typescript-eslint/no-non-null-assertion\": \"error\",\n      \"@typescript-eslint/ban-ts-comment\": [\n        \"error\",\n        {\n          \"ts-expect-error\": \"allow-with-description\",\n          \"ts-ignore\": true,\n          \"ts-nocheck\": true,\n          \"ts-check\": true,\n          \"minimumDescriptionLength\": 3,\n        },\n      ],\n    },\n  },\n]\n",
+    "eslint.type-aware.config.mjs": "import tseslint from \"typescript-eslint\"\n\nexport default [\n  {\n    files: [\"**/*.ts\"],\n    languageOptions: {\n      parser: tseslint.parser,\n      parserOptions: { sourceType: \"module\", ecmaVersion: \"latest\", projectService: true, tsconfigRootDir: import.meta.dirname },\n    },\n    plugins: { \"@typescript-eslint\": tseslint.plugin },\n    rules: {\n      \"@typescript-eslint/no-explicit-any\": \"error\",\n      \"@typescript-eslint/no-non-null-assertion\": \"error\",\n      \"@typescript-eslint/ban-ts-comment\": [\n        \"error\",\n        {\n          \"ts-expect-error\": \"allow-with-description\",\n          \"ts-ignore\": true,\n          \"ts-nocheck\": true,\n          \"ts-check\": true,\n          \"minimumDescriptionLength\": 3,\n        },\n      ],\n      \"@typescript-eslint/no-unsafe-type-assertion\": \"error\",\n    },\n  },\n]\n",
+    "fixture_seeded/package.json": "{ \"name\": \"spec-0210-seeded-fixture\", \"private\": true, \"type\": \"module\" }\n",
+    "fixture_seeded/tsconfig.json": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2024\",\n    \"module\": \"NodeNext\",\n    \"moduleResolution\": \"NodeNext\",\n    \"lib\": [\"ES2024\"],\n    \"types\": [\"node\"],\n    \"strict\": true,\n    \"noEmit\": true,\n    \"verbatimModuleSyntax\": true,\n    \"noUncheckedIndexedAccess\": true,\n    \"exactOptionalPropertyTypes\": true,\n    \"erasableSyntaxOnly\": true,\n    \"noImplicitOverride\": true,\n    \"noFallthroughCasesInSwitch\": true,\n    \"forceConsistentCasingInFileNames\": true,\n    \"allowImportingTsExtensions\": true\n  },\n  \"include\": [\"*.ts\"]\n}\n"
+  },
+  "repo_inputs": [
+    {
+      "path": "package.json",
+      "bytes": 1460,
+      "sha256": "9cd4d01abe9dfbef671c5871ff1c90b692a249fe16946297b40c9df00374dc5b"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 139944,
+      "sha256": "a2d459df6717c9edaae7516b410322fe68f612b294674a1271718dd3bd86dac6"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 566,
+      "sha256": "755ffdbe53ad3f3012f46da851b0e53999a442db427aa7471c133f76b01899e7"
+    },
+    {
+      "path": ".dependency-cruiser.mjs",
+      "bytes": 9179,
+      "sha256": "48c480cca8244093358536601a0c676ed66fc7a7d720bfe225950851a2472a9f"
+    },
+    {
+      "path": ".github/workflows/skills.yml",
+      "bytes": 4434,
+      "sha256": "666b693c85deaf1da13dd0f5bba6a550b7d2d5f14058dc01ae2cedf9806debff"
+    },
+    {
+      "path": ".githooks/pre-commit",
+      "bytes": 1757,
+      "sha256": "290f25e1de14c336f7572d0d82abf28e793e2f56a4900464a6981f010953434f"
+    },
+    {
+      "path": "docs/pipeline.md",
+      "bytes": 6703,
+      "sha256": "cfae14a58c170924ff5d64648960c26aad1c6ee09df3dcc30fde094cb668fbbf"
+    },
+    {
+      "path": "docs/analysis/architecture/typescript-migration-rules.md",
+      "bytes": 32330,
+      "sha256": "574a1d309bee68614bbb06ec9ca6ea15ae45a4f5a461e53cbff52e53ac51adc0"
+    },
+    {
+      "path": "docs/analysis/architecture/engineering-assessment.md",
+      "bytes": 67375,
+      "sha256": "9844b282cf622e5b247ebb75b804b19f0dd9bfa81e6b9fd0db85c1744da8e512"
+    },
+    {
+      "path": "docs/evals/architecture-tooling.md",
+      "bytes": 12294,
+      "sha256": "5ad5d494c48e184987f951c82095938c3998be6f35f8f3305c1e1e47ddadc488"
+    },
+    {
+      "path": "docs/analysis/architecture/schema-tooling-spike.md",
+      "bytes": 29140,
+      "sha256": "aed8680f12fb04e673e2858e7d7e0b5e946c06d9f151e06386fa8e33975ac84c"
+    },
+    {
+      "path": "docs/evals/schema-tooling.md",
+      "bytes": 36122,
+      "sha256": "9e0b4f932fcf0fc73fdeb5a7873d7756e8730ab87ef9bb861c477a7bdec44854"
+    }
+  ],
+  "corpus": {
+    "root": "src",
+    "glob": "src/**/*.ts",
+    "file_count": 38,
+    "total_bytes": 1033451,
+    "total_lines": 29916,
+    "aggregate_digest_method": "sha256 of concatenated `${path}\\n${sha256}\\n` for files sorted by path",
+    "aggregate_sha256": "a0267718bd87e208b840369c0ccda784531d08e3350906c731b06d5eef97c1cf",
+    "files": [
+      {
+        "path": "src/adapters/activation/executor.ts",
+        "bytes": 50393,
+        "lines": 1505,
+        "sha256": "cd306850cd0dbba717ad911d708c27618f6740af90f3fcb9052f02a8dc6ee5cf"
+      },
+      {
+        "path": "src/adapters/activation/filesystem.ts",
+        "bytes": 14278,
+        "lines": 475,
+        "sha256": "1d96dab517471244dfe2054d64dc30aa7adb05cf621cdf68acad2f705bce31cb"
+      },
+      {
+        "path": "src/adapters/activation/lock.ts",
+        "bytes": 40891,
+        "lines": 1185,
+        "sha256": "02dde24e9b7d5de9e0aff1394b602a066e7367b2529fde5ef2c161f3071583e6"
+      },
+      {
+        "path": "src/adapters/activation/observation.ts",
+        "bytes": 15888,
+        "lines": 518,
+        "sha256": "93f094cce1d5d2da747b1731ef4a5921023ac150ba4c4557a4286f1a4476ef2f"
+      },
+      {
+        "path": "src/adapters/activation/recovery.ts",
+        "bytes": 28749,
+        "lines": 867,
+        "sha256": "047928eaee1a7c51650fc14f266105dda0c426e5dad2877ac50e9d55176cfbee"
+      },
+      {
+        "path": "src/adapters/activation/state-store.ts",
+        "bytes": 5952,
+        "lines": 193,
+        "sha256": "978ae1f002d0c7aab7c347126abd7f3801127127f0462b5b4ececd7eca4d1869"
+      },
+      {
+        "path": "src/adapters/evidence/filesystem-io.ts",
+        "bytes": 9927,
+        "lines": 285,
+        "sha256": "7c6a37f81d20d9a809f8eed9cba28ceb1dab59b48e48ce0ec1ecf8213b902cab"
+      },
+      {
+        "path": "src/adapters/evidence/git-observation.ts",
+        "bytes": 51805,
+        "lines": 1537,
+        "sha256": "b822a3c0717b00877346add673ede46340432ebf85705aaccd3c15050516ca4c"
+      },
+      {
+        "path": "src/adapters/evidence/store-io.ts",
+        "bytes": 117472,
+        "lines": 3853,
+        "sha256": "7ddb571c25b77a6ad2155deb7c8ad14628e151d406bb19dc17663a6be6dcfe36"
+      },
+      {
+        "path": "src/capabilities/evidence/context.ts",
+        "bytes": 138709,
+        "lines": 3529,
+        "sha256": "2ecf3331c8453493d19647cee85d85f9b66460f03f8355cb1a809354f7ef5360"
+      },
+      {
+        "path": "src/capabilities/evidence/contract.ts",
+        "bytes": 13978,
+        "lines": 459,
+        "sha256": "ea228740ade4d3716c236c6f2162bfa0000eff5e60da3de4c9d90359e2654409"
+      },
+      {
+        "path": "src/capabilities/evidence/eligibility.ts",
+        "bytes": 22211,
+        "lines": 649,
+        "sha256": "55f581ed52fc64b33aa08e2d76edcd9521f93a5b9fa5f56c7b0e6988190a6595"
+      },
+      {
+        "path": "src/capabilities/evidence/implementation-receipt.ts",
+        "bytes": 69624,
+        "lines": 2000,
+        "sha256": "bfbf96a2e35d4f97f3d9ceffda134c76c01e3eea2942594dcd2844a8724c71d2"
+      },
+      {
+        "path": "src/capabilities/evidence/review-gate.ts",
+        "bytes": 77993,
+        "lines": 1865,
+        "sha256": "6d811c7a083bc99eda3d56b4296a66d7189ee41864000a3bf894f8ca1320a73e"
+      },
+      {
+        "path": "src/capabilities/evidence/store.ts",
+        "bytes": 69528,
+        "lines": 2270,
+        "sha256": "8a46bcbad5ef3beb6de23bef36a1ef7f2cda4e072476a5abc04eb60c8c40f565"
+      },
+      {
+        "path": "src/capabilities/evidence/tdd-signature.ts",
+        "bytes": 8786,
+        "lines": 232,
+        "sha256": "4ca41fdd9ec26ba653137f83e8f2980d7f49b5a9ccec8ef6a10bab4cec956742"
+      },
+      {
+        "path": "src/capabilities/exploration/experiment-contract.ts",
+        "bytes": 41746,
+        "lines": 988,
+        "sha256": "807dc0d8b5961a03ac649fd5f64dbe94cc68c7d441882f359197def2a03041c4"
+      },
+      {
+        "path": "src/capabilities/profiles/activation.ts",
+        "bytes": 5191,
+        "lines": 179,
+        "sha256": "1b46680b715b51057d062bac4df087d721342316c6649d52b1c808abd462222f"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/apply-plan.ts",
+        "bytes": 10238,
+        "lines": 320,
+        "sha256": "5ab8efa00d1badff303aef1c27393b0b875dcc0e45f462d722e45b1d5d662f70"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/contracts/backup.ts",
+        "bytes": 6354,
+        "lines": 182,
+        "sha256": "812f2e0d32976631f4e82abc45bd90c2e76f761b8488a05a9ec61787787e4c5d"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/contracts/journal.ts",
+        "bytes": 15761,
+        "lines": 470,
+        "sha256": "3bc5d60f5c08b87b34b2bdc05fc283f624da0e73437fcbf7d12f617e4137ffb9"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/contracts/lock.ts",
+        "bytes": 15756,
+        "lines": 467,
+        "sha256": "92490c37ac031fefff34b0edee4598c4cc728dcb486738d1a626ec391cfd403c"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/contracts/receipt.ts",
+        "bytes": 17506,
+        "lines": 484,
+        "sha256": "2a1f900a4822559533242f1522927b92dbf0678211d85ccf817b1da34298fbbb"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/model.ts",
+        "bytes": 9051,
+        "lines": 289,
+        "sha256": "af2be9421a0645bc5ebc354903b9ed2ef328ef9b43dda4352849606b9ac4c53c"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/ownership.ts",
+        "bytes": 3164,
+        "lines": 85,
+        "sha256": "875512e24bc186513fc0da6b78f26c0a9eb077983e31870376317fbcc4afc8db"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/recovery.ts",
+        "bytes": 10202,
+        "lines": 243,
+        "sha256": "e64e6f21892ae41c915ddf732b5f3af59c7da07c5d4f8e920a718a7e8aa1da1d"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/rollback-plan.ts",
+        "bytes": 10623,
+        "lines": 296,
+        "sha256": "f7134fd66a123644b06014676d3a6e726645baf2fb34bf3b2b1b96a518d6c327"
+      },
+      {
+        "path": "src/capabilities/profiles/activation/safety-state.ts",
+        "bytes": 35038,
+        "lines": 941,
+        "sha256": "9b86e3726323f11ff297b4857f151ec9e574e9badb610658cdcc528fab981e9f"
+      },
+      {
+        "path": "src/capabilities/profiles/builtins.ts",
+        "bytes": 1264,
+        "lines": 37,
+        "sha256": "741fda37afb59d55748d52fa99f4c81c7381c9a4fcae5fbf2730f6aeaab8316e"
+      },
+      {
+        "path": "src/capabilities/profiles/discovery.ts",
+        "bytes": 31831,
+        "lines": 928,
+        "sha256": "fccb809bad1f53c52e7a365144c03bd423e10072b655800b1ab5ef5a187d25ec"
+      },
+      {
+        "path": "src/capabilities/profiles/first-run.ts",
+        "bytes": 19034,
+        "lines": 604,
+        "sha256": "40b07cb4baf289b7b03ccd9df6d3915b0175a97a2b9d61cba5d043a4179bf802"
+      },
+      {
+        "path": "src/capabilities/profiles/model.ts",
+        "bytes": 12780,
+        "lines": 420,
+        "sha256": "5f5dfd39bb79874ee968d37de00c6b972e2dbe8d5f51286a681b038c8cb8899d"
+      },
+      {
+        "path": "src/capabilities/profiles/resolver.ts",
+        "bytes": 31173,
+        "lines": 961,
+        "sha256": "306681307daab5b68aa2f82e2118e76ebe891f5c78b9dbaf568602bce106145c"
+      },
+      {
+        "path": "src/cli/commands/capabilities.ts",
+        "bytes": 4190,
+        "lines": 127,
+        "sha256": "dd1bf86e5afba7d42142b654323588e5e31a9065dfa51972e48bda761c1eb3a1"
+      },
+      {
+        "path": "src/cli/errors.ts",
+        "bytes": 2056,
+        "lines": 66,
+        "sha256": "c642ed409bd834208458ff0397201e7321f05fa2fab81ec1727d1e9e8d7b3333"
+      },
+      {
+        "path": "src/cli/main.ts",
+        "bytes": 5562,
+        "lines": 170,
+        "sha256": "bbd22a9a53c58d48faca93e7c97b726c42d00d4abaa12ac6b00adce68edbba93"
+      },
+      {
+        "path": "src/cli/registry.ts",
+        "bytes": 5703,
+        "lines": 151,
+        "sha256": "03b252d8f73930c14368a7470fe5a5b99aa2e1f1a4f0bae4724ac9d32cc75bc0"
+      },
+      {
+        "path": "src/kernel/contracts/markdown.ts",
+        "bytes": 3044,
+        "lines": 86,
+        "sha256": "517e46d1413ed1c976a11e6d6993933085569438c8e6be0e30c4438b88eb22e1"
+      }
+    ]
+  },
+  "candidate_manifest": [
+    {
+      "id": "baseline-tsc-review",
+      "kind": "baseline",
+      "display_name": "Owned tsc 7.0.2 / manual review baseline",
+      "packages": [
+        {
+          "role": "existing repository dev tooling",
+          "metadata": {
+            "name": "typescript",
+            "version": "7.0.2",
+            "license": "Apache-2.0",
+            "pin_source": "repository package.json devDependencies exact pin; package-lock.json",
+            "note": "owned baseline, not a candidate install; no temp provisioning"
+          }
+        }
+      ],
+      "provisioning_ref": null,
+      "rule_mapping": {
+        "explicit-any": {
+          "rule": null,
+          "supported": false,
+          "note": "tsc strict typecheck does not reject escape hatches; repository migration rule is review-checked convention only"
+        },
+        "non-null-assertion": {
+          "rule": null,
+          "supported": false,
+          "note": "tsc strict typecheck does not reject escape hatches; repository migration rule is review-checked convention only"
+        },
+        "ts-ignore": {
+          "rule": null,
+          "supported": false,
+          "note": "tsc strict typecheck does not reject escape hatches; repository migration rule is review-checked convention only"
+        },
+        "ts-expect-error": {
+          "rule": null,
+          "supported": false,
+          "note": "tsc strict typecheck does not reject escape hatches; repository migration rule is review-checked convention only"
+        },
+        "unsafe-double-cast": {
+          "rule": null,
+          "supported": false,
+          "note": "tsc strict typecheck does not reject escape hatches; repository migration rule is review-checked convention only"
+        }
+      },
+      "declared_rule_support": "0/5 seeded escape-hatch categories automated by tsc; manual review convention covers 5/5 by policy (not executable/measured machine detection)",
+      "commands": {
+        "seeded_typecheck": "node_modules/.bin/tsc --ignoreConfig --noEmit --strict --target ES2024 --module NodeNext --moduleResolution NodeNext --verbatimModuleSyntax --noUncheckedIndexedAccess --exactOptionalPropertyTypes --erasableSyntaxOnly --noImplicitOverride --noFallthroughCasesInSwitch --allowImportingTsExtensions <seeded-case.ts>",
+        "corpus_typecheck": "./node_modules/.bin/tsc --noEmit (from repository root; tsconfig.json include src/**/*.ts)",
+        "review_convention": "manual review per docs/analysis/architecture/typescript-migration-rules.md section 3; no automated command"
+      },
+      "capability_notes": [
+        "tsc 7.0.2 rejects real type errors (type-error-control exit 1 TS2322) but exits 0 for explicit any, non-null assertion, @ts-ignore, @ts-expect-error (used around an error) and unsafe double cast.",
+        "Review-only conventions are not enforced by an executable gate; no false-positive/exit/timing claim for review."
+      ],
+      "temp_dependencies": []
+    },
+    {
+      "id": "biome",
+      "kind": "candidate",
+      "display_name": "Biome lint-only",
+      "packages": [
+        {
+          "role": "tool",
+          "pin": "@biomejs/biome@2.6.11",
+          "metadata": {
+            "name": "@biomejs/biome",
+            "version": "2.6.11",
+            "license": "MIT OR Apache-2.0",
+            "engines": {
+              "node": ">=14.21.3"
+            },
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {
+              "@biomejs/cli-linux-x64": "2.6.11",
+              "@biomejs/cli-win32-x64": "2.6.11",
+              "@biomejs/cli-darwin-x64": "2.6.11",
+              "@biomejs/cli-android-x64": "2.6.11",
+              "@biomejs/cli-linux-arm64": "2.6.11",
+              "@biomejs/cli-win32-arm64": "2.6.11",
+              "@biomejs/cli-darwin-arm64": "2.6.11",
+              "@biomejs/cli-android-arm64": "2.6.11",
+              "@biomejs/cli-linux-x64-musl": "2.6.11",
+              "@biomejs/cli-linux-arm64-musl": "2.6.11"
+            },
+            "repository": "git+https://github.com/biomejs/biome.git",
+            "maintainers": [
+              "dyc3 <carson.mcmanus1@gmail.com>",
+              "nhedger <nicolas@hedger.ch>",
+              "dominionl <denis_bezrukov@mail.ru>",
+              "conaclos <victorien+npm@elvinger.fr>",
+              "ematipico <my.burning@gmail.com>",
+              "siketyan <me@s6n.jp>"
+            ],
+            "dist": {
+              "integrity": "sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA==",
+              "shasum": "9763f4347ded3115a1bd33b4f5b8c27d9c4bd636",
+              "tarball": "https://registry.npmjs.org/@biomejs/biome/-/biome-2.6.11.tgz",
+              "fileCount": 19,
+              "unpackedSize": 1223908,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@biomejs%2fbiome@2.6.11",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        },
+        {
+          "role": "native platform CLI package (installed optional dependency on darwin arm64)",
+          "pin": "@biomejs/cli-darwin-arm64@2.6.11",
+          "metadata": {
+            "name": "@biomejs/cli-darwin-arm64",
+            "version": "2.6.11",
+            "license": "MIT OR Apache-2.0",
+            "engines": {
+              "node": ">=14.21.3"
+            },
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "git+https://github.com/biomejs/biome.git",
+            "maintainers": [
+              "dyc3 <carson.mcmanus1@gmail.com>",
+              "nhedger <nicolas@hedger.ch>",
+              "dominionl <denis_bezrukov@mail.ru>",
+              "conaclos <victorien+npm@elvinger.fr>",
+              "ematipico <my.burning@gmail.com>",
+              "siketyan <me@s6n.jp>"
+            ],
+            "dist": {
+              "integrity": "sha512-KV5LzZDTg3ti8L8nWimjpZpPqBLAnJAH5bRJoBJV7NxIsXWqO1c9/eyI69xNwykuyquo1s/7I/6AY1FjY/BiuQ==",
+              "shasum": "50479c99d99e578da8f24fc6a56ba220cec1044f",
+              "tarball": "https://registry.npmjs.org/@biomejs/cli-darwin-arm64/-/cli-darwin-arm64-2.6.11.tgz",
+              "fileCount": 3,
+              "unpackedSize": 76727346,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@biomejs%2fcli-darwin-arm64@2.6.11",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        }
+      ],
+      "provisioning_ref": "prov-biome",
+      "rule_mapping": {
+        "explicit-any": {
+          "rule": "lint/suspicious/noExplicitAny",
+          "supported": true,
+          "note": "recommended; default severity warning"
+        },
+        "non-null-assertion": {
+          "rule": "lint/style/noNonNullAssertion",
+          "supported": true,
+          "note": "recommended; default severity warning"
+        },
+        "ts-ignore": {
+          "rule": "lint/suspicious/noTsIgnore",
+          "supported": true,
+          "note": "recommended; default severity warning; safe fix exists but not applied"
+        },
+        "ts-expect-error": {
+          "rule": null,
+          "supported": false,
+          "note": "no built-in @ts-expect-error rule observed in 2.6.11 (npm/binary schema/rules inspection)"
+        },
+        "unsafe-double-cast": {
+          "rule": "lint/nursery/noUnsafeTypeAssertion",
+          "supported": true,
+          "note": "nursery/experimental, not in default recommended lint set; enabled explicitly; flags all non-const type assertions including non-narrowing/annotation-like uses"
+        }
+      },
+      "declared_rule_support": "4/5 seeded escape-hatch categories; @ts-expect-error unsupported; unsafe cast only via nursery rule",
+      "commands": {
+        "seeded_and_corpus": "biome lint --colors=off --reporter=json --error-on-warnings --only=suspicious/noExplicitAny --only=style/noNonNullAssertion --only=suspicious/noTsIgnore --only=nursery/noUnsafeTypeAssertion <temp-copy>",
+        "default_recommended_observation": "biome lint --reporter=json <temp-copy>",
+        "check_formatter_observation": "biome check --colors=off --reporter=json <temp-copy> (read-only; no --write)"
+      },
+      "capability_notes": [
+        "biome lint is lint-only and does not rewrite files or report formatting; default warnings exit 0 unless --error-on-warnings is passed.",
+        "biome check (not used for lint-only evaluation) emits formatter diagnostics (9 format diagnostics on the 9-file seeded fixture directory) and would require formatting policy/config if invoked; adoption would have to pin biome lint only.",
+        "noUnsafeTypeAssertion is nursery/experimental and broader than narrowing-only unsafe-cast rules: 122 corpus findings across 12 files vs 84 narrowing assertions flagged by type-aware ESLint/Oxlint; 38 extra assertion tokens include 6 annotation-like uses (e.g. null as T | null, [] as string[]).",
+        "No @ts-expect-error rule available; no auto-fix used."
+      ],
+      "temp_dependencies": []
+    },
+    {
+      "id": "oxlint-fast",
+      "kind": "candidate",
+      "display_name": "Oxlint 1.98.0 default/fast mode",
+      "packages": [
+        {
+          "role": "tool",
+          "pin": "oxlint@1.98.0",
+          "metadata": {
+            "name": "oxlint",
+            "version": "1.98.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^20.19.0 || >=22.12.0"
+            },
+            "dependencies": {},
+            "peerDependencies": {
+              "vite-plus": "*",
+              "oxlint-tsgolint": ">=7.0.2008"
+            },
+            "optionalDependencies": {
+              "@oxlint/binding-darwin-x64": "1.98.0",
+              "@oxlint/binding-freebsd-x64": "1.98.0",
+              "@oxlint/binding-darwin-arm64": "1.98.0",
+              "@oxlint/binding-android-arm64": "1.98.0",
+              "@oxlint/binding-linux-x64-gnu": "1.98.0",
+              "@oxlint/binding-linux-x64-musl": "1.98.0",
+              "@oxlint/binding-win32-x64-msvc": "1.98.0",
+              "@oxlint/binding-linux-arm64-gnu": "1.98.0",
+              "@oxlint/binding-linux-ppc64-gnu": "1.98.0",
+              "@oxlint/binding-linux-s390x-gnu": "1.98.0",
+              "@oxlint/binding-win32-ia32-msvc": "1.98.0",
+              "@oxlint/binding-android-arm-eabi": "1.98.0",
+              "@oxlint/binding-linux-arm64-musl": "1.98.0",
+              "@oxlint/binding-win32-arm64-msvc": "1.98.0",
+              "@oxlint/binding-linux-riscv64-gnu": "1.98.0",
+              "@oxlint/binding-openharmony-arm64": "1.98.0",
+              "@oxlint/binding-linux-riscv64-musl": "1.98.0",
+              "@oxlint/binding-linux-arm-gnueabihf": "1.98.0",
+              "@oxlint/binding-linux-arm-musleabihf": "1.98.0"
+            },
+            "repository": "git+https://github.com/oxc-project/oxc",
+            "maintainers": [
+              "boshen <boshenc@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-k/3NgYWuZy5u6bTZ0vM5Wp3lFF31iu5fiUZ5VCLE6YtwOigHNg9+KNZpVTVpV5uhwloUAcwrbB5D+xpYmJ+aiQ==",
+              "shasum": "feaadb1b6dd4853c0bae7700c52012d6aa53161c",
+              "tarball": "https://registry.npmjs.org/oxlint/-/oxlint-1.98.0.tgz",
+              "fileCount": 18,
+              "unpackedSize": 2450761,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/oxlint@1.98.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            },
+            "peerDependenciesMeta": {
+              "vite-plus": {
+                "optional": true
+              },
+              "oxlint-tsgolint": {
+                "optional": true
+              }
+            }
+          }
+        },
+        {
+          "role": "native platform binding (installed optional dependency on darwin arm64)",
+          "pin": "@oxlint/binding-darwin-arm64@1.98.0",
+          "metadata": {
+            "name": "@oxlint/binding-darwin-arm64",
+            "version": "1.98.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^20.19.0 || >=22.12.0"
+            },
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "git+https://github.com/oxc-project/oxc.git",
+            "maintainers": [
+              "boshen <boshenc@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-1BJPex6tudFE8Y6vsW8U1Iq3xBY1IjuNPpzd8oCfjAfuhiUkjcQibNgHcxZSNiex8dnaw8rr7XetxlbMIp+jQQ==",
+              "shasum": "504d998716e14dbf851a3b1c1b375c0e202501ce",
+              "tarball": "https://registry.npmjs.org/@oxlint/binding-darwin-arm64/-/binding-darwin-arm64-1.98.0.tgz",
+              "fileCount": 3,
+              "unpackedSize": 13473784,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@oxlint%2fbinding-darwin-arm64@1.98.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        }
+      ],
+      "provisioning_ref": "prov-oxlint",
+      "rule_mapping": {
+        "explicit-any": {
+          "rule": "typescript/no-explicit-any",
+          "supported": true,
+          "note": "enabled with -D; not in default correctness set"
+        },
+        "non-null-assertion": {
+          "rule": "typescript/no-non-null-assertion",
+          "supported": true,
+          "note": "enabled with -D"
+        },
+        "ts-ignore": {
+          "rule": "typescript/ban-ts-comment",
+          "supported": true,
+          "note": "enabled with -D; flags @ts-ignore and undescribed @ts-expect-error (description >=3 chars)"
+        },
+        "ts-expect-error": {
+          "rule": "typescript/ban-ts-comment",
+          "supported": true,
+          "note": "flags undescribed @ts-expect-error"
+        },
+        "unsafe-double-cast": {
+          "rule": "typescript/no-unsafe-type-assertion",
+          "supported": false,
+          "note": "rule requires --type-aware plus optional oxlint-tsgolint; without it the flag produced no diagnostic on the seeded double cast (fast arm marks unsupported)"
+        }
+      },
+      "declared_rule_support": "4/5 seeded escape-hatch categories; unsafe cast unavailable without type-aware engine",
+      "commands": {
+        "seeded_and_corpus": "oxlint -A all -f json -D typescript/no-explicit-any -D typescript/no-non-null-assertion -D typescript/ban-ts-comment -D typescript/no-unsafe-type-assertion <temp-copy>",
+        "note": "-A all isolates the declared rule set instead of default correctness warnings."
+      },
+      "capability_notes": [
+        "Default oxlint correctness set produced 0 diagnostics on seeded fixture; explicit -D rules required.",
+        "Type-aware mode fails with 'Failed to find type-aware linter executable. You may need to add the tsrs or oxlint-tsgolint package?' when optional engine is absent; fast arm lacks unsafe-cast detection.",
+        "No auto-fix used; no formatting behavior."
+      ],
+      "temp_dependencies": []
+    },
+    {
+      "id": "oxlint-typeaware",
+      "kind": "candidate",
+      "display_name": "Oxlint 1.98.0 type-aware via exact oxlint-tsgolint 7.1.2000",
+      "packages": [
+        {
+          "role": "tool",
+          "pin": "oxlint@1.98.0",
+          "metadata": {
+            "name": "oxlint",
+            "version": "1.98.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^20.19.0 || >=22.12.0"
+            },
+            "dependencies": {},
+            "peerDependencies": {
+              "vite-plus": "*",
+              "oxlint-tsgolint": ">=7.0.2008"
+            },
+            "optionalDependencies": {
+              "@oxlint/binding-darwin-x64": "1.98.0",
+              "@oxlint/binding-freebsd-x64": "1.98.0",
+              "@oxlint/binding-darwin-arm64": "1.98.0",
+              "@oxlint/binding-android-arm64": "1.98.0",
+              "@oxlint/binding-linux-x64-gnu": "1.98.0",
+              "@oxlint/binding-linux-x64-musl": "1.98.0",
+              "@oxlint/binding-win32-x64-msvc": "1.98.0",
+              "@oxlint/binding-linux-arm64-gnu": "1.98.0",
+              "@oxlint/binding-linux-ppc64-gnu": "1.98.0",
+              "@oxlint/binding-linux-s390x-gnu": "1.98.0",
+              "@oxlint/binding-win32-ia32-msvc": "1.98.0",
+              "@oxlint/binding-android-arm-eabi": "1.98.0",
+              "@oxlint/binding-linux-arm64-musl": "1.98.0",
+              "@oxlint/binding-win32-arm64-msvc": "1.98.0",
+              "@oxlint/binding-linux-riscv64-gnu": "1.98.0",
+              "@oxlint/binding-openharmony-arm64": "1.98.0",
+              "@oxlint/binding-linux-riscv64-musl": "1.98.0",
+              "@oxlint/binding-linux-arm-gnueabihf": "1.98.0",
+              "@oxlint/binding-linux-arm-musleabihf": "1.98.0"
+            },
+            "repository": "git+https://github.com/oxc-project/oxc",
+            "maintainers": [
+              "boshen <boshenc@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-k/3NgYWuZy5u6bTZ0vM5Wp3lFF31iu5fiUZ5VCLE6YtwOigHNg9+KNZpVTVpV5uhwloUAcwrbB5D+xpYmJ+aiQ==",
+              "shasum": "feaadb1b6dd4853c0bae7700c52012d6aa53161c",
+              "tarball": "https://registry.npmjs.org/oxlint/-/oxlint-1.98.0.tgz",
+              "fileCount": 18,
+              "unpackedSize": 2450761,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/oxlint@1.98.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            },
+            "peerDependenciesMeta": {
+              "vite-plus": {
+                "optional": true
+              },
+              "oxlint-tsgolint": {
+                "optional": true
+              }
+            }
+          }
+        },
+        {
+          "role": "native platform binding (installed optional dependency on darwin arm64)",
+          "pin": "@oxlint/binding-darwin-arm64@1.98.0",
+          "metadata": {
+            "name": "@oxlint/binding-darwin-arm64",
+            "version": "1.98.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^20.19.0 || >=22.12.0"
+            },
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "git+https://github.com/oxc-project/oxc.git",
+            "maintainers": [
+              "boshen <boshenc@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-1BJPex6tudFE8Y6vsW8U1Iq3xBY1IjuNPpzd8oCfjAfuhiUkjcQibNgHcxZSNiex8dnaw8rr7XetxlbMIp+jQQ==",
+              "shasum": "504d998716e14dbf851a3b1c1b375c0e202501ce",
+              "tarball": "https://registry.npmjs.org/@oxlint/binding-darwin-arm64/-/binding-darwin-arm64-1.98.0.tgz",
+              "fileCount": 3,
+              "unpackedSize": 13473784,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@oxlint%2fbinding-darwin-arm64@1.98.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        },
+        {
+          "role": "optional type-aware engine (explicitly pinned in temp evaluation arm)",
+          "pin": "oxlint-tsgolint@7.1.2000",
+          "metadata": {
+            "name": "oxlint-tsgolint",
+            "version": "7.1.2000",
+            "license": "MIT",
+            "engines": null,
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {
+              "@oxlint-tsgolint/linux-x64": "7.1.2000",
+              "@oxlint-tsgolint/win32-x64": "7.1.2000",
+              "@oxlint-tsgolint/darwin-x64": "7.1.2000",
+              "@oxlint-tsgolint/linux-arm64": "7.1.2000",
+              "@oxlint-tsgolint/win32-arm64": "7.1.2000",
+              "@oxlint-tsgolint/darwin-arm64": "7.1.2000"
+            },
+            "repository": "github:oxc-project/tsgolint",
+            "maintainers": [
+              "boshen <boshenc@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-68l34ESlIXFn0JtCinOxbQbGQLBUW26FNXMzyNFjNdpRdHcKGuWF9hbalDC5qaZyc9X1O4Uo3pIQj76GUJIHaA==",
+              "shasum": "017bdf32930b49afc6e78b9c833ede526ad4a6c9",
+              "tarball": "https://registry.npmjs.org/oxlint-tsgolint/-/oxlint-tsgolint-7.1.2000.tgz",
+              "fileCount": 4,
+              "unpackedSize": 16213,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/oxlint-tsgolint@7.1.2000",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        },
+        {
+          "role": "native type-aware engine binding (installed optional dependency on darwin arm64)",
+          "pin": "@oxlint-tsgolint/darwin-arm64@7.1.2000",
+          "metadata": {
+            "name": "@oxlint-tsgolint/darwin-arm64",
+            "version": "7.1.2000",
+            "license": "MIT",
+            "engines": null,
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "github:oxc-project/tsgolint",
+            "maintainers": [
+              "boshen <boshenc@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-9HsBJhnfuM/om/Dv6Slh1YQI0zNQ5JWEMqyD3/FhhefyCJRgY6UM1mYy1yRU27nE14ZGtkEN3dA8aRSRjYcikw==",
+              "shasum": "2fe5c4cbcb1ec8850b6ed33cdf20c452a511b83c",
+              "tarball": "https://registry.npmjs.org/@oxlint-tsgolint/darwin-arm64/-/darwin-arm64-7.1.2000.tgz",
+              "fileCount": 3,
+              "unpackedSize": 22356893,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@oxlint-tsgolint%2fdarwin-arm64@7.1.2000",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        }
+      ],
+      "temp_dependencies": [
+        {
+          "role": "evaluation harness for tsconfig types:['node'] on temp copy (same version as repository devDependency, already present in repo)",
+          "pin": "@types/node@24.19.5",
+          "metadata": {
+            "name": "@types/node",
+            "version": "24.19.5",
+            "license": "MIT",
+            "engines": null,
+            "dependencies": {
+              "undici-types": ">=7.24.0 <7.24.7"
+            },
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+            "maintainers": [
+              "types <ts-npm-types@microsoft.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
+              "shasum": "9d59aaf848a35c38390f90ea1530fdca328af174",
+              "tarball": "https://registry.npmjs.org/@types/node/-/node-24.19.5.tgz",
+              "fileCount": 88,
+              "unpackedSize": 2615177,
+              "signatures": 2,
+              "attestations": null
+            }
+          }
+        }
+      ],
+      "provisioning_ref": "prov-oxlint-typeaware",
+      "rule_mapping": {
+        "explicit-any": {
+          "rule": "typescript/no-explicit-any",
+          "supported": true
+        },
+        "non-null-assertion": {
+          "rule": "typescript/no-non-null-assertion",
+          "supported": true
+        },
+        "ts-ignore": {
+          "rule": "typescript/ban-ts-comment",
+          "supported": true
+        },
+        "ts-expect-error": {
+          "rule": "typescript/ban-ts-comment",
+          "supported": true
+        },
+        "unsafe-double-cast": {
+          "rule": "typescript/no-unsafe-type-assertion",
+          "supported": true,
+          "note": "requires --type-aware and optional oxlint-tsgolint>=7.0.2008; exact 7.1.2000 installed in temp"
+        }
+      },
+      "declared_rule_support": "5/5 seeded escape-hatch categories with type-aware engine",
+      "commands": {
+        "seeded_and_corpus": "oxlint --type-aware -A all -f json -D typescript/no-explicit-any -D typescript/no-non-null-assertion -D typescript/ban-ts-comment -D typescript/no-unsafe-type-assertion <temp-copy> (cwd contains fixture/corpus tsconfig; projectService discovers tsconfig)",
+        "note": "requires oxlint-tsgolint native engine; tsconfig types:['node'] resolved by temp @types/node@24.19.5"
+      },
+      "capability_notes": [
+        "Type-aware engine finds all 5 seeded escape-hatch categories including unsafe double cast.",
+        "Corpus: 84 no-unsafe-type-assertion findings across 12 files; identical line set to type-aware ESLint rule; all are pre-existing narrowing type assertions (repo convention prohibits unchecked `as` escape hatches); no false positives on clean seeded controls.",
+        "Requires optional kernel/native package oxlint-tsgolint and platform binary; exact pins/closure recorded; no type-aware coverage of JS/regex; no formatter/auto-fix."
+      ]
+    },
+    {
+      "id": "eslint-typescript",
+      "kind": "candidate",
+      "display_name": "ESLint 10.17.0 + typescript-eslint 8.76.0 (non-type-aware)",
+      "packages": [
+        {
+          "role": "tool",
+          "pin": "eslint@10.17.0",
+          "metadata": {
+            "name": "eslint",
+            "version": "10.17.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^20.19.0 || ^22.13.0 || >=24"
+            },
+            "dependencies": {
+              "ajv": "^6.14.0",
+              "debug": "^4.3.2",
+              "espree": "^11.2.0",
+              "ignore": "^5.2.0",
+              "esquery": "^1.7.0",
+              "esutils": "^2.0.2",
+              "find-up": "^5.0.0",
+              "is-glob": "^4.0.0",
+              "minimatch": "^11.0.5",
+              "optionator": "^0.9.3",
+              "cross-spawn": "^7.0.6",
+              "glob-parent": "^6.0.2",
+              "imurmurhash": "^0.1.4",
+              "@eslint/core": "^1.2.1",
+              "eslint-scope": "^9.1.3",
+              "@humanfs/node": "^0.16.8",
+              "@types/estree": "^1.0.6",
+              "fast-deep-equal": "^3.1.3",
+              "natural-compare": "^1.4.0",
+              "file-entry-cache": "11.1.5 || >11.1.6 <12",
+              "@eslint/plugin-kit": "^0.7.3",
+              "eslint-visitor-keys": "^5.0.1",
+              "@eslint/config-array": "^0.23.7",
+              "@humanwhocodes/retry": "^0.4.2",
+              "escape-string-regexp": "^4.0.0",
+              "@eslint/config-helpers": "^0.7.0",
+              "@eslint-community/regexpp": "^4.12.2",
+              "@eslint-community/eslint-utils": "^4.8.0",
+              "@humanwhocodes/module-importer": "^1.0.1",
+              "json-stable-stringify-without-jsonify": "^1.0.1"
+            },
+            "peerDependencies": {
+              "jiti": "*"
+            },
+            "optionalDependencies": {},
+            "repository": "git+https://github.com/eslint/eslint.git",
+            "maintainers": [
+              "openjsfoundation <npm@openjsf.org>",
+              "eslintbot <contact@eslint.org>"
+            ],
+            "dist": {
+              "integrity": "sha512-R1P81bAAOJ6qFbOHejCVcrTNSYJkXGLeCbl5Uv6nCUmJwZ5VhCMp/69aFerVxFLe2hfD14vudMFsI9JeLmoMgQ==",
+              "shasum": "f5b1a41ed173da12a395dc714e2b647f302a425a",
+              "tarball": "https://registry.npmjs.org/eslint/-/eslint-10.17.0.tgz",
+              "fileCount": 423,
+              "unpackedSize": 2990121,
+              "signatures": 2,
+              "attestations": null
+            },
+            "peerDependenciesMeta": {
+              "jiti": {
+                "optional": true
+              }
+            }
+          }
+        },
+        {
+          "role": "TypeScript lint support",
+          "pin": "typescript-eslint@8.76.0",
+          "metadata": {
+            "name": "typescript-eslint",
+            "version": "8.76.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+            },
+            "dependencies": {
+              "@typescript-eslint/utils": "8.76.0",
+              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/eslint-plugin": "8.76.0",
+              "@typescript-eslint/typescript-estree": "8.76.0"
+            },
+            "peerDependencies": {
+              "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "typescript": ">=4.8.4 <6.1.0"
+            },
+            "optionalDependencies": {},
+            "repository": "https://github.com/typescript-eslint/typescript-eslint.git",
+            "maintainers": [
+              "jameshenry <james@henry.sc>",
+              "bradzacher <brad.zacher@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-PWauS8t9tmFysH7JwtWPnRc7Pw2B+b8v6YvqCJJFu4q6Sl5j42yIU3eCopRdEuH+H6O19G9esYBn0A1Xlcbq0g==",
+              "shasum": "c46e1f3a0ac673e904b0f2d7ed4ea3313f29820b",
+              "tarball": "https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.76.0.tgz",
+              "fileCount": 13,
+              "unpackedSize": 42785,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/typescript-eslint@8.76.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        },
+        {
+          "role": "parser (exact dep of typescript-eslint)",
+          "pin": "@typescript-eslint/parser@8.76.0",
+          "metadata": {
+            "name": "@typescript-eslint/parser",
+            "version": "8.76.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+            },
+            "dependencies": {
+              "debug": "^4.4.3",
+              "@typescript-eslint/types": "8.76.0",
+              "@typescript-eslint/visitor-keys": "8.76.0",
+              "@typescript-eslint/scope-manager": "8.76.0",
+              "@typescript-eslint/typescript-estree": "8.76.0"
+            },
+            "peerDependencies": {
+              "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "typescript": ">=4.8.4 <6.1.0"
+            },
+            "optionalDependencies": {},
+            "repository": "https://github.com/typescript-eslint/typescript-eslint.git",
+            "maintainers": [
+              "jameshenry <james@henry.sc>",
+              "bradzacher <brad.zacher@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-3eGOjslPhz/9Z+UMVI7G/4zPc1PseTX6OufRtD9kdEOyTLNgisAAMFs/3AdMUHzigs+Cdnqz74CsOKJcSouk6g==",
+              "shasum": "a4f0caf854c169eb84229986c6d6e9d9d2d93b7c",
+              "tarball": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.76.0.tgz",
+              "fileCount": 7,
+              "unpackedSize": 16773,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@typescript-eslint%2fparser@8.76.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        },
+        {
+          "role": "plugin (exact dep of typescript-eslint)",
+          "pin": "@typescript-eslint/eslint-plugin@8.76.0",
+          "metadata": {
+            "name": "@typescript-eslint/eslint-plugin",
+            "version": "8.76.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+            },
+            "dependencies": {
+              "ignore": "^7.0.5",
+              "ts-api-utils": "^2.5.0",
+              "natural-compare": "^1.4.0",
+              "@typescript-eslint/utils": "8.76.0",
+              "@eslint-community/regexpp": "^4.12.2",
+              "@typescript-eslint/type-utils": "8.76.0",
+              "@typescript-eslint/visitor-keys": "8.76.0",
+              "@typescript-eslint/scope-manager": "8.76.0"
+            },
+            "peerDependencies": {
+              "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "typescript": ">=4.8.4 <6.1.0",
+              "@typescript-eslint/parser": "^8.76.0"
+            },
+            "optionalDependencies": {},
+            "repository": "https://github.com/typescript-eslint/typescript-eslint.git",
+            "maintainers": [
+              "jameshenry <james@henry.sc>",
+              "bradzacher <brad.zacher@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==",
+              "shasum": "7978bc7c121910c774cd2dee4c7d437688cd3fd8",
+              "tarball": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.76.0.tgz",
+              "fileCount": 484,
+              "unpackedSize": 2123155,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@typescript-eslint%2feslint-plugin@8.76.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        }
+      ],
+      "temp_dependencies": [
+        {
+          "role": "evaluation harness peer for typescript-eslint@8.76.0 (peer range >=4.8.4 <6.1.0 excludes repo typescript@7.0.2)",
+          "pin": "typescript@6.0.3",
+          "metadata": {
+            "name": "typescript",
+            "version": "6.0.3",
+            "license": "Apache-2.0",
+            "engines": {
+              "node": ">=14.17"
+            },
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "git+https://github.com/microsoft/TypeScript.git",
+            "maintainers": [
+              "microsoft1es <npmjs@microsoft.com>",
+              "typescript-bot <typescript@microsoft.com>",
+              "weswigham <wwigham@gmail.com>",
+              "andrewbranch <andrew@wheream.io>",
+              "typescript-deploys <typescript-design@microsoft.com>",
+              "jakebailey <jacob.b.bailey@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+              "shasum": "90251dc007916e972786cb94d74d15b185577d21",
+              "tarball": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+              "fileCount": 140,
+              "unpackedSize": 24346827,
+              "signatures": 1,
+              "attestations": null
+            }
+          }
+        },
+        {
+          "role": "evaluation harness for tsconfig types:['node'] on temp copy (same version as repo devDependency)",
+          "pin": "@types/node@24.19.5",
+          "metadata": {
+            "name": "@types/node",
+            "version": "24.19.5",
+            "license": "MIT",
+            "engines": null,
+            "dependencies": {
+              "undici-types": ">=7.24.0 <7.24.7"
+            },
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+            "maintainers": [
+              "types <ts-npm-types@microsoft.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
+              "shasum": "9d59aaf848a35c38390f90ea1530fdca328af174",
+              "tarball": "https://registry.npmjs.org/@types/node/-/node-24.19.5.tgz",
+              "fileCount": 88,
+              "unpackedSize": 2615177,
+              "signatures": 2,
+              "attestations": null
+            }
+          }
+        }
+      ],
+      "provisioning_ref": "prov-eslint",
+      "rule_mapping": {
+        "explicit-any": {
+          "rule": "@typescript-eslint/no-explicit-any",
+          "supported": true
+        },
+        "non-null-assertion": {
+          "rule": "@typescript-eslint/no-non-null-assertion",
+          "supported": true
+        },
+        "ts-ignore": {
+          "rule": "@typescript-eslint/ban-ts-comment",
+          "supported": true,
+          "note": "ts-ignore: true"
+        },
+        "ts-expect-error": {
+          "rule": "@typescript-eslint/ban-ts-comment",
+          "supported": true,
+          "note": "ts-expect-error allow-with-description, minimumDescriptionLength 3"
+        },
+        "unsafe-double-cast": {
+          "rule": "@typescript-eslint/no-unsafe-type-assertion",
+          "supported": false,
+          "note": "type-aware rule; requires parserOptions.projectService and type information; omitted from non-type-aware config"
+        }
+      },
+      "declared_rule_support": "4/5 seeded escape-hatch categories in non-type-aware config; unsafe cast requires type-aware config",
+      "commands": {
+        "seeded_and_corpus": "eslint -c eslint.config.mjs --no-config-lookup -f json <temp-copy> (cwd prov-eslint; flat config with files ['**/*.ts']; inputs copied under config base path because ESLint 10 ignores files outside base path)",
+        "note": "config content embedded under harness_configs"
+      },
+      "capability_notes": [
+        "Flat config is mandatory in ESLint 10; inputs outside config base path are reported ignored ('File ignored because outside of base path'), so byte-identical temp copies were linted under the config directory.",
+        "typescript-eslint@8.76.0 peerDependencies.typescript is '>=4.8.4 <6.1.0', which excludes repository typescript@7.0.2; the isolated temp install pinned typescript@6.0.3; this is a Node 24/TypeScript 7 support gap for adoption without a second TypeScript dev version.",
+        "@typescript-eslint/no-unsafe-type-assertion is type-aware only; non-type-aware config misses unsafe double cast.",
+        "No auto-fix used; ESLint does not format."
+      ]
+    },
+    {
+      "id": "eslint-typescript-typeaware",
+      "kind": "candidate",
+      "display_name": "ESLint 10.17.0 + typescript-eslint 8.76.0 (type-aware)",
+      "packages": [
+        {
+          "role": "tool",
+          "pin": "eslint@10.17.0",
+          "metadata": {
+            "name": "eslint",
+            "version": "10.17.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^20.19.0 || ^22.13.0 || >=24"
+            },
+            "dependencies": {
+              "ajv": "^6.14.0",
+              "debug": "^4.3.2",
+              "espree": "^11.2.0",
+              "ignore": "^5.2.0",
+              "esquery": "^1.7.0",
+              "esutils": "^2.0.2",
+              "find-up": "^5.0.0",
+              "is-glob": "^4.0.0",
+              "minimatch": "^11.0.5",
+              "optionator": "^0.9.3",
+              "cross-spawn": "^7.0.6",
+              "glob-parent": "^6.0.2",
+              "imurmurhash": "^0.1.4",
+              "@eslint/core": "^1.2.1",
+              "eslint-scope": "^9.1.3",
+              "@humanfs/node": "^0.16.8",
+              "@types/estree": "^1.0.6",
+              "fast-deep-equal": "^3.1.3",
+              "natural-compare": "^1.4.0",
+              "file-entry-cache": "11.1.5 || >11.1.6 <12",
+              "@eslint/plugin-kit": "^0.7.3",
+              "eslint-visitor-keys": "^5.0.1",
+              "@eslint/config-array": "^0.23.7",
+              "@humanwhocodes/retry": "^0.4.2",
+              "escape-string-regexp": "^4.0.0",
+              "@eslint/config-helpers": "^0.7.0",
+              "@eslint-community/regexpp": "^4.12.2",
+              "@eslint-community/eslint-utils": "^4.8.0",
+              "@humanwhocodes/module-importer": "^1.0.1",
+              "json-stable-stringify-without-jsonify": "^1.0.1"
+            },
+            "peerDependencies": {
+              "jiti": "*"
+            },
+            "optionalDependencies": {},
+            "repository": "git+https://github.com/eslint/eslint.git",
+            "maintainers": [
+              "openjsfoundation <npm@openjsf.org>",
+              "eslintbot <contact@eslint.org>"
+            ],
+            "dist": {
+              "integrity": "sha512-R1P81bAAOJ6qFbOHejCVcrTNSYJkXGLeCbl5Uv6nCUmJwZ5VhCMp/69aFerVxFLe2hfD14vudMFsI9JeLmoMgQ==",
+              "shasum": "f5b1a41ed173da12a395dc714e2b647f302a425a",
+              "tarball": "https://registry.npmjs.org/eslint/-/eslint-10.17.0.tgz",
+              "fileCount": 423,
+              "unpackedSize": 2990121,
+              "signatures": 2,
+              "attestations": null
+            },
+            "peerDependenciesMeta": {
+              "jiti": {
+                "optional": true
+              }
+            }
+          }
+        },
+        {
+          "role": "TypeScript lint support",
+          "pin": "typescript-eslint@8.76.0",
+          "metadata": {
+            "name": "typescript-eslint",
+            "version": "8.76.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+            },
+            "dependencies": {
+              "@typescript-eslint/utils": "8.76.0",
+              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/eslint-plugin": "8.76.0",
+              "@typescript-eslint/typescript-estree": "8.76.0"
+            },
+            "peerDependencies": {
+              "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "typescript": ">=4.8.4 <6.1.0"
+            },
+            "optionalDependencies": {},
+            "repository": "https://github.com/typescript-eslint/typescript-eslint.git",
+            "maintainers": [
+              "jameshenry <james@henry.sc>",
+              "bradzacher <brad.zacher@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-PWauS8t9tmFysH7JwtWPnRc7Pw2B+b8v6YvqCJJFu4q6Sl5j42yIU3eCopRdEuH+H6O19G9esYBn0A1Xlcbq0g==",
+              "shasum": "c46e1f3a0ac673e904b0f2d7ed4ea3313f29820b",
+              "tarball": "https://registry.npmjs.org/typescript-eslint/-/typescript-eslint-8.76.0.tgz",
+              "fileCount": 13,
+              "unpackedSize": 42785,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/typescript-eslint@8.76.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        },
+        {
+          "role": "parser (exact dep of typescript-eslint)",
+          "pin": "@typescript-eslint/parser@8.76.0",
+          "metadata": {
+            "name": "@typescript-eslint/parser",
+            "version": "8.76.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+            },
+            "dependencies": {
+              "debug": "^4.4.3",
+              "@typescript-eslint/types": "8.76.0",
+              "@typescript-eslint/visitor-keys": "8.76.0",
+              "@typescript-eslint/scope-manager": "8.76.0",
+              "@typescript-eslint/typescript-estree": "8.76.0"
+            },
+            "peerDependencies": {
+              "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "typescript": ">=4.8.4 <6.1.0"
+            },
+            "optionalDependencies": {},
+            "repository": "https://github.com/typescript-eslint/typescript-eslint.git",
+            "maintainers": [
+              "jameshenry <james@henry.sc>",
+              "bradzacher <brad.zacher@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-3eGOjslPhz/9Z+UMVI7G/4zPc1PseTX6OufRtD9kdEOyTLNgisAAMFs/3AdMUHzigs+Cdnqz74CsOKJcSouk6g==",
+              "shasum": "a4f0caf854c169eb84229986c6d6e9d9d2d93b7c",
+              "tarball": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.76.0.tgz",
+              "fileCount": 7,
+              "unpackedSize": 16773,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@typescript-eslint%2fparser@8.76.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        },
+        {
+          "role": "plugin (exact dep of typescript-eslint)",
+          "pin": "@typescript-eslint/eslint-plugin@8.76.0",
+          "metadata": {
+            "name": "@typescript-eslint/eslint-plugin",
+            "version": "8.76.0",
+            "license": "MIT",
+            "engines": {
+              "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+            },
+            "dependencies": {
+              "ignore": "^7.0.5",
+              "ts-api-utils": "^2.5.0",
+              "natural-compare": "^1.4.0",
+              "@typescript-eslint/utils": "8.76.0",
+              "@eslint-community/regexpp": "^4.12.2",
+              "@typescript-eslint/type-utils": "8.76.0",
+              "@typescript-eslint/visitor-keys": "8.76.0",
+              "@typescript-eslint/scope-manager": "8.76.0"
+            },
+            "peerDependencies": {
+              "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+              "typescript": ">=4.8.4 <6.1.0",
+              "@typescript-eslint/parser": "^8.76.0"
+            },
+            "optionalDependencies": {},
+            "repository": "https://github.com/typescript-eslint/typescript-eslint.git",
+            "maintainers": [
+              "jameshenry <james@henry.sc>",
+              "bradzacher <brad.zacher@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==",
+              "shasum": "7978bc7c121910c774cd2dee4c7d437688cd3fd8",
+              "tarball": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.76.0.tgz",
+              "fileCount": 484,
+              "unpackedSize": 2123155,
+              "signatures": 2,
+              "attestations": {
+                "url": "https://registry.npmjs.org/-/npm/v1/attestations/@typescript-eslint%2feslint-plugin@8.76.0",
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            }
+          }
+        }
+      ],
+      "temp_dependencies": [
+        {
+          "role": "evaluation harness peer for typescript-eslint@8.76.0 (peer range >=4.8.4 <6.1.0 excludes repo typescript@7.0.2)",
+          "pin": "typescript@6.0.3",
+          "metadata": {
+            "name": "typescript",
+            "version": "6.0.3",
+            "license": "Apache-2.0",
+            "engines": {
+              "node": ">=14.17"
+            },
+            "dependencies": {},
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "git+https://github.com/microsoft/TypeScript.git",
+            "maintainers": [
+              "microsoft1es <npmjs@microsoft.com>",
+              "typescript-bot <typescript@microsoft.com>",
+              "weswigham <wwigham@gmail.com>",
+              "andrewbranch <andrew@wheream.io>",
+              "typescript-deploys <typescript-design@microsoft.com>",
+              "jakebailey <jacob.b.bailey@gmail.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+              "shasum": "90251dc007916e972786cb94d74d15b185577d21",
+              "tarball": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+              "fileCount": 140,
+              "unpackedSize": 24346827,
+              "signatures": 1,
+              "attestations": null
+            }
+          }
+        },
+        {
+          "role": "evaluation harness for tsconfig types:['node'] on temp copy (same version as repo devDependency)",
+          "pin": "@types/node@24.19.5",
+          "metadata": {
+            "name": "@types/node",
+            "version": "24.19.5",
+            "license": "MIT",
+            "engines": null,
+            "dependencies": {
+              "undici-types": ">=7.24.0 <7.24.7"
+            },
+            "peerDependencies": {},
+            "optionalDependencies": {},
+            "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+            "maintainers": [
+              "types <ts-npm-types@microsoft.com>"
+            ],
+            "dist": {
+              "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
+              "shasum": "9d59aaf848a35c38390f90ea1530fdca328af174",
+              "tarball": "https://registry.npmjs.org/@types/node/-/node-24.19.5.tgz",
+              "fileCount": 88,
+              "unpackedSize": 2615177,
+              "signatures": 2,
+              "attestations": null
+            }
+          }
+        }
+      ],
+      "provisioning_ref": "prov-eslint",
+      "rule_mapping": {
+        "explicit-any": {
+          "rule": "@typescript-eslint/no-explicit-any",
+          "supported": true
+        },
+        "non-null-assertion": {
+          "rule": "@typescript-eslint/no-non-null-assertion",
+          "supported": true
+        },
+        "ts-ignore": {
+          "rule": "@typescript-eslint/ban-ts-comment",
+          "supported": true
+        },
+        "ts-expect-error": {
+          "rule": "@typescript-eslint/ban-ts-comment",
+          "supported": true
+        },
+        "unsafe-double-cast": {
+          "rule": "@typescript-eslint/no-unsafe-type-assertion",
+          "supported": true,
+          "note": "requires parserOptions.projectService: true and tsconfig per input"
+        }
+      },
+      "declared_rule_support": "5/5 seeded escape-hatch categories with type-aware projectService config",
+      "commands": {
+        "seeded_and_corpus": "eslint -c eslint.type-aware.config.mjs --no-config-lookup -f json <temp-copy> (cwd prov-eslint; parserOptions.projectService true, tsconfigRootDir prov-eslint)",
+        "note": "config content embedded under harness_configs"
+      },
+      "capability_notes": [
+        "Type-aware rule detects all 5 seeded categories; corpus 84 no-unsafe-type-assertion findings across 12 files, identical line set to Oxlint type-aware.",
+        "Peer range still excludes repository TypeScript 7.0.2 (temp typescript@6.0.3 required); type-aware program creation adds startup/program cost (corpus median 939 ms vs Oxlint type-aware 108 ms).",
+        "No auto-fix used; ESLint does not format."
+      ]
+    }
+  ],
+  "provisioning": {
+    "prov-biome": {
+      "temp_dir": "/private/var/folders/4y/djb3lgn91gl9t5hxytq19y600000gn/T/spec-0210-work/prov-biome",
+      "install_commands": [
+        "mkdir -p $WORK/prov-biome && cd $WORK/prov-biome && npm init -y",
+        "npm install --ignore-scripts --no-audit --no-fund --save-exact @biomejs/biome@2.6.11"
+      ],
+      "lockfile_sha256": "ab7f288a6a84a0c6f1ce0a65961c5a21aa314bde7aa024a605e715330ae84600",
+      "lockfile_version": 3,
+      "lock_entries_excluding_root": 11,
+      "installed_top_level_packages": {
+        "@biomejs/biome": "2.6.11"
+      },
+      "direct_dependencies": {
+        "@biomejs/biome": "2.6.11"
+      },
+      "installed_node_modules": {
+        "files": 24,
+        "bytes": 77952930
+      },
+      "licenses": {
+        "MIT OR Apache-2.0": 11
+      },
+      "closure_entries": 11,
+      "closure_packages": [
+        {
+          "name": "@biomejs/biome",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA==",
+          "optional": false
+        },
+        {
+          "name": "@biomejs/cli-android-arm64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-Mp37LwQa5Hsx3IllHPxMyLniQVJPeFHkQwdBcALlVdZwvuyCNEnHp/fo+Lr1rngQX61FAvnOPUilGdVvYiOWRg==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-android-x64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-pNHE2s9meCYIwWKnr0fHFk8ulX9VnViLSaU9xNORk/X9v1ix5EUm70OVok835gUpHQzsWpitRaq5+mul4J1Yew==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-darwin-arm64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-KV5LzZDTg3ti8L8nWimjpZpPqBLAnJAH5bRJoBJV7NxIsXWqO1c9/eyI69xNwykuyquo1s/7I/6AY1FjY/BiuQ==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-darwin-x64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-Q0WT/oGzn8DOHqdR+mVwkoiFUSHJRYdArczwmJI8Jlegb3wKXGUBUyhggCsIrAaTEGwCd58K5lKiuWJPicyHEw==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-linux-arm64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-0h0khHq1AE5tKHYcDxAE215LAv81pb6ZIvvep6/lzt8oQQIW7VBJ0zdE+JtWUCvEQat+KlOewpdZ+zOgtGMojg==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-linux-arm64-musl",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-baKZkRaI7Rpg/5MD4lUtN9hHWA7Zyt76c87Tz8MdYzf4xCmfKMXMD6N0yeMUIbbP90CuRArveB9FhfUFJMV5Ag==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-linux-x64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-iibg22h3K7L8/QyoKbw+aVR3t4Is/k/n0Ak2Bu+kxqlVhKvhrk10DZkvyAP6xxN7XJXtJi0fG2KPgG8bmsVwmw==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-linux-x64-musl",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-bSmJtJWHhdKKpw8sxhPZgHLOeLlcAtC6uXsfUQ+8qLxHwE3zTHYBG766JAvMMkc+MxEa6I5wt9tT2oCWmHUbtA==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-win32-arm64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-Ihg71B52msrK8ioEQFGtnlRl5h0UFqaJCyJ/sbfzm2WgKVyg9oLQjHvDkKIhy+2okRWhwpWxwi485PbhO5wh0g==",
+          "optional": true
+        },
+        {
+          "name": "@biomejs/cli-win32-x64",
+          "version": "2.6.11",
+          "license": "MIT OR Apache-2.0",
+          "integrity": "sha512-437Nx3EftvyX0c6HwOPmtehmgjLR5sROsNEilp7sb+6rUmYPTjItsC6AG+Cuhp/xbgi0deMQ9+lyo1CKvxwHJQ==",
+          "optional": true
+        }
+      ],
+      "missing_license_entries": 0,
+      "missing_integrity_entries": 0,
+      "has_install_script_entries": 0,
+      "nested_entries": 0,
+      "audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "install_artifact_note": "includes native CLI package @biomejs/cli-darwin-arm64@2.6.11"
+    },
+    "prov-oxlint": {
+      "temp_dir": "/private/var/folders/4y/djb3lgn91gl9t5hxytq19y600000gn/T/spec-0210-work/prov-oxlint",
+      "install_commands": [
+        "mkdir -p $WORK/prov-oxlint && cd $WORK/prov-oxlint && npm init -y",
+        "npm install --ignore-scripts --no-audit --no-fund --save-exact oxlint@1.98.0"
+      ],
+      "lockfile_sha256": "fb06559b7d7166734790bcc596649d3146a60e2e5307dff3cc49b65bdc042c3e",
+      "lockfile_version": 3,
+      "lock_entries_excluding_root": 20,
+      "installed_top_level_packages": {
+        "oxlint": "1.98.0"
+      },
+      "direct_dependencies": {
+        "oxlint": "1.98.0"
+      },
+      "installed_node_modules": {
+        "files": 23,
+        "bytes": 15926994
+      },
+      "licenses": {
+        "MIT": 20
+      },
+      "closure_entries": 20,
+      "closure_packages": [
+        {
+          "name": "@oxlint/binding-android-arm-eabi",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-Zwg7fBmib5IeNHHP1GeJg8jnuAdANJP4d2qLsVYzGXhhxgrm71xaxqhrpbhgaSGWblAqJ4/GOdTgjWRBKxM8Tw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-android-arm64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-ksu0e+X185COmThzasI5fxhR25o2uRUdsLtMpiAgXWSY5zxLbz9Mu+SQ4lRsSHnUHqi29HYeZXOSMZGT00aorQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-darwin-arm64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-1BJPex6tudFE8Y6vsW8U1Iq3xBY1IjuNPpzd8oCfjAfuhiUkjcQibNgHcxZSNiex8dnaw8rr7XetxlbMIp+jQQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-darwin-x64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-MP3riT0sQAzfFEiX1Dau2gcOl/bbvQLpKpe1Hq0ToZdrEZVglz0W1brPlDPYtTc7Oyg+gSGS1alz0tY2qOpTcg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-freebsd-x64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-5CqVV2foaL68gI40ESe0SYMxyOwcqfP0Pp3PqQendnUuH7+gjZR+jv3zVFI8gUP8iqoU4EeQgCX0+1DDPLoynA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm-gnueabihf",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-mUGtKb2uyi96Bhsdn3pfx9SRF7AEUmZHjRC9guZl4GVz4RIp3Wp92HoIMHZGrn6fvSyBQCN635QwupgOn/gXjg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm-musleabihf",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-p8zAcgVeKXa+V4q5+3x/VwTpyuE9618GaOyamUYjjvy8iAYaVXGg1zOxKisRqqMoXMjFwBOkk9Zasb2+mmK78Q==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-zWr9H7hDK0NcjITzPjhiFzmnp7rbjrC+v3IAkw4j5FF5WY6IA6x3dFpFVq59SASSLCA5gE62LINAdZAKv+kzNA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm64-musl",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-ZPfi0ukNIYcJ4/rTxMQoD5XzbBqfrk3+Evk/yYsglnD5J6Hjsl8o2dqQiJBz5BYSTL1QgwEaP2fB4r+EPF5OFw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-ppc64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-g8zY26JRoZxJIZvYTb2u9xP9JvAv4qyonzwZ+hClIaP7vajkxxBwoeeErmmXZHLXO2M2SR0fk2ZN+qdpWPKOKQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-riscv64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-pK4vHAengEEHCYdN0CGRuWIa9L7i+P9DQTQu2zo6DUDQumAI8WwH0KwU3FmR1Z7ialnFVCL+KGfhiN2XxOg8HA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-riscv64-musl",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-h5Q7RRZHFlEWOHp4SVbZ0fqvwVkA5ZT0Ce9iSEkqomDhmg4xEbQ8lHSgvjtwCS4BYKj+y9GncJGFmCkhtrdcOQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-s390x-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-o8/Jm2eb0tbbjQ5GsPDziP/ZlS16v8RTG1/iJtMICAAnGQWIEuB+fduXAyMQT9MNbv15ZZcd0K2V4G8hOVoAbA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-x64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-r6A3IyTU7U113qPuv/UsBexArktO8KUVk3ohboIi15H/IoxzjVgO45P+CAyBkv3cYqXBd/YMuJUd7JGkTLJmew==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-x64-musl",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-EBM20brV5TYP+VrnNpD9oYExnIlWECiiIa/pArvxecN1KDYJnzhXT0MDWswhOLWW0uVDvrPesP4n4QaF3rPpgg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-openharmony-arm64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-0AZbh43xKI1dcfcH68QQMe+8yJ55D5Jo9vg/XpTs/3wbU3QIGoR8TMidxvf6hFjM7T5KIV6Nfky1jPwMfugFpg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-win32-arm64-msvc",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-DrHJ4it3omonGKX1+g9D7wEivQ205I0bQeTzhNW1a2ncWs2djmKRKgqgpU6EoMfu+AQyfinCFIQyBrpfFO930A==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-win32-ia32-msvc",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-6nTDCf5stVCWVWv0C3FoNLB5av3IR8gZWDSvojDX/xnidCkUr1ePGpmyepGBLgQLRBYhYMfTmDI4rx2jUbizQw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-win32-x64-msvc",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-kWNPpX2Nw06c4QrxmGVW6tv2a0oIw0DcoBjLXF6JFTDMdPjAuCCDgMUSzOGnXVJ5GviZvONUe+5igZDnIIZqkg==",
+          "optional": true
+        },
+        {
+          "name": "oxlint",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-k/3NgYWuZy5u6bTZ0vM5Wp3lFF31iu5fiUZ5VCLE6YtwOigHNg9+KNZpVTVpV5uhwloUAcwrbB5D+xpYmJ+aiQ==",
+          "optional": false
+        }
+      ],
+      "missing_license_entries": 0,
+      "missing_integrity_entries": 0,
+      "has_install_script_entries": 0,
+      "nested_entries": 0,
+      "audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "install_artifact_note": "includes native binding @oxlint/binding-darwin-arm64@1.98.0"
+    },
+    "prov-oxlint-typeaware": {
+      "temp_dir": "/private/var/folders/4y/djb3lgn91gl9t5hxytq19y600000gn/T/spec-0210-work/prov-oxlint-typeaware",
+      "install_commands": [
+        "mkdir -p $WORK/prov-oxlint-typeaware && cd $WORK/prov-oxlint-typeaware && npm init -y",
+        "npm install --ignore-scripts --no-audit --no-fund --save-exact oxlint@1.98.0 oxlint-tsgolint@7.1.2000",
+        "npm install --ignore-scripts --no-audit --no-fund --save-exact @types/node@24.19.5"
+      ],
+      "lockfile_sha256": "868fed12d32d248c32a0e92e8cfacca1a3781f39ce34a5d808bf9621c17b39fd",
+      "lockfile_version": 3,
+      "lock_entries_excluding_root": 29,
+      "installed_top_level_packages": {
+        "@types/node": "24.19.5",
+        "oxlint": "1.98.0",
+        "oxlint-tsgolint": "7.1.2000",
+        "undici-types": "7.24.6"
+      },
+      "direct_dependencies": {
+        "@types/node": "24.19.5",
+        "oxlint": "1.98.0",
+        "oxlint-tsgolint": "7.1.2000"
+      },
+      "installed_node_modules": {
+        "files": 153,
+        "bytes": 41033688
+      },
+      "licenses": {
+        "MIT": 29
+      },
+      "closure_entries": 29,
+      "closure_packages": [
+        {
+          "name": "@oxlint-tsgolint/darwin-arm64",
+          "version": "7.1.2000",
+          "license": "MIT",
+          "integrity": "sha512-9HsBJhnfuM/om/Dv6Slh1YQI0zNQ5JWEMqyD3/FhhefyCJRgY6UM1mYy1yRU27nE14ZGtkEN3dA8aRSRjYcikw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint-tsgolint/darwin-x64",
+          "version": "7.1.2000",
+          "license": "MIT",
+          "integrity": "sha512-58476Lr32QKcKsp1RfkpGaph+O0j71U6N4eyyzc+KaaZmIE5sXIoxbXvSPAACwzbGCiTop8BMWB0rLGUNruQZQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint-tsgolint/linux-arm64",
+          "version": "7.1.2000",
+          "license": "MIT",
+          "integrity": "sha512-JD1BQfmd3ENjR941i+C++xlpESnqh8XbIG1xODNrFapvuoH7ve4RR0xd07S5msWEiVZ9Y+mFtpGqxDhxWlky5A==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint-tsgolint/linux-x64",
+          "version": "7.1.2000",
+          "license": "MIT",
+          "integrity": "sha512-9UkgNpSSmm4QxRWagynzpqqpsECyG7o2JzyR6185rXmaOZgDIRr4/TIM9s2K1mcmWut4YWJso/fnQibK1XHQKw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint-tsgolint/win32-arm64",
+          "version": "7.1.2000",
+          "license": "MIT",
+          "integrity": "sha512-H/lFX0I2LQCD1iZpiaInQb6PYwKa/Lk3S5BooIsKXPoSPXKMrFR1C5skVmkuuM9IHRTpQQoFuYFaUzhW2a/2RQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint-tsgolint/win32-x64",
+          "version": "7.1.2000",
+          "license": "MIT",
+          "integrity": "sha512-r2LT/VkIZfahOqWRxQUg1/Lfx0qtGDE4Ea05GaXSIcNuBOBgTVNeRd7c1agiUOLE5ej3sVMdL6jbbaIu503CLw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-android-arm-eabi",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-Zwg7fBmib5IeNHHP1GeJg8jnuAdANJP4d2qLsVYzGXhhxgrm71xaxqhrpbhgaSGWblAqJ4/GOdTgjWRBKxM8Tw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-android-arm64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-ksu0e+X185COmThzasI5fxhR25o2uRUdsLtMpiAgXWSY5zxLbz9Mu+SQ4lRsSHnUHqi29HYeZXOSMZGT00aorQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-darwin-arm64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-1BJPex6tudFE8Y6vsW8U1Iq3xBY1IjuNPpzd8oCfjAfuhiUkjcQibNgHcxZSNiex8dnaw8rr7XetxlbMIp+jQQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-darwin-x64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-MP3riT0sQAzfFEiX1Dau2gcOl/bbvQLpKpe1Hq0ToZdrEZVglz0W1brPlDPYtTc7Oyg+gSGS1alz0tY2qOpTcg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-freebsd-x64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-5CqVV2foaL68gI40ESe0SYMxyOwcqfP0Pp3PqQendnUuH7+gjZR+jv3zVFI8gUP8iqoU4EeQgCX0+1DDPLoynA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm-gnueabihf",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-mUGtKb2uyi96Bhsdn3pfx9SRF7AEUmZHjRC9guZl4GVz4RIp3Wp92HoIMHZGrn6fvSyBQCN635QwupgOn/gXjg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm-musleabihf",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-p8zAcgVeKXa+V4q5+3x/VwTpyuE9618GaOyamUYjjvy8iAYaVXGg1zOxKisRqqMoXMjFwBOkk9Zasb2+mmK78Q==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-zWr9H7hDK0NcjITzPjhiFzmnp7rbjrC+v3IAkw4j5FF5WY6IA6x3dFpFVq59SASSLCA5gE62LINAdZAKv+kzNA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-arm64-musl",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-ZPfi0ukNIYcJ4/rTxMQoD5XzbBqfrk3+Evk/yYsglnD5J6Hjsl8o2dqQiJBz5BYSTL1QgwEaP2fB4r+EPF5OFw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-ppc64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-g8zY26JRoZxJIZvYTb2u9xP9JvAv4qyonzwZ+hClIaP7vajkxxBwoeeErmmXZHLXO2M2SR0fk2ZN+qdpWPKOKQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-riscv64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-pK4vHAengEEHCYdN0CGRuWIa9L7i+P9DQTQu2zo6DUDQumAI8WwH0KwU3FmR1Z7ialnFVCL+KGfhiN2XxOg8HA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-riscv64-musl",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-h5Q7RRZHFlEWOHp4SVbZ0fqvwVkA5ZT0Ce9iSEkqomDhmg4xEbQ8lHSgvjtwCS4BYKj+y9GncJGFmCkhtrdcOQ==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-s390x-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-o8/Jm2eb0tbbjQ5GsPDziP/ZlS16v8RTG1/iJtMICAAnGQWIEuB+fduXAyMQT9MNbv15ZZcd0K2V4G8hOVoAbA==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-x64-gnu",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-r6A3IyTU7U113qPuv/UsBexArktO8KUVk3ohboIi15H/IoxzjVgO45P+CAyBkv3cYqXBd/YMuJUd7JGkTLJmew==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-linux-x64-musl",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-EBM20brV5TYP+VrnNpD9oYExnIlWECiiIa/pArvxecN1KDYJnzhXT0MDWswhOLWW0uVDvrPesP4n4QaF3rPpgg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-openharmony-arm64",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-0AZbh43xKI1dcfcH68QQMe+8yJ55D5Jo9vg/XpTs/3wbU3QIGoR8TMidxvf6hFjM7T5KIV6Nfky1jPwMfugFpg==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-win32-arm64-msvc",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-DrHJ4it3omonGKX1+g9D7wEivQ205I0bQeTzhNW1a2ncWs2djmKRKgqgpU6EoMfu+AQyfinCFIQyBrpfFO930A==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-win32-ia32-msvc",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-6nTDCf5stVCWVWv0C3FoNLB5av3IR8gZWDSvojDX/xnidCkUr1ePGpmyepGBLgQLRBYhYMfTmDI4rx2jUbizQw==",
+          "optional": true
+        },
+        {
+          "name": "@oxlint/binding-win32-x64-msvc",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-kWNPpX2Nw06c4QrxmGVW6tv2a0oIw0DcoBjLXF6JFTDMdPjAuCCDgMUSzOGnXVJ5GviZvONUe+5igZDnIIZqkg==",
+          "optional": true
+        },
+        {
+          "name": "@types/node",
+          "version": "24.19.5",
+          "license": "MIT",
+          "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
+          "optional": false
+        },
+        {
+          "name": "oxlint",
+          "version": "1.98.0",
+          "license": "MIT",
+          "integrity": "sha512-k/3NgYWuZy5u6bTZ0vM5Wp3lFF31iu5fiUZ5VCLE6YtwOigHNg9+KNZpVTVpV5uhwloUAcwrbB5D+xpYmJ+aiQ==",
+          "optional": false
+        },
+        {
+          "name": "oxlint-tsgolint",
+          "version": "7.1.2000",
+          "license": "MIT",
+          "integrity": "sha512-68l34ESlIXFn0JtCinOxbQbGQLBUW26FNXMzyNFjNdpRdHcKGuWF9hbalDC5qaZyc9X1O4Uo3pIQj76GUJIHaA==",
+          "optional": false
+        },
+        {
+          "name": "undici-types",
+          "version": "7.24.6",
+          "license": "MIT",
+          "integrity": "sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==",
+          "optional": false
+        }
+      ],
+      "missing_license_entries": 0,
+      "missing_integrity_entries": 0,
+      "has_install_script_entries": 0,
+      "nested_entries": 0,
+      "audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "install_artifact_note": "includes native binding @oxlint/binding-darwin-arm64@1.98.0 and @oxlint-tsgolint/darwin-arm64@7.1.2000; @types/node@24.19.5 is same version as repo devDependency, installed in temp so copied tsconfig types:['node'] resolves"
+    },
+    "prov-eslint": {
+      "temp_dir": "/private/var/folders/4y/djb3lgn91gl9t5hxytq19y600000gn/T/spec-0210-work/prov-eslint",
+      "install_commands": [
+        "mkdir -p $WORK/prov-eslint && cd $WORK/prov-eslint && npm init -y",
+        "npm install --ignore-scripts --no-audit --no-fund --save-exact eslint@10.17.0 typescript-eslint@8.76.0 typescript@6.0.3",
+        "npm install --ignore-scripts --no-audit --no-fund --save-exact @types/node@24.19.5"
+      ],
+      "lockfile_sha256": "eb89c8895218d22461493953b90dd2beebf19675570c8947a142b720f77e6cd1",
+      "lockfile_version": 3,
+      "lock_entries_excluding_root": 97,
+      "installed_top_level_packages": {
+        "@cacheable/memory": "2.2.2",
+        "@cacheable/utils": "2.5.2",
+        "@eslint-community/eslint-utils": "4.10.1",
+        "@eslint-community/regexpp": "4.12.4",
+        "@eslint/config-array": "0.23.7",
+        "@eslint/config-helpers": "0.7.0",
+        "@eslint/core": "1.2.1",
+        "@eslint/object-schema": "3.0.5",
+        "@eslint/plugin-kit": "0.7.3",
+        "@humanfs/core": "0.19.2",
+        "@humanfs/node": "0.16.8",
+        "@humanfs/types": "0.15.0",
+        "@humanwhocodes/module-importer": "1.0.1",
+        "@humanwhocodes/retry": "0.4.3",
+        "@isaacs/nonrecursive-glob-match": "1.1.9",
+        "@keyv/bigmap": "1.3.1",
+        "@keyv/serialize": "1.1.1",
+        "@types/estree": "1.0.11",
+        "@types/json-schema": "7.0.15",
+        "@types/node": "24.19.5",
+        "@typescript-eslint/eslint-plugin": "8.76.0",
+        "@typescript-eslint/parser": "8.76.0",
+        "@typescript-eslint/project-service": "8.76.0",
+        "@typescript-eslint/scope-manager": "8.76.0",
+        "@typescript-eslint/tsconfig-utils": "8.76.0",
+        "@typescript-eslint/type-utils": "8.76.0",
+        "@typescript-eslint/types": "8.76.0",
+        "@typescript-eslint/typescript-estree": "8.76.0",
+        "@typescript-eslint/utils": "8.76.0",
+        "@typescript-eslint/visitor-keys": "8.76.0",
+        "acorn": "8.19.2",
+        "acorn-jsx": "5.3.2",
+        "ajv": "6.15.0",
+        "balanced-match": "4.0.4",
+        "brace-expansion": "5.1.6",
+        "cacheable": "2.6.0",
+        "cross-spawn": "7.1.2",
+        "debug": "4.4.3",
+        "deep-is": "0.1.4",
+        "escape-string-regexp": "4.0.0",
+        "eslint": "10.17.0",
+        "eslint-scope": "9.1.3",
+        "eslint-visitor-keys": "5.0.1",
+        "espree": "11.2.0",
+        "esquery": "1.7.0",
+        "estraverse": "5.3.0",
+        "esutils": "2.0.3",
+        "fast-deep-equal": "3.1.3",
+        "fast-json-stable-stringify": "2.1.0",
+        "fast-levenshtein": "2.0.6",
+        "fdir": "6.5.0",
+        "file-entry-cache": "11.1.7",
+        "find-up": "5.0.0",
+        "flat-cache": "6.1.25",
+        "flatted": "3.6.1",
+        "glob-parent": "6.0.2",
+        "hashery": "3.0.6",
+        "hookified": "3.3.0",
+        "ignore": "5.3.2",
+        "imurmurhash": "0.1.4",
+        "is-extglob": "2.1.1",
+        "is-glob": "4.0.3",
+        "isexe": "2.0.0",
+        "json-schema-traverse": "0.4.1",
+        "json-stable-stringify-without-jsonify": "1.0.1",
+        "keyv": "5.6.0",
+        "levn": "0.4.1",
+        "locate-path": "6.0.0",
+        "minimatch": "11.0.19",
+        "ms": "2.1.3",
+        "natural-compare": "1.4.0",
+        "optionator": "0.9.4",
+        "p-limit": "3.1.0",
+        "p-locate": "5.0.0",
+        "path-exists": "4.0.0",
+        "path-key": "3.1.1",
+        "picomatch": "4.0.7",
+        "prelude-ls": "1.2.1",
+        "punycode": "2.3.1",
+        "qified": "0.13.4",
+        "semver": "7.8.6",
+        "shebang-command": "2.0.0",
+        "shebang-regex": "3.0.0",
+        "tinyglobby": "0.2.17",
+        "ts-api-utils": "2.5.0",
+        "type-check": "0.4.0",
+        "typescript": "6.0.3",
+        "typescript-eslint": "8.76.0",
+        "undici-types": "7.24.6",
+        "uri-js": "4.4.1",
+        "which": "2.0.2",
+        "word-wrap": "1.2.5",
+        "yocto-queue": "0.1.0"
+      },
+      "direct_dependencies": {
+        "@types/node": "24.19.5",
+        "eslint": "10.17.0",
+        "typescript": "6.0.3",
+        "typescript-eslint": "8.76.0"
+      },
+      "installed_node_modules": {
+        "files": 2748,
+        "bytes": 44302375
+      },
+      "licenses": {
+        "MIT": 71,
+        "Apache-2.0": 13,
+        "BlueOak-1.0.0": 2,
+        "BSD-2-Clause": 5,
+        "BSD-3-Clause": 1,
+        "ISC": 5
+      },
+      "closure_entries": 97,
+      "closure_packages": [
+        {
+          "name": "@cacheable/memory",
+          "version": "2.2.2",
+          "license": "MIT",
+          "integrity": "sha512-3hVfIqv0zB6W6TmFQS/O5qJY5G/PHpIFWn97VJso4m/GhjQra3X5Pwr7ST1e2QH5I0XBVCY55IK4ZvaP/HO1qw==",
+          "optional": false
+        },
+        {
+          "name": "@cacheable/utils",
+          "version": "2.5.2",
+          "license": "MIT",
+          "integrity": "sha512-tg+/fHidqcD3cDa1n3CzrGjCVL9UzxP4UORvMgNtR1qSa3k95v8qkD3JfigHJwkoyec3ewI4pDlSIvWbs709pQ==",
+          "optional": false
+        },
+        {
+          "name": "@eslint-community/eslint-utils",
+          "version": "4.10.1",
+          "license": "MIT",
+          "integrity": "sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg==",
+          "optional": false
+        },
+        {
+          "name": "@eslint-community/eslint-utils/node_modules/eslint-visitor-keys",
+          "version": "3.4.3",
+          "license": "Apache-2.0",
+          "integrity": "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag==",
+          "optional": false
+        },
+        {
+          "name": "@eslint-community/regexpp",
+          "version": "4.12.4",
+          "license": "MIT",
+          "integrity": "sha512-1qH3WeISXHFS8P3QI0lntHlMrlfTh1OarxlRbPNDEkSCqoyXC3apBE7MDyRKOL8HpuW48aQtff30wvEFww/4ww==",
+          "optional": false
+        },
+        {
+          "name": "@eslint/config-array",
+          "version": "0.23.7",
+          "license": "Apache-2.0",
+          "integrity": "sha512-Ix1tmZjA7/OmE7ROAfORe83hVnqlDzLpZVHFjHQt5mvLm1U03qMexpaxKqFIL362QV32SoPaZqmKQr3tdqFY2w==",
+          "optional": false
+        },
+        {
+          "name": "@eslint/config-helpers",
+          "version": "0.7.0",
+          "license": "Apache-2.0",
+          "integrity": "sha512-DObd/KKUsU+FaFv4PLxSRenpXfQWmPXXP3pPZ6/K1PCrMu2vQpMDMuQe/BqYeoLcz8ro0bVDF1RxOJgfVEdhUw==",
+          "optional": false
+        },
+        {
+          "name": "@eslint/core",
+          "version": "1.2.1",
+          "license": "Apache-2.0",
+          "integrity": "sha512-MwcE1P+AZ4C6DWlpin/OmOA54mmIZ/+xZuJiQd4SyB29oAJjN30UW9wkKNptW2ctp4cEsvhlLY/CsQ1uoHDloQ==",
+          "optional": false
+        },
+        {
+          "name": "@eslint/object-schema",
+          "version": "3.0.5",
+          "license": "Apache-2.0",
+          "integrity": "sha512-vqTaUEgxzm+YDSdElad6PiRoX4t8VGDjCtt05zn4nU810UIx/uNEV7/lZJ6KwFThKZOzOxzXy48da+No7HZaMw==",
+          "optional": false
+        },
+        {
+          "name": "@eslint/plugin-kit",
+          "version": "0.7.3",
+          "license": "Apache-2.0",
+          "integrity": "sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==",
+          "optional": false
+        },
+        {
+          "name": "@humanfs/core",
+          "version": "0.19.2",
+          "license": "Apache-2.0",
+          "integrity": "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==",
+          "optional": false
+        },
+        {
+          "name": "@humanfs/node",
+          "version": "0.16.8",
+          "license": "Apache-2.0",
+          "integrity": "sha512-gE1eQNZ3R++kTzFUpdGlpmy8kDZD/MLyHqDwqjkVQI0JMdI1D51sy1H958PNXYkM2rAac7e5/CnIKZrHtPh3BQ==",
+          "optional": false
+        },
+        {
+          "name": "@humanfs/types",
+          "version": "0.15.0",
+          "license": "Apache-2.0",
+          "integrity": "sha512-ZZ1w0aoQkwuUuC7Yf+7sdeaNfqQiiLcSRbfI08oAxqLtpXQr9AIVX7Ay7HLDuiLYAaFPu8oBYNq/QIi9URHJ3Q==",
+          "optional": false
+        },
+        {
+          "name": "@humanwhocodes/module-importer",
+          "version": "1.0.1",
+          "license": "Apache-2.0",
+          "integrity": "sha512-bxveV4V8v5Yb4ncFTT3rPSgZBOpCkjfK0y4oVVVJwIuDVBRMDXrPyXRL988i5ap9m9bnyEEjWfm5WkBmtffLfA==",
+          "optional": false
+        },
+        {
+          "name": "@humanwhocodes/retry",
+          "version": "0.4.3",
+          "license": "Apache-2.0",
+          "integrity": "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==",
+          "optional": false
+        },
+        {
+          "name": "@isaacs/nonrecursive-glob-match",
+          "version": "1.1.9",
+          "license": "BlueOak-1.0.0",
+          "integrity": "sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==",
+          "optional": false
+        },
+        {
+          "name": "@keyv/bigmap",
+          "version": "1.3.1",
+          "license": "MIT",
+          "integrity": "sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ==",
+          "optional": false
+        },
+        {
+          "name": "@keyv/bigmap/node_modules/hashery",
+          "version": "1.5.1",
+          "license": "MIT",
+          "integrity": "sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ==",
+          "optional": false
+        },
+        {
+          "name": "@keyv/bigmap/node_modules/hookified",
+          "version": "1.15.1",
+          "license": "MIT",
+          "integrity": "sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==",
+          "optional": false
+        },
+        {
+          "name": "@keyv/serialize",
+          "version": "1.1.1",
+          "license": "MIT",
+          "integrity": "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==",
+          "optional": false
+        },
+        {
+          "name": "@types/estree",
+          "version": "1.0.11",
+          "license": "MIT",
+          "integrity": "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==",
+          "optional": false
+        },
+        {
+          "name": "@types/json-schema",
+          "version": "7.0.15",
+          "license": "MIT",
+          "integrity": "sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==",
+          "optional": false
+        },
+        {
+          "name": "@types/node",
+          "version": "24.19.5",
+          "license": "MIT",
+          "integrity": "sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/eslint-plugin",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/eslint-plugin/node_modules/ignore",
+          "version": "7.0.18",
+          "license": "MIT",
+          "integrity": "sha512-bI/oTzsM5+A0ZoAToYlhqkGAsbmxf8P2umUxhZXW12h2OzBYmy5BqRITFzd7FIzbS7fK15X4t6JmyzXgzdel+g==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/parser",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-3eGOjslPhz/9Z+UMVI7G/4zPc1PseTX6OufRtD9kdEOyTLNgisAAMFs/3AdMUHzigs+Cdnqz74CsOKJcSouk6g==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/project-service",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-2gboj5OdZnSy8fa18oda9Tq1Ci12bkES1zKI1CGS3a2jHWaFQblglQdH6jbupOp7edEcEhrEG4Z03NaX4zEVpg==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/scope-manager",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-KVbsme1Zf4klZYq/1gzE3J2jtE/k34FrFv/Fx7il62SkIaL+d+nMOKDK8fe4wuaDpcAFMWsV5lZQeCdpV6AKfA==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/tsconfig-utils",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-YMfqFYyL+K7X+yE2n+NTgDbctdSfZUF4WkAb0KUFskdY59JSxLWfes7H891oRsDnUbG2RJR3IOy/krOlUsvr4A==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/type-utils",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-Jg1Ssxg6AwIv9oHJ3KjH2UPM00SwCg457s2cVxRcdsuE6Mh1ufdpRgnjOlpKNaitfUHIcPreu1UVD2ZhVZLiEg==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/types",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-24hyaXm6fNuSu0vsfyRuhVRqh0EVlKEu0cSswcC2+j/1TwZgEkiP7ubE+u9D4NRO0HyUpdC/I6K+BrFfG4VU+g==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/typescript-estree",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-EMNEt7arO9LBf2STCerEOuEmw8MPdIt3LDBAbvPM3w4vSrJomCto6p2kZ4QGUvPH8dEV86FyHLeZ5hEJ3Yoj7g==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/utils",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-jFiCteg98LbMXBmGG9/5LKd2o9YrM030MzvxST6mWAIZcVCAIqIqWq9R3OhUiglBWujn4DVwJid5dG3Afckq6g==",
+          "optional": false
+        },
+        {
+          "name": "@typescript-eslint/visitor-keys",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-6UpwGN+GRJHab+ultfBzfKzUMZL4yaRAWvcpZt/l8ZavFItPL25s+c+NmhkodlvngWmvVcrWMG6/g+aRClQmjg==",
+          "optional": false
+        },
+        {
+          "name": "acorn",
+          "version": "8.19.2",
+          "license": "MIT",
+          "integrity": "sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==",
+          "optional": false
+        },
+        {
+          "name": "acorn-jsx",
+          "version": "5.3.2",
+          "license": "MIT",
+          "integrity": "sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==",
+          "optional": false
+        },
+        {
+          "name": "ajv",
+          "version": "6.15.0",
+          "license": "MIT",
+          "integrity": "sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==",
+          "optional": false
+        },
+        {
+          "name": "balanced-match",
+          "version": "4.0.4",
+          "license": "MIT",
+          "integrity": "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==",
+          "optional": false
+        },
+        {
+          "name": "brace-expansion",
+          "version": "5.1.6",
+          "license": "MIT",
+          "integrity": "sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==",
+          "optional": false
+        },
+        {
+          "name": "cacheable",
+          "version": "2.6.0",
+          "license": "MIT",
+          "integrity": "sha512-VluBvpFvZJHlgdtHed9KbiYojHJowXnGMeA2ynHZ5YtFHNx5upeqnwuw3U0C3IWRbjjolaRxC+l18zr96ei3KA==",
+          "optional": false
+        },
+        {
+          "name": "cross-spawn",
+          "version": "7.1.2",
+          "license": "MIT",
+          "integrity": "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==",
+          "optional": false
+        },
+        {
+          "name": "debug",
+          "version": "4.4.3",
+          "license": "MIT",
+          "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
+          "optional": false
+        },
+        {
+          "name": "deep-is",
+          "version": "0.1.4",
+          "license": "MIT",
+          "integrity": "sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==",
+          "optional": false
+        },
+        {
+          "name": "escape-string-regexp",
+          "version": "4.0.0",
+          "license": "MIT",
+          "integrity": "sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==",
+          "optional": false
+        },
+        {
+          "name": "eslint",
+          "version": "10.17.0",
+          "license": "MIT",
+          "integrity": "sha512-R1P81bAAOJ6qFbOHejCVcrTNSYJkXGLeCbl5Uv6nCUmJwZ5VhCMp/69aFerVxFLe2hfD14vudMFsI9JeLmoMgQ==",
+          "optional": false
+        },
+        {
+          "name": "eslint-scope",
+          "version": "9.1.3",
+          "license": "BSD-2-Clause",
+          "integrity": "sha512-2xcpwhZm063GTeitwFjQM9AXfCFCNVJVMbvCmNbFs1H+Q8RTx/VkH3HvfvDmDAvg3xiThSTqZ7XcTMsLsHfitQ==",
+          "optional": false
+        },
+        {
+          "name": "eslint-visitor-keys",
+          "version": "5.0.1",
+          "license": "Apache-2.0",
+          "integrity": "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA==",
+          "optional": false
+        },
+        {
+          "name": "espree",
+          "version": "11.2.0",
+          "license": "BSD-2-Clause",
+          "integrity": "sha512-7p3DrVEIopW1B1avAGLuCSh1jubc01H2JHc8B4qqGblmg5gI9yumBgACjWo4JlIc04ufug4xJ3SQI8HkS/Rgzw==",
+          "optional": false
+        },
+        {
+          "name": "esquery",
+          "version": "1.7.0",
+          "license": "BSD-3-Clause",
+          "integrity": "sha512-Ap6G0WQwcU/LHsvLwON1fAQX9Zp0A2Y6Y/cJBl9r/JbW90Zyg4/zbG6zzKa2OTALELarYHmKu0GhpM5EO+7T0g==",
+          "optional": false
+        },
+        {
+          "name": "estraverse",
+          "version": "5.3.0",
+          "license": "BSD-2-Clause",
+          "integrity": "sha512-MMdARuVEQziNTeJD8DgMqmhwR11BRQ/cBP+pLtYdSTnf3MIO8fFeiINEbX36ZdNlfU/7A9f3gUw49B3oQsvwBA==",
+          "optional": false
+        },
+        {
+          "name": "esutils",
+          "version": "2.0.3",
+          "license": "BSD-2-Clause",
+          "integrity": "sha512-kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g==",
+          "optional": false
+        },
+        {
+          "name": "fast-deep-equal",
+          "version": "3.1.3",
+          "license": "MIT",
+          "integrity": "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==",
+          "optional": false
+        },
+        {
+          "name": "fast-json-stable-stringify",
+          "version": "2.1.0",
+          "license": "MIT",
+          "integrity": "sha512-lhd/wF+Lk98HZoTCtlVraHtfh5XYijIjalXck7saUtuanSDyLMxnHhSXEDJqHxD7msR8D0uCmqlkwjCV8xvwHw==",
+          "optional": false
+        },
+        {
+          "name": "fast-levenshtein",
+          "version": "2.0.6",
+          "license": "MIT",
+          "integrity": "sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==",
+          "optional": false
+        },
+        {
+          "name": "fdir",
+          "version": "6.5.0",
+          "license": "MIT",
+          "integrity": "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==",
+          "optional": false
+        },
+        {
+          "name": "file-entry-cache",
+          "version": "11.1.7",
+          "license": "MIT",
+          "integrity": "sha512-aSZGs82wJcgA4Glc/SYnd93U8Odp/p2NhksStVjstLTS4aqKShQ2MKP13iE+yVibPCAhr/kePUSceis7dcSs3A==",
+          "optional": false
+        },
+        {
+          "name": "find-up",
+          "version": "5.0.0",
+          "license": "MIT",
+          "integrity": "sha512-78/PXT1wlLLDgTzDs7sjq9hzz0vXD+zn+7wypEe4fXQxCmdmqfGsEPQxmiCSQI3ajFV91bVSsvNtrJRiW6nGng==",
+          "optional": false
+        },
+        {
+          "name": "flat-cache",
+          "version": "6.1.25",
+          "license": "MIT",
+          "integrity": "sha512-TTBpZ6VOf6SMqd4q8CyzeJNWyHEUI9eRmqjxKeBV4akeepNBlIqWqXt2YQlZVUi2dq2dbDI4NXvuIaxqwn4Wkg==",
+          "optional": false
+        },
+        {
+          "name": "flatted",
+          "version": "3.6.1",
+          "license": "ISC",
+          "integrity": "sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==",
+          "optional": false
+        },
+        {
+          "name": "glob-parent",
+          "version": "6.0.2",
+          "license": "ISC",
+          "integrity": "sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==",
+          "optional": false
+        },
+        {
+          "name": "hashery",
+          "version": "3.0.6",
+          "license": "MIT",
+          "integrity": "sha512-o5cIFPKDvcNbz8gjVfiguXhjnByXuEPLT3c39hsxD59sLA/6odMTRQNT2DFskAo/i8URfwLZfnqJG1xjVCBi+Q==",
+          "optional": false
+        },
+        {
+          "name": "hookified",
+          "version": "3.3.0",
+          "license": "MIT",
+          "integrity": "sha512-7itCHBx6OrPuJRWo+0DpqQUg5D065a+njwbfZnjg6+Hkhvrsgbo5B9ZLRVn6EaAIzy94pqPp9YuOPPtfQsBg0Q==",
+          "optional": false
+        },
+        {
+          "name": "ignore",
+          "version": "5.3.2",
+          "license": "MIT",
+          "integrity": "sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==",
+          "optional": false
+        },
+        {
+          "name": "imurmurhash",
+          "version": "0.1.4",
+          "license": "MIT",
+          "integrity": "sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA==",
+          "optional": false
+        },
+        {
+          "name": "is-extglob",
+          "version": "2.1.1",
+          "license": "MIT",
+          "integrity": "sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==",
+          "optional": false
+        },
+        {
+          "name": "is-glob",
+          "version": "4.0.3",
+          "license": "MIT",
+          "integrity": "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg==",
+          "optional": false
+        },
+        {
+          "name": "isexe",
+          "version": "2.0.0",
+          "license": "ISC",
+          "integrity": "sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==",
+          "optional": false
+        },
+        {
+          "name": "json-schema-traverse",
+          "version": "0.4.1",
+          "license": "MIT",
+          "integrity": "sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==",
+          "optional": false
+        },
+        {
+          "name": "json-stable-stringify-without-jsonify",
+          "version": "1.0.1",
+          "license": "MIT",
+          "integrity": "sha512-Bdboy+l7tA3OGW6FjyFHWkP5LuByj1Tk33Ljyq0axyzdk9//JSi2u3fP1QSmd1KNwq6VOKYGlAu87CisVir6Pw==",
+          "optional": false
+        },
+        {
+          "name": "keyv",
+          "version": "5.6.0",
+          "license": "MIT",
+          "integrity": "sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==",
+          "optional": false
+        },
+        {
+          "name": "levn",
+          "version": "0.4.1",
+          "license": "MIT",
+          "integrity": "sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==",
+          "optional": false
+        },
+        {
+          "name": "locate-path",
+          "version": "6.0.0",
+          "license": "MIT",
+          "integrity": "sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==",
+          "optional": false
+        },
+        {
+          "name": "minimatch",
+          "version": "11.0.19",
+          "license": "BlueOak-1.0.0",
+          "integrity": "sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==",
+          "optional": false
+        },
+        {
+          "name": "ms",
+          "version": "2.1.3",
+          "license": "MIT",
+          "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==",
+          "optional": false
+        },
+        {
+          "name": "natural-compare",
+          "version": "1.4.0",
+          "license": "MIT",
+          "integrity": "sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==",
+          "optional": false
+        },
+        {
+          "name": "optionator",
+          "version": "0.9.4",
+          "license": "MIT",
+          "integrity": "sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==",
+          "optional": false
+        },
+        {
+          "name": "p-limit",
+          "version": "3.1.0",
+          "license": "MIT",
+          "integrity": "sha512-TYOanM3wGwNGsZN2cVTYPArw454xnXj5qmWF1bEoAc4+cU/ol7GVh7odevjp1FNHduHc3KZMcFduxU5Xc6uJRQ==",
+          "optional": false
+        },
+        {
+          "name": "p-locate",
+          "version": "5.0.0",
+          "license": "MIT",
+          "integrity": "sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==",
+          "optional": false
+        },
+        {
+          "name": "path-exists",
+          "version": "4.0.0",
+          "license": "MIT",
+          "integrity": "sha512-ak9Qy5Q7jYb2Wwcey5Fpvg2KoAc/ZIhLSLOSBmRmygPsGwkVVt0fZa0qrtMz+m6tJTAHfZQ8FnmB4MG4LWy7/w==",
+          "optional": false
+        },
+        {
+          "name": "path-key",
+          "version": "3.1.1",
+          "license": "MIT",
+          "integrity": "sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==",
+          "optional": false
+        },
+        {
+          "name": "picomatch",
+          "version": "4.0.7",
+          "license": "MIT",
+          "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
+          "optional": false
+        },
+        {
+          "name": "prelude-ls",
+          "version": "1.2.1",
+          "license": "MIT",
+          "integrity": "sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==",
+          "optional": false
+        },
+        {
+          "name": "punycode",
+          "version": "2.3.1",
+          "license": "MIT",
+          "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==",
+          "optional": false
+        },
+        {
+          "name": "qified",
+          "version": "0.13.4",
+          "license": "MIT",
+          "integrity": "sha512-LaDq8WI96p84Ep/TLtUevOKqrf5SNG1F/tGWIqNvWXpJVUoxED4BFYEs0aPxqDGTkHhp8flRhVzIEiO7F9GOPA==",
+          "optional": false
+        },
+        {
+          "name": "semver",
+          "version": "7.8.6",
+          "license": "ISC",
+          "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+          "optional": false
+        },
+        {
+          "name": "shebang-command",
+          "version": "2.0.0",
+          "license": "MIT",
+          "integrity": "sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==",
+          "optional": false
+        },
+        {
+          "name": "shebang-regex",
+          "version": "3.0.0",
+          "license": "MIT",
+          "integrity": "sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==",
+          "optional": false
+        },
+        {
+          "name": "tinyglobby",
+          "version": "0.2.17",
+          "license": "MIT",
+          "integrity": "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==",
+          "optional": false
+        },
+        {
+          "name": "ts-api-utils",
+          "version": "2.5.0",
+          "license": "MIT",
+          "integrity": "sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA==",
+          "optional": false
+        },
+        {
+          "name": "type-check",
+          "version": "0.4.0",
+          "license": "MIT",
+          "integrity": "sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==",
+          "optional": false
+        },
+        {
+          "name": "typescript",
+          "version": "6.0.3",
+          "license": "Apache-2.0",
+          "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+          "optional": false
+        },
+        {
+          "name": "typescript-eslint",
+          "version": "8.76.0",
+          "license": "MIT",
+          "integrity": "sha512-PWauS8t9tmFysH7JwtWPnRc7Pw2B+b8v6YvqCJJFu4q6Sl5j42yIU3eCopRdEuH+H6O19G9esYBn0A1Xlcbq0g==",
+          "optional": false
+        },
+        {
+          "name": "undici-types",
+          "version": "7.24.6",
+          "license": "MIT",
+          "integrity": "sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==",
+          "optional": false
+        },
+        {
+          "name": "uri-js",
+          "version": "4.4.1",
+          "license": "BSD-2-Clause",
+          "integrity": "sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==",
+          "optional": false
+        },
+        {
+          "name": "which",
+          "version": "2.0.2",
+          "license": "ISC",
+          "integrity": "sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==",
+          "optional": false
+        },
+        {
+          "name": "word-wrap",
+          "version": "1.2.5",
+          "license": "MIT",
+          "integrity": "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==",
+          "optional": false
+        },
+        {
+          "name": "yocto-queue",
+          "version": "0.1.0",
+          "license": "MIT",
+          "integrity": "sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==",
+          "optional": false
+        }
+      ],
+      "missing_license_entries": 0,
+      "missing_integrity_entries": 0,
+      "has_install_script_entries": 0,
+      "nested_entries": 4,
+      "audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "install_artifact_note": "typescript@6.0.3 is a temp evaluation-harness dependency because typescript-eslint@8.76.0 peerDependencies.typescript is >=4.8.4 <6.1.0 and excludes repo typescript@7.0.2; @types/node@24.19.5 same version as repo devDependency for copied tsconfig"
+    }
+  },
+  "evaluation_matrix": {
+    "seeded": {
+      "biome": {
+        "findings_by_case": {
+          "explicit-any": 1,
+          "non-null-assertion": 1,
+          "ts-ignore": 1,
+          "ts-expect-error": 0,
+          "unsafe-double-cast": 2,
+          "clean-baseline": 0,
+          "type-error-control": 0
+        },
+        "detected_categories": [
+          "explicit-any",
+          "non-null-assertion",
+          "ts-ignore",
+          "unsafe-double-cast"
+        ],
+        "missed_categories": [
+          "ts-expect-error"
+        ],
+        "true_positives": 4,
+        "false_negatives": 1,
+        "false_positives": 0,
+        "exit_code": 1
+      },
+      "oxlint-fast": {
+        "findings_by_case": {
+          "explicit-any": 1,
+          "non-null-assertion": 1,
+          "ts-ignore": 1,
+          "ts-expect-error": 1,
+          "unsafe-double-cast": 0,
+          "clean-baseline": 0,
+          "type-error-control": 0
+        },
+        "detected_categories": [
+          "explicit-any",
+          "non-null-assertion",
+          "ts-ignore",
+          "ts-expect-error"
+        ],
+        "missed_categories": [
+          "unsafe-double-cast"
+        ],
+        "true_positives": 4,
+        "false_negatives": 1,
+        "false_positives": 0,
+        "exit_code": 1
+      },
+      "oxlint-typeaware": {
+        "findings_by_case": {
+          "explicit-any": 1,
+          "non-null-assertion": 1,
+          "ts-ignore": 1,
+          "ts-expect-error": 1,
+          "unsafe-double-cast": 1,
+          "clean-baseline": 0,
+          "type-error-control": 0
+        },
+        "detected_categories": [
+          "explicit-any",
+          "non-null-assertion",
+          "ts-ignore",
+          "ts-expect-error",
+          "unsafe-double-cast"
+        ],
+        "missed_categories": [],
+        "true_positives": 5,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "exit_code": 1
+      },
+      "eslint-typescript": {
+        "findings_by_case": {
+          "explicit-any": 1,
+          "non-null-assertion": 1,
+          "ts-ignore": 1,
+          "ts-expect-error": 1,
+          "unsafe-double-cast": 0,
+          "clean-baseline": 0,
+          "type-error-control": 0
+        },
+        "detected_categories": [
+          "explicit-any",
+          "non-null-assertion",
+          "ts-ignore",
+          "ts-expect-error"
+        ],
+        "missed_categories": [
+          "unsafe-double-cast"
+        ],
+        "true_positives": 4,
+        "false_negatives": 1,
+        "false_positives": 0,
+        "exit_code": 1
+      },
+      "eslint-typescript-typeaware": {
+        "findings_by_case": {
+          "explicit-any": 1,
+          "non-null-assertion": 1,
+          "ts-ignore": 1,
+          "ts-expect-error": 1,
+          "unsafe-double-cast": 1,
+          "clean-baseline": 0,
+          "type-error-control": 0
+        },
+        "detected_categories": [
+          "explicit-any",
+          "non-null-assertion",
+          "ts-ignore",
+          "ts-expect-error",
+          "unsafe-double-cast"
+        ],
+        "missed_categories": [],
+        "true_positives": 5,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "exit_code": 1
+      }
+    },
+    "corpus": {
+      "biome": {
+        "files_scanned": 38,
+        "findings_total": 122,
+        "findings_by_rule": {
+          "lint/nursery/noUnsafeTypeAssertion": 122
+        },
+        "findings_by_file": {
+          "src/capabilities/evidence/context.ts": 38,
+          "src/capabilities/evidence/store.ts": 16,
+          "src/capabilities/evidence/tdd-signature.ts": 4,
+          "src/capabilities/exploration/experiment-contract.ts": 13,
+          "src/capabilities/profiles/activation/apply-plan.ts": 1,
+          "src/capabilities/profiles/activation/contracts/backup.ts": 4,
+          "src/capabilities/profiles/activation/contracts/journal.ts": 13,
+          "src/capabilities/profiles/activation/contracts/lock.ts": 5,
+          "src/capabilities/profiles/activation/contracts/receipt.ts": 20,
+          "src/capabilities/profiles/discovery.ts": 3,
+          "src/capabilities/profiles/first-run.ts": 3,
+          "src/capabilities/profiles/resolver.ts": 2
+        },
+        "files_with_findings": 12,
+        "exit_code": 1
+      },
+      "oxlint-fast": {
+        "files_scanned": 38,
+        "findings_total": 0,
+        "findings_by_rule": {},
+        "findings_by_file": {},
+        "files_with_findings": 0,
+        "exit_code": 0
+      },
+      "oxlint-typeaware": {
+        "files_scanned": 38,
+        "findings_total": 84,
+        "findings_by_rule": {
+          "typescript(no-unsafe-type-assertion)": 84
+        },
+        "findings_by_file": {
+          "src/capabilities/evidence/context.ts": 26,
+          "src/capabilities/evidence/store.ts": 7,
+          "src/capabilities/evidence/tdd-signature.ts": 4,
+          "src/capabilities/exploration/experiment-contract.ts": 1,
+          "src/capabilities/profiles/activation/apply-plan.ts": 1,
+          "src/capabilities/profiles/activation/contracts/backup.ts": 4,
+          "src/capabilities/profiles/activation/contracts/journal.ts": 13,
+          "src/capabilities/profiles/activation/contracts/lock.ts": 5,
+          "src/capabilities/profiles/activation/contracts/receipt.ts": 20,
+          "src/capabilities/profiles/discovery.ts": 1,
+          "src/capabilities/profiles/first-run.ts": 1,
+          "src/capabilities/profiles/resolver.ts": 1
+        },
+        "files_with_findings": 12,
+        "exit_code": 1
+      },
+      "eslint-typescript": {
+        "files_scanned": 38,
+        "findings_total": 0,
+        "findings_by_rule": {},
+        "findings_by_file": {},
+        "files_with_findings": 0,
+        "exit_code": 0
+      },
+      "eslint-typescript-typeaware": {
+        "files_scanned": 38,
+        "findings_total": 84,
+        "findings_by_rule": {
+          "@typescript-eslint/no-unsafe-type-assertion": 84
+        },
+        "findings_by_file": {
+          "src/capabilities/evidence/context.ts": 26,
+          "src/capabilities/evidence/store.ts": 7,
+          "src/capabilities/evidence/tdd-signature.ts": 4,
+          "src/capabilities/exploration/experiment-contract.ts": 1,
+          "src/capabilities/profiles/activation/apply-plan.ts": 1,
+          "src/capabilities/profiles/activation/contracts/backup.ts": 4,
+          "src/capabilities/profiles/activation/contracts/journal.ts": 13,
+          "src/capabilities/profiles/activation/contracts/lock.ts": 5,
+          "src/capabilities/profiles/activation/contracts/receipt.ts": 20,
+          "src/capabilities/profiles/discovery.ts": 1,
+          "src/capabilities/profiles/first-run.ts": 1,
+          "src/capabilities/profiles/resolver.ts": 1
+        },
+        "files_with_findings": 12,
+        "exit_code": 1
+      }
+    },
+    "baseline": {
+      "tsc_seeded_exits": {
+        "explicit-any": 0,
+        "non-null-assertion": 0,
+        "ts-ignore": 0,
+        "ts-expect-error": 0,
+        "unsafe-double-cast": 0,
+        "clean-baseline": 0,
+        "type-error-control": 1
+      },
+      "tsc_corpus_exit": 0,
+      "tsc_corpus_findings": 0,
+      "tsc_version": "7.0.2",
+      "review_convention": "manual review per docs/analysis/architecture/typescript-migration-rules.md section 3; 5/5 escape categories covered by policy but not executable/measured machine detection; no timing for review"
+    },
+    "timing": {
+      "method": "7 fresh-process samples per scenario via node:child_process spawnSync with performance.now(); isolated HOME/XDG_CACHE_HOME/XDG_CONFIG_HOME/TMPDIR; single host; includes Node/process startup; no p95/threshold claim",
+      "samples_per_scenario": 7,
+      "results": [
+        {
+          "id": "baseline-tsc-corpus",
+          "samples_ms": [
+            414.775,
+            120.126,
+            123.427,
+            136.488,
+            123.902,
+            131.949,
+            134.534
+          ],
+          "min": 120.126,
+          "median": 131.949,
+          "max": 414.775,
+          "exits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "biome-seeded",
+          "samples_ms": [
+            120.812,
+            45.274,
+            45.743,
+            44.686,
+            44.073,
+            43.285,
+            43.671
+          ],
+          "min": 43.285,
+          "median": 44.686,
+          "max": 120.812,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "biome-corpus",
+          "samples_ms": [
+            86.516,
+            59.764,
+            59.104,
+            60.368,
+            58.911,
+            62.83,
+            61.732
+          ],
+          "min": 58.911,
+          "median": 60.368,
+          "max": 86.516,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "oxlint-fast-seeded",
+          "samples_ms": [
+            83.083,
+            41.562,
+            43.038,
+            37.565,
+            41.661,
+            42.535,
+            43.503
+          ],
+          "min": 37.565,
+          "median": 42.535,
+          "max": 83.083,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "oxlint-fast-corpus",
+          "samples_ms": [
+            74.052,
+            46.848,
+            44.028,
+            46.091,
+            46.213,
+            46.423,
+            45.748
+          ],
+          "min": 44.028,
+          "median": 46.213,
+          "max": 74.052,
+          "exits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "oxlint-typeaware-seeded",
+          "samples_ms": [
+            179.611,
+            85.144,
+            91.171,
+            91.207,
+            89.284,
+            89.831,
+            98.885
+          ],
+          "min": 85.144,
+          "median": 91.171,
+          "max": 179.611,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "oxlint-typeaware-corpus",
+          "samples_ms": [
+            120.612,
+            95.685,
+            107.401,
+            108.379,
+            104.459,
+            107.855,
+            108.379
+          ],
+          "min": 95.685,
+          "median": 107.855,
+          "max": 120.612,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "eslint-typescript-seeded",
+          "samples_ms": [
+            498.829,
+            228.793,
+            210.446,
+            210.011,
+            215.861,
+            223.926,
+            220.064
+          ],
+          "min": 210.011,
+          "median": 220.064,
+          "max": 498.829,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "eslint-typescript-corpus",
+          "samples_ms": [
+            750.274,
+            704.935,
+            701.958,
+            693.978,
+            681.467,
+            681.335,
+            671.253
+          ],
+          "min": 671.253,
+          "median": 693.978,
+          "max": 750.274,
+          "exits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "eslint-typescript-typeaware-seeded",
+          "samples_ms": [
+            447.625,
+            407.062,
+            418.818,
+            418.709,
+            463.802,
+            396.435,
+            405.493
+          ],
+          "min": 396.435,
+          "median": 418.709,
+          "max": 463.802,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "eslint-typescript-typeaware-corpus",
+          "samples_ms": [
+            980.398,
+            939.12,
+            935.987,
+            939.626,
+            940.352,
+            927.818,
+            928.136
+          ],
+          "min": 927.818,
+          "median": 939.12,
+          "max": 980.398,
+          "exits": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  "behavior": {
+    "exit_semantics": {
+      "baseline_tsc": {
+        "clean_file_exit": 0,
+        "violating_escape_file_exit": 0,
+        "type_error_control_exit": 1,
+        "corpus_exit": 0
+      },
+      "biome": {
+        "clean_file_exit": 0,
+        "violation_file_exit_with_error_on_warnings": 1,
+        "default_recommended_warning_only_violation_exit": 0,
+        "nursery_rule_violation_exit": 1,
+        "seeded_directory_exit": 1,
+        "corpus_exit": 1
+      },
+      "oxlint-fast": {
+        "clean_file_exit": 0,
+        "violation_file_exit": 1,
+        "seeded_directory_exit": 1,
+        "corpus_exit": 0
+      },
+      "oxlint-typeaware": {
+        "clean_file_exit": 0,
+        "violation_file_exit": 1,
+        "seeded_directory_exit": 1,
+        "corpus_exit": 1
+      },
+      "eslint-typescript": {
+        "clean_file_exit": 0,
+        "violation_file_exit": 1,
+        "seeded_directory_exit": 1,
+        "corpus_exit": 0
+      },
+      "eslint-typescript-typeaware": {
+        "clean_file_exit": 0,
+        "violation_file_exit": 1,
+        "seeded_directory_exit": 1,
+        "corpus_exit": 1
+      }
+    },
+    "deterministic_repeated_runs": {
+      "samples": 2,
+      "normalized_diagnostics_identical": true,
+      "normalized_diagnostics_sha256": {
+        "biome": "6085dcc4281dcd2a100ca02f501c0de8a43bbd806ae5d43496d4ec736b5ec6f9",
+        "oxlint-fast": "62affda70a2dafac2dc2d3c8c2c1d8f616e1f6d9b32d0ff801dca68fb37e398c",
+        "oxlint-typeaware": "1b4afd3b3d54282525245a2adb888a706dddc700db0c7aaa3245fa804549d3f6",
+        "eslint-typescript": "dd5bf29f1337c66e414f47decb1f4b670c57319409a35f1178a682da39135762",
+        "eslint-typescript-typeaware": "86843219001b13ce97610e75edfe0262c39999e7664764c8a7feca9ec21ee81b"
+      }
+    },
+    "offline_after_install": {
+      "method": "sandbox-exec -p '(version 1)(allow default)(deny network*)' with npm_config_offline=true and blackhole HTTP(S)/ALL_PROXY; isolated HOME/XDG_CACHE_HOME/XDG_CONFIG_HOME/TMPDIR",
+      "exits_match_online": true,
+      "diagnostics_match_online": true,
+      "diagnostics_counts": {
+        "biome": 5,
+        "oxlint-fast": 4,
+        "oxlint-typeaware": 5,
+        "eslint-typescript": 4,
+        "eslint-typescript-typeaware": 5
+      },
+      "note": "macOS sandbox-exec run; not a cross-platform sandbox proof"
+    },
+    "lint_only_no_write": {
+      "auto_fix_flags_used": false,
+      "formatting_rewrite_flags_used": false,
+      "all_seeded_and_corpus_copy_hashes_unchanged_after_runs": true,
+      "biome_json_summary_changed_zero": true,
+      "biome_check_read_only_format_diagnostics_on_seeded_fixture": 9,
+      "note": "all lint commands ran without --write/--fix/--fix-dry-run; Biome check read-only reported 9 format diagnostics, showing check is not the lint-only command used"
+    }
+  },
+  "referenced_files": [
+    "docs/analysis/architecture/static-analysis-evaluation.md",
+    "docs/analysis/architecture/static-analysis-fixtures.json",
+    "docs/evals/static-analysis-evaluation.md",
+    "scripts/lib/static-analysis-evaluation.test.mjs",
+    "docs/specs/active/SPEC-0210-static-analysis-lint-tooling-evaluation.md"
+  ],
+  "decision": {
+    "recommendation": "oxlint-typeaware",
+    "recommendation_kind": "qualifying-candidate",
+    "fallback": "no-adopt-baseline",
+    "qualifying_candidates": [
+      "oxlint-typeaware"
+    ],
+    "adoption_status": "not-adopted",
+    "human_approval_required": true,
+    "criterion_outcomes": {
+      "baseline-tsc-review": {
+        "DC-1": {
+          "status": "pass",
+          "note": "existing owned pinned dev tooling; no new install"
+        },
+        "DC-2": {
+          "status": "pass",
+          "note": "tsc 7.0.2 runs on Node 24 and typechecks repository strict TS"
+        },
+        "DC-3": {
+          "status": "pass",
+          "note": "existing Apache-2.0 TypeScript and MIT @types/node; no new license"
+        },
+        "DC-4": {
+          "status": "pass",
+          "note": "no candidate install; repository tooling only"
+        },
+        "DC-5": {
+          "status": "pass",
+          "note": "tsc deterministic; review convention is manual and not executable"
+        },
+        "DC-6": {
+          "status": "pass",
+          "note": "tsc corpus exit 0 with 0 findings; review convention has no automated false-positive surface"
+        },
+        "DC-7": {
+          "status": "pass",
+          "note": "tsc --noEmit never formats"
+        },
+        "DC-8": {
+          "status": "pass",
+          "note": "zero new runtime/archive/dev weight"
+        },
+        "DC-9": {
+          "status": "fail",
+          "note": "0/5 seeded escape-hatch categories automated by tsc; manual review convention covers them by policy only, not machine-verified"
+        }
+      },
+      "biome": {
+        "DC-1": {
+          "status": "pass",
+          "note": "exact @biomejs/biome@2.6.11 + platform optional package; dev-only possible"
+        },
+        "DC-2": {
+          "status": "pass",
+          "note": "runs on Node 24 with no TypeScript peer dependency; parses strict erasable TS source directly (Biome engines node >=14.21.3)"
+        },
+        "DC-3": {
+          "status": "pass",
+          "note": "MIT OR Apache-2.0 for tool and platform CLI package"
+        },
+        "DC-4": {
+          "status": "pass",
+          "note": "installed in isolated temp dir; offline sandbox lint ran; temp removed"
+        },
+        "DC-5": {
+          "status": "pass",
+          "note": "deterministic lint-only; inputs unchanged; requires --error-on-warnings to make warnings nonzero (recorded)"
+        },
+        "DC-6": {
+          "status": "fail",
+          "note": "122 corpus findings across 12 files: rule flags all non-const assertions, 38 beyond narrowing assertions incl. 6 annotation-like uses (null as T | null, [] as string[]); noisy/unsafe-cast false-positive source unless blanket no-as policy justifies; 0 on clean seeded controls"
+        },
+        "DC-7": {
+          "status": "pass",
+          "note": "biome lint lint-only requires no formatting rewrite; biome check separately reported 9 format diagnostics on seeded fixture, so adoption would have to restrict to biome lint"
+        },
+        "DC-8": {
+          "status": "pass",
+          "note": "no runtime/archive change; dev footprint 77,952,930 installed bytes, 11 lock entries; corpus median 60.368 ms"
+        },
+        "DC-9": {
+          "status": "fail",
+          "note": "4/5 seeded categories; no @ts-expect-error rule; unsafe cast only via nursery/experimental rule (not default recommended)"
+        }
+      },
+      "oxlint-fast": {
+        "DC-1": {
+          "status": "pass",
+          "note": "exact oxlint@1.98.0 + platform binding; dev-only possible"
+        },
+        "DC-2": {
+          "status": "pass",
+          "note": "runs on Node 24 (engines ^20.19.0 || >=22.12.0) with no TypeScript peer dependency; parses strict erasable TS source"
+        },
+        "DC-3": {
+          "status": "pass",
+          "note": "MIT for tool and platform binding"
+        },
+        "DC-4": {
+          "status": "pass",
+          "note": "installed in isolated temp dir; offline sandbox lint ran; temp removed"
+        },
+        "DC-5": {
+          "status": "pass",
+          "note": "deterministic lint-only; exit 1 on violations, 0 clean; inputs unchanged"
+        },
+        "DC-6": {
+          "status": "pass",
+          "note": "0 corpus findings with declared 4 rules; 0 on clean/negative seeded controls; no false-positive source observed"
+        },
+        "DC-7": {
+          "status": "pass",
+          "note": "lint-only command; no formatting behavior"
+        },
+        "DC-8": {
+          "status": "pass",
+          "note": "no runtime/archive change; dev footprint 15,926,994 bytes, 20 lock entries; corpus median 46.213 ms"
+        },
+        "DC-9": {
+          "status": "fail",
+          "note": "4/5 seeded categories; unsafe double cast not detected without optional type-aware engine (rule flag produced 0 diagnostics in fast mode)"
+        }
+      },
+      "oxlint-typeaware": {
+        "DC-1": {
+          "status": "pass",
+          "note": "exact oxlint@1.98.0 + exact optional engine oxlint-tsgolint@7.1.2000 + platform bindings; all dev-only, exact pins possible"
+        },
+        "DC-2": {
+          "status": "pass",
+          "note": "runs on Node 24, reads repository tsconfig flags and parsed TS source; no TypeScript 7 peer conflict; @types/node already repository dev pin"
+        },
+        "DC-3": {
+          "status": "pass",
+          "note": "MIT for oxlint, platform bindings, oxlint-tsgolint and its binding"
+        },
+        "DC-4": {
+          "status": "pass",
+          "note": "installed in isolated temp dir with --ignore-scripts; offline sandbox lint ran; temp removed"
+        },
+        "DC-5": {
+          "status": "pass",
+          "note": "deterministic lint-only; exit 1 on violations, 0 clean; inputs unchanged; no auto-fix/format"
+        },
+        "DC-6": {
+          "status": "pass",
+          "note": "0 findings on clean/negative seeded controls; 84 corpus findings all genuine pre-existing narrowing type assertions in 12 files (same line set as @typescript-eslint/no-unsafe-type-assertion); no false positives observed; pre-existing findings must be triaged before enforcement"
+        },
+        "DC-7": {
+          "status": "pass",
+          "note": "lint-only command; no formatting behavior"
+        },
+        "DC-8": {
+          "status": "pass",
+          "note": "zero runtime/archive impact; dev footprint 41,033,688 installed bytes, 29 lock entries; corpus median 107.855 ms (~0.82x baseline tsc 131.949 ms)"
+        },
+        "DC-9": {
+          "status": "pass",
+          "note": "5/5 seeded escape-hatch categories detected with type-aware engine"
+        }
+      },
+      "eslint-typescript": {
+        "DC-1": {
+          "status": "pass",
+          "note": "exact eslint@10.17.0 + typescript-eslint@8.76.0 pins possible, but requires extra temp TypeScript peer"
+        },
+        "DC-2": {
+          "status": "fail",
+          "note": "typescript-eslint@8.76.0 peerDependencies.typescript is '>=4.8.4 <6.1.0', excluding repository typescript@7.0.2; evaluation needed temp typescript@6.0.3; no TS 7 support without second TS version/peer override"
+        },
+        "DC-3": {
+          "status": "pass",
+          "note": "MIT for eslint/typescript-eslint/parser/plugin; closure permissive (MIT/Apache-2.0/BSD/ISC/BlueOak-1.0.0)"
+        },
+        "DC-4": {
+          "status": "pass",
+          "note": "installed in isolated temp dir; offline sandbox lint ran; temp removed; 97 lock entries / 44,302,375 installed bytes"
+        },
+        "DC-5": {
+          "status": "pass",
+          "note": "deterministic lint-only; exit 1 on violations, 0 clean; inputs unchanged"
+        },
+        "DC-6": {
+          "status": "pass",
+          "note": "0 corpus findings with 4 non-type-aware rules; 0 on clean/negative seeded controls"
+        },
+        "DC-7": {
+          "status": "pass",
+          "note": "lint-only command; no formatter"
+        },
+        "DC-8": {
+          "status": "pass",
+          "note": "no runtime/archive change; dev footprint 44,302,375 bytes, 97 lock entries, extra TypeScript 6.0.3 + @types/node; corpus median 693.978 ms (~5.3x baseline tsc)"
+        },
+        "DC-9": {
+          "status": "fail",
+          "note": "4/5 seeded categories; unsafe double cast requires type-aware config; no equivalent of @typescript-eslint/no-unsafe-type-assertion in non-type-aware config"
+        }
+      },
+      "eslint-typescript-typeaware": {
+        "DC-1": {
+          "status": "pass",
+          "note": "exact eslint@10.17.0 + typescript-eslint@8.76.0 pins possible, but requires extra temp TypeScript peer"
+        },
+        "DC-2": {
+          "status": "fail",
+          "note": "typescript-eslint@8.76.0 peerDependencies.typescript is '>=4.8.4 <6.1.0', excluding repository typescript@7.0.2; evaluation needed temp typescript@6.0.3; no TS 7 support without second TS version/peer override"
+        },
+        "DC-3": {
+          "status": "pass",
+          "note": "MIT for eslint/typescript-eslint/parser/plugin; closure permissive (MIT/Apache-2.0/BSD/ISC/BlueOak-1.0.0)"
+        },
+        "DC-4": {
+          "status": "pass",
+          "note": "installed in isolated temp dir; offline sandbox lint ran; temp removed; 97 lock entries / 44,302,375 installed bytes"
+        },
+        "DC-5": {
+          "status": "pass",
+          "note": "deterministic lint-only; exit 1 on violations, 0 clean; inputs unchanged"
+        },
+        "DC-6": {
+          "status": "pass",
+          "note": "0 on clean/negative seeded controls; 84 corpus findings all genuine pre-existing narrowing type assertions in 12 files, same line set as Oxlint type-aware; no false positives observed"
+        },
+        "DC-7": {
+          "status": "pass",
+          "note": "lint-only command; no formatter"
+        },
+        "DC-8": {
+          "status": "pass",
+          "note": "no runtime/archive change; dev footprint 44,302,375 bytes, 97 lock entries, extra TypeScript 6.0.3 + @types/node; corpus median 939.120 ms (~7.1x baseline tsc, ~8.7x Oxlint type-aware)"
+        },
+        "DC-9": {
+          "status": "pass",
+          "note": "5/5 seeded escape-hatch categories detected with type-aware projectService config"
+        }
+      }
+    },
+    "rationale": "Only oxlint-typeaware satisfies all pre-declared criteria: MIT exact-pinned dev-only oxlint@1.98.0 + oxlint-tsgolint@7.1.2000; Node 24 / strict TS source support with no TS 7 peer conflict; 5/5 seeded escape-hatch categories; 0 clean-control findings and 84 justified pre-existing narrowing assertions on the current corpus; deterministic lint-only offline operation with no writes; zero runtime/archive weight; 41,033,688 installed bytes and 107.855 ms corpus median. Biome fails rule coverage (@ts-expect-error rule absent; unsafe cast only nursery) and false-positive/noise criterion; Oxlint fast and non-type-aware ESLint fail unsafe-double-cast coverage; both ESLint arms fail TypeScript 7.0.2 peer compatibility (typescript-eslint 8.76.0 requires >=4.8.4 <6.1.0, needing temp TypeScript 6.0.3). No adoption occurs in this slice.",
+    "adoption_preconditions": [
+      "Separate human-approved spec and accepted ADR before any repository package.json/package-lock.json/config/CI change.",
+      "Exact-pin dev-only oxlint@1.98.0 and oxlint-tsgolint@7.1.2000 (plus exact optional platform bindings as locked) with --ignore-scripts, lockfile review and archive/runtime exclusion.",
+      "Lint-only config/commands for the declared rule set (no formatter, no --fix/--write, no auto-fix); no repository-wide formatting rewrite.",
+      "Triage the 84 pre-existing no-unsafe-type-assertion findings (or approve a explicit baseline/waiver policy) before making any check mandatory/CI-gating; keep gate wiring human-gated.",
+      "Re-verify offline operation, exit semantics, footprint and license/integrity metadata on the adoption host; no mandatory mutation/security/coverage claim."
+    ],
+    "stop_refine_criteria": [
+      "Stop/pause adoption if optional oxlint-tsgolint native package fails license/integrity/provenance review, cannot be exact-pinned/offline-installed, or adds unsupported runtime/network behavior.",
+      "Stop if type-aware mode cannot run on repository Node 24/tsconfig or needs a second TypeScript version or build step.",
+      "Stop/retain no-adopt if triage shows the 84 corpus findings are not genuine convention violations or an approved policy cannot bound false positives.",
+      "Refine/re-evaluate if Oxlint folds no-unsafe-type-assertion into the default engine without tsgolint, or if Biome adds @ts-expect-error/stable narrowing rule, or typescript-eslint adds TypeScript 7 peer support.",
+      "Do not add custom AST scanners, formatter rewrites, auto-fix or a mandatory gate to bypass a failed criterion."
+    ],
+    "draft_adr_direction": "Draft (not written/accepted): extend ADR-0007/ADR-0008/ADR-0012 dev-only exact-pin discipline with a static-analysis lint policy that permits one exact-pinned dev-only Oxlint type-aware arm (oxlint@1.98.0 + oxlint-tsgolint@7.1.2000) for the declared escape-hatch rules, lint-only with no formatter/auto-fix and excluded from runtime/archive; record Biome and ESLint+typescript-eslint evaluation results (formatting-only lint alternative vs missing @ts-expect-error/nursery; TS 7 peer incompatibility/second TS/heavier cost); require a separate human-approved adoption spec with triage of existing 84 findings and CI wiring decision, otherwise retain the no-adopt baseline. No existing ADR/spec/history is edited by this slice."
+  }
+}
