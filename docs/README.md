@@ -12,8 +12,18 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.30.0`. The latest horizons closed on 2026-12-20: `V2.30.0`
-delivered **Codebase rehabilitation and engineering quality** — wired both
+through `V2.31.0` (active). `V2.31.0` is **Quality enforcement and preview
+publication preparation** (`SPEC-0212`–`SPEC-0216`, `TASK-238`–`TASK-242`):
+type-aware Oxlint dev-only adoption with an explicit reassessed exception
+baseline and mandatory package/CI/catalog gate (#91/#110), Linux-only parallel
+CI jobs behind one fail-closed aggregate `validate` status with no macOS runner
+(#110), offline dependency/lockfile baseline plus bounded advisory/source
+analysis snapshot without a clean-bill/admin claim (#111), `1.1.0-preview.1`
+package/lock/CHANGELOG/current-docs/tests preparation with fresh deterministic
+archive/readiness/dogfood evidence and human-gated tag/publish leaving
+`v1.0.0` untouched (#71/#102), and docs-only readiness-matrix reconciliation to
+measured V2.31 facts (#112). The latest closed horizon is `V2.30.0`
+(2026-12-20): **Codebase rehabilitation and engineering quality** — wired both
 previously undiscovered standalone test suites and recursive `src/**/*.test.ts`
 discovery with non-vacuous guardrails, first typed test, failing-typed-test
 evidence and catalog 18 checks (SPEC-0207; #91/#110), read-only evaluated
@@ -95,7 +105,8 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest horizon `V2.30.0` is closed; the next horizon awaits a human policy commit. The product
+plan/apply/rollback. The latest active horizon is `V2.31.0` (quality enforcement and preview
+publication preparation); `V2.30.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.

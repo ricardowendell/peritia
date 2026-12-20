@@ -7,8 +7,9 @@ releases themselves are the record of what shipped.
 
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
-The latest pdlc horizon **V2.30.0** (codebase rehabilitation and engineering quality; SPEC-0207–SPEC-0211, #91/#110/#121/#122/#71/#102)
-is closed on 2026-12-20; the next horizon awaits a human policy commit.
+The latest pdlc horizon **V2.31.0** (quality enforcement and preview publication preparation; SPEC-0212–SPEC-0216, #91/#110/#111/#71/#102/#112)
+is active on 2026-12-20; `V2.30.0` (codebase rehabilitation and engineering quality; SPEC-0207–SPEC-0211, #91/#110/#121/#122/#71/#102)
+is closed on 2026-12-20.
 `V2.29.0` (typed domain rehabilitation; SPEC-0197–SPEC-0206, #120/#121/#123 + minimal #114) is closed on 2026-12-20.
 `V2.28.0` (engineering foundation; SPEC-0192–SPEC-0196, #91/#120/#122/#112) is closed on 2026-12-19.
 `V2.27.0` (project-local evidence lifecycle and consumption; SPEC-0189–SPEC-0191, #117 EV1/#118 EV2)
@@ -65,7 +66,7 @@ boundary-gate slice delivered and further kernel slices open); intent-to-verifie
 data vertical slice (#72–74). These are proposed outcome groupings, not
 additional milestones or dispatch permission.
 
-## Consumer-value progression (V2.30.0 closed, 2026-12-20)
+## Consumer-value progression (V2.31.0 active, 2026-12-20)
 
 Following the delivered V2.12/V2.13 foundation and the product/service baseline
 (PR #96), the agreed consumer-value order is:
@@ -375,6 +376,22 @@ Following the delivered V2.12/V2.13 foundation and the product/service baseline
     contract change, version bump, tag or release publication; `store.ts`
     decomposition, remaining CLI families, #119 EV3/#123/#114/#110/#111/#71/#70
     and gated remainders stay queued.
+18. **Quality enforcement and preview publication preparation — #91 + #110 + #111 + #71 + #102 + #112 (V2.31.0 active
+    2026-12-20; SPEC-0212–SPEC-0216).** Adopt exact-pinned dev-only type-aware
+    Oxlint (`oxlint@1.98.0` + `oxlint-tsgolint@7.1.2000`) through ADR-0014 with
+    lint-only rules, reassessed current-tree exception/remediation baseline,
+    fail-closed baseline runner/tests and mandatory package/CI/catalog gate,
+    with no formatter/auto-fix/rewrite; split Linux CI into parallel pinned
+    jobs preserving every mandatory command once behind one fail-closed
+    aggregate `validate` status (no macOS runner; Windows unsupported);
+    add offline dependency/lockfile baseline check plus bounded advisory/source
+    snapshot with no clean-bill/admin claim; prepare `1.1.0-preview.1`
+    package/lock/CHANGELOG/docs/tests and fresh deterministic
+    archive/readiness/dogfood evidence while keeping tag/push/draft/publish
+    human-gated and `v1.0.0` untouched; reconcile the readiness matrix to
+    measured V2.31 facts without self-certification. No runtime dependency,
+    archive-contract, schema/authority/behavior, admin, scanner/SBOM/PKI,
+    tag/publication, external outcome or paid draw is included.
 These groupings are proposed prioritization, not dispatch permission; horizons
 activate only through the policy block in `docs/pipeline.md`.
 
@@ -431,11 +448,12 @@ makes one horizon active, and a ready spec for a later horizon is visible in
 | **V2.27.0** (closed) | #117, #118 | project-local evidence lifecycle and consumption: producer/consumer inventory + accepted store ADR + deterministic root contract (#117 EV1-A), thin shared pure/effect adapter with immutable publication/bounded reads/conflict-corruption-concurrency-recovery safety/explicit-approval lifecycle+gitignore plans/opt-in ReviewPacket-ReviewGate migration preserving defaults/authority and managed-state subject exclusion (#117 EV1-B), read-only discovery/status/explain/pending/bounded handover context with skill integration and negative fixtures + controlled-language refresh (#118 EV2); no DB/vector/graph/daemon/network/CAS/index/deps/scripts/policy/schema-authority-default behavior/trust uplift/auto-GC-history rewrite/docs site/paid draw/tag (SPEC-0189–SPEC-0191 shipped; #119 EV3 bundles/export queued; reviewer rejection rounds fixed inventory/validation/prototype-key/limit/exception/filter/exit-table issues) |
 | **V2.29.0** (closed) | #120, #121, #123, #114 minimal | typed domain rehabilitation: activation pure decomposition + typed effect adapters/independent differential oracle (#120 slices 2–4), evidence context map/contract freeze/pure typed contract/extraction + assurance/receipt predicates + collector/store adapters + end-to-end journey/equivalence/cost (#121 slices A–D), property invariants + exact-pinned dev-only fast-check/seeded mutations + storage properties/targeted mutation report/optional Stryker evaluation (#123 slices 1–3), minimal D3/D4/D5/D6/D8 diagram/architecture refresh (#114); no bulk rewrite/runtime dependency beyond ADR-0011/automatic mutation adoption/schema-format-authority-behavior change/policy or CI change/D7-D11 publication/global mutation/paid draw/tag (SPEC-0197–SPEC-0206 shipped; #119 EV3/remaining #120/#121/#123/#114/#110/#111/#71/#70 queued; reviewer rejection rounds fixed domain-map/adapter/evidence/scope/Stryker-report issues) |
 | **V2.30.0** (closed) | #91, #110, #121, #122, #71, #102 | codebase rehabilitation and engineering quality: wire both undiscovered standalone suites + recursive typed `src/**/*.test.ts` discovery with failing-test evidence/catalog parity (#91/#110), decompose evidence `context.ts` into pure strict-TS modules behind a compatibility barrel with receipt-versus-review-gate equivalence record (#121 follow-up), migrate the read-only evidence CLI family to typed Commander definitions/handlers preserving frozen `cli-contract-v1` and documenting pilot retirement criteria (#122), evaluate Biome/Oxlint/ESLint/baseline read-only against frozen criteria with no adoption (#91/#110), verify preview-release readiness plus extracted-artifact dogfood and human-gated tag/publish runbook (#71/#102); no new dependency/adoption/bulk rewrite/schema-storage-authority-CLI-contract change/version bump/tag/release publication/paid draw (SPEC-0207–SPEC-0211 shipped; 55 declared scopes; archive 694,052 bytes SHA `3028e188…`; full lib 742/742, boundaries 172/556/0; `store.ts` decomposition/remaining CLI families/#119 EV3/#123/#114/#110/#111/#71/#70 queued) |
+| **V2.31.0** (active) | #91, #110, #111, #71, #102, #112 | quality enforcement and preview publication preparation: exact-pinned dev-only type-aware Oxlint adoption with lint-only rules and explicit reassessed current-tree exception baseline plus mandatory package/CI/catalog enforcement (#91/#110), Linux-only parallel CI jobs preserving every mandatory command once behind one fail-closed aggregate `validate` status with no macOS runner (#110), offline dependency/lockfile baseline check and bounded advisory/source snapshot with no clean-bill/admin claim (#111), `1.1.0-preview.1` package/lock/CHANGELOG/current-docs/tests preparation with fresh deterministic archive/readiness/dogfood evidence and human-gated tag/publish leaving `v1.0.0` untouched (#71/#102), and docs-only readiness-matrix reconciliation to measured V2.31 facts (#112); no formatter/auto-fix/rewrite/runtime/archive-contract/macOS-Windows runner/scanner-SBOM-PKI/admin mutation/tag/publication/paid draw (SPEC-0212–SPEC-0216 active; pending implementation/review) |
 | **V2.28.0** (closed) | #91, #120, #122, #112 | engineering foundation: TS migration rules/boundary/type-ratchet baseline + guardrail fixtures (#91), activation characterization oracle/performance baseline without production edits (#120), frozen CLI golden contract + accepted Commander 15.1.0 exact-pinned runtime dependency/self-contained archive distribution ADR (#122 contract/decision) and bounded strict-TS src/cli capability pilot + allowlisted 9-file closure/LICENSE/provenance/offline smoke/rebuild 633,078 bytes/17-check smoke + truthful docs/tests (#122 pilot/distribution), read-only architecture engineering assessment/quality-attribute scenarios/readiness matrix/staged unapproved roadmap (#112); no bulk rewrite/full CLI migration/activation extraction/evidence-domain consolidation/refactor/D4-D8 diagram publication/property-mutation program/second dependency/scripts/CI/bundler/policy/schema-authority-default behavior/global mutation/paid draw/tag (SPEC-0192–SPEC-0196 shipped; #119 EV3/#120 slices 2–4/#121/#123/#114/#110/#111/#71/#70 queued; reviewer rejection rounds fixed fixture/inventory/claim/base/coverage/validator/assessment issues) |
 
 GitHub milestones `Capability M0`–`M11` (issue #83) are the portfolio planning
 grouping and do not activate pdlc horizons by themselves; the active horizon is
-the policy block in `docs/pipeline.md` (`V2.30.0`, closed pending the next human horizon commit). Legacy `V0.x` manifests remain
+the policy block in `docs/pipeline.md` (`V2.31.0`, active; V2.30.0 closed). Legacy `V0.x` manifests remain
 catalogued as history, not as the v2 plan.
 
 **V0.10.0 progress:** #27 shipped — `SPEC-0108` implemented and verified (the
