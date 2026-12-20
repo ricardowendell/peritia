@@ -47,6 +47,7 @@ files:
   - scripts/lib/release-archive.test.mjs
   - scripts/lib/consumer-smoke.test.mjs
   - scripts/lib/preview-release-readiness.test.mjs
+  - scripts/lib/dependency-baseline.test.mjs
   - docs/specs/active/SPEC-0215-preview-release-1-1-0-preview-1-preparation.md
 tests:
   - node --test scripts/lib/preview-release-readiness.test.mjs

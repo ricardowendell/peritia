@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0215
-spec_sha: 0ea69e8b55d51b0b90ef5d4aa3b09d589a92667c4adae8a5367c3f087b2fcbe1
-contract_sha: a263a56d277e2f031912108a4b8674e15a1d38f6a6cb3f647a3912bd308c1f76
+spec_sha: 7bae77de7da1edbe31fa77ebbc9b08636acb7194941a63841716ce671e3667c2
+contract_sha: 6643681d3469ee08806e1c4ed707a6fa6cf92b5ed9642ce293b798c7a94fbe84
 ---
 
 # Implementation Prompt: SPEC-0215 Preview release 1.1.0-preview.1 preparation and fresh readiness evidence
@@ -26,7 +26,7 @@ contract_sha: a263a56d277e2f031912108a4b8674e15a1d38f6a6cb3f647a3912bd308c1f76
 ## Entities
 
 - [required] A prepared, verified `1.1.0-preview.1` release candidate with matching package/lock/CHANGELOG, refreshed current docs/tests/readiness evidence and updated human-gated `v1.1.0-preview.1` runbook; no tag, draft, publication, external outcome or archive-contract change. (source: SPEC-0215 Prompt Notes Entities).
-- [required] Files and evidence scope: `package.json`, `package-lock.json`, `CHANGELOG.md`, `README.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/guides/release-archive.md`, `docs/guides/preview-release.md`, `docs/evals/preview-release-readiness.md`, `scripts/lib/release-archive.test.mjs`, `scripts/lib/consumer-smoke.test.mjs`, `scripts/lib/preview-release-readiness.test.mjs`, `docs/specs/active/SPEC-0215-preview-release-1-1-0-preview-1-preparation.md` (source: SPEC-0215 Prompt Notes Entities).
+- [required] Files and evidence scope: `package.json`, `package-lock.json`, `CHANGELOG.md`, `README.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/guides/release-archive.md`, `docs/guides/preview-release.md`, `docs/evals/preview-release-readiness.md`, `scripts/lib/release-archive.test.mjs`, `scripts/lib/consumer-smoke.test.mjs`, `scripts/lib/preview-release-readiness.test.mjs`, `scripts/lib/dependency-baseline.test.mjs`, `docs/specs/active/SPEC-0215-preview-release-1-1-0-preview-1-preparation.md` (source: SPEC-0215 Prompt Notes Entities).
 
 ## Approach
 
@@ -47,6 +47,7 @@ contract_sha: a263a56d277e2f031912108a4b8674e15a1d38f6a6cb3f647a3912bd308c1f76
 - [write] `scripts/lib/release-archive.test.mjs` (source: SPEC-0215 files)
 - [write] `scripts/lib/consumer-smoke.test.mjs` (source: SPEC-0215 files)
 - [write] `scripts/lib/preview-release-readiness.test.mjs` (source: SPEC-0215 files)
+- [write] `scripts/lib/dependency-baseline.test.mjs` (source: SPEC-0215 files)
 - [write] `docs/specs/active/SPEC-0215-preview-release-1-1-0-preview-1-preparation.md` (source: SPEC-0215 files)
 - [read] `backlog/tasks/task-241 - release-prepare-1.1.0-preview.1-candidate-and-evidence.md` (source: SPEC-0215 source docs)
 - [read] `CHANGELOG.md` (source: SPEC-0215 source docs)
