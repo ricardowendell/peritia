@@ -46,9 +46,12 @@ preview archive builder/verifier, clean-consumer smoke and tag-triggered
 publication, registry release, tarball distribution or automatic publish).
 V2.28.0 (`SPEC-0195`) promoted `commander@15.1.0` to the sole exact runtime
 dependency for the bounded read-only `capability list|show|doctor` CLI pilot;
-`npm ci --ignore-scripts --no-audit --no-fund` installs it with the pinned dev
-tooling, and `scripts/lib/release-archive.mjs` archives only its allowlisted
-runtime closure. The [roadmap](../roadmap.md) tracks horizon status and history.
+`V2.30.0` (`SPEC-0209`) added the read-only `evidence` family (`run|audit|
+status|list|show|explain|pending|context` and the evidence noun) to the same
+confined typed Commander registry without adding a dependency or changing the
+frozen `cli-contract-v1` observable contract; `npm ci --ignore-scripts
+--no-audit --no-fund` installs it with the pinned dev tooling, and
+`scripts/lib/release-archive.mjs` archives only its allowlisted runtime closure. The [roadmap](../roadmap.md) tracks horizon status and history.
 
 ## What the archive is
 
@@ -95,8 +98,8 @@ and public metadata:
 
 | Included path/root | Why |
 | --- | --- |
-| `bin/peritia.mjs` | Public CLI entry point (thin launcher routing the `capability` Commander pilot through `src/cli/**` plus static dispatch/help/version for other commands; source-built at release from an `npm ci` checkout because the Commander closure is archived). |
-| `src/` | Strict TypeScript capability/profile/contract runtime plus the confined `src/cli/**` Commander pilot imported by CLI scripts through Node 24 type stripping. |
+| `bin/peritia.mjs` | Public CLI entry point (thin launcher routing the `capability` and `evidence` Commander families through `src/cli/**` plus static dispatch/help/version for other commands; source-built at release from an `npm ci` checkout because the Commander closure is archived). |
+| `src/` | Strict TypeScript capability/profile/contract runtime plus the confined `src/cli/**` Commander registry/handlers for the `capability` and read-only `evidence` families imported by CLI scripts through Node 24 type stripping. |
 | `scripts/` (`RUNTIME_SCRIPT_FILES`: 19 wrapped public CLI scripts; `RUNTIME_LIBRARY_FILES`: the explicit 37-module transitive import closure under `scripts/lib`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
 | `skills/` | First-party authored skills, references, bundled skill-local scripts and templates. Tests, eval corpora and fixture trees are excluded. |
 | `contracts/` | Public evidence/review contract READMEs and JSON schema; fixture and E3 experimental corpora are excluded. |
@@ -335,8 +338,14 @@ human-published GitHub Release plus checksum comparison and this verifier.
 - No npm package, registry release, global installer, native binary or
   marketplace distribution; no typed-core replacement or architecture redesign
   (#113/#115/#70 remain out of scope). Only the confined read-only
-  `capability list|show|doctor` family uses the Commander pilot; no other CLI
-  family is migrated.
+  `capability list|show|doctor` and read-only `evidence`
+  (`run|audit|status|list|show|explain|pending|context`) families use the
+  typed Commander registry under `src/cli/**`; the remaining CLI families
+  (`eval`, `skill`, `review`, `spec`, `implementation`, `bootstrap`,
+  `activation`, top-level `init`/`doctor`) stay on static dispatch. Evidence
+  and capability-pilot retirement criteria are recorded in
+  [`docs/cli.md`](../cli.md) and
+  [`docs/evals/cli-evidence-migration.md`](../evals/cli-evidence-migration.md).
 - No cryptographic signing, PKI, attestation, provenance service or SBOM; the
   checksum/manifest detect accidental corruption/tampering relative to the
   trusted source, not a compromised GitHub account or same-user process. The

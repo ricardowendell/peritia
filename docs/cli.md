@@ -20,11 +20,11 @@ spec/implementation/decision/helper and bootstrap inspection operations,
 read-only capability discovery/doctor and plan-only activation planning,
 first-run project profile writing/project doctor, and explicit authorized
 project-local activation apply/rollback to the existing scripts. The bounded
-read-only `capability list|show|doctor` family is parsed through the typed
-Commander registry in `src/cli/**` (`SPEC-0195`/ADR-0011) and `bin/peritia.mjs`
-is its thin launcher plus static dispatch for every other command; no other
-command family is migrated and the frozen `cli-contract-v1` behavior is
-unchanged. The
+read-only `capability list|show|doctor` family (`SPEC-0195`) and the read-only
+`evidence` family (`SPEC-0209`) are parsed through the typed Commander registry
+in `src/cli/**` (ADR-0011) and `bin/peritia.mjs` is their thin launcher plus
+static dispatch for every other command; remaining CLI families keep static
+dispatch and the frozen `cli-contract-v1` behavior is unchanged. The
 legacy `scripts/*.mjs` entry points remain authoritative; global installer,
 sync, npm/registry packaging, automated publication and other authority
 operations remain deferred/unavailable (the preview deterministic release
@@ -42,9 +42,10 @@ page.
 - Node 24 ESM (same as CI; `package.json` `engines.node: ">=24"`; tested on
   v24.22.3). One exact-pinned runtime dependency, `commander@15.1.0` (MIT,
   Node `>=22.12.0`, zero transitive runtime dependencies, lockfile integrity),
-  is imported only under `src/cli/**` for the bounded `capability
-  list|show|doctor` CLI pilot (ADR-0011, enforced by the
-  `cli-library-confinement` boundary rule); there is no other runtime
+  is imported only under `src/cli/**` for the two bounded Commander-owned
+  families (`capability list|show|doctor` and read-only `evidence`)
+  (ADR-0011, enforced by the `cli-library-confinement` boundary rule); there is
+  no other runtime
   dependency and no npm/registry release, global install or claimed published
   artifact. The preview release archive includes only the allowlisted Commander
   runtime closure (`package.json`, `index.js`, `lib/*.js`, `LICENSE`) with
@@ -102,9 +103,11 @@ page.
   bootstrap skill's `harness-state.mjs`/`bootstrap-rust.mjs`); no shell, no
   string interpolation, no flag rewriting, no JSON wrapper. Child stdout/stderr
   are inherited unchanged; child exit codes are preserved; a child signal is
-  re-raised on the wrapper. For the Commander `capability` pilot the typed
-  definitions in `src/cli/**` validate/translate argv and return the unchanged
-  `[verb, ...args]` forward request; no other command family uses Commander.
+  re-raised on the wrapper. For the Commander-owned `capability` pilot and
+  `evidence` family the typed definitions in `src/cli/**` validate/translate
+  argv and return the unchanged forward request (`capability` and evidence
+  queries use `[verb, ...args]`; `evidence run|audit` forward args unchanged).
+  Remaining CLI families keep static dispatch and do not use Commander.
 - **Output:** help/version and successful child output go to stdout; wrapper
   diagnostics go to stderr. No banner, ANSI, prompt or extra JSON wrapper; no
   fake JSON on operations without a verified machine contract.
@@ -369,8 +372,55 @@ passthrough are preserved exactly against the frozen `cli-contract-v1`
 fixture/tests; the handler forwards the original verb argv unchanged to
 `scripts/capability-discovery.mjs` and adds no verbs/options/aliases/UX or
 trust. Commander is imported only under `src/cli/**` and enforced by the
-`cli-library-confinement` dependency-cruiser rule. Full command-family
-migration remains deferred; other command families retain static dispatch.
+`cli-library-confinement` dependency-cruiser rule. Remaining command families
+retain static dispatch.
+
+**Commander evidence family (`SPEC-0209`, ADR-0011).**
+`peritia evidence run|audit|status|list|show|explain|pending|context` and the
+top-level `evidence` noun help/errors are defined in typed strict-TypeScript
+registry metadata under `src/cli/` (`evidence-registry.ts`,
+`commands/evidence.ts`, wired in `main.ts`) and parsed with
+`exitOverride`/captured `configureOutput` (no `process.exit`, direct stream
+writes, filesystem, process, network, model or trust policy in the pure
+registry/handler). `bin/peritia.mjs` lazily imports `src/cli/main.ts` only for
+this family and no longer contains evidence help/verb definitions or static
+evidence dispatch. The frozen `cli-contract-v1` observable contract is
+preserved exactly: all 43 help texts (including `evidence` and every evidence
+verb), 88 wrapper errors, 12 golden cases, 37 parity cases, prototype-key
+rejection, no-child wrapper failures, stdout/stderr/exit/signal behavior and
+argv forwarding (`evidence run`/`audit` to `scripts/check-eval-run.mjs`/
+`scripts/check-evidence.mjs` with args unchanged; `status|list|show|explain|
+pending|context` to `scripts/evidence-context.mjs` with `verb` + args). The
+wrapper owns no new evidence option-syntax diagnostics; model-free evidence is
+recorded in [`evals/cli-evidence-migration.md`](evals/cli-evidence-migration.md).
+No evidence verb/option/alias/help/output/exit/authority behavior changed.
+
+**Capability pilot transitional wrapping and retirement criteria (`SPEC-0209`; not retired).**
+The capability pilot still uses its bounded transitional wrapping unchanged:
+`allowUnknownOption(true)`/`allowExcessArguments(true)` on the family and verb
+commands, the fallback-forward `catch (CommanderError)` path that forwards
+unvalidated syntax to `scripts/capability-discovery.mjs` for `list`/`doctor`,
+the frozen-help `FrozenHelpCommand` subclass, and wrapper-owned
+`validateCapabilityShowSyntax`/missing-value diagnostics (`--skill requires a
+skill id`, `<flag> requires a value`, `capability show requires a skill id`).
+None is retired or behaviorally changed in this slice. Retiring a part requires
+all of:
+1. a formally versioned successor CLI contract (for example a human-approved
+   `cli-contract-v2` with its own frozen fixture/digest and migration tests)
+   accepted before any observable change, or explicit human approval for the
+   exact frozen-help/error text change;
+2. every remaining CLI family migrated to typed Commander definitions/handlers
+   with parity evidence, or a documented decision that this family is the
+   final static-dispatch exception;
+3. Commander-native syntax equivalence proven model-free (Commander itself
+   reproduces the frozen unknown-option, missing-value, excess-argument and
+   help-anywhere precedence outcomes byte-for-byte for every fixture case) so
+   removing `allowUnknownOption(true)`/`allowExcessArguments(true)`, the
+   fallback-forward catch or `validateCapabilityShowSyntax` cannot drift
+   output/exit/stderr; and
+4. the frozen `cli-contract-v1` fixture preserved or explicitly superseded by
+   the approved versioned contract, with new positive/negative/control tests
+   proving the retired wrapping is no longer needed.
 
 **CLI4 authority boundary.** Capability discovery/list/show/doctor and activation
 plan are strictly read-only/plan-only: they never write files, apply or sync

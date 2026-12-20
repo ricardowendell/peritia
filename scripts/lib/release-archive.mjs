@@ -222,13 +222,13 @@ export const RUNTIME_ALLOWLIST = Object.freeze([
     path: "bin/peritia.mjs",
     kind: "file",
     rationale:
-      "public peritia CLI entry point (thin launcher routing the capability Commander pilot through src/cli plus static dispatch, help/version and other commands)",
+      "public peritia CLI entry point (thin launcher routing the capability pilot and read-only evidence Commander families through src/cli plus static dispatch, help/version and other commands)",
   }),
   Object.freeze({
     path: "src",
     kind: "directory",
     rationale:
-      "strict TypeScript capability/profile/contract runtime imported by CLI scripts through Node 24 type stripping",
+      "strict TypeScript capability/profile/contract runtime plus the confined capability and evidence Commander registry/handlers imported by the public CLI through Node 24 type stripping",
   }),
   Object.freeze({
     path: "scripts",
@@ -351,6 +351,8 @@ export const REQUIRED_RUNTIME_FILES = Object.freeze([
     "src/cli/registry.ts",
     "src/cli/errors.ts",
     "src/cli/commands/capabilities.ts",
+    "src/cli/evidence-registry.ts",
+    "src/cli/commands/evidence.ts",
     "skills/review-code/SKILL.md",
   ]),
 ])

@@ -75,7 +75,7 @@ flowchart LR
 ## Component architecture (D3)
 
 Actual current component architecture and import direction at base commit
-`1b9254e` with the SPEC-0208 evidence-context decomposition, with the known
+`217b13e` with the SPEC-0209 evidence CLI Commander migration, with the known
 legacy/debt exceptions from
 [`docs/evals/architecture-core.md`](evals/architecture-core.md),
 [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) and the current boundary
@@ -87,7 +87,12 @@ Implemented strict-TS pure capability modules live under `src/capabilities/`
 re-exported by the `evidence/context.ts` compatibility barrel) and explicit
 effect adapters under `src/adapters/activation/` and
 `src/adapters/evidence/`; legacy `scripts/lib/*.mjs` paths remain compatibility
-facades or legacy modules. The separate proposed-direction subgraph records only
+facades or legacy modules. The two Commander-owned CLI families live under
+`src/cli/` (`registry.ts`/`commands/capabilities.ts` for `capability
+list|show|doctor` and `evidence-registry.ts`/`commands/evidence.ts` for the
+read-only `evidence` family, with shared `main.ts` wiring and `errors.ts`
+mapping); other CLI families stay on static dispatch. The separate
+proposed-direction subgraph records only
 remaining bounded migrations; it is not shipped and asserts no orchestration
 layer. The evaluation lab is isolated from runtime modules and may depend on
 the kernel, never the reverse.
@@ -95,11 +100,11 @@ the kernel, never the reverse.
 ```mermaid
 %% diagram-id: D3
 flowchart LR
-    subgraph Current["Current baseline (SPEC-0208 layout at base 1b9254e)"]
-        Bin["bin/peritia.mjs thin launcher<br/>static dispatch plus lazy capability pilot"]
+    subgraph Current["Current baseline (SPEC-0209 layout at base 217b13e)"]
+        Bin["bin/peritia.mjs thin launcher<br/>static dispatch plus lazy capability/evidence Commander families"]
         LegacyScripts["Legacy entry wrappers scripts/*.mjs<br/>CLIs and compatibility entry points"]
-        TypedCli["Typed CLI pilot src/cli/*.ts<br/>main, registry, errors, commands/capabilities<br/>Commander capability list|show|doctor only"]
-        Commander["Runtime dependency commander@15.1.0<br/>MIT; imported only under src/cli/**"]
+        TypedCli["Typed CLI registry/handlers src/cli/*.ts<br/>main, registry, errors, evidence-registry<br/>commands/{capabilities,evidence}<br/>Commander capability list|show|doctor + evidence run|audit|status|list|show|explain|pending|context"]
+        Commander["Runtime dependency commander@15.1.0<br/>MIT; imported only by src/cli/main.ts and errors.ts"]
         TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
         LegacyLib["Legacy library and compatibility facades scripts/lib/*.mjs<br/>re-exports, legacy pure domain and effect composition"]
         AdaptersAct["Explicit effect adapters src/adapters/activation/*.ts<br/>executor, filesystem, lock, observation, recovery, state-store"]
@@ -145,7 +150,9 @@ re-exports the eight pure `evidence/context/*` modules
 (`contract`, `primitives`, `normalize`, `assess`, `analyze`, `projections`,
 `handover`, `render`); they import only sibling context modules while
 capabilities keep their relative/kernel/`node:crypto` boundaries, adding no
-layer, behavior, authority or effect.
+layer, behavior, authority or effect. `src/cli/` now holds the two Commander-owned
+families (`capability` and `evidence`) under shared `main.ts`/`errors.ts`
+wiring; no other family uses Commander.
 
 ## Domain context map (D4)
 
@@ -250,20 +257,20 @@ no approval.
 ## Actual dependency view (D8)
 
 Collapsed actual dependency view derived from the worktree boundary graph on
-base commit `1b9254e` with the SPEC-0208 evidence-context decomposition, using
-`dependency-cruiser@18.9.1` (parser `@swc/core@1.16.31`, config
+base commit `217b13e` with the SPEC-0209 evidence CLI Commander migration,
+using `dependency-cruiser@18.9.1` (parser `@swc/core@1.16.31`, config
 `.dependency-cruiser.mjs`, `tsconfig.json`; Node `v24.22.3`). This is a
 hand-maintained collapsed view, not generated output: the reproducible command
 `npm run --silent boundaries` (`depcruise --config .dependency-cruiser.mjs src
-scripts bin skills/*/scripts`) reported **170 modules, 553 dependencies cruised,
-0 violations** and the `no-circular` rule passed. Those 170 modules are 161
-repository modules (1 kernel, 32 capabilities, 9 adapters, 4 CLI, 1 `bin`, 48
+scripts bin skills/*/scripts`) reported **172 modules, 556 dependencies cruised,
+0 violations** and the `no-circular` rule passed. Those 172 modules are 163
+repository modules (1 kernel, 32 capabilities, 9 adapters, 6 CLI, 1 `bin`, 48
 top-level scripts, 35 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node
-built-ins and 1 `commander` module. The eight new pure
-`src/capabilities/evidence/context/*` modules add 29 internal capability
-dependencies; cross-layer edges are unchanged. Solid arrows are observed import/dispatch
-direction; dashed arrows are the four allowlisted debt edges or the proposed
-remaining-migration direction. Regeneration/update rule: when the import graph
+built-ins and 1 `commander` module. The two new typed evidence CLI modules add
+three internal `src/cli` dependency edges; cross-layer edges are unchanged.
+Solid arrows are observed import/dispatch direction; dashed arrows are the four
+allowlisted debt edges or the proposed remaining-migration direction.
+Regeneration/update rule: when the import graph
 or `.dependency-cruiser.mjs` changes, re-run `npm run --silent boundaries`,
 record the new module/dependency counts and commit in this section and the
 registry row, and update the collapsed nodes/edges in the same bounded change.
@@ -271,9 +278,9 @@ registry row, and update the collapsed nodes/edges in the same bounded change.
 ```mermaid
 %% diagram-id: D8
 flowchart LR
-    subgraph Observed["Observed current baseline at base 1b9254e with SPEC-0208<br/>170 modules, 553 dependencies cruised, 0 violations, 0 cycles"]
+    subgraph Observed["Observed current baseline at base 217b13e with SPEC-0209<br/>172 modules, 556 dependencies cruised, 0 violations, 0 cycles"]
         D8Bin["bin/peritia.mjs (1)"]
-        D8Cli["src/cli/** (4 TS)<br/>commander confined here"]
+        D8Cli["src/cli/** (6 TS)<br/>commander confined here"]
         D8Kernel["src/kernel/** (1 TS)<br/>imports no internal module"]
         D8Caps["src/capabilities/** (32 TS)<br/>evidence (incl. context/*), exploration, profiles; node:crypto only"]
         D8Adapters["src/adapters/** (9 TS)<br/>activation/* and evidence/*"]
@@ -306,7 +313,7 @@ flowchart LR
     D8Lib -.->|"proposed bounded migration only"| D8Proposed
 ```
 
-Accessible text equivalent: the observed baseline has 170 modules and 553
+Accessible text equivalent: the observed baseline has 172 modules and 556
 dependencies with no violations or cycles: `bin/peritia.mjs` lazily imports
 `src/cli/**` (one edge) and statically spawns `scripts/*.mjs` entry wrappers
 (dispatch, not an import); `src/cli/**` imports `commander@15.1.0` twice and is
@@ -316,10 +323,12 @@ typed adapters (6), import typed capabilities (7) and the kernel (3); the two
 explicit adapter groups import pure capabilities (20) and the kernel parser (1);
 `src/capabilities/**` imports the kernel parser (1) and only `node:crypto` as a
 built-in; the kernel imports no internal module; the eval lab imports the kernel
-parser (1) and never the reverse. The SPEC-0208 decomposition splits the
-evidence context barrel into eight pure capability modules with 29 internal
-capability dependency edges; no cross-layer count, boundary rule or cycle
-changed. Known allowlisted debt is exactly four edges:
+parser (1) and never the reverse. The SPEC-0209 migration adds the typed
+`src/cli/evidence-registry.ts` and `src/cli/commands/evidence.ts` modules (6
+`src/cli` modules total) with three internal `src/cli` dependency edges
+(`main.ts` -> `evidence-registry.ts`, `main.ts` -> `commands/evidence.ts`,
+`commands/evidence.ts` -> `evidence-registry.ts`); no cross-layer count,
+boundary rule or cycle changed. Known allowlisted debt is exactly four edges:
 `scripts/lib/eval-economics.mjs` -> `evals/cache.mjs` and `evals/runcheck.mjs`,
 `scripts/lib/review-enforcement-e3.mjs` -> `evals/verdict.mjs`, and
 `scripts/lib/implementation-receipt.mjs` ->
@@ -417,12 +426,13 @@ flowchart TD
 
 ### 4. Thin CLI and CLI-library confinement
 
-- `bin/peritia.mjs` is a thin adapter: static dispatch for non-pilot command
-  families, a lazy import of the bounded `src/cli/` pilot for the read-only
-  `capability list|show|doctor` family, wrapper-owned help and usage errors,
-  and unchanged argv/stdout/stderr/exit/signal forwarding. It contains no
-  business rules, no shell, no flag rewriting and no JSON envelope. Wrapper
-  errors exit 2 without starting a child.
+- `bin/peritia.mjs` is a thin adapter: static dispatch for remaining command
+  families, a lazy import of the typed `src/cli/` Commander families for the
+  read-only `capability list|show|doctor` pilot and the read-only `evidence`
+  family (`run|audit|status|list|show|explain|pending|context`), wrapper-owned
+  help and usage errors, and unchanged argv/stdout/stderr/exit/signal
+  forwarding. It contains no business rules, no shell, no flag rewriting and no
+  JSON envelope. Wrapper errors exit 2 without starting a child.
 - Commander (`commander@15.1.0`, MIT) is the single approved runtime CLI
   dependency (`ADR-0011`) and is imported only under `src/cli/**`, enforced by
   the `cli-library-confinement` dependency-cruiser rule. Typed command
@@ -575,7 +585,7 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 | Kernel stays narrow and inward | `src/kernel/` imports only kernel-internal modules and the allowed deterministic built-ins; capability/CLI/adapters may import kernel | Kernel rules are strict in the boundary gate; admission requires ≥2 consumers or debt removal (ADR-0008) |
 | Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt after `SPEC-0156`: `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (3 lab edges; the five `speccheck.mjs` edges were removed by the kernel parser slice) |
 | Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
-| CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding; `src/cli/**` Commander definitions/handlers only validate/translate argv and delegate | Holds: static dispatch for non-pilot families; bounded typed Commander pilot for `capability list|show|doctor` with no domain/fs/process/trust policy; frozen `cli-contract-v1` oracle passes |
+| CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding; `src/cli/**` Commander definitions/handlers only validate/translate argv and delegate | Holds: static dispatch for remaining families; bounded typed Commander registry/handlers for `capability list|show|doctor` and read-only `evidence` (`run|audit|status|list|show|explain|pending|context`) with no domain/fs/process/trust policy; frozen `cli-contract-v1` oracle passes |
 | Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests and CLI4/pilot read-only snapshots; keep testing on new commands |
 | Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds: frozen `cli-contract-v1` fixture/tests guard the CLI contract; legacy wrappers keep direct parity tests |
 | Dependencies are justified | No new runtime dependency without an ADR and lockfile review | One exact-pinned runtime dependency `commander@15.1.0` (MIT, zero transitive runtime deps) per ADR-0011, confined to `src/cli/**` and shipped only as the allowlisted archive closure; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is development-only |
