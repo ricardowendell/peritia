@@ -15,6 +15,7 @@ import {
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { runConsumerSmoke } from "../check-consumer-smoke.mjs"
 import {
   ARCHIVE_FORMAT_VERSION,
   ARCHIVE_LIMITS,
@@ -207,9 +208,19 @@ test("runtime allowlist excludes dev tooling, tests, fixtures, state, private st
     "node_modules/typescript/package.json",
     "node_modules/dependency-cruiser/package.json",
     "node_modules/.bin/depcruise",
+    "node_modules/fast-check/package.json",
+    "node_modules/fast-check/lib/fast-check.js",
+    "node_modules/fast-check/LICENSE",
+    "node_modules/pure-rand/package.json",
+    "node_modules/pure-rand/lib/esm/pure-rand.js",
   ]) {
     assert.equal(paths.includes(nonRuntimeCommanderFile), false, `non-runtime dependency file leaked: ${nonRuntimeCommanderFile}`)
   }
+  assert.equal(
+    paths.some((path) => /fast-check|pure-rand/.test(path)),
+    false,
+    "dev-only property-testing closure must never enter the release archive",
+  )
   assert.equal(paths.some((path) => path.endsWith(".test.mjs")), false)
   assert.equal(paths.some((path) => path.includes("/fixtures/")), false)
   assert.equal(paths.some((path) => path.startsWith("scripts/check-catalog.mjs")), false)
@@ -261,7 +272,19 @@ test("allowlisted commander closure rejects missing, tampered, unexpected or non
     writeFileSync(join(fixture, "node_modules", "commander", "package-support.json"), "{}\n")
     mkdirSync(join(fixture, "node_modules", "commander", "typings"), { recursive: true })
     writeFileSync(join(fixture, "node_modules", "commander", "typings", "index.d.ts"), "export {}\n")
+    // Installed dev-only property/mutation tooling and dev bin shims are ignored.
+    mkdirSync(join(fixture, "node_modules", "fast-check", "lib"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", "fast-check", "package.json"), "{\"name\":\"fast-check\"}\n")
+    writeFileSync(join(fixture, "node_modules", "fast-check", "lib", "fast-check.js"), "export {}\n")
+    mkdirSync(join(fixture, "node_modules", "pure-rand"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", "pure-rand", "package.json"), "{\"name\":\"pure-rand\"}\n")
+    mkdirSync(join(fixture, "node_modules", ".bin"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", ".bin", "tsc"), "#!/usr/bin/env node\n")
     const withMetadata = buildReleaseArchive({ root: fixture })
+    assert.equal(
+      withMetadata.manifest.entries.some((entry) => /fast-check|pure-rand|node_modules\/\.bin/.test(entry.path)),
+      false,
+    )
     assert.deepEqual(
       withMetadata.manifest.entries
         .map((entry) => entry.path)
@@ -1080,6 +1103,94 @@ test("release archive CLI builds, verifies, extracts notes and fails closed with
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test("fast-check, pure-rand and dev tooling are excluded from archive, runtime checkout and clean-consumer smoke", () => {
+  const built = buildReleaseArchive({ root: REPO })
+  const archivePaths = built.manifest.entries.map((entry) => entry.path)
+  assert.equal(
+    archivePaths.some((path) =>
+      /(?:^|\/)(?:fast-check|pure-rand|typescript|dependency-cruiser|@swc)(?:\/|$)|^node_modules\/\.bin\//.test(path),
+    ),
+    false,
+  )
+  assert.deepEqual(
+    archivePaths.filter((path) => path.startsWith("node_modules/")),
+    [...RUNTIME_DEPENDENCY_FILES].sort(),
+  )
+
+  const fixture = runtimeFixture("release-devtool-exclusion-")
+  const checkoutRoot = tempRoot("release-devtool-checkout-")
+  try {
+    mkdirSync(join(fixture, "node_modules", "fast-check", "lib"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", "fast-check", "package.json"), "{\"name\":\"fast-check\"}\n")
+    writeFileSync(join(fixture, "node_modules", "fast-check", "lib", "fast-check.js"), "export {}\n")
+    mkdirSync(join(fixture, "node_modules", "pure-rand"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", "pure-rand", "package.json"), "{\"name\":\"pure-rand\"}\n")
+    mkdirSync(join(fixture, "node_modules", ".bin"), { recursive: true })
+    writeFileSync(join(fixture, "node_modules", ".bin", "tsc"), "#!/usr/bin/env node\n")
+
+    const collected = collectRuntimeFiles(fixture)
+    const collectedPaths = collected.files.map((file) => file.path)
+    assert.equal(
+      collectedPaths.some((path) =>
+        /fast-check|pure-rand|node_modules\/\.bin|node_modules\/typescript|node_modules\/dependency-cruiser/.test(path),
+      ),
+      false,
+    )
+    assert.deepEqual(collected.packageJson.dependencies, { commander: "15.1.0" })
+    assert.equal(
+      collected.files.some((file) =>
+        /(?:^|\n)\s*(?:import|export)\s+(?:[^;"']*?\s+from\s+)?["'](?:fast-check|pure-rand)["']/.test(
+          file.data.toString("utf8"),
+        ),
+      ),
+      false,
+    )
+
+    const rebuilt = buildReleaseArchive({ root: fixture })
+    assert.deepEqual(
+      rebuilt.manifest.entries.map((entry) => entry.path).filter((path) => path.startsWith("node_modules/")),
+      [...RUNTIME_DEPENDENCY_FILES].sort(),
+    )
+
+    const checkout = writeRuntimeCheckout(fixture, join(checkoutRoot, "checkout"))
+    assert.equal(
+      checkout.files.some((path) => /fast-check|pure-rand|node_modules\/\.bin|node_modules\/typescript/.test(path)),
+      false,
+    )
+    assert.equal(existsSync(join(checkoutRoot, "checkout", "node_modules", "fast-check")), false)
+    assert.equal(existsSync(join(checkoutRoot, "checkout", "node_modules", "pure-rand")), false)
+    assert.equal(existsSync(join(checkoutRoot, "checkout", "node_modules", "commander")), true)
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+    rmSync(checkoutRoot, { recursive: true, force: true })
+  }
+
+  const importClosure = runtimeImportClosure()
+  assert.deepEqual(importClosure.missing, [])
+  for (const path of importClosure.allVisited) {
+    const source = readFileSync(join(REPO, path), "utf8")
+    assert.doesNotMatch(
+      source,
+      /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](?:fast-check|pure-rand)["']/,
+      `${path} must not import dev-only testing tooling`,
+    )
+  }
+
+  const smoke = runConsumerSmoke({ repoRoot: REPO })
+  assert.equal(smoke.ok, true, JSON.stringify(smoke.findings ?? []))
+  assert.equal(smoke.modes.archive.runtimeDependencyOnly, true)
+  assert.equal(smoke.modes.archive.noDevDependencies, true)
+  assert.equal(smoke.modes["fresh-checkout"].runtimeDependencyOnly, true)
+  assert.equal(smoke.modes["fresh-checkout"].noDevDependencies, true)
+  assert.deepEqual(smoke.modes.archive.dependencyClosure.topLevel, ["commander"])
+  assert.equal(
+    smoke.modes.archive.dependencyClosure.files.some((path) =>
+      /fast-check|pure-rand|typescript|dependency-cruiser|@swc|node_modules\/\.bin/.test(path),
+    ),
+    false,
+  )
 })
 
 test("release archive CLI distinguishes gzip/tar parse errors (exit 2) from verification failures and extracts safely", () => {

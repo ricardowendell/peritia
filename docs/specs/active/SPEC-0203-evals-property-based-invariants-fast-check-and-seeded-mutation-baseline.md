@@ -1,7 +1,7 @@
 ---
 id: SPEC-0203
 title: Property-based invariants, pinned fast-check and seeded-mutation baseline
-status: ready
+status: implemented
 priority: high
 milestone: V2.29.0
 capabilities:
@@ -118,3 +118,65 @@ None.
 - **Approach:** Read the declared source docs and current implementation, implement only this bounded slice, validate with isolated model-free fixtures and the declared gates, record exact evidence/results/limits, update this spec's Results and `status: implemented`, and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve compatibility, wire/digest/schema/authority/behavior contracts and existing tests; isolate temp fixtures, clean up, no global/real-project mutation, and distinguish observed from unverified claims.
 - **Safeguards:** Never edit files outside the 13 declared files, change unapproved behavior/dependencies/policy/authority/CI, weaken tests, fabricate results/coverage/security claims, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+
+## Results
+
+Implemented for `V2.29.0` (`TASK-229`, issue `#123` slices 1–2) with exactly the
+thirteen declared files changed against base `f128ede`: accepted ADR-0012 and
+decisions README index row, `package.json`/`package-lock.json` adding only exact
+dev-only `fast-check@5.0.1` plus transitive `pure-rand@8.4.2` closure metadata,
+`scripts/lib/check-catalog.mjs`/`test.mjs`/`docs/evals/check-catalog.md`
+prerequisites/assertions (parity preserved: 15 checks, 4 profiles, 7
+intentional differences), `scripts/lib/release-archive.test.mjs` dev-tool
+archive/checkout/consumer-smoke exclusion assertions, frozen
+`scripts/lib/fixtures/property-baseline-v1.json` (SHA-256
+`3fb2dcebad497292fe68277526d6a72ddb59f4853882d8c7b9aca90e4d71cc4b`),
+`scripts/lib/property-baseline.test.mjs`, `scripts/lib/property-invariants.test.mjs`,
+`docs/evals/property-testing.md` and this spec. No runtime dependency, package
+script, CI workflow, release-archive implementation, production source
+behavior/schema/authority/digest/CLI or `docs/README.md` change was made.
+
+- **Human-approved dev-only tooling (ADR-0012):** accepted record and README
+  index entry document verified `fast-check@5.0.1` (MIT, Node `>=22.12.0`,
+  resolved/integrity/shasum/provenance observed), dev-only `pure-rand@8.4.2`
+  closure, runtime/archive exclusion, deterministic seeds/replay/shrinking and
+  bounded default/deep budgets (`PERITIA_PROPERTY_DEEP=1`, no new script/CI),
+  plus Stryker evaluation-only in SPEC-0206 with no automatic adoption,
+  mandatory gate or runtime/archive inclusion and no scanner/SBOM/advisory-clean/
+  PKI claim. Runtime dependencies remain exactly `{ "commander": "15.1.0" }`.
+- **Frozen baseline and independent oracles:** fixture schema `1`/`property-
+  baseline-v1`, 10 invariants with fixed seeds/budgets and 21 manually seeded
+  mutants; `property-baseline.test.mjs` (3/3) asserts the frozen fixture hash/
+  schema/metadata, package-lock/install metadata and archive/smoke exclusion
+  context, and proves every seeded mutant detected/minimized by separately
+  implemented independent oracles against production results, with deterministic
+  minimization to the frozen minimal witnesses.
+- **Bounded fast-check properties:** `property-invariants.test.mjs` (12/12
+  default; 12/12 deep) exercises real pure activation/evidence/assurance/store
+  functions and the deterministic release-archive verifier with fixed seeds
+  20301–20312, explicit independent oracles, non-vacuity branch counters and
+  seed/path/counterexample reporting; the control test records a shrinkable
+  reproducible minimal counterexample (`"unknown"`) and seed/path replay with
+  zero further shrinking. Default suite observed ~726 ms, deep ~2243 ms on one
+  host; default/deep budgets asserted from the fixture.
+- **Observed model-free gates:** `property-baseline.test.mjs` 3/3;
+  `property-invariants.test.mjs` 12/12 default and deep;
+  `release-archive.test.mjs` 16/16; `check-catalog.test.mjs` 11/11;
+  `node --test scripts/lib/*.test.mjs` 695/695; `npx tsc --noEmit` no errors;
+  `npm run --silent boundaries` no violations (159 modules, 515 dependencies);
+  docs assurance (6 docs, 0 errors/warnings), capability transparency (6 docs),
+  catalog (`15 checks, 4 profiles, 7 intentional differences; 0 errors, 0
+  warnings`), check-evidence (6 docs), validate-skills (18 skills) and eval
+  check (137 cases: 135 runnable, 2 manual; no findings) clear;
+  `spec-check --base HEAD~1` exit 0 with 0 errors (three pre-existing
+  `depends_on-asymmetric` warnings for SPEC-0198/SPEC-0200/SPEC-0201 not listing
+  SPEC-0203 in `blocks`), `git diff --check` clean, `pdlc preflight` ready, and
+  exactly the 13 declared files changed. No push or tag.
+- **Limits:** observed on Darwin arm64 Node `v24.22.3`/npm `11.19.1` only;
+  property sampling with fixed seeds is not formal/exhaustive proof; no mutation
+  score/coverage claim; Stryker is not installed or evaluated (SPEC-0206);
+  registry attestations/signatures are metadata observation, not independently
+  verified PKI/SBOM/advisory-clean evidence; no paid/model/network draw or Linux/
+  Windows run. Full exact commands, counts, seeds/budgets, mutant outcomes,
+  exclusion evidence and limits are in
+  [`docs/evals/property-testing.md`](../../evals/property-testing.md).

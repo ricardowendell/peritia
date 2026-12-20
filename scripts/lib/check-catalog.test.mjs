@@ -204,6 +204,26 @@ test("catalog defines every required deterministic check with complete model-fre
   assert.equal(WORKFLOW.job, "validate")
   assert.equal(HOOK.file, ".githooks/pre-commit")
   assert.ok(TOOL_PREREQUISITES.devDependencies.typescript)
+  assert.equal(TOOL_PREREQUISITES.devDependencies["fast-check"], "5.0.1")
+  const fastCheckTooling = TOOL_PREREQUISITES.devOnlyTooling?.["fast-check"]
+  assert.ok(fastCheckTooling)
+  assert.equal(fastCheckTooling.name, "fast-check")
+  assert.equal(fastCheckTooling.version, "5.0.1")
+  assert.equal(fastCheckTooling.license, "MIT")
+  assert.equal(fastCheckTooling.engines, ">=22.12.0")
+  assert.deepEqual(fastCheckTooling.dependencies, { "pure-rand": "8.4.2" })
+  assert.deepEqual(fastCheckTooling.closure, ["fast-check@5.0.1", "pure-rand@8.4.2"])
+  assert.match(fastCheckTooling.integrity, /^sha512-[A-Za-z0-9+/=]+$/)
+  assert.equal(fastCheckTooling.pureRand.version, "8.4.2")
+  assert.equal(fastCheckTooling.pureRand.license, "MIT")
+  assert.match(fastCheckTooling.pureRand.integrity, /^sha512-[A-Za-z0-9+/=]+$/)
+  assert.match(fastCheckTooling.archivePolicy, /dev-only/)
+  assert.match(fastCheckTooling.archivePolicy, /excluded from runtime dependencies, release archive/)
+  assert.match(fastCheckTooling.archivePolicy, /no scanner\/SBOM\/advisory-clean\/PKI claim/)
+  assert.match(fastCheckTooling.evaluationOnly, /Stryker is evaluation-only in SPEC-0206/)
+  assert.equal(fastCheckTooling.adr, "docs/decisions/ADR-0012-dev-only-property-and-mutation-testing-tooling.md")
+  assert.equal(Object.hasOwn(TOOL_PREREQUISITES.dependencies, "fast-check"), false)
+  assert.equal(Object.hasOwn(TOOL_PREREQUISITES.dependencies, "pure-rand"), false)
 })
 
 test("the real repository passes catalog validation deterministically", () => {
@@ -292,6 +312,23 @@ test("package and pipeline declarations preserve legacy aliases and add only che
   assert.deepEqual(pkg.devDependencies, TOOL_PREREQUISITES.devDependencies)
   assert.deepEqual(pkg.dependencies, TOOL_PREREQUISITES.dependencies)
   assert.deepEqual(pkg.dependencies, { commander: "15.1.0" })
+  assert.equal(pkg.devDependencies["fast-check"], "5.0.1")
+  const lock = JSON.parse(readFileSync(join(REPO, "package-lock.json"), "utf8"))
+  assert.deepEqual(lock.packages[""].dependencies, { commander: "15.1.0" })
+  assert.deepEqual(lock.packages[""].devDependencies, pkg.devDependencies)
+  const fastCheck = lock.packages["node_modules/fast-check"]
+  assert.equal(fastCheck.version, "5.0.1")
+  assert.equal(fastCheck.dev, true)
+  assert.equal(fastCheck.license, "MIT")
+  assert.equal(fastCheck.engines.node, ">=22.12.0")
+  assert.equal(fastCheck.integrity, TOOL_PREREQUISITES.devOnlyTooling["fast-check"].integrity)
+  assert.equal(fastCheck.resolved, TOOL_PREREQUISITES.devOnlyTooling["fast-check"].resolved)
+  const pureRand = lock.packages["node_modules/pure-rand"]
+  assert.equal(pureRand.version, "8.4.2")
+  assert.equal(pureRand.dev, true)
+  assert.equal(pureRand.license, "MIT")
+  assert.equal(pureRand.integrity, TOOL_PREREQUISITES.devOnlyTooling["fast-check"].pureRand.integrity)
+  assert.equal(pureRand.resolved, TOOL_PREREQUISITES.devOnlyTooling["fast-check"].pureRand.resolved)
   assert.equal(TOOL_PREREQUISITES.runtimeDependency.name, "commander")
   assert.equal(TOOL_PREREQUISITES.runtimeDependency.version, "15.1.0")
   assert.equal(TOOL_PREREQUISITES.runtimeDependency.license, "MIT")
@@ -400,6 +437,26 @@ test("validator CLI rejects package, workflow, hook, pipeline, missing-script an
         const file = join(root, "package.json")
         const pkg = JSON.parse(readFileSync(file, "utf8"))
         pkg.dependencies.extra = "1.0.0"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
+      },
+    },
+    {
+      name: "dev dependency version drift",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.devDependencies["fast-check"] = "^5.0.1"
+        writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
+      },
+    },
+    {
+      name: "unexpected dev dependency",
+      rule: /package-drift/,
+      mutate: (root) => {
+        const file = join(root, "package.json")
+        const pkg = JSON.parse(readFileSync(file, "utf8"))
+        pkg.devDependencies.extra = "1.0.0"
         writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`)
       },
     },

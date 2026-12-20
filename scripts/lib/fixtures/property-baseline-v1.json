@@ -1,0 +1,981 @@
+{
+  "schema": "property-baseline-v1",
+  "version": 1,
+  "description": "Frozen property invariants, deterministic seeds/sample budgets and manual seeded-mutant controls with independent oracles for pure activation/evidence/assurance logic (SPEC-0203).",
+  "tooling": {
+    "name": "fast-check",
+    "version": "5.0.1",
+    "devOnly": true,
+    "runtime": "excluded",
+    "archive": "excluded",
+    "license": "MIT",
+    "engines": ">=22.12.0",
+    "resolved": "https://registry.npmjs.org/fast-check/-/fast-check-5.0.1.tgz",
+    "integrity": "sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==",
+    "shasum": "cc8e03d2be045c1267e083f894608fbc66c87e57",
+    "fileCount": 5,
+    "unpackedSize": 475503,
+    "registry": "https://registry.npmjs.org",
+    "provenance": "registry dist.attestations SLSA provenance v1 observed; registry signature observed; not independently verified with a signing tool",
+    "closure": [
+      {
+        "name": "fast-check",
+        "version": "5.0.1",
+        "license": "MIT",
+        "engines": ">=22.12.0",
+        "dev": true,
+        "resolved": "https://registry.npmjs.org/fast-check/-/fast-check-5.0.1.tgz",
+        "integrity": "sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==",
+        "shasum": "cc8e03d2be045c1267e083f894608fbc66c87e57",
+        "fileCount": 5,
+        "unpackedSize": 475503
+      },
+      {
+        "name": "pure-rand",
+        "version": "8.4.2",
+        "license": "MIT",
+        "dev": true,
+        "resolved": "https://registry.npmjs.org/pure-rand/-/pure-rand-8.4.2.tgz",
+        "integrity": "sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==",
+        "shasum": "c83a7284ba06fe80e22d04077c48cd93dbecd883",
+        "fileCount": 58,
+        "unpackedSize": 64122
+      }
+    ],
+    "policy": "dev-only exact pin; never a runtime dependency, release-archive file, runtime checkout file or consumer-smoke closure member; no scanner, SBOM, advisory-clean, PKI or signature-clean claim; Stryker is evaluation-only in SPEC-0206 with no automatic adoption",
+    "adr": "docs/decisions/ADR-0012-dev-only-property-and-mutation-testing-tooling.md"
+  },
+  "determinism": {
+    "deepEnvVar": "PERITIA_PROPERTY_DEEP",
+    "deepEnvValue": "1",
+    "defaultNumRuns": 40,
+    "deepNumRuns": 400,
+    "defaultBudgetMs": 30000,
+    "deepBudgetMs": 120000,
+    "shrinkControl": {
+      "seed": 20312,
+      "defaultRuns": 20,
+      "deepRuns": 120,
+      "expectedOutcome": "unknown"
+    }
+  },
+  "targets": [
+    {
+      "id": "evidence",
+      "modules": [
+        "src/capabilities/evidence/contract.ts",
+        "src/capabilities/evidence/eligibility.ts",
+        "src/capabilities/evidence/store.ts"
+      ],
+      "description": "Pure structural evidence contract, canonical JSON, caller-context validation, predicate gate, provenance/handover classification and immutable store publication/record predicates."
+    },
+    {
+      "id": "assurance",
+      "modules": [
+        "src/capabilities/evidence/review-gate.ts"
+      ],
+      "description": "Pure review packet/findings/verdict validation, digests, assessment gate and blocking-finding/required-predicate semantics."
+    },
+    {
+      "id": "activation",
+      "modules": [
+        "src/capabilities/profiles/model.ts",
+        "src/capabilities/profiles/resolver.ts",
+        "src/capabilities/profiles/activation/model.ts",
+        "src/capabilities/profiles/activation/contracts/backup.ts",
+        "src/capabilities/profiles/activation/contracts/receipt.ts",
+        "src/capabilities/profiles/activation/contracts/journal.ts",
+        "src/capabilities/profiles/activation/contracts/lock.ts",
+        "src/capabilities/profiles/activation/ownership.ts",
+        "src/capabilities/profiles/activation/apply-plan.ts",
+        "src/capabilities/profiles/activation/rollback-plan.ts",
+        "src/capabilities/profiles/activation/recovery.ts",
+        "src/capabilities/profiles/activation/safety-state.ts"
+      ],
+      "description": "Pure profile resolution, activation apply/rollback planning, recovery classification, journal-lock ownership and safety-state predicates."
+    },
+    {
+      "id": "release",
+      "modules": [
+        "scripts/lib/release-archive.mjs"
+      ],
+      "description": "Deterministic Node-builtins-only release archive encoding, manifest/checksum verification and tamper refusal."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "evidence-gate-soundness",
+      "target": "evidence",
+      "seed": 20301,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Gate allow requires trusted producers, bound subject/policy/inputs, every required predicate present once with pass, no invalid/duplicate receipts and explicit approval when required; stale, forged, irrelevant, unknown, error, not_applicable and fail outcomes never allow.",
+      "oracle": "independent reference gate decision over generated predicate/outcome/binding/trust/duplicate/approval specs"
+    },
+    {
+      "id": "evidence-gate-monotonic",
+      "target": "evidence",
+      "seed": 20302,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Removing required evidence or adding invalid/duplicate/failing evidence cannot improve the gate to allow; adding a fail outcome yields deny; adding a blocking review finding yields deny.",
+      "oracle": "independent severity rank and expected decision/reason checks"
+    },
+    {
+      "id": "canonical-permutation-stability",
+      "target": "evidence",
+      "seed": 20304,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Canonical JSON and digests are identical across key insertion-order permutations, match an independent sorted-key serializer/hash, preserve array order and change for different values.",
+      "oracle": "independent recursive sorted-key serializer and node:crypto SHA-256"
+    },
+    {
+      "id": "activation-unmanaged-overwrite",
+      "target": "activation",
+      "seed": 20305,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "An observed unmanaged or conflicting non-missing target is never overwritten by an apply decision and no transaction/touched target claims to replace it.",
+      "oracle": "independent observed-state classification requiring no apply/create-link/replace-managed for unmanaged or conflicting targets"
+    },
+    {
+      "id": "activation-recovery-rollback",
+      "target": "activation",
+      "seed": 20306,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Recovery is verified only when every observed target matches the expected preimage/postimage with no error; rollback refuses on postimage drift with rollback-drift and no removals; tampered recovery claims fail receipt parsing.",
+      "oracle": "independent observation/expected matcher and drift predicate"
+    },
+    {
+      "id": "activation-lock-ownership",
+      "target": "activation",
+      "seed": 20307,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Stale lock reclaim succeeds only for matching owner token, compatible host, absent liveness error and dead liveness after claim; unknown/alive/mismatched ownership refuses without deletion.",
+      "oracle": "independent ownership predicate over token/host/liveness inputs"
+    },
+    {
+      "id": "activation-profile-visibility-policy",
+      "target": "activation",
+      "seed": 20308,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Profile visibility (enabled/disabled/manual/none) never drops, waives or satisfies a required gate by itself; disabled required skills stay blocked and readiness stays unsatisfied unless observed state satisfies the requirement.",
+      "oracle": "independent required-entry/gate preservation and visibility/status predicate"
+    },
+    {
+      "id": "evidence-store-publication",
+      "target": "evidence",
+      "seed": 20309,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Immutable same-path publication creates on missing, is idempotent only for identical exact-bytes and canonical-json digests, refuses content conflict, corrupt/invalid digests and unsafe/unmanaged targets.",
+      "oracle": "independent publication decision reference over path/target/digest observation"
+    },
+    {
+      "id": "evidence-store-record",
+      "target": "evidence",
+      "seed": 20310,
+      "defaultRuns": 40,
+      "deepRuns": 400,
+      "behaviour": "Stored-record checks refuse missing, corrupt, truncated/size-exceeded, digest-mismatch, unreadable and unsafe records; bounded list reads refuse truncated results instead of trusting them.",
+      "oracle": "independent first-failure order and bound predicate"
+    },
+    {
+      "id": "release-archive-tamper",
+      "target": "release",
+      "seed": 20311,
+      "defaultRuns": 12,
+      "deepRuns": 60,
+      "behaviour": "Any checksum mutation, manifest entry digest mutation, byte mutation or truncation of the deterministic release archive is rejected with non-empty findings; intact archive/checksum verifies.",
+      "oracle": "independent tamper expectation requiring ok=false and findings for any mutation"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "reversed-authorization",
+      "defect": "reversed authorization: treats an unconfirmed or mismatched activation approval as authorized",
+      "category": "authorization",
+      "target": "activation",
+      "oracle": "activation apply requires explicit yes=true and exact plan digest",
+      "mutantBehavior": "computes the valid-approval transaction even when approval.yes is false",
+      "case": {
+        "profile": {
+          "version": 1,
+          "enabled": [
+            "alpha"
+          ]
+        },
+        "skills": [
+          "alpha"
+        ],
+        "observed": {
+          ".opencode/skills/alpha": {
+            "kind": "missing"
+          }
+        },
+        "approval": {
+          "planDigest": "match",
+          "yes": false
+        },
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "refused",
+        "mutant": "rejected",
+        "oracleCode": "authorization-required",
+        "minimized": {
+          "profile": {
+            "version": 1,
+            "enabled": [
+              "alpha"
+            ]
+          },
+          "skills": [
+            "alpha"
+          ],
+          "approval": {
+            "planDigest": "match",
+            "yes": false
+          }
+        }
+      }
+    },
+    {
+      "id": "omitted-required-evidence",
+      "defect": "omitted required evidence: treats a missing required predicate result as satisfied",
+      "category": "required-evidence",
+      "target": "evidence",
+      "oracle": "required predicate with no result must yield incomplete/missing_required_predicate, never allow",
+      "mutantBehavior": "returns allow when the required predicate has no result",
+      "case": {
+        "required": [
+          "alpha"
+        ],
+        "trusted": true,
+        "subject": "match",
+        "policy": "match",
+        "inputs": "match",
+        "results": [],
+        "approvalRequired": false,
+        "approved": false,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "incomplete",
+        "mutant": "rejected",
+        "oracleCode": "required-predicate-missing",
+        "minimized": {
+          "required": [
+            "alpha"
+          ],
+          "trusted": true,
+          "subject": "match",
+          "policy": "match",
+          "inputs": "match",
+          "results": []
+        }
+      }
+    },
+    {
+      "id": "omitted-required-check",
+      "defect": "omitted required check: ignores a required review check whose predicate result is absent",
+      "category": "required-check",
+      "target": "assurance",
+      "oracle": "every required review check needs a passing observed predicate result or the gate is incomplete",
+      "mutantBehavior": "returns allow when only lint has a result while unit-tests is required and missing",
+      "case": {
+        "requiredChecks": [
+          "lint",
+          "unit-tests"
+        ],
+        "results": [
+          {
+            "id": "lint",
+            "outcome": "pass"
+          }
+        ],
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "incomplete",
+        "mutant": "rejected",
+        "oracleCode": "required-check-missing",
+        "minimized": {
+          "requiredChecks": [
+            "unit-tests"
+          ],
+          "results": []
+        }
+      }
+    },
+    {
+      "id": "stale-evidence-accepted",
+      "defect": "stale evidence accepted: ignores caller subject binding when validating a receipt",
+      "category": "stale-evidence",
+      "target": "evidence",
+      "oracle": "a receipt whose subject tree differs from the current observation must not allow",
+      "mutantBehavior": "evaluates the gate without the caller subject binding so the stale pass receipt allows",
+      "case": {
+        "required": [
+          "alpha"
+        ],
+        "trusted": true,
+        "subject": "stale",
+        "policy": "match",
+        "inputs": "match",
+        "results": [
+          {
+            "id": "alpha",
+            "outcome": "pass"
+          }
+        ],
+        "approvalRequired": false,
+        "approved": false,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "incomplete",
+        "mutant": "rejected",
+        "oracleCode": "stale-evidence-rejected",
+        "minimized": {
+          "required": [
+            "alpha"
+          ],
+          "trusted": true,
+          "subject": "stale",
+          "policy": "match",
+          "inputs": "match",
+          "results": [
+            {
+              "id": "alpha",
+              "outcome": "pass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "forged-evidence-accepted",
+      "defect": "forged evidence accepted: ignores the caller trusted-producer set",
+      "category": "forged-evidence",
+      "target": "evidence",
+      "oracle": "a receipt from a producer outside the caller trusted set must not allow",
+      "mutantBehavior": "evaluates the gate with the receipt producer forcibly trusted so the forged pass receipt allows",
+      "case": {
+        "required": [
+          "alpha"
+        ],
+        "trusted": false,
+        "subject": "match",
+        "policy": "match",
+        "inputs": "match",
+        "results": [
+          {
+            "id": "alpha",
+            "outcome": "pass"
+          }
+        ],
+        "approvalRequired": false,
+        "approved": false,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "incomplete",
+        "mutant": "rejected",
+        "oracleCode": "untrusted-producer-rejected",
+        "minimized": {
+          "required": [
+            "alpha"
+          ],
+          "trusted": false,
+          "subject": "match",
+          "policy": "match",
+          "inputs": "match",
+          "results": [
+            {
+              "id": "alpha",
+              "outcome": "pass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "forged-handover-accepted",
+      "defect": "forged handover accepted: trusts a plain JSON object claiming protected observed provenance",
+      "category": "forged-provenance",
+      "target": "evidence",
+      "oracle": "only a module-branded protected receipt handover supports observed provenance; plain objects stay structurally_validated at most",
+      "mutantBehavior": "returns the claimed observed provenance with enforce_eligible true for the forged plain handover object",
+      "case": {
+        "producer": "producer@1.0.0",
+        "claim": "observed",
+        "outcome": "pass",
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "structurally_validated",
+        "mutant": "rejected",
+        "oracleCode": "forged-handover-rejected",
+        "minimized": {
+          "producer": "producer@1.0.0",
+          "claim": "observed",
+          "outcome": "pass"
+        }
+      }
+    },
+    {
+      "id": "irrelevant-evidence-accepted",
+      "defect": "irrelevant evidence accepted: treats any passing predicate as satisfying every required predicate",
+      "category": "irrelevant-evidence",
+      "target": "evidence",
+      "oracle": "a passing result for beta cannot satisfy required predicate alpha",
+      "mutantBehavior": "returns allow whenever the receipt contains any passing result",
+      "case": {
+        "required": [
+          "alpha"
+        ],
+        "trusted": true,
+        "subject": "match",
+        "policy": "match",
+        "inputs": "match",
+        "results": [
+          {
+            "id": "beta",
+            "outcome": "pass"
+          }
+        ],
+        "approvalRequired": false,
+        "approved": false,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "incomplete",
+        "mutant": "rejected",
+        "oracleCode": "required-predicate-missing",
+        "minimized": {
+          "required": [
+            "alpha"
+          ],
+          "trusted": true,
+          "subject": "match",
+          "policy": "match",
+          "inputs": "match",
+          "results": [
+            {
+              "id": "beta",
+              "outcome": "pass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "unknown-evidence-accepted",
+      "defect": "unknown evidence accepted: treats unknown/error/not_applicable outcomes as pass",
+      "category": "unknown-evidence",
+      "target": "evidence",
+      "oracle": "a required predicate with outcome unknown/error/not_applicable must not allow",
+      "mutantBehavior": "rewrites unknown/error/not_applicable results to pass before evaluating the gate",
+      "case": {
+        "required": [
+          "alpha"
+        ],
+        "trusted": true,
+        "subject": "match",
+        "policy": "match",
+        "inputs": "match",
+        "results": [
+          {
+            "id": "alpha",
+            "outcome": "unknown"
+          }
+        ],
+        "approvalRequired": false,
+        "approved": false,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "incomplete",
+        "mutant": "rejected",
+        "oracleCode": "unknown-outcome-rejected",
+        "minimized": {
+          "required": [
+            "alpha"
+          ],
+          "trusted": true,
+          "subject": "match",
+          "policy": "match",
+          "inputs": "match",
+          "results": [
+            {
+              "id": "alpha",
+              "outcome": "unknown"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wrong-canonical-permutation",
+      "defect": "wrong canonical permutation/digest: serializes object keys in insertion order instead of sorted order",
+      "category": "canonical-permutation",
+      "target": "evidence",
+      "oracle": "key permutations must produce identical canonical JSON and SHA-256 digest matching an independent sorted serializer",
+      "mutantBehavior": "serializes each object with insertion-order keys so permuted inputs diverge and digests disagree",
+      "case": {
+        "left": {
+          "z": 1,
+          "a": {
+            "c": 3,
+            "b": 2
+          }
+        },
+        "right": {
+          "a": {
+            "b": 2,
+            "c": 3
+          },
+          "z": 1
+        },
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "canonical-equal",
+        "mutant": "rejected",
+        "oracleCode": "canonical-permutation-mismatch",
+        "minimized": {
+          "left": {
+            "z": 1,
+            "a": {
+              "c": 3,
+              "b": 2
+            }
+          },
+          "right": {
+            "a": {
+              "b": 2,
+              "c": 3
+            },
+            "z": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "false-recovery-claim",
+      "defect": "false recovery claim: classifies any symlink observation as matching the expected symlink without comparing the target",
+      "category": "recovery",
+      "target": "activation",
+      "oracle": "recovery is verified only when each target matches expected kind and symlink target with no read error",
+      "mutantBehavior": "compares observed/expected kind only, declaring a mismatched symlink target verified",
+      "case": {
+        "expectedState": "preimage",
+        "targets": [
+          {
+            "target": ".opencode/skills/alpha",
+            "expected": {
+              "kind": "symlink",
+              "target": "/repo/skills/alpha"
+            },
+            "observed": {
+              "kind": "symlink",
+              "target": "/repo/skills/beta"
+            }
+          },
+          {
+            "target": ".opencode/skills/beta",
+            "expected": {
+              "kind": "absent"
+            },
+            "observed": {
+              "kind": "absent"
+            }
+          }
+        ],
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "recovery-required",
+        "mutant": "rejected",
+        "oracleCode": "recovery-not-verified",
+        "minimized": {
+          "expectedState": "preimage",
+          "targets": [
+            {
+              "target": ".opencode/skills/alpha",
+              "expected": {
+                "kind": "symlink",
+                "target": "/repo/skills/alpha"
+              },
+              "observed": {
+                "kind": "symlink",
+                "target": "/repo/skills/beta"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "false-restoration-claim",
+      "defect": "false restoration claim: plans rollback without checking that observed targets match the applied postimage",
+      "category": "restoration",
+      "target": "activation",
+      "oracle": "rollback on an applied receipt must refuse with rollback-drift and no operations when any target drifted from the postimage",
+      "mutantBehavior": "plans rollback using the expected postimage as observed state, ignoring the drifted target",
+      "case": {
+        "targets": [
+          {
+            "skillId": "alpha",
+            "action": "create-link",
+            "source": "/repo/skills/alpha",
+            "observed": {
+              "kind": "symlink",
+              "target": "/repo/skills/beta"
+            }
+          },
+          {
+            "skillId": "beta",
+            "action": "create-link",
+            "source": "/repo/skills/beta",
+            "observed": {
+              "kind": "symlink",
+              "target": "/repo/skills/beta"
+            }
+          }
+        ],
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "refused",
+        "mutant": "rejected",
+        "oracleCode": "rollback-drift-rejected",
+        "minimized": {
+          "targets": [
+            {
+              "skillId": "alpha",
+              "source": "/repo/skills/alpha",
+              "observed": {
+                "kind": "symlink",
+                "target": "/repo/skills/beta"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "unmanaged-overwrite",
+      "defect": "unmanaged overwrite: treats an observed unmanaged directory as missing and plans create-link over it",
+      "category": "unmanaged-overwrite",
+      "target": "activation",
+      "oracle": "an unmanaged observed target must not be overwritten and apply must not return a transaction for it",
+      "mutantBehavior": "evaluates apply with the unmanaged target replaced by a missing observation",
+      "case": {
+        "profile": {
+          "version": 1,
+          "enabled": [
+            "alpha"
+          ]
+        },
+        "skills": [
+          "alpha"
+        ],
+        "observed": {
+          ".opencode/skills/alpha": {
+            "kind": "directory",
+            "skillId": "alpha",
+            "unmanaged": true
+          }
+        },
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "noop",
+        "mutant": "rejected",
+        "oracleCode": "unmanaged-overwrite-rejected",
+        "minimized": {
+          "profile": {
+            "version": 1,
+            "enabled": [
+              "alpha"
+            ]
+          },
+          "skills": [
+            "alpha"
+          ],
+          "observed": {
+            ".opencode/skills/alpha": {
+              "kind": "directory"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "journal-lock-ownership-unknown",
+      "defect": "lock ownership unknown liveness treated as dead/reclaimed",
+      "category": "journal-lock-ownership",
+      "target": "activation",
+      "oracle": "lock reclaim requires matching token, compatible host, no liveness error and dead liveness after claim; unknown liveness must refuse",
+      "mutantBehavior": "treats unknown liveness after claim as dead and reclaims the lock",
+      "case": {
+        "expectedToken": "token-alpha",
+        "ownerToken": "token-alpha",
+        "ownerHost": null,
+        "currentHost": null,
+        "liveness": "unknown",
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "refuse",
+        "mutant": "rejected",
+        "oracleCode": "lock-ownership-not-proven",
+        "minimized": {
+          "expectedToken": "token-alpha",
+          "ownerToken": "token-alpha",
+          "ownerHost": null,
+          "currentHost": null,
+          "liveness": "unknown"
+        }
+      }
+    },
+    {
+      "id": "profile-visibility-policy-override",
+      "defect": "profile-visibility policy override: lets disabled/manual visibility drop or waive a required gate",
+      "category": "profile-visibility",
+      "target": "activation",
+      "oracle": "required entries survive visibility disable/manual with enforced=true and remaining blocked/missing; visibility is not a policy waiver",
+      "mutantBehavior": "removes disabled/manual required entries and marks readiness satisfied",
+      "case": {
+        "profile": {
+          "version": 1,
+          "enabled": [
+            "alpha"
+          ],
+          "disabled": [
+            "beta"
+          ],
+          "manual": [
+            "gamma"
+          ],
+          "required": [
+            "beta",
+            {
+              "skill": "gamma",
+              "gate": "verify"
+            }
+          ]
+        },
+        "skills": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "observed": {},
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "required-enforced",
+        "mutant": "rejected",
+        "oracleCode": "required-policy-overridden",
+        "minimized": {
+          "profile": {
+            "version": 1,
+            "manual": [
+              "gamma"
+            ],
+            "required": [
+              {
+                "skill": "gamma"
+              }
+            ]
+          },
+          "skills": [
+            "gamma"
+          ]
+        }
+      }
+    },
+    {
+      "id": "store-idempotence-conflict",
+      "defect": "idempotence misclassified as conflict: refuses an identical immutable same-ID publication",
+      "category": "store-idempotence",
+      "target": "evidence",
+      "oracle": "identical exact-bytes and canonical-json digests at the same regular-file target must be ok idempotent",
+      "mutantBehavior": "treats any existing regular file as a content conflict",
+      "case": {
+        "path": ".peritia/evidence/runs/run-1/artifacts/a.json",
+        "target": "regular-file",
+        "incomingExact": "d1",
+        "incomingCanonical": "d1",
+        "existingExact": "d1",
+        "existingCanonical": "d1",
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "idempotent",
+        "mutant": "rejected",
+        "oracleCode": "idempotent-required",
+        "minimized": {
+          "path": ".peritia/evidence/runs/run-1/artifacts/a.json",
+          "target": "regular-file",
+          "incomingExact": "d1",
+          "incomingCanonical": "d1",
+          "existingExact": "d1",
+          "existingCanonical": "d1"
+        }
+      }
+    },
+    {
+      "id": "store-same-id-conflict-accepted",
+      "defect": "same-ID conflict accepted: treats different content at the same immutable path as idempotent",
+      "category": "store-conflict",
+      "target": "evidence",
+      "oracle": "different exact or canonical digest at the same regular-file target must refuse content-conflict with conflict marker",
+      "mutantBehavior": "returns ok idempotent whenever the target already exists as a regular file",
+      "case": {
+        "path": ".peritia/evidence/runs/run-1/artifacts/a.json",
+        "target": "regular-file",
+        "incomingExact": "d1",
+        "incomingCanonical": "d1",
+        "existingExact": "d2",
+        "existingCanonical": "d1",
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "content-conflict",
+        "mutant": "rejected",
+        "oracleCode": "content-conflict-required",
+        "minimized": {
+          "path": ".peritia/evidence/runs/run-1/artifacts/a.json",
+          "target": "regular-file",
+          "incomingExact": "d1",
+          "incomingCanonical": "d1",
+          "existingExact": "d2",
+          "existingCanonical": "d1"
+        }
+      }
+    },
+    {
+      "id": "store-corrupt-accepted",
+      "defect": "corrupt store record accepted: trusts an unparseable stored record",
+      "category": "store-corrupt",
+      "target": "evidence",
+      "oracle": "a record with parsed=false must fail corrupt with corrupt marker",
+      "mutantBehavior": "returns ok true for a record marked parsed=false",
+      "case": {
+        "check": "stored-record",
+        "present": true,
+        "parsed": false,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "corrupt",
+        "mutant": "rejected",
+        "oracleCode": "corrupt-record-rejected",
+        "minimized": {
+          "check": "stored-record",
+          "parsed": false
+        }
+      }
+    },
+    {
+      "id": "store-digest-mismatch-accepted",
+      "defect": "stored digest mismatch accepted: trusts a record whose actual digest differs from the declared digest",
+      "category": "store-corrupt",
+      "target": "evidence",
+      "oracle": "declared vs actual exact-bytes digest mismatch must fail corrupt/corrupt marker",
+      "mutantBehavior": "returns ok true despite mismatched declared and actual digests",
+      "case": {
+        "check": "stored-record",
+        "present": true,
+        "parsed": true,
+        "declaredExact": "d1",
+        "actualExact": "d2",
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "digest-mismatch",
+        "mutant": "rejected",
+        "oracleCode": "digest-mismatch-rejected",
+        "minimized": {
+          "check": "stored-record",
+          "declaredExact": "d1",
+          "actualExact": "d2"
+        }
+      }
+    },
+    {
+      "id": "store-missing-accepted",
+      "defect": "missing store record accepted: treats an absent record as present/trusted",
+      "category": "store-missing",
+      "target": "evidence",
+      "oracle": "a record with present=false must fail missing with missing marker",
+      "mutantBehavior": "returns ok true for present=false",
+      "case": {
+        "check": "stored-record",
+        "present": false,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "missing",
+        "mutant": "rejected",
+        "oracleCode": "missing-record-rejected",
+        "minimized": {
+          "check": "stored-record",
+          "present": false
+        }
+      }
+    },
+    {
+      "id": "store-truncated-accepted",
+      "defect": "truncated store listing accepted: treats total>limit as complete/untruncated",
+      "category": "store-truncated",
+      "target": "evidence",
+      "oracle": "total exceeding limit must fail ok=false with truncated=true and list-limit-exceeded",
+      "mutantBehavior": "returns ok true truncated=false when total exceeds limit",
+      "case": {
+        "check": "list-bound",
+        "total": 3,
+        "limit": 2,
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "list-limit-exceeded",
+        "mutant": "rejected",
+        "oracleCode": "truncated-list-rejected",
+        "minimized": {
+          "check": "list-bound",
+          "total": 3,
+          "limit": 2
+        }
+      }
+    },
+    {
+      "id": "archive-tamper-accepted",
+      "defect": "archive tamper accepted: treats a checksum/archive mismatch as verified",
+      "category": "archive-tamper",
+      "target": "release",
+      "oracle": "tampered archive bytes or checksum must verify ok=false with findings",
+      "mutantBehavior": "returns ok=true with no findings for the tampered archive",
+      "case": {
+        "tamper": "checksum-mismatch",
+        "noise": "metadata ignored by the adapter"
+      },
+      "expected": {
+        "production": "checksum-mismatch",
+        "mutant": "rejected",
+        "oracleCode": "archive-tamper-rejected",
+        "minimized": {
+          "tamper": "checksum-mismatch"
+        }
+      }
+    }
+  ]
+}

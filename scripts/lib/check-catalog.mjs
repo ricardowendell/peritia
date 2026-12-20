@@ -53,7 +53,36 @@ export const TOOL_PREREQUISITES = {
     "@swc/core": "1.16.31",
     "@types/node": "24.19.5",
     "dependency-cruiser": "18.9.1",
+    "fast-check": "5.0.1",
     typescript: "7.0.2",
+  },
+  devOnlyTooling: {
+    "fast-check": {
+      name: "fast-check",
+      version: "5.0.1",
+      license: "MIT",
+      engines: ">=22.12.0",
+      dependencies: {
+        "pure-rand": "8.4.2",
+      },
+      closure: ["fast-check@5.0.1", "pure-rand@8.4.2"],
+      resolved: "https://registry.npmjs.org/fast-check/-/fast-check-5.0.1.tgz",
+      integrity:
+        "sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==",
+      pureRand: {
+        name: "pure-rand",
+        version: "8.4.2",
+        license: "MIT",
+        resolved: "https://registry.npmjs.org/pure-rand/-/pure-rand-8.4.2.tgz",
+        integrity:
+          "sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==",
+      },
+      archivePolicy:
+        "dev-only property testing; excluded from runtime dependencies, release archive, runtime-only checkout and clean-consumer smoke; no scanner/SBOM/advisory-clean/PKI claim",
+      adr: "docs/decisions/ADR-0012-dev-only-property-and-mutation-testing-tooling.md",
+      evaluationOnly:
+        "Stryker is evaluation-only in SPEC-0206 with no automatic adoption, no mandatory gate and no runtime/archive inclusion",
+    },
   },
 }
 
@@ -146,7 +175,7 @@ export const CHECKS = [
     id: "lib-tests",
     title: "Repository library node:test suite",
     description:
-      "Runs scripts/lib/*.test.mjs, including contract, CLI pilot/CLI, archive/consumer-smoke and check-catalog tests; temporary fixtures only.",
+      "Runs scripts/lib/*.test.mjs, including property-baseline/property-invariants, contract, CLI pilot/CLI, archive/consumer-smoke and check-catalog tests; temporary fixtures only.",
     modality: "model-free",
     argv: ["node", "--test", "scripts/lib/*.test.mjs"],
     profiles: ["full", "ci", "hook"],
