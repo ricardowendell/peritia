@@ -1,9 +1,10 @@
 ---
 id: TASK-231
 title: 'evidence: end-to-end journey, direct-vs-stored equivalence and cost evidence'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T22:12:00Z'
+updated_date: '2026-12-20T02:59:00Z'
 labels:
   - v2
   - architecture
@@ -25,5 +26,5 @@ Origin: #121 slice D (V2.29.0; depends TASK-228 and TASK-230). Add a real model-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 #1 SPEC-0205 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; real journey/equivalence/independent rerun/negative cases and measured cost limits are evidenced truthfully.
+- [x] #1 #1 SPEC-0205 implemented, independently reviewed/approved, declared gates/tests pass and only declared files change; real journey/equivalence/independent rerun/negative cases and measured cost limits are evidenced truthfully.
 <!-- AC:END -->

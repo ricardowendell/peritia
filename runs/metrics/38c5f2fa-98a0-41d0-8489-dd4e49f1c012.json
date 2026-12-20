@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "38c5f2fa-98a0-41d0-8489-dd4e49f1c012",
+  "slug": "SPEC-0205-evidence-end-to-end-journey-direct-vs-stored-equivalence-and-cost",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T02:22:45.590Z",
+      "ended_at": "2026-12-20T02:22:46.706Z",
+      "duration_ms": 1116,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "58e5854f77766c50e1ff6bcbb03ddcf415703a9acf328d2cf75e192dee8aaef6",
+        "head_sha": "1967e901dfe57601c8b084a1c0fdd5ca6224db92",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-20T02:57:21.873Z",
+      "ended_at": "2026-12-20T02:57:21.992Z",
+      "duration_ms": 119,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "58e5854f77766c50e1ff6bcbb03ddcf415703a9acf328d2cf75e192dee8aaef6",
+        "head_sha": "0e3e7b63dcb181c3d20dcb59fe9b09f664ef8d3f",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T02:57:22.258Z",
+      "ended_at": "2026-12-20T02:57:23.632Z",
+      "duration_ms": 1374,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "58e5854f77766c50e1ff6bcbb03ddcf415703a9acf328d2cf75e192dee8aaef6",
+        "head_sha": "0e3e7b63dcb181c3d20dcb59fe9b09f664ef8d3f",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T02:57:23.636Z",
+      "ended_at": "2026-12-20T02:59:17.879Z",
+      "duration_ms": 114243,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "58e5854f77766c50e1ff6bcbb03ddcf415703a9acf328d2cf75e192dee8aaef6",
+        "head_sha": "0e3e7b63dcb181c3d20dcb59fe9b09f664ef8d3f",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T02:57:22.136Z",
+      "ended_at": "2026-12-20T02:59:18.081Z",
+      "duration_ms": 115945,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "58e5854f77766c50e1ff6bcbb03ddcf415703a9acf328d2cf75e192dee8aaef6",
+        "head_sha": "0e3e7b63dcb181c3d20dcb59fe9b09f664ef8d3f",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T02:59:19.071Z",
+      "ended_at": "2026-12-20T02:59:19.834Z",
+      "duration_ms": 763,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "58e5854f77766c50e1ff6bcbb03ddcf415703a9acf328d2cf75e192dee8aaef6",
+        "head_sha": "0e3e7b63dcb181c3d20dcb59fe9b09f664ef8d3f",
+        "policy_hash": "088d4e4b2825d218a794d3f4bc0d36a5d8c566ca63ecb7e10c76cae06f8577e5"
+      }
+    }
+  ]
+}
