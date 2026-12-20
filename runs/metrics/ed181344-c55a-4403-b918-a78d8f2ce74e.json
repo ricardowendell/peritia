@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "ed181344-c55a-4403-b918-a78d8f2ce74e",
+  "slug": "SPEC-0213-linux-ci-platform-coverage",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T17:02:29.780Z",
+      "ended_at": "2026-12-20T17:02:30.942Z",
+      "duration_ms": 1162,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "4ec7f164bfc9baecdbb7bc4cdd93da164240c623960ee08e3450235f11d98541",
+        "head_sha": "05e333382b38a363f632b8e900111379f2b7e351",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-20T17:28:51.179Z",
+      "ended_at": "2026-12-20T17:28:51.289Z",
+      "duration_ms": 110,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "4ec7f164bfc9baecdbb7bc4cdd93da164240c623960ee08e3450235f11d98541",
+        "head_sha": "dfa99c3841d051b0bc7cc4378e957fbc374f2ca2",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T17:28:51.532Z",
+      "ended_at": "2026-12-20T17:28:54.846Z",
+      "duration_ms": 3314,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "4ec7f164bfc9baecdbb7bc4cdd93da164240c623960ee08e3450235f11d98541",
+        "head_sha": "dfa99c3841d051b0bc7cc4378e957fbc374f2ca2",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T17:28:54.849Z",
+      "ended_at": "2026-12-20T17:30:31.719Z",
+      "duration_ms": 96870,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "4ec7f164bfc9baecdbb7bc4cdd93da164240c623960ee08e3450235f11d98541",
+        "head_sha": "dfa99c3841d051b0bc7cc4378e957fbc374f2ca2",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T17:28:51.422Z",
+      "ended_at": "2026-12-20T17:30:31.934Z",
+      "duration_ms": 100512,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "4ec7f164bfc9baecdbb7bc4cdd93da164240c623960ee08e3450235f11d98541",
+        "head_sha": "dfa99c3841d051b0bc7cc4378e957fbc374f2ca2",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T17:30:36.657Z",
+      "ended_at": "2026-12-20T17:30:38.042Z",
+      "duration_ms": 1385,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "4ec7f164bfc9baecdbb7bc4cdd93da164240c623960ee08e3450235f11d98541",
+        "head_sha": "dfa99c3841d051b0bc7cc4378e957fbc374f2ca2",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    }
+  ]
+}
