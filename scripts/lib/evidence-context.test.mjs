@@ -48,6 +48,17 @@ import { queryEvidence } from "./evidence-context.mjs"
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, "../..")
 const CONTEXT_SOURCE = join(REPO, "src", "capabilities", "evidence", "context.ts")
+const CONTEXT_DIR = join(REPO, "src", "capabilities", "evidence", "context")
+const CONTEXT_MODULES = [
+  "analyze.ts",
+  "assess.ts",
+  "contract.ts",
+  "handover.ts",
+  "normalize.ts",
+  "primitives.ts",
+  "projections.ts",
+  "render.ts",
+]
 const CLI_SCRIPT = join(REPO, "scripts", "evidence-context.mjs")
 const WRAPPER = join(REPO, "bin", "peritia.mjs")
 const HEALTHY = JSON.parse(readFileSync(join(REPO, "contracts", "review", "fixtures", "healthy-diff.json"), "utf8"))
@@ -268,23 +279,78 @@ function catalogInput(overrides = {}) {
 }
 
 test("strict TypeScript context contract is static-pure and effect-free", () => {
-  const source = readFileSync(CONTEXT_SOURCE, "utf8")
-  assert.doesNotMatch(source, /^\s*import\b/m)
-  assert.doesNotMatch(source, /^\s*export\s+[^;]*\bfrom\s+["']/m)
-  assert.doesNotMatch(source, /\brequire\s*\(/)
-  assert.doesNotMatch(source, /\bprocess\./)
-  assert.doesNotMatch(source, /\bDate\.now\b|\bnew Date\b/)
-  assert.doesNotMatch(source, /\bMath\.random\b/)
-  assert.doesNotMatch(source, /\bfetch\s*\(/)
-  assert.doesNotMatch(
-    source,
-    /\b(?:readFileSync|writeFileSync|appendFileSync|mkdirSync|rmdirSync|renameSync|unlinkSync|lstatSync|statSync|readdirSync|realpathSync|existsSync|spawnSync|execSync|execFileSync|openSync|createWriteStream|createReadStream|fork)\s*\(/,
+  const barrel = readFileSync(CONTEXT_SOURCE, "utf8")
+  const moduleNames = readdirSync(CONTEXT_DIR).filter((name) => name.endsWith(".ts")).sort()
+  assert.deepEqual(moduleNames, CONTEXT_MODULES)
+  const modules = new Map(
+    CONTEXT_MODULES.map((name) => [name, readFileSync(join(CONTEXT_DIR, name), "utf8")]),
   )
-  assert.doesNotMatch(source, /\b(?:fs|child_process|http|https|net|tls|dgram|os|worker_threads|cluster|timers|vm|crypto)\b/)
-  assert.match(source, /export function projectStatus\(/)
-  assert.match(source, /export function projectExplain\(/)
-  assert.match(source, /export function projectPending\(/)
-  assert.match(source, /export function buildBoundedContext\(/)
+  for (const [name, source] of [["context.ts", barrel], ...modules]) {
+    assert.doesNotMatch(source, /\brequire\s*\(/, name)
+    assert.doesNotMatch(source, /^\s*import\s*\(/m, name)
+    assert.doesNotMatch(source, /^\s*import\s+["']/m, name)
+    assert.doesNotMatch(source, /\bprocess\./, name)
+    assert.doesNotMatch(source, /\bDate\.now\b|\bnew Date\b/, name)
+    assert.doesNotMatch(source, /\bMath\.random\b/, name)
+    assert.doesNotMatch(source, /\bfetch\s*\(/, name)
+    assert.doesNotMatch(
+      source,
+      /\b(?:readFileSync|writeFileSync|appendFileSync|mkdirSync|rmdirSync|renameSync|unlinkSync|lstatSync|statSync|readdirSync|realpathSync|existsSync|spawnSync|execSync|execFileSync|openSync|createWriteStream|createReadStream|fork)\s*\(/,
+      name,
+    )
+    assert.doesNotMatch(source, /\bnode:/, name)
+    assert.doesNotMatch(
+      source,
+      /\b(?:fs|child_process|http|https|net|tls|dgram|os|worker_threads|cluster|timers|vm|crypto)\b/,
+      name,
+    )
+    assert.doesNotMatch(source, /^(?:export\s+)?let\s/m, name)
+    if (name !== "context.ts") {
+      assert.doesNotMatch(
+        source,
+        /^\s*export\s+(?:type\s+)?(?:\{[^}]*\}|\*)\s+from\s+/m,
+        name,
+      )
+    }
+    const specifiers = [...source.matchAll(/\bfrom\s+["']([^"']+)["']/g)].map((match) => match[1])
+    for (const specifier of specifiers) {
+      if (name === "context.ts") {
+        assert.match(specifier, /^\.\/context\/[a-z]+\.ts$/, `barrel export must target a context module: ${specifier}`)
+        assert.ok(
+          CONTEXT_MODULES.includes(specifier.slice("./context/".length)),
+          `barrel exports unknown context module ${specifier}`,
+        )
+      } else {
+        assert.match(specifier, /^\.\/[a-z]+\.ts$/, `${name} import must be a relative context module: ${specifier}`)
+        assert.notEqual(specifier, "./context.ts", `${name} must not import the compatibility barrel`)
+        assert.ok(
+          CONTEXT_MODULES.includes(specifier.slice(2)),
+          `${name} imports unknown context module ${specifier}`,
+        )
+        assert.notEqual(specifier.slice(2), name, `${name} must not import itself`)
+      }
+    }
+  }
+  const projections = modules.get("projections.ts")
+  assert.match(projections, /export function projectStatus\(/)
+  assert.match(projections, /export function projectExplain\(/)
+  assert.match(projections, /export function projectPending\(/)
+  assert.match(projections, /export function projectList\(/)
+  assert.match(projections, /export function projectShow\(/)
+  const render = modules.get("render.ts")
+  assert.match(render, /export function renderContextMarkdown\(/)
+  assert.match(render, /export function renderResult\(/)
+  assert.match(render, /export function exitCodeForResult\(/)
+  const handover = modules.get("handover.ts")
+  assert.match(handover, /export function buildBoundedContext\(/)
+  for (const symbol of [
+    "projectStatus",
+    "projectExplain",
+    "projectPending",
+    "buildBoundedContext",
+  ]) {
+    assert.match(barrel, new RegExp(`\\b${symbol}\\b`))
+  }
   assert.equal(CONTEXT_CONTRACT_VERSION, "1.0.0")
 })
 

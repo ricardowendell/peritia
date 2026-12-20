@@ -200,6 +200,16 @@ function cleanTestEnv() {
 }
 
 test("configured typed invocation executes the real markdown.test.ts under Node 24", () => {
+  const typedFiles = walkFiles(join(REPO, "src"), (file) => file.endsWith(".test.ts")).map(
+    (file) => `src/${file}`,
+  )
+  const expectedTypedTests = [
+    "src/capabilities/evidence/context-decomposition.test.ts",
+    "src/kernel/contracts/markdown.test.ts",
+  ]
+  for (const expected of expectedTypedTests) {
+    assert.ok(typedFiles.includes(expected), `typed discovery must include ${expected}`)
+  }
   const result = spawnSync(process.execPath, ["--test", "src/**/*.test.ts"], {
     cwd: REPO,
     encoding: "utf8",
@@ -208,8 +218,22 @@ test("configured typed invocation executes the real markdown.test.ts under Node 
   const output = `${result.stdout ?? ""}${result.stderr ?? ""}`
   assert.equal(result.status, 0, output)
   assert.match(output, /typed markdown contract: empty and EOF fences keep the body boundary exact/)
-  assert.match(output, /ℹ tests 6\b/)
-  assert.match(output, /ℹ pass 6\b/)
+  assert.equal((output.match(/typed markdown contract:/g) ?? []).length, 6)
+  let discoveredTests = 0
+  for (const file of typedFiles) {
+    const single = spawnSync(process.execPath, ["--test", file], {
+      cwd: REPO,
+      encoding: "utf8",
+      env: cleanTestEnv(),
+    })
+    const singleOutput = `${single.stdout ?? ""}${single.stderr ?? ""}`
+    assert.equal(single.status, 0, singleOutput)
+    const count = singleOutput.match(/ℹ tests (\d+)\b/)
+    assert.ok(count, singleOutput)
+    discoveredTests += Number(count[1])
+  }
+  assert.match(output, new RegExp(`ℹ tests ${discoveredTests}\\b`))
+  assert.match(output, new RegExp(`ℹ pass ${discoveredTests}\\b`))
   assert.match(output, /ℹ fail 0\b/)
 })
 

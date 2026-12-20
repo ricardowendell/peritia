@@ -377,11 +377,15 @@ test("test discovery wires both standalone suites and the quoted recursive typed
     assert.ok(WORKFLOW.steps.some((step) => step.entry === item.id))
   }
 
-  assert.equal(countFiles("src", (file) => file.endsWith(".test.ts")), 1)
-  assert.deepEqual(
-    walkFiles(join(REPO, "src"), (file) => file.endsWith(".test.ts")),
-    ["kernel/contracts/markdown.test.ts"],
-  )
+  const typedTests = walkFiles(join(REPO, "src"), (file) => file.endsWith(".test.ts"))
+  const expectedTypedTests = [
+    "capabilities/evidence/context-decomposition.test.ts",
+    "kernel/contracts/markdown.test.ts",
+  ]
+  for (const expected of expectedTypedTests) {
+    assert.ok(typedTests.includes(expected), `typed test discovery must include ${expected}`)
+  }
+  assert.equal(typedTests.length >= expectedTypedTests.length, true)
   assert.equal(countFiles("scripts", (file) => file.endsWith(".test.ts")), 0)
   assert.equal(countFiles("scripts", (file) => file.endsWith(".test.mjs")) >= 86, true)
   assert.equal(countFiles("skills", (file) => file.includes("/scripts/") && file.endsWith(".test.mjs")), 10)

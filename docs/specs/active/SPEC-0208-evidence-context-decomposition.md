@@ -1,7 +1,7 @@
 ---
 id: SPEC-0208
 title: Evidence context projections and analysis decomposition into typed modules
-status: ready
+status: implemented
 priority: high
 milestone: V2.30.0
 capabilities:
@@ -145,3 +145,84 @@ None.
 - **Approach:** Read the declared sources and current `context.ts`, move code along its existing section seams without semantic edits, keep the barrel export-compatible, verify with model-free differential/behavior tests and the declared gates, record exact evidence/results/limits, update spec Results/status and commit locally without push or tag.
 - **Norms:** Evidence over opinion; preserve compatibility, deterministic output, authority and existing tests; no behavior or boundary weakening; distinguish measured equivalence from unverified claims.
 - **Safeguards:** Never edit files outside the declared list, change behavior/dependencies/policy/schema/CLI/CI, weaken tests, consolidate without proven equivalence, rewrite historical provenance, mutate global state or push/tag; stop and report a blocker rather than bypassing a hard constraint.
+
+## Results
+
+Implemented in this worktree on Node `v24.22.3` / npm `11.19.1` (macOS arm64,
+base `1b9254e`), exactly the 19 declared files changed, no push or tag. Offline
+dependencies were installed with
+`npm ci --ignore-scripts --no-audit --no-fund --offline` (240 packages;
+`node_modules/` ignored, not committed).
+
+- Decomposed the 3,528-line `src/capabilities/evidence/context.ts` (138,709
+  bytes) into the compatibility barrel `context.ts` (62 lines / 1,912 bytes) over
+  eight cohesive strict-erasable pure modules under
+  `src/capabilities/evidence/context/`: `contract.ts` (431), `primitives.ts`
+  (200), `normalize.ts` (143), `assess.ts` (516), `analyze.ts` (945),
+  `projections.ts` (682), `handover.ts` (404), `render.ts` (354). The barrel
+  preserves all 23 runtime exports and all 15 public types (38 total) with the
+  same constants, normalization, diagnostic codes/order, budget/redaction,
+  rendering and exit semantics; module imports are relative-only, acyclic and
+  effect-free (contract -> primitives -> normalize/assess/render -> analyze ->
+  projections -> handover).
+- Added `src/capabilities/evidence/context-decomposition.test.ts` (882 lines,
+  5 typed model-free tests): frozen runtime export/type parity and direct-module
+  identity; direct primitives/normalization/redaction; direct assess/analyze
+  eligibility, reasons and diagnostic ordering; direct projections/rendering
+  determinism and bounded-context budget/truncation/required-unknowns behavior;
+  and source purity/import-graph/acyclic checks. A temporary isolated diff probe
+  compared the previous and rebuilt context on 13 synthetic cases:
+  `differential parity OK: 13/13 cases byte-identical`.
+- Updated only the source-purity assertions in
+  `scripts/lib/evidence-context.test.mjs` and
+  `scripts/lib/evidence-adapter-domains.test.mjs` to read the barrel and all
+  eight modules (relative-only imports, no effects/ambient modules, module
+  responsibilities), keeping every behavioral assertion intact.
+- Updated the two SPEC-0207 typed-discovery guardrails minimally and additively
+  per OB-13: `scripts/lib/typescript-migration-rules.test.mjs` requires both
+  `src/capabilities/evidence/context-decomposition.test.ts` and
+  `src/kernel/contracts/markdown.test.ts` to be present without pinning a fixed
+  count; `scripts/lib/test-integrity.test.mjs` requires both files, proves the
+  real `src/**/*.test.ts` glob still executes `markdown.test.ts`'s six tests,
+  sums discovered per-file tests and requires matching additive `tests`/`pass`
+  totals with `fail 0`.
+- Analyzed `evaluateReceipt()` (now `context/assess.ts`) against review-gate
+  eligibility (`review-gate.ts` / `eligibility.ts`): shared purity,
+  schema-never-uplifts-trust, caller trust/current-fact/freshness and
+  exception-expiry invariants, but different inputs (normalized store
+  projections vs raw packet/findings/verdict), outputs (query state/freshness
+  vs gate decision/disclosures/enforced boundary), reason vocabularies and
+  provenance/coverage rules. Consolidation was not attempted; behavior stays
+  split with the ownership decision recorded in
+  `docs/evals/evidence-context-decomposition.md`.
+- Synced `docs/architecture.md` D3/D8 collapsed nodes/counts/accessible text
+  and `docs/diagrams/README.md` D3/D8 registry rows to the measured worktree:
+  `npx tsc --noEmit` clean; `npm run --silent boundaries` reports **170
+  modules, 553 dependencies cruised, 0 violations / 0 cycles** (161 repository
+  modules including 32 capabilities; 8 Node built-ins + commander; +29 internal
+  capability dependencies from the decomposition, cross-layer counts unchanged).
+  `docs/analysis/architecture/typescript-migration-rules.md` inventory now
+  records 48 typed `src/**/*.ts` files as 46 non-test modules plus 2 typed
+  tests, plus 1 analysis candidate and 13 frozen evaluation-fixture `.ts` files
+  for 62 total `.ts` files, and updated docs/evals counts.
+- Created `docs/evals/evidence-context-decomposition.md` with exact commands,
+  before/after line/module/export/dependency counts, differential/purity/
+  boundary evidence, the `evaluateReceipt()`-versus-review-gate analysis and
+  honest single-host/finite-oracle/unverified-CI limits.
+
+Observed gates: `node --test src/capabilities/evidence/context-decomposition.test.ts`
+(5/5), `node --test src/kernel/contracts/markdown.test.ts` (6/6),
+`node --test "src/**/*.test.ts"` (11/11), `node --test
+scripts/lib/evidence-context.test.mjs` (20/20), `node --test
+scripts/lib/evidence-adapter-domains.test.mjs` (9/9), `node --test
+scripts/lib/evidence-vertical-journey.test.mjs` (4/4), `node --test
+scripts/lib/typescript-migration-rules.test.mjs` (7/7), `node --test
+scripts/lib/test-integrity.test.mjs` (4/4), `node --test
+scripts/lib/*.test.mjs` (733/733), `npm run selftest` (exit 0),
+`npx tsc --noEmit` (exit 0), `npm run --silent boundaries` (170/553, exit 0),
+check-docs-assurance (exit 0), check-capability-transparency (exit 0),
+check-catalog (18 checks, exit 0), check-evidence (exit 0), validate-skills
+(exit 0), eval check (exit 0), check-sensor-parity (2/2, exit 0), final
+spec-check `--base HEAD~1` (exit 0) and `git diff --check` (exit 0). No
+model/network/paid draw, push, tag, task or `.pdlc` edit occurred; only the 19
+declared files changed and the worktree is clean.

@@ -22,8 +22,9 @@ runtime dependency requires an accepted exact-pin ADR; see ADR-0011).
 
 Inventory counts below are a **baseline snapshot** (SPEC-0192, updated for
 SPEC-0193's characterization test/fixture, SPEC-0195's `src/cli/` pilot and the
-SPEC-0198/SPEC-0199 typed activation modules/adapters, and re-observed for
-SPEC-0207's test discovery wiring and first typed test). Additive slices may add
+SPEC-0198/SPEC-0199 typed activation modules/adapters, re-observed for
+SPEC-0207's test discovery wiring and first typed test, and updated for
+SPEC-0208's evidence-context decomposition and second typed test). Additive slices may add
 strict `.ts` modules, test modules, fixtures, boundary rules or ADR-approved
 runtime dependencies; the guardrail test enforces the baseline
 modules/wrappers/debt edges/frozen corpora presence and exact legacy production
@@ -43,18 +44,20 @@ find skills -path '*/scripts/*' -type f | LC_ALL=C sort
 find evals -type f | wc -l
 ```
 
-### Maintained typed modules — 11 SPEC-0192 baseline modules, 39 current
+### Maintained typed modules — 11 SPEC-0192 baseline modules, 48 current
 
 `src/**/*.ts` is the complete `tsconfig.json` include (the only typed tree it
-covers). All 39 current files are strict Node 24 native erasable TypeScript:
-9 under `src/adapters/` (6 activation + 3 evidence), 24 under
+covers). All 48 current files are strict Node 24 native erasable TypeScript:
+9 under `src/adapters/` (6 activation + 3 evidence), 33 under
 `src/capabilities/<capability>/` (the 10 SPEC-0192 capability baseline files
-plus the 10 pure activation modules from SPEC-0198 and 4 later evidence
-modules), 4 under `src/cli/` (SPEC-0195) and 2 under `src/kernel/` (the pure
-contracts parser plus SPEC-0207's first typed test). There are no `.tsx`,
-`.mts` or `.cts` files under `src/`; the single `.test.ts` file there is
-`src/kernel/contracts/markdown.test.ts`, discovered by the configured quoted
-`src/**/*.test.ts` glob.
+plus the 10 pure activation modules from SPEC-0198, 4 later evidence modules,
+the 8 SPEC-0208 project-local context decomposition modules and the SPEC-0208
+typed decomposition test), 4 under `src/cli/` (SPEC-0195) and 2 under
+`src/kernel/` (the pure contracts parser plus SPEC-0207's first typed test).
+There are no `.tsx`, `.mts` or `.cts` files under `src/`; the two
+`.test.ts` files there are `src/capabilities/evidence/context-decomposition.test.ts`
+and `src/kernel/contracts/markdown.test.ts`, discovered by the configured
+quoted `src/**/*.test.ts` glob.
 
 The 11 SPEC-0192 baseline modules remain present (the guardrail test pins this
 subset) together with the additive typed modules:
@@ -69,7 +72,16 @@ src/adapters/activation/state-store.ts
 src/adapters/evidence/filesystem-io.ts
 src/adapters/evidence/git-observation.ts
 src/adapters/evidence/store-io.ts
+src/capabilities/evidence/context-decomposition.test.ts
 src/capabilities/evidence/context.ts
+src/capabilities/evidence/context/analyze.ts
+src/capabilities/evidence/context/assess.ts
+src/capabilities/evidence/context/contract.ts
+src/capabilities/evidence/context/handover.ts
+src/capabilities/evidence/context/normalize.ts
+src/capabilities/evidence/context/primitives.ts
+src/capabilities/evidence/context/projections.ts
+src/capabilities/evidence/context/render.ts
 src/capabilities/evidence/contract.ts
 src/capabilities/evidence/eligibility.ts
 src/capabilities/evidence/implementation-receipt.ts
@@ -97,8 +109,8 @@ src/cli/commands/capabilities.ts
 src/cli/errors.ts
 src/cli/main.ts
 src/cli/registry.ts
-src/kernel/contracts/markdown.ts
 src/kernel/contracts/markdown.test.ts
+src/kernel/contracts/markdown.ts
 ```
 
 Other `.ts` files in the checkout are outside `src/**/*.ts` and outside this
@@ -106,8 +118,8 @@ typed baseline: one analysis candidate
 (`docs/analysis/language-readiness/candidate.ts`, not production code and not
 typechecked by `tsconfig.json`) and 13 frozen evaluation-fixture `.ts` files
 under `evals/bootstrap-project-harness/fixtures/**` and
-`evals/implement-from-prompt/fixtures/**` (53 `.ts` files total in the checkout
-including the 39 under `src/`; dependency-cruiser excludes `/fixtures/` and
+`evals/implement-from-prompt/fixtures/**` (62 `.ts` files total in the checkout
+including the 48 under `src/`; dependency-cruiser excludes `/fixtures/` and
 `/templates/`). 19 production `.mjs` files import or re-export typed modules
 statically by `.ts` extension (the capability/experiment/profile/doctor/review
 scripts plus `scripts/lib/activation-io.mjs`, the other domain libraries and
@@ -182,7 +194,7 @@ result.mjs runcheck.mjs runs.mjs schedule.mjs speccheck.mjs transcript.mjs verdi
 `bin/peritia.mjs` is the thin static CLI entry path over existing legacy
 `scripts/*.mjs` operations, not a business-rule module.
 
-### Test modules — 96 wired `.test.mjs`, 2 frozen fixture `.test.mjs` plus 1 discovered `.test.ts`
+### Test modules — 96 wired `.test.mjs`, 2 frozen fixture `.test.mjs` plus 2 discovered `.test.ts`
 
 | Surface | Count | Discovery |
 | --- | --- | --- |
@@ -191,7 +203,7 @@ result.mjs runcheck.mjs runs.mjs schedule.mjs speccheck.mjs transcript.mjs verdi
 | `scripts/check-staleness.test.mjs` | 1 | `node --test scripts/check-staleness.test.mjs` in package selftest, pre-commit hook, CI validate job and catalog `staleness-tests` (wired by SPEC-0207; previously undiscovered). |
 | `skills/bootstrap-project-harness/scripts/*.test.mjs` | 9 | `node --test skills/bootstrap-project-harness/scripts/*.test.mjs` in selftest/hook/CI and catalog `bootstrap-tests`. |
 | `skills/rust-luminary/scripts/scan.test.mjs` | 1 | `node --test skills/rust-luminary/scripts/scan.test.mjs` in package selftest, pre-commit hook, CI validate job and catalog `rust-luminary-tests` (wired by SPEC-0207; previously undiscovered). |
-| `src/**/*.test.ts` (currently `src/kernel/contracts/markdown.test.ts`) | 1 | Quoted `node --test "src/**/*.test.ts"` in package selftest, pre-commit hook, CI validate job and catalog `typed-tests`; Node 24 expands `**` recursively and strips types natively (SPEC-0207). |
+| `src/**/*.test.ts` (currently `src/capabilities/evidence/context-decomposition.test.ts`, `src/kernel/contracts/markdown.test.ts`) | 2 | Quoted `node --test "src/**/*.test.ts"` in package selftest, pre-commit hook, CI validate job and catalog `typed-tests`; Node 24 expands `**` recursively and strips types natively (SPEC-0207; additive decomposition test SPEC-0208). |
 | **Total wired `.mjs` test modules** | **96** | Every one of these tracked `.test.mjs` suites is matched by a configured package/hook/CI/catalog gate; no gate-tracked standalone test remains unwired. |
 
 `git ls-files '*.test.mjs'` lists **98** tracked files: these 96 wired suites
@@ -231,7 +243,7 @@ remain self-contained: no repository-only imports (`scripts/`, `src/`, `bin/`,
 | `scripts/lib/evals/fixtures/stream.jsonl` | 1 | Frozen event transcript fixture. |
 | Skill baseline fixtures | 6 | `skills/bootstrap-project-harness/scripts/fixtures/*.json`. |
 | Tracked `runs/` records | 252 | Historical pdlc run provenance; never rewritten. |
-| `docs/evals/` files | 196 | 168 markdown evidence pages (including SPEC-0207's `test-integrity.md`) plus 28 other evidence/experiment inputs; historical evidence is provenance (the docs-assurance scope exempts `docs/evals/**`). |
+| `docs/evals/` files | 198 | 170 markdown evidence pages (including SPEC-0207's `test-integrity.md`, SPEC-0208's `evidence-context-decomposition.md` and SPEC-0210's `static-analysis-evaluation.md`) plus 28 other evidence/experiment inputs; historical evidence is provenance (the docs-assurance scope exempts `docs/evals/**`). |
 | `docs/specs/` markdown | 211 | Historical/active specs; durable record, not a typed source tree. |
 | `docs/decisions/` markdown | 14 | 13 ADRs (`ADR-0001`..`ADR-0013`) plus `README.md`; ADR record (supersede with new ADRs, never rewrite accepted history). |
 
@@ -414,9 +426,14 @@ allowlists).
   hook, CI and the catalog (`typed-tests`). The quoting is required so the
   shell hands the recursive pattern to Node; `cat`/package scripts must keep
   the quotes, and the catalog renderer quotes only recursive `**` glob
-  arguments. The first tracked typed test is
-  `src/kernel/contracts/markdown.test.ts`; Node strips erasable types
-  natively with no build/emit step.
+  arguments. The first tracked typed test was
+  `src/kernel/contracts/markdown.test.ts`; SPEC-0208 adds
+  `src/capabilities/evidence/context-decomposition.test.ts` and both are
+  discovered by the same configured quoted glob. Node strips erasable types
+  natively with no build/emit step. The SPEC-0207 typed-discovery guardrails in
+  `scripts/lib/typescript-migration-rules.test.mjs` and
+  `scripts/lib/test-integrity.test.mjs` assert the expected typed test files and
+  additive totals instead of pinning exactly one file/six tests (SPEC-0208).
 - Adding a test suite requires wiring it into package `selftest`, the
   pre-commit hook, the CI workflow and the catalog with matching `argv`,
   `files` and `testGlobs`, keeping existing `.mjs` globs intact and avoiding

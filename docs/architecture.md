@@ -74,15 +74,18 @@ flowchart LR
 
 ## Component architecture (D3)
 
-Actual current component architecture and import direction at commit `6ed3790`,
-with the known legacy/debt exceptions from
+Actual current component architecture and import direction at base commit
+`1b9254e` with the SPEC-0208 evidence-context decomposition, with the known
+legacy/debt exceptions from
 [`docs/evals/architecture-core.md`](evals/architecture-core.md),
 [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) and the current boundary
 config. Solid arrows are current imports or explicit dispatch used by the
 shipped baseline; dashed arrows are known legacy debt to remove in bounded
 migrations or the ADR-0007/ADR-0008 proposed direction, not a pattern to copy.
 Implemented strict-TS pure capability modules live under `src/capabilities/`
-and explicit effect adapters under `src/adapters/activation/` and
+(including the eight pure `src/capabilities/evidence/context/*` modules
+re-exported by the `evidence/context.ts` compatibility barrel) and explicit
+effect adapters under `src/adapters/activation/` and
 `src/adapters/evidence/`; legacy `scripts/lib/*.mjs` paths remain compatibility
 facades or legacy modules. The separate proposed-direction subgraph records only
 remaining bounded migrations; it is not shipped and asserts no orchestration
@@ -92,12 +95,12 @@ the kernel, never the reverse.
 ```mermaid
 %% diagram-id: D3
 flowchart LR
-    subgraph Current["Current baseline (shipped at 6ed3790)"]
+    subgraph Current["Current baseline (SPEC-0208 layout at base 1b9254e)"]
         Bin["bin/peritia.mjs thin launcher<br/>static dispatch plus lazy capability pilot"]
         LegacyScripts["Legacy entry wrappers scripts/*.mjs<br/>CLIs and compatibility entry points"]
         TypedCli["Typed CLI pilot src/cli/*.ts<br/>main, registry, errors, commands/capabilities<br/>Commander capability list|show|doctor only"]
         Commander["Runtime dependency commander@15.1.0<br/>MIT; imported only under src/cli/**"]
-        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,tdd-signature}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
+        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
         LegacyLib["Legacy library and compatibility facades scripts/lib/*.mjs<br/>re-exports, legacy pure domain and effect composition"]
         AdaptersAct["Explicit effect adapters src/adapters/activation/*.ts<br/>executor, filesystem, lock, observation, recovery, state-store"]
         AdaptersEv["Explicit effect adapters src/adapters/evidence/*.ts<br/>git-observation (only child_process), filesystem-io, store-io"]
@@ -137,7 +140,12 @@ known legacy exception debt, explicit wrapper dispatch or the proposed-direction
 subgraph. The proposed-direction subgraph is a direction for bounded migrations
 from `ADR-0007`/`ADR-0008`, not a shipped layout or a big-bang plan. No
 orchestration, policy engine, authority layer or additional runtime dependency
-is present.
+is present. The evidence context barrel `src/capabilities/evidence/context.ts`
+re-exports the eight pure `evidence/context/*` modules
+(`contract`, `primitives`, `normalize`, `assess`, `analyze`, `projections`,
+`handover`, `render`); they import only sibling context modules while
+capabilities keep their relative/kernel/`node:crypto` boundaries, adding no
+layer, behavior, authority or effect.
 
 ## Domain context map (D4)
 
@@ -241,17 +249,19 @@ no approval.
 
 ## Actual dependency view (D8)
 
-Collapsed actual dependency view derived from the committed boundary graph at
-commit `6ed379078e593255fdcb5cb9b0c29647cae989bb` (`6ed3790`) with
+Collapsed actual dependency view derived from the worktree boundary graph on
+base commit `1b9254e` with the SPEC-0208 evidence-context decomposition, using
 `dependency-cruiser@18.9.1` (parser `@swc/core@1.16.31`, config
 `.dependency-cruiser.mjs`, `tsconfig.json`; Node `v24.22.3`). This is a
 hand-maintained collapsed view, not generated output: the reproducible command
 `npm run --silent boundaries` (`depcruise --config .dependency-cruiser.mjs src
-scripts bin skills/*/scripts`) reported **162 modules, 524 dependencies cruised,
-0 violations** and the `no-circular` rule passed. Those 162 modules are 153
-repository modules (1 kernel, 24 capabilities, 9 adapters, 4 CLI, 1 `bin`, 48
+scripts bin skills/*/scripts`) reported **170 modules, 553 dependencies cruised,
+0 violations** and the `no-circular` rule passed. Those 170 modules are 161
+repository modules (1 kernel, 32 capabilities, 9 adapters, 4 CLI, 1 `bin`, 48
 top-level scripts, 35 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node
-built-ins and 1 `commander` module. Solid arrows are observed import/dispatch
+built-ins and 1 `commander` module. The eight new pure
+`src/capabilities/evidence/context/*` modules add 29 internal capability
+dependencies; cross-layer edges are unchanged. Solid arrows are observed import/dispatch
 direction; dashed arrows are the four allowlisted debt edges or the proposed
 remaining-migration direction. Regeneration/update rule: when the import graph
 or `.dependency-cruiser.mjs` changes, re-run `npm run --silent boundaries`,
@@ -261,11 +271,11 @@ registry row, and update the collapsed nodes/edges in the same bounded change.
 ```mermaid
 %% diagram-id: D8
 flowchart LR
-    subgraph Observed["Observed current baseline at commit 6ed3790<br/>162 modules, 524 dependencies cruised, 0 violations, 0 cycles"]
+    subgraph Observed["Observed current baseline at base 1b9254e with SPEC-0208<br/>170 modules, 553 dependencies cruised, 0 violations, 0 cycles"]
         D8Bin["bin/peritia.mjs (1)"]
         D8Cli["src/cli/** (4 TS)<br/>commander confined here"]
         D8Kernel["src/kernel/** (1 TS)<br/>imports no internal module"]
-        D8Caps["src/capabilities/** (24 TS)<br/>evidence, exploration, profiles; node:crypto only"]
+        D8Caps["src/capabilities/** (32 TS)<br/>evidence (incl. context/*), exploration, profiles; node:crypto only"]
         D8Adapters["src/adapters/** (9 TS)<br/>activation/* and evidence/*"]
         D8Scripts["scripts/*.mjs (48 entry CLIs/wrappers)"]
         D8Lib["scripts/lib/*.mjs (35)<br/>legacy pure modules and compatibility facades"]
@@ -296,7 +306,7 @@ flowchart LR
     D8Lib -.->|"proposed bounded migration only"| D8Proposed
 ```
 
-Accessible text equivalent: the observed baseline has 162 modules and 524
+Accessible text equivalent: the observed baseline has 170 modules and 553
 dependencies with no violations or cycles: `bin/peritia.mjs` lazily imports
 `src/cli/**` (one edge) and statically spawns `scripts/*.mjs` entry wrappers
 (dispatch, not an import); `src/cli/**` imports `commander@15.1.0` twice and is
@@ -306,7 +316,10 @@ typed adapters (6), import typed capabilities (7) and the kernel (3); the two
 explicit adapter groups import pure capabilities (20) and the kernel parser (1);
 `src/capabilities/**` imports the kernel parser (1) and only `node:crypto` as a
 built-in; the kernel imports no internal module; the eval lab imports the kernel
-parser (1) and never the reverse. Known allowlisted debt is exactly four edges:
+parser (1) and never the reverse. The SPEC-0208 decomposition splits the
+evidence context barrel into eight pure capability modules with 29 internal
+capability dependency edges; no cross-layer count, boundary rule or cycle
+changed. Known allowlisted debt is exactly four edges:
 `scripts/lib/eval-economics.mjs` -> `evals/cache.mjs` and `evals/runcheck.mjs`,
 `scripts/lib/review-enforcement-e3.mjs` -> `evals/verdict.mjs`, and
 `scripts/lib/implementation-receipt.mjs` ->

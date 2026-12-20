@@ -235,10 +235,45 @@ test("compatibility wrappers are thin exact re-exports and typed domains keep st
   assert.match(fsSource, /from "\.\.\/\.\.\/capabilities\/evidence\/store\.ts"/)
   assert.match(gitSource, /from "\.\/filesystem-io\.ts"/)
 
-  // Query/context rendering stays pure and does not import adapters.
-  const contextSource = read("src/capabilities/evidence/context.ts")
-  assert.doesNotMatch(contextSource, /^import /m)
-  assert.doesNotMatch(contextSource, /adapters\/evidence/)
+  // Query/context rendering stays pure: the compatibility barrel re-exports
+  // only relative context modules, and the modules import only each other and
+  // never adapters, effects, clocks, randomness or package/node built-ins.
+  const contextBarrelSource = read("src/capabilities/evidence/context.ts")
+  const contextModuleNames = readdirSync(join(REPO, "src", "capabilities", "evidence", "context"))
+    .filter((name) => name.endsWith(".ts"))
+    .sort()
+  assert.deepEqual(contextModuleNames, [
+    "analyze.ts",
+    "assess.ts",
+    "contract.ts",
+    "handover.ts",
+    "normalize.ts",
+    "primitives.ts",
+    "projections.ts",
+    "render.ts",
+  ])
+  const contextSources = [
+    ["context.ts", contextBarrelSource],
+    ...contextModuleNames.map((name) => [name, read(`src/capabilities/evidence/context/${name}`)]),
+  ]
+  assert.doesNotMatch(contextBarrelSource, /^import /m)
+  for (const [name, source] of contextSources) {
+    assert.doesNotMatch(source, /adapters\/evidence/, name)
+    assert.doesNotMatch(source, /\b(?:scripts|skills|docs|evals)\//, name)
+    assert.doesNotMatch(source, /\bnode:/, name)
+    assert.doesNotMatch(source, /\brequire\s*\(|\bimport\s*\(/, name)
+    assert.doesNotMatch(source, /\bprocess\.|\bDate\.now\b|\bnew Date\b|\bMath\.random\b|\bfetch\s*\(/, name)
+    assert.doesNotMatch(
+      source,
+      /\b(?:fs|child_process|http|https|net|tls|dgram|os|worker_threads|cluster|timers|vm|crypto)\b/,
+      name,
+    )
+    for (const match of source.matchAll(/\bfrom\s+["']([^"']+)["']/g)) {
+      const specifier = match[1]
+      if (name === "context.ts") assert.match(specifier, /^\.\/context\/[a-z]+\.ts$/, name)
+      else assert.match(specifier, /^\.\/[a-z]+\.ts$/, name)
+    }
+  }
 })
 
 test("filesystem-io bounds reads and symlink targets and classifies containment/symlink/traversal faults", (t) => {
