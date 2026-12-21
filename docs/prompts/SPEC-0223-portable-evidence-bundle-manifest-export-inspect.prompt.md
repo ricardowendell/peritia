@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0223
-spec_sha: 33ae6af8fb06aed140ae929ae978cbbbdc7cb5714ca845806c6535163f3c7359
-contract_sha: 9541ae37addb88df2c44f792b6b04665fdbcf347270757193c0336a133fcac49
+spec_sha: 5eec0b0227343ee0b909a70b6822cf36d85569fd34b4539024b4ffc4c1170a4c
+contract_sha: ac8f1e6b3661ccfa14a35a4c07ffe1afe06b9127d4e6b9d72fc6993903fd1698
 ---
 
 # Implementation Prompt: SPEC-0223 Portable evidence bundle manifest, explicit export and read-only inspection
@@ -94,6 +94,10 @@ contract_sha: 9541ae37addb88df2c44f792b6b04665fdbcf347270757193c0336a133fcac49
 - [write] `scripts/lib/cli.test.mjs` — allowed implementation path.
 - [write] `scripts/lib/release-archive.mjs` — allowed implementation path.
 - [write] `scripts/lib/release-archive.test.mjs` — allowed implementation path.
+- [write] `scripts/lib/evidence-context.test.mjs` — allowed implementation path.
+- [write] `scripts/lib/evidence-contract-typed.test.mjs` — allowed implementation path.
+- [write] `scripts/lib/assurance-domain-typed.test.mjs` — allowed implementation path.
+- [write] `scripts/lib/typescript-migration-rules.test.mjs` — allowed implementation path.
 - [write] `docs/cli.md` — allowed implementation path.
 - [write] `docs/architecture.md` — allowed implementation path.
 - [write] `docs/diagrams/README.md` — allowed implementation path.
