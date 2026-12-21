@@ -93,6 +93,7 @@ export const RUNTIME_SCRIPT_FILES = Object.freeze([
 // intentionally excluded even though they live under scripts/lib/.
 export const RUNTIME_LIBRARY_FILES = Object.freeze([
   "scripts/lib/activation-io.mjs",
+  "scripts/lib/authority-json.mjs",
   "scripts/lib/backlog-tasks.mjs",
   "scripts/lib/decision-frontier.mjs",
   "scripts/lib/decision-integrity.mjs",

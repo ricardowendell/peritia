@@ -9,6 +9,7 @@ import {
   evaluateReviewGate,
   isValidReviewTimestamp,
 } from "./lib/review-gate.mjs"
+import { readAuthorityJsonFile } from "./lib/authority-json.mjs"
 import {
   collectReviewPacket,
   diffFiles,
@@ -29,12 +30,12 @@ const USAGE = `Usage: node scripts/check-review-gate.mjs (--input <fixture.json>
        node scripts/check-review-gate.mjs --enforce --packet <file> --findings <file> --verdict <file>
   --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>
   [--trusted-producer <name@version>]... [--authorized-exception <file>]...
-  [--required-check <id>]... [--now <iso>] [--json]
+  [--required-check <id>]... [--now <iso>] [--semantic-authority <file>] [--json]
        node scripts/check-review-gate.mjs --enforce --stored-packet <run-id>/<artifact-ref>
   [--store-project <dir>] --findings <file> --verdict <file>
   --repo <dir> --base <rev> --head <rev> --spec <repo-relative-path> --checks <descriptor-json>
   [--trusted-producer <name@version>]... [--authorized-exception <file>]...
-  [--required-check <id>]... [--now <iso>] [--json]
+  [--required-check <id>]... [--now <iso>] [--semantic-authority <file>] [--json]
 
 Assessment (default) reads a ReviewPacket, ReviewFindings and ReviewVerdict and
 prints the pure fail-closed ReviewGateDecision. Exit 0 for any valid assessment
@@ -57,6 +58,21 @@ then computes the enforced ReviewGateDecision. Exit 0 only for allow, 1 for
 deny/incomplete/requires_approval, 2 for invalid invocation/read/observation
 error. Embedded --input/gateOptions are never enforcement authority. Never
 writes repository state, merges, pushes, calls a model or opens a network.
+
+--semantic-authority <file> is enforced-only, accepted at most once and
+rejected in assessment mode. The bounded UTF-8 JSON file (<= 1 MiB, depth <=
+32, no duplicate decoded keys) contains exactly subject (reviewed_subject_digest,
+spec_digest, policy_digest), subjectiveCriteria, semanticJudgments and
+evidenceEligibility bound to the freshly observed facts. Deterministic coverage
+requires an explicit check:<id>, predicate:<id> or receipt:<id>#<predicate-id>
+mapping in evidenceEligibility; bare aliases, whole-receipt and
+observation-presence refs are rejected. Semantic support requires an explicit
+semantic:<judgment-id> judgment for that criterion and remains caller-judgment
+disclosure, never deterministic proof. Missing/malformed/stale authority never
+restores permissive coverage; malformed invocation/read/JSON/shape exits 2,
+well-formed non-allow authority produces a named decision and exits 1.
+Caller authority is an accountable assertion, not authentication, relevance
+proof, reviewer independence or merge authority.
 `
 
 function parseArgs(argv) {
@@ -78,6 +94,7 @@ function parseArgs(argv) {
     head: null,
     spec: null,
     checks: null,
+    semanticAuthority: null,
   }
   const single = new Set([
     "--input",
@@ -92,6 +109,7 @@ function parseArgs(argv) {
     "--head",
     "--spec",
     "--checks",
+    "--semantic-authority",
   ])
   const known = new Set([
     "--enforce",
@@ -124,7 +142,9 @@ function parseArgs(argv) {
           ? "storedPacket"
           : arg === "--store-project"
             ? "storeProject"
-            : arg.slice(2)
+            : arg === "--semantic-authority"
+              ? "semanticAuthority"
+              : arg.slice(2)
       if (options[key] !== null) throw new Error(`${arg} specified more than once`)
       options[key] = value
     }
@@ -136,6 +156,7 @@ function parseArgs(argv) {
     ["--spec", options.spec],
     ["--checks", options.checks],
     ["--required-check", options.requiredChecks.length > 0 ? options.requiredChecks[0] : null],
+    ["--semantic-authority", options.semanticAuthority],
   ]
     .filter(([, value]) => value !== null)
     .map(([flag]) => flag)
@@ -211,6 +232,165 @@ async function loadStoredPacket(options, repoRoot = null) {
 
 function readJson(file) {
   return JSON.parse(readFileSync(resolve(file), "utf8"))
+}
+
+const AUTHORITY_SHA256 = /^sha256:[a-f0-9]{64}$/
+const AUTHORITY_CONTROL_CHARACTER = /[\u0000-\u001F\u007F-\u009F]/u
+const AUTHORITY_REFERENCE_COMPONENT = /[\s:#\u0000-\u001F\u007F-\u009F]/u
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value)
+}
+
+function isIdentifierComponent(value) {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    !AUTHORITY_REFERENCE_COMPONENT.test(value) &&
+    !AUTHORITY_CONTROL_CHARACTER.test(value)
+  )
+}
+
+function isNonBlankString(value) {
+  return typeof value === "string" && /\S/u.test(value)
+}
+
+function isDeterministicCoverageReference(value) {
+  if (typeof value !== "string" || value.length === 0 || AUTHORITY_CONTROL_CHARACTER.test(value)) {
+    return false
+  }
+  if (value.startsWith("check:")) return isIdentifierComponent(value.slice("check:".length))
+  if (value.startsWith("predicate:")) return isIdentifierComponent(value.slice("predicate:".length))
+  if (value.startsWith("receipt:")) {
+    const parts = value.slice("receipt:".length).split("#")
+    return (
+      parts.length === 2 &&
+      isIdentifierComponent(parts[0]) &&
+      isIdentifierComponent(parts[1])
+    )
+  }
+  return false
+}
+
+function requireExactKeys(object, expected, label) {
+  for (const key of Object.keys(object)) {
+    if (!expected.includes(key)) throw new Error(`${label} has unknown field ${key}`)
+  }
+  for (const key of expected) {
+    if (!Object.prototype.hasOwnProperty.call(object, key)) {
+      throw new Error(`${label} is missing field ${key}`)
+    }
+  }
+}
+
+function validateSemanticAuthorityShape(value) {
+  if (!isPlainObject(value)) throw new Error("semantic authority must be a JSON object")
+  requireExactKeys(
+    value,
+    ["subject", "subjectiveCriteria", "semanticJudgments", "evidenceEligibility"],
+    "semantic authority",
+  )
+
+  const subject = value.subject
+  if (!isPlainObject(subject)) throw new Error("semantic authority subject must be an object")
+  requireExactKeys(
+    subject,
+    ["reviewed_subject_digest", "spec_digest", "policy_digest"],
+    "semantic authority subject",
+  )
+  for (const field of ["reviewed_subject_digest", "spec_digest", "policy_digest"]) {
+    if (typeof subject[field] !== "string" || !AUTHORITY_SHA256.test(subject[field])) {
+      throw new Error(
+        `semantic authority subject.${field} must be sha256:<64 lowercase hexadecimal characters>`,
+      )
+    }
+  }
+
+  if (!Array.isArray(value.subjectiveCriteria)) {
+    throw new Error("semantic authority subjectiveCriteria must be an array")
+  }
+  const subjective = new Set()
+  for (const [index, entry] of value.subjectiveCriteria.entries()) {
+    if (!isIdentifierComponent(entry)) {
+      throw new Error(
+        `semantic authority subjectiveCriteria[${index}] must be a nonempty identifier without whitespace, ':' or '#'`,
+      )
+    }
+    if (subjective.has(entry)) {
+      throw new Error(`semantic authority has duplicate subjective criterion ${entry}`)
+    }
+    subjective.add(entry)
+  }
+
+  if (!Array.isArray(value.semanticJudgments)) {
+    throw new Error("semantic authority semanticJudgments must be an array")
+  }
+  const judgmentIds = new Set()
+  for (const [index, entry] of value.semanticJudgments.entries()) {
+    if (!isPlainObject(entry)) {
+      throw new Error(`semantic authority semanticJudgments[${index}] must be an object`)
+    }
+    requireExactKeys(entry, ["id", "criterion", "statement"], `semantic authority semanticJudgments[${index}]`)
+    if (!isIdentifierComponent(entry.id)) {
+      throw new Error(
+        `semantic authority semanticJudgments[${index}].id must be a nonempty identifier without whitespace, ':' or '#'`,
+      )
+    }
+    if (!isIdentifierComponent(entry.criterion)) {
+      throw new Error(
+        `semantic authority semanticJudgments[${index}].criterion must be a nonempty identifier without whitespace, ':' or '#'`,
+      )
+    }
+    if (!isNonBlankString(entry.statement)) {
+      throw new Error(`semantic authority semanticJudgments[${index}].statement must be nonblank`)
+    }
+    if (judgmentIds.has(entry.id)) {
+      throw new Error(`semantic authority has duplicate judgment identifier ${entry.id}`)
+    }
+    judgmentIds.add(entry.id)
+  }
+
+  if (!Array.isArray(value.evidenceEligibility)) {
+    throw new Error("semantic authority evidenceEligibility must be an array")
+  }
+  const eligibilityPairs = new Set()
+  for (const [index, entry] of value.evidenceEligibility.entries()) {
+    if (!isPlainObject(entry)) {
+      throw new Error(`semantic authority evidenceEligibility[${index}] must be an object`)
+    }
+    requireExactKeys(
+      entry,
+      ["criterion", "reference"],
+      `semantic authority evidenceEligibility[${index}]`,
+    )
+    if (!isIdentifierComponent(entry.criterion)) {
+      throw new Error(
+        `semantic authority evidenceEligibility[${index}].criterion must be a nonempty identifier without whitespace, ':' or '#'`,
+      )
+    }
+    if (!isDeterministicCoverageReference(entry.reference)) {
+      throw new Error(
+        `semantic authority evidenceEligibility[${index}].reference must be an explicit deterministic check:<id>, predicate:<id> or receipt:<id>#<predicate-id> reference`,
+      )
+    }
+    const pairKey = JSON.stringify([entry.criterion, entry.reference])
+    if (eligibilityPairs.has(pairKey)) {
+      throw new Error(
+        `semantic authority has duplicate evidence eligibility pair for ${entry.criterion} ${entry.reference}`,
+      )
+    }
+    eligibilityPairs.add(pairKey)
+  }
+  return value
+}
+
+function readSemanticAuthority(file) {
+  try {
+    const value = readAuthorityJsonFile(resolve(file))
+    return validateSemanticAuthorityShape(value)
+  } catch (error) {
+    throw new Error(`--semantic-authority: ${error.message}`)
+  }
 }
 
 function readExceptions(files) {
@@ -300,6 +480,12 @@ function printResult(result, json, enforced) {
   process.stdout.write(`decision: ${result.decision}\n`)
   process.stdout.write(`reasons: ${reasonCodes.length ? reasonCodes.join(", ") : "none"}\n`)
   process.stdout.write(`disclosures: ${disclosureCodes.length ? disclosureCodes.join(", ") : "none"}\n`)
+  for (const disclosure of result.disclosures) {
+    if (disclosure.code !== "semantic_support") continue
+    process.stdout.write(
+      `semantic support: ${String(disclosure.criterion)} (${String(disclosure.judgment)}) — ${String(disclosure.label)}\n`,
+    )
+  }
 }
 
 async function main(argv) {
@@ -316,6 +502,10 @@ async function main(argv) {
     const findings = readJson(options.findings)
     const verdict = readJson(options.verdict)
     const authorized = readExceptions(options.authorizedExceptions)
+    const semanticAuthority =
+      options.semanticAuthority !== null
+        ? readSemanticAuthority(options.semanticAuthority)
+        : null
     let observations
     try {
       observations = observeCurrentFacts(options)
@@ -328,6 +518,7 @@ async function main(argv) {
       verdict,
       observations,
       authority: {
+        ...(semanticAuthority ?? {}),
         trustedProducers: [...new Set(options.trustedProducers)],
         authorizedExceptions: authorized,
         requiredChecks: options.requiredChecks,

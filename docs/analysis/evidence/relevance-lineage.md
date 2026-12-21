@@ -101,44 +101,98 @@ Rules:
 The pure assessment gate `evaluateReviewGate` and its 13 frozen fixture outputs
 are unchanged; assessment stays offline/advisory and does not resolve coverage
 refs. `evaluateEnforcedReviewBoundary` resolves
-`findings.criteria_coverage[].evidence_refs` against current observations and
-caller authority:
+`findings.criteria_coverage[].evidence_refs` against fresh observations and
+explicit separately supplied caller authority (`SPEC-0218`, atomic relevance
+and CLI-authority repair).
+
+Accepted coverage reference forms are exact, case-sensitive and explicitly
+prefixed; each component is a nonempty identifier with no whitespace, `:` or
+`#`, and control characters are rejected. Matching is exact without trimming or
+Unicode normalization. Bare aliases, whole-receipt `receipt:<id>`,
+observation-presence `observation:*`, empty components and extra delimiters
+fail closed:
 
 | Ref form | Resolves to | Support |
 | --- | --- | --- |
-| `<check-id>` or `check:<id>` | observed current check definition + observed handover predicate outcome `pass` | deterministic |
-| `predicate:<id>` | observed handover receipt result `pass` | deterministic |
-| `receipt:<receipt-id>#<predicate>` | observed handover receipt result `pass` | deterministic |
-| `receipt:<receipt-id>` | observed handover receipt with non-empty results and every result `pass` (empty/fail/unknown/mixed -> `invalid_coverage_evidence`) | deterministic |
-| `observation:<subject\|spec\|policy_digest\|diff\|checks\|inputs\|receiptHandover>` | present valid current observation (own-key Map lookup; prototype keys such as `constructor`/`toString`/`__proto__` never resolve) | deterministic |
-| `semantic:<judgment-id>` | explicit caller `authority.semanticJudgments` entry for that criterion | semantic |
-| anything else | nothing observed | unknown |
+| `check:<id>` | observed current check definition + observed handover predicate outcome | deterministic (requires matching `evidenceEligibility` for that criterion and literal ref; pass only, unless a matching authorized exception waives that failed predicate) |
+| `predicate:<id>` | observed handover receipt result | deterministic (same explicit eligibility requirement) |
+| `receipt:<receipt-id>#<predicate-id>` | unique observed handover receipt result | deterministic (same explicit eligibility requirement) |
+| `semantic:<judgment-id>` | explicit caller `semanticJudgments` entry whose `criterion` matches | semantic caller judgment, never deterministic proof |
+| anything else (bare alias, `receipt:<id>`, `observation:*`, empty/extra delimiters) | rejected: `invalid_coverage_evidence_reference` | not support |
 
-- `authority.semanticJudgments` entries require `id`, `criterion` in the
-  observed spec, and `statement`/`rationale`; `authority.subjectiveCriteria`
-  declares subjective AC ids. A semantic-only satisfied criterion must be
-  declared subjective, otherwise it denies with
-  `semantic_support_not_subjective`; malformed authority fails
+- Caller authority must include the strict bound `subject`
+  (`reviewed_subject_digest`, `spec_digest`, `policy_digest`),
+  `subjectiveCriteria`, `semanticJudgments` and `evidenceEligibility`. A stale
+  subject/spec/policy binding denies (`stale_authority_binding`); missing
+  authority never restores permissive coverage. The optional CLI
+  `--semantic-authority <file>` is enforced-only, supplied separately from
+  packet/findings/verdict/stored artifacts, bounded to 1 MiB UTF-8, JSON depth
+  32, duplicate-decoded-key-safe parsing and strict schemas; malformed
+  invocation/read/JSON/shape exits 2 while well-formed unknown criteria,
+  identities, stale bindings or other enforcement failures produce named
+  non-allow decisions and exit 1. Existing separately supplied trusted
+  producers, exceptions, required checks and time are not overridden by the
+  file.
+- `evidenceEligibility` entries contain only a `criterion` and a deterministic
+  `reference` (`check:`, `predicate:` or `receipt:<id>#<predicate-id>`); the
+  exact literal reference must appear in caller eligibility and coverage for
+  that criterion. Every referenced item must be authorized and resolve; another
+  valid reference cannot mask an invalid or ineligible one. Missing or
+  mismatched eligibility denies (`unauthorized_coverage_evidence`), unknown
+  observed identities remain incomplete/unresolved
+  (`unresolved_evidence_eligibility` / `unresolved_coverage_evidence`), and
+  duplicate observed receipt or predicate identities fail closed
+  (`ambiguous_observed_identity`) rather than resolving by first match or map
+  overwrite. Eligibility entries are checked against freshly observed criteria
+  and identities; unknown criteria fail closed.
+- `semanticJudgments` entries require exact nonempty identifier `id`,
+  `criterion` in the observed spec and nonblank `statement`; legacy aliases
+  (`reason`, `rationale`, judgment-level `subjective`) and extra keys are
+  rejected. `subjectiveCriteria` declares subjective AC ids and duplicate
+  entries are rejected. Semantic-only satisfied coverage requires the criterion
+  to be declared subjective, otherwise it denies
+  (`semantic_support_not_subjective`); malformed authority fails
   `invalid_semantic_judgment`/`invalid_criterion_authority`; missing or
-  mismatched judgment fails `unresolved_semantic_judgment`.
-- Missing refs (`[]`) or no support yields `incomplete` with
-  `missing_coverage_evidence`; unresolved deterministic refs yield `incomplete`
-  with `unresolved_coverage_evidence` and a `coverage_support_unknown`
-  disclosure; a resolved non-passing deterministic result yields
-  `invalid_coverage_evidence` (incomplete) unless that predicate has a matching
-  authorized caller exception.
-- Disclosures record resolved support type per criterion
-  (`coverage_support` with `deterministic`, `semantic` or `mixed`;
-  `semantic_support` labels explicit judgment as not deterministic proof).
+  mismatched judgment fails `unresolved_semantic_judgment`. An ineligible green
+  deterministic reference cannot turn semantic-only coverage into accepted
+  mixed support or bypass the subjective-criterion requirement.
+- Satisfied coverage with omitted or empty `evidence_refs` cannot yield `allow`
+  in current enforcement (`missing_coverage_evidence` for both; legacy omitted
+  refs remain readable with the `coverage_evidence_unresolved` disclosure
+  limit). Offline assessment and historical artifact readability are unchanged.
+  Unresolved deterministic refs yield `incomplete` with
+  `unresolved_coverage_evidence` and a `coverage_support_unknown` disclosure; a
+  resolved non-passing deterministic result yields `invalid_coverage_evidence`
+  (incomplete) unless that predicate has a matching authorized caller
+  exception. Existing failing checks, stale observations, semantic rejections
+  and exception rules retain fail-closed behavior.
+- Disclosures retain per-criterion support type (`coverage_support` with
+  `deterministic`, `semantic` or `mixed`; `semantic_support` labels explicit
+  judgment as not deterministic proof). JSON output retains the semantic
+  judgment disclosure; enforced text output identifies semantic support as
+  judgment, not proof. Direct and wrapper CLI modes deliver the same separately
+  supplied approved authority; the frozen wrapper `review gate --help` output
+  and `cli-contract-v1` fixture are unchanged because the wrapper forwards argv
+  unchanged and direct CLI help/docs document the new option.
+- Caller eligibility and judgments are accountable assertions: they are
+  separate from packet, findings, verdict, stored artifact and receipt claims,
+  and do not prove relevance, authenticate identity, establish reviewer
+  independence or grant merge authority. Changed bindings require caller and
+  reviewer reassessment; the human reviewer independently evaluates mappings
+  and judgments.
 - Criterion/finding relationships are checked: coverage `finding_ids` must exist
   and their `criterion_refs` must reference that criterion
   (`coverage_finding_mismatch`), a satisfied criterion cannot have a blocking
   finding (`coverage_contradicts_finding`), and violated coverage keeps its
   blocking-finding requirement.
-- Legacy advisory coverage entries with no `evidence_refs` property remain
-  accepted in enforced mode with a `coverage_evidence_unresolved` disclosure
-  limit. This preserves pre-SPEC-0174 collector output and frozen E3 behavior
-  instead of pretending the refs were resolved.
+
+Compatibility boundary: the strict authority and relevance contract applies
+only to current enforcement. Assessment-mode parsing (`JSON.parse`), frozen
+review fixtures, stored historical artifacts and the `1.0.0` schema versions are
+unchanged. Existing enforced callers without the bound authority or explicit
+eligibility now receive named non-allow decisions (never a compatibility
+fallback); declared enforced tests were updated deliberately to bind subject
+digests, use explicit reference forms and supply exact eligibility mappings.
 
 ## Schema/runtime structural parity
 

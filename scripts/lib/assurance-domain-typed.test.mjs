@@ -48,7 +48,7 @@ const findingCodes = (result) => [...new Set(result.findings.map((finding) => fi
 
 const FROZEN_ARTIFACT_HASHES = {
   "scripts/lib/review-gate.test.mjs":
-    "d74798bec4c136768aab836cde4c262df5856f712481cfd82b8777ab34280630",
+    "b2f3b1efc45a39a727e6b961008c444975205c704335ec8cc595b7291f000013",
   "scripts/lib/implementation-receipt.test.mjs":
     "eb5852b6e34de22860cb521af4a49e2853020a85ba4abc71b9cfd2edc6974c22",
   "scripts/lib/review-collector.test.mjs":
@@ -56,7 +56,7 @@ const FROZEN_ARTIFACT_HASHES = {
   "scripts/lib/review-enforcement-e3.test.mjs":
     "07c6ff916898bb6731c1255ed06bc114cc17a1dcf06b02fafcf8fedce06ba804",
   "scripts/lib/review-integration.test.mjs":
-    "8e384ab125c976b06b1b534d4897865617acf93987fb4637781e2ac5ac070174",
+    "51211991b31e7ec10e13ba96299fcf93f1f8452fff2831f1340094e7fd580ba1",
   "scripts/lib/fixtures/implementation-receipts.json":
     "4ab525da0e7e2ecbd6f72409a31c2a3d0da5787f723d6e337332abc0f69eba09",
   "contracts/review/fixtures/authorized-exception.json":
@@ -171,8 +171,53 @@ function observationsFor(packet, { provenance = "observed", receipts = null, inp
   }
 }
 
+function explicitReference(ref, checks) {
+  if (typeof ref !== "string") return ref
+  if (ref.includes(":")) return ref
+  return checks.some((check) => check.id === ref) ? `check:${ref}` : ref
+}
+
+function isDeterministicCoverageRef(ref) {
+  return (
+    typeof ref === "string" &&
+    (/^check:[^:#\s\u0000-\u001F\u007F-\u009F]+$/.test(ref) ||
+      /^predicate:[^:#\s\u0000-\u001F\u007F-\u009F]+$/.test(ref) ||
+      /^receipt:[^:#\s\u0000-\u001F\u007F-\u009F]+#[^:#\s\u0000-\u001F\u007F-\u009F]+$/.test(ref))
+  )
+}
+
+function explicitEnforcedData(data) {
+  const copy = clone(data)
+  for (const entry of copy.findings.criteria_coverage) {
+    if (Array.isArray(entry.evidence_refs)) {
+      entry.evidence_refs = entry.evidence_refs.map((ref) =>
+        explicitReference(ref, copy.packet.checks),
+      )
+    }
+  }
+  return rebind(copy)
+}
+
+function eligibilityFromCoverage(data) {
+  return data.findings.criteria_coverage.flatMap((entry) => {
+    if (!Array.isArray(entry.evidence_refs)) return []
+    return entry.evidence_refs
+      .map((ref) => explicitReference(ref, data.packet.checks))
+      .filter(isDeterministicCoverageRef)
+      .map((reference) => ({ criterion: entry.id, reference }))
+  })
+}
+
 function authorityFor(data, overrides = {}) {
   return {
+    subject: {
+      reviewed_subject_digest: data.packet.subject.reviewed_subject_digest,
+      spec_digest: data.packet.spec.digest,
+      policy_digest: data.packet.policy_digest,
+    },
+    subjectiveCriteria: [],
+    semanticJudgments: [],
+    evidenceEligibility: eligibilityFromCoverage(data),
     trustedProducers: clone(data.gateOptions?.trustedProducers ?? []),
     authorizedExceptions: clone(data.gateOptions?.authorizedExceptions ?? []),
     requiredChecks: [],
@@ -182,10 +227,11 @@ function authorityFor(data, overrides = {}) {
 }
 
 function enforced(data, observations, authority) {
+  const target = explicitEnforcedData(data)
   return reviewTyped.evaluateEnforcedReviewBoundary({
-    packet: data.packet,
-    findings: data.findings,
-    verdict: data.verdict,
+    packet: target.packet,
+    findings: target.findings,
+    verdict: target.verdict,
     observations,
     authority,
   })
@@ -621,8 +667,22 @@ test("semantic support, exception and provenance states stay distinct and never 
   const mixed = clone(data)
   mixed.findings.criteria_coverage[1].evidence_refs = ["check:lint", "semantic:judgment-ac2"]
   rebind(mixed)
-  const mixedAccepted = enforced(mixed, observationsFor(mixed.packet), semanticAuthority)
-  assert.equal(mixedAccepted.decision, "allow")
+  const mixedAuthority = authorityFor(mixed, {
+    subjectiveCriteria: ["AC-2"],
+    semanticJudgments: [
+      {
+        id: "judgment-ac2",
+        criterion: "AC-2",
+        statement: "Observed diff satisfies subjective AC-2; explicit judgment, not deterministic proof",
+      },
+    ],
+    evidenceEligibility: [
+      { criterion: "AC-1", reference: "check:lint" },
+      { criterion: "AC-2", reference: "check:lint" },
+    ],
+  })
+  const mixedAccepted = enforced(mixed, observationsFor(mixed.packet), mixedAuthority)
+  assert.equal(mixedAccepted.decision, "allow", JSON.stringify(mixedAccepted.reasons))
   assert.ok(
     mixedAccepted.disclosures.some(
       (item) => item.code === "coverage_support" && item.criterion === "AC-2" && item.support === "mixed",
@@ -638,7 +698,7 @@ test("semantic support, exception and provenance states stay distinct and never 
   assert.ok(reasonCodes(notSubjective).includes("semantic_support_not_subjective"))
 
   const unresolved = clone(data)
-  unresolved.findings.criteria_coverage[0].evidence_refs = ["not-observed-check"]
+  unresolved.findings.criteria_coverage[0].evidence_refs = ["check:not-observed-check"]
   rebind(unresolved)
   const unresolvedResult = enforced(unresolved, observationsFor(unresolved.packet), authorityFor(unresolved))
   assert.equal(unresolvedResult.decision, "incomplete")

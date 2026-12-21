@@ -240,11 +240,16 @@ function buildPacketBundle(fixture, checks, { mutatePacket } = {}) {
   const packet = collected.packet
   if (mutatePacket) mutatePacket(packet)
   const digest = packetDigest(packet)
+  const coverageReference = `check:${checks[0].id}`
   const findings = {
     schema_version: "1.0.0",
     packet_digest: digest,
     findings: [],
-    criteria_coverage: packet.spec.criteria.map((criterion) => ({ id: criterion.id, status: "satisfied" })),
+    criteria_coverage: packet.spec.criteria.map((criterion) => ({
+      id: criterion.id,
+      status: "satisfied",
+      evidence_refs: [coverageReference],
+    })),
   }
   findings.findings_digest = findingsDigest(findings)
   const verdict = {
@@ -254,15 +259,30 @@ function buildPacketBundle(fixture, checks, { mutatePacket } = {}) {
     semantic: "APPROVE",
     rationale: "test",
   }
+  const authority = {
+    subject: {
+      reviewed_subject_digest: packet.subject.reviewed_subject_digest,
+      spec_digest: packet.spec.digest,
+      policy_digest: packet.policy_digest,
+    },
+    subjectiveCriteria: [],
+    semanticJudgments: [],
+    evidenceEligibility: packet.spec.criteria.map((criterion) => ({
+      criterion: criterion.id,
+      reference: coverageReference,
+    })),
+  }
   bundleSequence += 1
   const prefix = `bundle-${bundleSequence}`
   return {
     packet,
     findings,
     verdict,
+    authority,
     packetFile: writeJsonFile(join(fixture.temp, `${prefix}-packet.json`), packet),
     findingsFile: writeJsonFile(join(fixture.temp, `${prefix}-findings.json`), findings),
     verdictFile: writeJsonFile(join(fixture.temp, `${prefix}-verdict.json`), verdict),
+    authorityFile: writeJsonFile(join(fixture.temp, `${prefix}-authority.json`), authority),
   }
 }
 
@@ -270,7 +290,8 @@ function checksFileFor(fixture, descriptors, name = "checks.json") {
   return writeJsonFile(join(fixture.temp, name), descriptors)
 }
 
-function enforcedArgs(fixture, bundle, checksFile, extra = []) {
+function enforcedArgs(fixture, bundle, checksFile, extra = [], { includeAuthority = true } = {}) {
+  const hasAuthorityOverride = extra.includes("--semantic-authority")
   return [
     "--enforce",
     "--packet", bundle.packetFile,
@@ -282,6 +303,7 @@ function enforcedArgs(fixture, bundle, checksFile, extra = []) {
     "--spec", fixture.specPath,
     "--checks", checksFile,
     "--trusted-producer", COLLECTOR_PRODUCER,
+    ...(includeAuthority && !hasAuthorityOverride ? ["--semantic-authority", bundle.authorityFile] : []),
     "--json",
     ...extra,
   ]
@@ -505,6 +527,273 @@ test("enforced gate CLI rejects frozen fixture packets as current authorization"
     assert.equal(result.decision, "deny")
     assert.ok(reasonCodes(result).includes("stale_subject"))
     assert.ok(reasonCodes(result).includes("stale_spec"))
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+function assertCliParity(wrapper, direct, label) {
+  assert.equal(wrapper.status, direct.status, `${label}: status (${wrapper.stderr} | ${direct.stderr})`)
+  assert.equal(wrapper.stdout, direct.stdout, `${label}: stdout`)
+  assert.equal(wrapper.stderr, direct.stderr, `${label}: stderr`)
+}
+
+test("enforced CLI and wrapper deliver semantic authority, disclose judgment-not-proof text and reject malformed/unauthorized authority", () => {
+  const fixture = makeEnforcedRepo()
+  try {
+    const directHelp = spawnSync(process.execPath, [CLI, "--help"], { encoding: "utf8" })
+    assert.equal(directHelp.status, 0, directHelp.stderr)
+    assert.match(directHelp.stdout, /--semantic-authority <file>/)
+    const wrapperHelp = runGateWrapper(["--help"])
+    assert.equal(wrapperHelp.status, 0, wrapperHelp.stderr)
+    assert.doesNotMatch(wrapperHelp.stdout, /--semantic-authority/)
+
+    const checks = [checkDescriptor("lint")]
+    const checksFile = checksFileFor(fixture, checks, "checks-authority.json")
+    const bundle = buildPacketBundle(fixture, checks)
+
+    const semanticFindings = JSON.parse(JSON.stringify(bundle.findings))
+    semanticFindings.criteria_coverage[1] = {
+      id: "AC-2",
+      status: "satisfied",
+      evidence_refs: ["semantic:judgment-ac2"],
+    }
+    semanticFindings.findings_digest = findingsDigest(semanticFindings)
+    const semanticVerdict = {
+      ...bundle.verdict,
+      findings_digest: semanticFindings.findings_digest,
+    }
+    const semanticFindingsFile = writeJsonFile(join(fixture.temp, "semantic-findings.json"), semanticFindings)
+    const semanticVerdictFile = writeJsonFile(join(fixture.temp, "semantic-verdict.json"), semanticVerdict)
+    const semanticAuthority = {
+      ...bundle.authority,
+      subjectiveCriteria: ["AC-2"],
+      semanticJudgments: [
+        {
+          id: "judgment-ac2",
+          criterion: "AC-2",
+          statement: "Caller semantic judgment for AC-2; judgment is not deterministic proof.",
+        },
+      ],
+      evidenceEligibility: [{ criterion: "AC-1", reference: "check:lint" }],
+    }
+    const semanticAuthorityFile = writeJsonFile(join(fixture.temp, "semantic-authority.json"), semanticAuthority)
+    const semanticBundle = {
+      ...bundle,
+      findingsFile: semanticFindingsFile,
+      verdictFile: semanticVerdictFile,
+      authorityFile: semanticAuthorityFile,
+    }
+    const semanticArgs = enforcedArgs(fixture, semanticBundle, checksFile)
+    const semanticDirect = runGate(semanticArgs)
+    assert.equal(semanticDirect.status, 0, `${semanticDirect.stdout}\n${semanticDirect.stderr}`)
+    const semanticResult = JSON.parse(semanticDirect.stdout)
+    assert.equal(semanticResult.decision, "allow", JSON.stringify(semanticResult.reasons))
+    const semanticDisclosure = semanticResult.disclosures.find(
+      (item) => item.code === "semantic_support" && item.criterion === "AC-2",
+    )
+    assert.equal(semanticDisclosure.label, "semantic judgment, not deterministic proof")
+    const semanticWrapper = runGateWrapper(semanticArgs)
+    assertCliParity(semanticWrapper, semanticDirect, "semantic authority direct/wrapper")
+    const semanticHuman = runGateWrapper(semanticArgs.filter((arg) => arg !== "--json"))
+    assert.equal(semanticHuman.status, 0, semanticHuman.stderr)
+    assert.match(semanticHuman.stdout, /^mode: enforced\ndecision: allow/m)
+    assert.match(semanticHuman.stdout, /semantic support: AC-2 \(judgment-ac2\) — semantic judgment, not deterministic proof/)
+
+    const missingAuthorityArgs = enforcedArgs(fixture, bundle, checksFile, [], { includeAuthority: false })
+    const missingDirect = runGate(missingAuthorityArgs)
+    assert.equal(missingDirect.status, 1, `${missingDirect.stdout}\n${missingDirect.stderr}`)
+    const missingResult = JSON.parse(missingDirect.stdout)
+    assert.notEqual(missingResult.decision, "allow")
+    assert.ok(reasonCodes(missingResult).includes("missing_authority"))
+    assertCliParity(runGateWrapper(missingAuthorityArgs), missingDirect, "missing authority parity")
+
+    const duplicateOption = enforcedArgs(fixture, bundle, checksFile, [
+      "--semantic-authority", semanticAuthorityFile,
+      "--semantic-authority", semanticAuthorityFile,
+    ])
+    assert.equal(runGate(duplicateOption).status, 2)
+    const assessmentOption = runGate([
+      "--input", join(FIXTURES, "healthy-diff.json"),
+      "--semantic-authority", semanticAuthorityFile,
+    ])
+    assert.equal(assessmentOption.status, 2)
+    assert.match(assessmentOption.stderr, /requires --enforce/)
+    const missingFile = enforcedArgs(fixture, bundle, checksFile, [
+      "--semantic-authority", join(fixture.temp, "not-there.json"),
+    ])
+    assert.equal(runGate(missingFile).status, 2)
+
+    const writeRawAuthority = (name, content) => {
+      const path = join(fixture.temp, name)
+      writeFileSync(path, content)
+      return path
+    }
+    const duplicateKeyFile = writeRawAuthority(
+      "duplicate-key.json",
+      `{"subject":${JSON.stringify(bundle.authority.subject)},"subject":${JSON.stringify(bundle.authority.subject)},"subjectiveCriteria":[],"semanticJudgments":[],"evidenceEligibility":[]}`,
+    )
+    const malformedJsonFile = writeRawAuthority("malformed.json", "{not-json")
+    const invalidUtf8File = join(fixture.temp, "invalid-utf8.json")
+    writeFileSync(invalidUtf8File, Buffer.from([0x7b, 0x22, 0x61, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d]))
+    const overLimitFile = writeRawAuthority(
+      "over-limit.json",
+      `{"pad":"${"a".repeat(1024 * 1024)}"}`,
+    )
+    const depth33File = writeRawAuthority(
+      "depth33.json",
+      `${'{"a":'.repeat(33)}1${"}".repeat(33)}`,
+    )
+    const shapeFailures = [
+      ["extra-key.json", { ...bundle.authority, extra: true }],
+      ["missing-statement.json", { ...bundle.authority, semanticJudgments: [{ id: "j", criterion: "AC-2" }] }],
+      [
+        "legacy-judgment.json",
+        {
+          ...bundle.authority,
+          semanticJudgments: [{ id: "j", criterion: "AC-2", statement: "ok", reason: "legacy" }],
+        },
+      ],
+      [
+        "duplicate-judgment.json",
+        {
+          ...bundle.authority,
+          semanticJudgments: [
+            { id: "j", criterion: "AC-2", statement: "one" },
+            { id: "j", criterion: "AC-2", statement: "two" },
+          ],
+        },
+      ],
+      [
+        "duplicate-subjective.json",
+        { ...bundle.authority, subjectiveCriteria: ["AC-1", "AC-1"] },
+      ],
+      [
+        "duplicate-eligibility.json",
+        {
+          ...bundle.authority,
+          evidenceEligibility: [
+            { criterion: "AC-1", reference: "check:lint" },
+            { criterion: "AC-1", reference: "check:lint" },
+          ],
+        },
+      ],
+      [
+        "bare-alias-eligibility.json",
+        { ...bundle.authority, evidenceEligibility: [{ criterion: "AC-1", reference: "lint" }] },
+      ],
+      [
+        "semantic-eligibility.json",
+        {
+          ...bundle.authority,
+          evidenceEligibility: [{ criterion: "AC-1", reference: "semantic:judgment-ac2" }],
+        },
+      ],
+    ]
+    const malformedFiles = [
+      duplicateKeyFile,
+      malformedJsonFile,
+      invalidUtf8File,
+      overLimitFile,
+      depth33File,
+      ...shapeFailures.map(([name, value]) =>
+        writeJsonFile(join(fixture.temp, name), value),
+      ),
+    ]
+    for (const file of malformedFiles) {
+      const result = runGate(enforcedArgs(fixture, bundle, checksFile, ["--semantic-authority", file]))
+      assert.equal(result.status, 2, `${file}: ${result.stdout}\n${result.stderr}`)
+    }
+    assertCliParity(
+      runGateWrapper(enforcedArgs(fixture, bundle, checksFile, ["--semantic-authority", duplicateKeyFile])),
+      runGate(enforcedArgs(fixture, bundle, checksFile, ["--semantic-authority", duplicateKeyFile])),
+      "malformed authority wrapper parity",
+    )
+
+    const staleAuthorityFile = writeJsonFile(join(fixture.temp, "stale-authority.json"), {
+      ...bundle.authority,
+      subject: {
+        ...bundle.authority.subject,
+        spec_digest: `sha256:${"0".repeat(64)}`,
+      },
+    })
+    const staleResult = runGate(
+      enforcedArgs(fixture, bundle, checksFile, ["--semantic-authority", staleAuthorityFile]),
+    )
+    assert.equal(staleResult.status, 1, `${staleResult.stdout}\n${staleResult.stderr}`)
+    const staleParsed = JSON.parse(staleResult.stdout)
+    assert.equal(staleParsed.decision, "deny")
+    assert.ok(reasonCodes(staleParsed).includes("stale_authority_binding"))
+
+    const unknownCriterionFile = writeJsonFile(join(fixture.temp, "unknown-criterion.json"), {
+      ...bundle.authority,
+      evidenceEligibility: [{ criterion: "AC-9", reference: "check:lint" }],
+    })
+    const unknownCriterion = runGate(
+      enforcedArgs(fixture, bundle, checksFile, ["--semantic-authority", unknownCriterionFile]),
+    )
+    assert.equal(unknownCriterion.status, 1, `${unknownCriterion.stdout}\n${unknownCriterion.stderr}`)
+    const unknownCriterionParsed = JSON.parse(unknownCriterion.stdout)
+    assert.notEqual(unknownCriterionParsed.decision, "allow")
+    assert.ok(reasonCodes(unknownCriterionParsed).includes("invalid_evidence_eligibility"))
+
+    const unknownIdentityFile = writeJsonFile(join(fixture.temp, "unknown-identity.json"), {
+      ...bundle.authority,
+      evidenceEligibility: [
+        { criterion: "AC-1", reference: "check:lint" },
+        { criterion: "AC-2", reference: "check:not-observed" },
+      ],
+    })
+    const unknownIdentity = runGate(
+      enforcedArgs(fixture, bundle, checksFile, ["--semantic-authority", unknownIdentityFile]),
+    )
+    assert.equal(unknownIdentity.status, 1, `${unknownIdentity.stdout}\n${unknownIdentity.stderr}`)
+    const unknownIdentityParsed = JSON.parse(unknownIdentity.stdout)
+    assert.notEqual(unknownIdentityParsed.decision, "allow")
+    assert.ok(reasonCodes(unknownIdentityParsed).includes("unresolved_evidence_eligibility"))
+
+    const wrongCriterionFile = writeJsonFile(join(fixture.temp, "wrong-criterion.json"), {
+      ...bundle.authority,
+      evidenceEligibility: [{ criterion: "AC-2", reference: "check:lint" }],
+    })
+    const wrongCriterion = runGate(
+      enforcedArgs(fixture, bundle, checksFile, ["--semantic-authority", wrongCriterionFile]),
+    )
+    assert.equal(wrongCriterion.status, 1, `${wrongCriterion.stdout}\n${wrongCriterion.stderr}`)
+    const wrongCriterionParsed = JSON.parse(wrongCriterion.stdout)
+    assert.equal(wrongCriterionParsed.decision, "deny")
+    assert.ok(reasonCodes(wrongCriterionParsed).includes("unauthorized_coverage_evidence"))
+
+    const bareFindings = JSON.parse(JSON.stringify(bundle.findings))
+    for (const entry of bareFindings.criteria_coverage) entry.evidence_refs = ["lint"]
+    bareFindings.findings_digest = findingsDigest(bareFindings)
+    const bareVerdict = { ...bundle.verdict, findings_digest: bareFindings.findings_digest }
+    const bareBundle = {
+      ...bundle,
+      findingsFile: writeJsonFile(join(fixture.temp, "bare-findings.json"), bareFindings),
+      verdictFile: writeJsonFile(join(fixture.temp, "bare-verdict.json"), bareVerdict),
+    }
+    const bareArgs = enforcedArgs(fixture, bareBundle, checksFile)
+    const bareDirect = runGate(bareArgs)
+    assert.equal(bareDirect.status, 1, `${bareDirect.stdout}\n${bareDirect.stderr}`)
+    const bareParsed = JSON.parse(bareDirect.stdout)
+    assert.notEqual(bareParsed.decision, "allow")
+    assert.ok(reasonCodes(bareParsed).includes("invalid_coverage_evidence_reference"))
+    assertCliParity(runGateWrapper(bareArgs), bareDirect, "bare alias wrapper parity")
+
+    const embedded = buildPacketBundle(fixture, checks, {
+      mutatePacket(packet) {
+        packet.gateOptions = {
+          trustedProducers: [COLLECTOR_PRODUCER],
+          evidenceEligibility: bundle.authority.evidenceEligibility,
+        }
+      },
+    })
+    const embeddedResult = runGate(enforcedArgs(fixture, embedded, checksFile))
+    assert.equal(embeddedResult.status, 1, `${embeddedResult.stdout}\n${embeddedResult.stderr}`)
+    const embeddedParsed = JSON.parse(embeddedResult.stdout)
+    assert.equal(embeddedParsed.decision, "deny")
+    assert.ok(reasonCodes(embeddedParsed).includes("invalid_packet"))
   } finally {
     rmSync(fixture.temp, { recursive: true, force: true })
   }

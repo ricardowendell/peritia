@@ -1,7 +1,7 @@
 ---
 id: SPEC-0218
 title: Atomic enforced review authority and relevance repair
-status: ready
+status: implemented
 priority: high
 profile: bug
 milestone: V2.31.0
@@ -261,4 +261,98 @@ None
 
 ## Results
 
-Pending implementation.
+Implemented on the local candidate branch; this record claims no enforced
+`allow`, approval or merge. The human reviewer independently reviews the frozen
+candidate and separately decides merge (one-time human-governed transition per
+the Authority contract).
+
+- **Boundary repair (`src/capabilities/evidence/review-gate.ts`)**: enforced
+  coverage now requires strict caller authority bound to observed
+  `reviewed_subject_digest`/`spec_digest`/`policy_digest` with exact
+  `subjectiveCriteria`, `semanticJudgments` (`id`/`criterion`/nonblank
+  `statement`; legacy aliases rejected) and deterministic
+  `evidenceEligibility` (`criterion` + exact literal `reference`). Only explicit
+  `check:<id>`, `predicate:<id>`, `receipt:<id>#<predicate-id>` and
+  `semantic:<judgment-id>` forms resolve; bare aliases, whole-receipt
+  `receipt:<id>`, `observation:*`, extra delimiters, control characters,
+  duplicate observed receipt/predicate identities and stale/missing/malformed
+  authority fail closed (named non-allow reasons, including
+  `missing_authority`, `invalid_authority_subject`, `stale_authority_binding`,
+  `invalid_semantic_judgment`, `invalid_criterion_authority`,
+  `invalid_evidence_eligibility`, `unresolved_evidence_eligibility`,
+  `unauthorized_coverage_evidence`, `ambiguous_observed_identity`,
+  `invalid_coverage_evidence_reference`, `invalid_coverage_evidence`,
+  `unresolved_coverage_evidence`, `missing_coverage_evidence` and
+  `semantic_support_not_subjective`). Omitted or empty `evidence_refs` no
+  longer allow; ineligible green refs cannot mask invalid refs or evade
+  mixed/semantic-subjective rules; existing failing checks, stale observations,
+  exceptions, semantic rejections and frozen assessment fixtures retain their
+  behavior. Offline assessment (`evaluateReviewGate`) is unchanged.
+- **Bounded parser (`scripts/lib/authority-json.mjs`)**:
+  dependency-free UTF-8 reader/lexer/parser capped at 1,048,576 bytes (reads at
+  most bound + 1 byte), JSON nesting depth 32 (outermost object depth 1),
+  rejects invalid UTF-8, malformed escapes/JSON/trailing content/raw controls,
+  compares decoded keys per object (nested and escaped-equivalent duplicates
+  rejected) and handles prototype-named keys without prototype mutation; it
+  fully scans before constructing the value. No new dependency; assessment
+  parsing unchanged.
+- **CLI/wrapper (`scripts/check-review-gate.mjs`)**: enforced-only
+  `--semantic-authority <file>` at most once, rejected in assessment mode,
+  strict shape duplicate decoded-key-safe parse, exit 2 for malformed
+  invocation/read/JSON/grammar/shape, exit 1 named non-allow for well-formed
+  unknown/stale/unauthorized authority, exit 0 only actual allow. JSON retains
+  `semantic_support` disclosure; enforced text identifies semantic support as
+  “semantic judgment, not deterministic proof”. Direct CLI help and `docs/cli.md`
+  document the option; wrapper forwards argv and its frozen `review gate
+  --help`/`scripts/lib/fixtures/cli-contract-v1.json` stay byte-identical.
+- **Declared test updates**: `scripts/lib/review-gate.test.mjs`,
+  `scripts/lib/review-integration.test.mjs` (direct/wrapper parity, strict
+  authority, parser/CLI exit behavior), `scripts/lib/cli.test.mjs` (enforced
+  stored-packet `check:lint` + bound `--semantic-authority`; assessment and
+  read-only assertions preserved), `scripts/lib/assurance-domain-typed.test.mjs`
+  (bound authority and strict refs; frozen-artifact hash entries for the two
+  updated declared test files only), `scripts/lib/evidence-vertical-journey.test.mjs`
+  (explicit refs + bound authority, direct/stored parity),
+  `scripts/lib/authority-json.test.mjs` (size/depth/duplicate/escape/UTF-8/
+  malformed/prototype bounds), plus minimal runtime-archive allowlist
+  (`scripts/lib/release-archive.mjs`) and module-count baseline
+  (`scripts/lib/typescript-migration-rules.test.mjs`) updates.
+- **Docs**: `docs/cli.md`, `skills/review-code/references/evidence-packet.md`
+  and `docs/analysis/evidence/relevance-lineage.md` document the option,
+  reference forms, strict parsing, assessment/enforcement split,
+  fail-closed behavior and caller-accountability limits (caller eligibility and
+  judgments are assertions, not objective proof, identity authentication,
+  reviewer independence or merge authority; the independent reviewer evaluates
+  mappings/judgments).
+- **Observed verification in the isolated worktree** (Node v24.22.3, npm
+  11.19.1):
+  - `node --test scripts/lib/review-gate.test.mjs` — 18/18 pass
+  - `node --test scripts/lib/authority-json.test.mjs` — 6/6 pass
+  - `node --test scripts/lib/assurance-domain-typed.test.mjs` — 7/7 pass
+  - `node --test scripts/lib/review-integration.test.mjs` — 10/10 pass
+  - `node --test scripts/lib/cli.test.mjs` — 32/32 pass
+  - `node --test scripts/lib/evidence-vertical-journey.test.mjs` — 4/4 pass
+  - `node --test scripts/lib/cli-contract.test.mjs` — 9/9 pass
+  - `node --test scripts/lib/release-archive.test.mjs` +
+    `node --test scripts/lib/typescript-migration-rules.test.mjs` — 24/24 pass
+  - `npm run --silent selftest` — exit 0; test summaries 575 evals + 770 lib +
+    90 bootstrap + 7 staleness + 4 rust-luminary + 11 typed = 1457 pass, 0 fail
+  - `node scripts/validate-skills.mjs --root skills`, full `lint` gate
+    (including offline `npm ci` and `boundaries`), `npx tsc --noEmit`,
+    `npm run --silent lint:code`, `npm run --silent check:catalog`,
+    `npm run --silent docs:check`, `node scripts/eval.mjs check --root skills`,
+    `node scripts/check-sensor-parity.mjs`, `node scripts/check-evidence.mjs` —
+    all exit 0.
+  - Parser bounds observed: exact 1,048,576-byte input accepted and
+    1,048,577-byte input rejected; depth 32 accepted and depth 33 rejected;
+    exact/over-limit file reading rejects over-limit; nested and
+    escaped-equivalent duplicate keys, invalid UTF-8, malformed JSON/escapes,
+    trailing content and malformed escapes rejected; prototype-named keys
+    parsed without prototype mutation.
+- **Limits / not run**: behavioural/paid evals were not run (not required and
+  not a gate); no push, tag, publication or merge occurred; `package.json`
+  defines no `test` script, so the full model-free suite was run via
+  `npm run --silent selftest` plus the policy gates above; temporary authority
+  and review artifacts lived under OS temp directories and were removed; the
+  candidate remains frozen for independent human review and separate merge
+  decision.

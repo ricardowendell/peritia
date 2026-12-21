@@ -2153,6 +2153,35 @@ test("review gate opt-in stored packet resolves through shared adapter with dire
     const verdictPath = join(side, "verdict.json")
     writeFileSync(findingsPath, JSON.stringify(findings))
     writeFileSync(verdictPath, JSON.stringify(verdict))
+    const enforcedFindings = {
+      ...findings,
+      criteria_coverage: [
+        { id: "AC-1", status: "satisfied", evidence_refs: ["check:lint"] },
+      ],
+    }
+    enforcedFindings.findings_digest = findingsDigest(enforcedFindings)
+    const enforcedVerdict = {
+      ...verdict,
+      findings_digest: enforcedFindings.findings_digest,
+    }
+    const enforcedFindingsPath = join(side, "enforced-findings.json")
+    const enforcedVerdictPath = join(side, "enforced-verdict.json")
+    const authorityPath = join(side, "semantic-authority.json")
+    writeFileSync(enforcedFindingsPath, JSON.stringify(enforcedFindings))
+    writeFileSync(enforcedVerdictPath, JSON.stringify(enforcedVerdict))
+    writeFileSync(
+      authorityPath,
+      JSON.stringify({
+        subject: {
+          reviewed_subject_digest: packet.subject.reviewed_subject_digest,
+          spec_digest: packet.spec.digest,
+          policy_digest: packet.policy_digest,
+        },
+        subjectiveCriteria: [],
+        semanticJudgments: [],
+        evidenceEligibility: [{ criterion: "AC-1", reference: "check:lint" }],
+      }),
+    )
     const treeBeforeGate = snapshotTree(base)
 
     const directPacket = run(
@@ -2198,10 +2227,11 @@ test("review gate opt-in stored packet resolves through shared adapter with dire
       "--head", headSha,
       "--spec", "docs/specs/SPEC-0001-demo.md",
       "--checks", checksPath,
-      "--findings", findingsPath,
-      "--verdict", verdictPath,
+      "--findings", enforcedFindingsPath,
+      "--verdict", enforcedVerdictPath,
       "--trusted-producer", "review-collector@1.0.0",
       "--required-check", "lint",
+      "--semantic-authority", authorityPath,
       "--json",
     ]
     const enforceDirect = run(
