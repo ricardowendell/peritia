@@ -11,7 +11,7 @@ capabilities:
 task: TASK-242
 profile: feature
 created_at: 2026-12-20
-updated_at: 2026-12-20
+updated_at: 2026-12-21
 source_docs:
   - backlog/tasks/task-242 - docs-reconcile-production-readiness-matrix-with-V2.31-evidence.md
   - 'https://github.com/ricardowendell/peritia/issues/112'
@@ -105,8 +105,14 @@ unverified. No product behavior or policy changes.
 
 ## Results
 
-Reconciled the matrix against base `349d55f4aa90d4d8a481cd795bd709de8f9a2076`;
-exact model-free measurements, historical corrections and unverified limits
-are in `docs/evals/readiness-reconciliation.md`. No production readiness,
-live CI/admin/publication or external outcome is claimed. Independent review
-and merge remain human gates.
+Reconciled the matrix against integration base
+`eb41bcd2e5a3a63f8c5375552c8866e3f1536656` and measured worktree subject
+`b680207570d7f6aea44f0f40d4ab4fcc03712c0f` (tree
+`7bdeeea9e4df5bc7adf2df3ff4c9d185c4a221cf`) after merging SPEC-0218; exact
+model-free measurements, historical corrections and unverified limits are in
+`docs/evals/readiness-reconciliation.md`. Current observations include 1,457
+selftest passes, 175/567/0 boundaries, 703,408-byte untagged archive with
+SHA-256 `e3904862048d1f1859bfb658f79018097d41de1ae3293d359a0cc822626b62e2`,
+269 manifest/270 tar entries, and passing smoke/docs/catalog/skills/evidence
+checks. No production readiness, live CI/admin/publication or external outcome
+is claimed. Independent review and merge remain human gates.
