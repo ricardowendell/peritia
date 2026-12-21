@@ -53,6 +53,39 @@ second hand-maintained document):
   - `requires_approval`: a valid caller-supplied authorized exception or
     required approval; never automatic allow and never minted by the model.
 
+### Enforced review authority and relevance
+
+When running enforced review (`check-review-gate.mjs --enforce`), the caller
+must supply authority separately from the packet, findings, verdict and stored
+artifacts. The enforced-only `--semantic-authority <file>` (direct CLI help and
+`docs/cli.md`; the wrapper forwards argv but its frozen `review gate --help`
+does not list it) is a strict bounded JSON file containing exactly `subject`
+(`reviewed_subject_digest`, `spec_digest`, `policy_digest`), `subjectiveCriteria`,
+`semanticJudgments` and `evidenceEligibility`.
+
+- Deterministic criterion coverage needs an explicit, exact-case reference
+  (`check:<id>`, `predicate:<id>`, `receipt:<id>#<predicate-id>`) authorized for
+  that criterion in `evidenceEligibility` and freshly observed as passing. Bare
+  aliases, whole-receipt refs, observation-presence refs, extra delimiters,
+  control characters and duplicate observed identities fail closed. Omitted or
+  empty `evidence_refs` cannot satisfy coverage in current enforcement.
+- Semantic coverage (`semantic:<judgment-id>`) needs an explicit caller judgment
+  entry for that criterion; semantic-only coverage requires the criterion in
+  `subjectiveCriteria`. Semantic support is disclosed as a caller judgment and
+  never as deterministic proof.
+- Missing, malformed, stale or mismatched authority (`subject` digests bound to
+  the reviewed subject/spec/policy) never restores permissive coverage; well-
+  formed unknown criteria/identities produce named non-allow decisions (exit 1),
+  while malformed invocation/read/JSON/shape exits 2. Existing trusted
+  producers, exceptions, required checks and time remain separate caller
+  inputs and are not supplied by this file.
+- Caller eligibility and judgments are accountable assertions, not objective
+  proof of relevance, identity authentication, reviewer independence or merge
+  authority. Changed bindings require caller and reviewer reassessment; the
+  independent reviewer evaluates the appropriateness and sufficiency of every
+  mapping and judgment. Offline assessment and historical artifact readability
+  are unchanged.
+
 ## 3. Output contract
 
 Keep the main skill's Markdown output (`VERDICT:`, `SPEC:`, `RANGE:`,

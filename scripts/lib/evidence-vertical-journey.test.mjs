@@ -417,7 +417,7 @@ function findingsFor(packet, { mutateFindings = null, packetOverride = null } = 
     criteria_coverage: target.spec.criteria.map((criterion, index) => ({
       id: criterion.id,
       status: "satisfied",
-      evidence_refs: [index === 0 ? "lint" : "unit"],
+      evidence_refs: [index === 0 ? "check:lint" : "check:unit"],
     })),
   }
   if (mutateFindings) mutateFindings(findings)
@@ -430,6 +430,28 @@ function findingsFor(packet, { mutateFindings = null, packetOverride = null } = 
     rationale: "model-free journey fixture",
   }
   return { findings, verdict }
+}
+
+function reviewAuthorityFor(packet) {
+  return {
+    subject: {
+      reviewed_subject_digest: packet.subject.reviewed_subject_digest,
+      spec_digest: packet.spec.digest,
+      policy_digest: packet.policy_digest,
+    },
+    subjectiveCriteria: [],
+    semanticJudgments: [],
+    evidenceEligibility: packet.spec.criteria.map((criterion, index) => ({
+      criterion: criterion.id,
+      reference: index === 0 ? "check:lint" : "check:unit",
+    })),
+  }
+}
+
+function writeReviewAuthority(temp, packet, name = "semantic-authority.json") {
+  const path = join(temp, name)
+  writeJson(path, reviewAuthorityFor(packet))
+  return path
 }
 
 function writeFindings(temp, packet, prefix, options = {}) {
@@ -820,6 +842,7 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
     )
     assert.ok(untrustedSnapshot.reason_codes.includes("untrusted_producer"))
 
+    const authorityPath = writeReviewAuthority(temp, packet)
     const enforceDirect = runNode(
       GATE_SCRIPT,
       [
@@ -846,6 +869,8 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
         "lint",
         "--required-check",
         "unit",
+        "--semantic-authority",
+        authorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -879,6 +904,8 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
         "lint",
         "--required-check",
         "unit",
+        "--semantic-authority",
+        authorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -1072,6 +1099,8 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
         "lint",
         "--required-check",
         "unit",
+        "--semantic-authority",
+        authorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -1102,6 +1131,8 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
         "lint",
         "--required-check",
         "unit",
+        "--semantic-authority",
+        authorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -1207,6 +1238,7 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
     )
     assertGateEquivalent("fresh assessment direct-vs-stored", freshAssessmentDirect, freshAssessmentStored, "allow")
 
+    const freshAuthorityPath = writeReviewAuthority(temp, packet2, "semantic-authority-run2.json")
     const freshEnforceDirect = runNode(
       GATE_SCRIPT,
       [
@@ -1233,6 +1265,8 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
         "lint",
         "--required-check",
         "unit",
+        "--semantic-authority",
+        freshAuthorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -1265,6 +1299,8 @@ test("isolated implementation-to-review and resumed-agent journey is direct-vers
         "lint",
         "--required-check",
         "unit",
+        "--semantic-authority",
+        freshAuthorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -1340,6 +1376,11 @@ test("stale, forged, removed, unknown, missing, corrupt and truncated evidence a
       writeFileSync(unitReceiptPath, original.unitReceipt)
     }
     const bundle = writeFindings(temp, packet, "negative")
+    const negativeAuthorityPath = writeReviewAuthority(
+      temp,
+      packet,
+      "semantic-authority-negative.json",
+    )
     const storedGate = (extraArgs = []) =>
       runNode(
         GATE_SCRIPT,
@@ -1618,6 +1659,8 @@ test("stale, forged, removed, unknown, missing, corrupt and truncated evidence a
         "unit",
         "--required-check",
         "typecheck",
+        "--semantic-authority",
+        negativeAuthorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -1652,6 +1695,8 @@ test("stale, forged, removed, unknown, missing, corrupt and truncated evidence a
         "unit",
         "--required-check",
         "typecheck",
+        "--semantic-authority",
+        negativeAuthorityPath,
         "--json",
       ],
       { cwd: project, env },
@@ -1711,6 +1756,8 @@ test("stale, forged, removed, unknown, missing, corrupt and truncated evidence a
           "lint",
           "--required-check",
           "unit",
+          "--semantic-authority",
+          negativeAuthorityPath,
           "--json",
         ],
         { cwd: project, env },

@@ -1,9 +1,10 @@
 ---
 id: TASK-242
 title: 'docs: reconcile production readiness matrix with V2.31 evidence'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-20T16:01:00Z'
+updated_date: '2026-12-20T20:50:00Z'
 labels:
   - v2
   - docs

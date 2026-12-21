@@ -226,8 +226,53 @@ function observationsFor(packet, { provenance = "observed", receipts = null, inp
   }
 }
 
+function explicitReference(ref, checks) {
+  if (typeof ref !== "string") return ref
+  if (ref.includes(":")) return ref
+  return checks.some((check) => check.id === ref) ? `check:${ref}` : ref
+}
+
+function isDeterministicCoverageRef(ref) {
+  return (
+    typeof ref === "string" &&
+    (/^check:[^:#\s\u0000-\u001F\u007F-\u009F]+$/.test(ref) ||
+      /^predicate:[^:#\s\u0000-\u001F\u007F-\u009F]+$/.test(ref) ||
+      /^receipt:[^:#\s\u0000-\u001F\u007F-\u009F]+#[^:#\s\u0000-\u001F\u007F-\u009F]+$/.test(ref))
+  )
+}
+
+function explicitCoverageRefs(data) {
+  return data.findings.criteria_coverage.flatMap((entry) => {
+    if (!Array.isArray(entry.evidence_refs)) return []
+    return entry.evidence_refs
+      .map((ref) => explicitReference(ref, data.packet.checks))
+      .filter(isDeterministicCoverageRef)
+      .map((reference) => ({ criterion: entry.id, reference }))
+  })
+}
+
+function normalizedEnforcedData(data) {
+  const copy = clone(data)
+  for (const entry of copy.findings.criteria_coverage) {
+    if (Array.isArray(entry.evidence_refs)) {
+      entry.evidence_refs = entry.evidence_refs.map((ref) =>
+        explicitReference(ref, copy.packet.checks),
+      )
+    }
+  }
+  return rebind(copy)
+}
+
 function authorityFor(data, overrides = {}) {
   return {
+    subject: {
+      reviewed_subject_digest: data.packet.subject.reviewed_subject_digest,
+      spec_digest: data.packet.spec.digest,
+      policy_digest: data.packet.policy_digest,
+    },
+    subjectiveCriteria: [],
+    semanticJudgments: [],
+    evidenceEligibility: explicitCoverageRefs(data),
     trustedProducers: clone(data.gateOptions?.trustedProducers ?? []),
     authorizedExceptions: clone(data.gateOptions?.authorizedExceptions ?? []),
     requiredChecks: [],
@@ -237,6 +282,19 @@ function authorityFor(data, overrides = {}) {
 }
 
 function enforced(data, observations, authority) {
+  const target = normalizedEnforcedData(data)
+  return evaluateEnforcedReviewBoundary({
+    packet: target.packet,
+    findings: target.findings,
+    verdict: target.verdict,
+    observations,
+    authority,
+  })
+}
+
+// Direct raw call without converting legacy bare refs to explicit forms, for
+// negative tests that must prove bare aliases/rejection behavior.
+function enforcedRaw(data, observations, authority) {
   return evaluateEnforcedReviewBoundary({
     packet: data.packet,
     findings: data.findings,
@@ -440,7 +498,7 @@ test("enforced boundary requires external exception authority and valid independ
   assert.equal(isValidReviewTimestamp("not-a-timestamp"), false)
 })
 
-test("enforced coverage resolves evidence_refs to observed checks, predicates, receipts and observations", () => {
+test("enforced coverage resolves explicit evidence_refs to eligible observed checks, predicates and receipt results", () => {
   const data = fixture("healthy-diff")
   const healthy = enforced(data, observationsFor(data.packet), authorityFor(data))
   assert.equal(healthy.decision, "allow", JSON.stringify(healthy.reasons))
@@ -454,8 +512,6 @@ test("enforced coverage resolves evidence_refs to observed checks, predicates, r
     "check:lint",
     "receipt:receipt-review-001#unit-tests",
     "predicate:lint",
-    "receipt:receipt-review-001",
-    "observation:diff",
   ]
   const alternate = clone(data)
   alternate.findings.criteria_coverage[0].evidence_refs = refs.slice(0, 1)
@@ -465,7 +521,7 @@ test("enforced coverage resolves evidence_refs to observed checks, predicates, r
   assert.equal(resolved.decision, "allow", JSON.stringify(resolved.reasons))
 
   const unresolved = clone(data)
-  unresolved.findings.criteria_coverage[0].evidence_refs = ["not-observed-check"]
+  unresolved.findings.criteria_coverage[0].evidence_refs = ["check:not-observed-check"]
   rebind(unresolved)
   const unresolvedResult = enforced(unresolved, observationsFor(unresolved.packet), authorityFor(unresolved))
   assert.equal(unresolvedResult.decision, "incomplete", JSON.stringify(unresolvedResult.reasons))
@@ -479,14 +535,16 @@ test("enforced coverage resolves evidence_refs to observed checks, predicates, r
   assert.equal(emptyResult.decision, "incomplete")
   assert.ok(reasonCodes(emptyResult).includes("missing_coverage_evidence"))
 
-  // Legacy advisory coverage entries without evidence_refs are preserved as a
-  // disclosure limit instead of claiming resolved evidence.
+  // Historical advisory coverage entries without evidence_refs stay readable
+  // with a disclosure limit, but no longer count as satisfied support.
   const legacy = clone(data)
   delete legacy.findings.criteria_coverage[0].evidence_refs
   rebind(legacy)
   const legacyResult = enforced(legacy, observationsFor(legacy.packet), authorityFor(legacy))
-  assert.equal(legacyResult.decision, "allow")
+  assert.notEqual(legacyResult.decision, "allow")
+  assert.equal(legacyResult.decision, "incomplete")
   assert.ok(disclosureCodes(legacyResult).includes("coverage_evidence_unresolved"))
+  assert.ok(reasonCodes(legacyResult).includes("missing_coverage_evidence"))
 
   // Invalid deterministic support: the observed predicate failed.
   const failingObs = observationsFor(data.packet, {
@@ -497,45 +555,93 @@ test("enforced coverage resolves evidence_refs to observed checks, predicates, r
   assert.ok(reasonCodes(invalid).includes("invalid_coverage_evidence"))
 })
 
-test("enforced coverage rejects prototype-key observations and empty or non-passing whole-receipt refs", () => {
+test("enforced coverage rejects bare aliases, observation refs, whole receipts and malformed/excess delimiters", () => {
   const data = fixture("healthy-diff")
-  for (const ref of ["observation:constructor", "observation:toString", "observation:__proto__", "observation:hasOwnProperty"]) {
+  const rejectedRefs = [
+    "lint",
+    "observation:constructor",
+    "observation:toString",
+    "observation:__proto__",
+    "observation:hasOwnProperty",
+    "observation:diff",
+    "receipt:receipt-review-001",
+    "check:",
+    "check:lint:extra",
+    "check::lint",
+    "check: lint",
+    "check:lint#",
+    "predicate:",
+    "predicate:unit-tests:extra",
+    "receipt:receipt-review-001#",
+    "receipt:#unit-tests",
+    "receipt:receipt-review-001#unit-tests#extra",
+    "receipt:receipt-review-001#unit-tests:extra",
+    "semantic:",
+    "semantic:judgment:extra",
+    "CHECK:lint",
+    "check:lint\u0000",
+    "check:lint\n",
+  ]
+  for (const ref of rejectedRefs) {
     const probe = clone(data)
     probe.findings.criteria_coverage[0].evidence_refs = [ref]
     rebind(probe)
-    const result = enforced(probe, observationsFor(probe.packet), authorityFor(probe))
-    assert.notEqual(result.decision, "allow", `${ref}: must not be allowed`)
-    assert.ok(reasonCodes(result).includes("unresolved_coverage_evidence"), `${ref}: named unresolved reason`)
+    const result = enforcedRaw(
+      probe,
+      observationsFor(probe.packet),
+      authorityFor(probe, {
+        evidenceEligibility: [{ criterion: "AC-1", reference: ref }],
+      }),
+    )
+    assert.notEqual(result.decision, "allow", `${JSON.stringify(ref)}: must not be allowed`)
+    const codes = reasonCodes(result)
+    assert.ok(
+      codes.includes("invalid_coverage_evidence_reference") || codes.includes("invalid_evidence_eligibility"),
+      `${JSON.stringify(ref)}: named invalid reason, got ${codes.join(",")}`,
+    )
     assert.equal(
       result.disclosures.some(
         (item) => item.code === "coverage_support" && item.criterion === "AC-1" && item.support === "deterministic",
       ),
       false,
-      `${ref}: must not be reported as deterministic support`,
+      `${JSON.stringify(ref)}: must not be reported as deterministic support`,
     )
   }
 
-  const whole = clone(data)
-  whole.findings.criteria_coverage[0].evidence_refs = ["receipt:receipt-review-001"]
-  rebind(whole)
-  const emptyObs = observationsFor(whole.packet, {
-    receipts: [{ ...clone(whole.packet.evidence[0]), results: [] }],
-  })
-  const emptyResult = enforced(whole, emptyObs, authorityFor(whole))
-  assert.notEqual(emptyResult.decision, "allow")
-  assert.ok(reasonCodes(emptyResult).includes("invalid_coverage_evidence"))
+  // Whole-receipt and observation refs stay rejected even when every observed
+  // receipt result passes or observations are present.
+  for (const [ref, label] of [
+    ["receipt:receipt-review-001", "whole receipt"],
+    ["observation:diff", "observation presence"],
+  ]) {
+    const probe = clone(data)
+    probe.findings.criteria_coverage[0].evidence_refs = [ref]
+    rebind(probe)
+    const result = enforcedRaw(probe, observationsFor(probe.packet), authorityFor(probe, { evidenceEligibility: [] }))
+    assert.notEqual(result.decision, "allow", `${label}: must not allow`)
+    assert.ok(reasonCodes(result).includes("invalid_coverage_evidence_reference"), `${label}: named invalid reference`)
+  }
 
+  // Explicit receipt result form still reports non-passing observed outcomes.
   for (const [name, results] of [
+    ["empty", []],
     ["all-fail", [{ id: "lint", result: "fail" }, { id: "unit-tests", result: "fail" }]],
     ["all-unknown", [{ id: "lint", result: "unknown" }, { id: "unit-tests", result: "unknown" }]],
     ["mixed-pass-fail", [{ id: "lint", result: "pass" }, { id: "unit-tests", result: "fail" }]],
   ]) {
+    const whole = clone(data)
+    whole.findings.criteria_coverage[0].evidence_refs = ["receipt:receipt-review-001#lint"]
+    rebind(whole)
     const observed = observationsFor(whole.packet, {
       receipts: [{ ...clone(whole.packet.evidence[0]), results }],
     })
     const result = enforced(whole, observed, authorityFor(whole))
-    assert.notEqual(result.decision, "allow", `${name}: whole receipt ref must not allow`)
-    assert.ok(reasonCodes(result).includes("invalid_coverage_evidence"), `${name}: named invalid reason`)
+    assert.notEqual(result.decision, "allow", `${name}: receipt result ref must not allow`)
+    const codes = reasonCodes(result)
+    assert.ok(
+      codes.includes("invalid_coverage_evidence") || codes.includes("unresolved_coverage_evidence"),
+      `${name}: named non-passing/unresolved reason, got ${codes.join(",")}`,
+    )
   }
 })
 
@@ -659,6 +765,347 @@ test("enforced coverage permits explicit semantic judgment for subjective ACs an
   const contradictionResult = enforced(contradiction, observationsFor(contradiction.packet), authorityFor(contradiction))
   assert.equal(contradictionResult.decision, "deny")
   assert.ok(reasonCodes(contradictionResult).includes("coverage_contradicts_finding"))
+})
+
+test("enforced authority enforces the strict bound schema and rejects malformed, legacy and stale inputs", () => {
+  const data = fixture("healthy-diff")
+  const explicit = normalizedEnforcedData(data)
+  const observations = observationsFor(explicit.packet)
+  const baseAuthority = authorityFor(data)
+
+  const missing = evaluateEnforcedReviewBoundary({
+    packet: explicit.packet,
+    findings: explicit.findings,
+    verdict: explicit.verdict,
+    observations,
+  })
+  assert.notEqual(missing.decision, "allow")
+  assert.ok(reasonCodes(missing).includes("missing_authority"))
+
+  const notObject = evaluateEnforcedReviewBoundary({
+    packet: explicit.packet,
+    findings: explicit.findings,
+    verdict: explicit.verdict,
+    observations,
+    authority: "not-an-authority",
+  })
+  assert.notEqual(notObject.decision, "allow")
+  assert.ok(reasonCodes(notObject).includes("missing_authority"))
+
+  const badAuthorities = [
+    ["unknown top-level", { ...baseAuthority, gateOptions: {} }, "unknown_authority_field"],
+    ["missing subject", { ...baseAuthority, subject: undefined }, "invalid_authority_subject"],
+    ["extra subject key", { ...baseAuthority, subject: { ...baseAuthority.subject, extra: "x" } }, "invalid_authority_subject"],
+    ["short digest", { ...baseAuthority, subject: { ...baseAuthority.subject, spec_digest: "sha256:abc" } }, "invalid_authority_subject"],
+    ["uppercase digest", { ...baseAuthority, subject: { ...baseAuthority.subject, policy_digest: `sha256:${"A".repeat(64)}` } }, "invalid_authority_subject"],
+    ["missing subjective array", { ...baseAuthority, subjectiveCriteria: undefined }, "invalid_criterion_authority"],
+    ["duplicate subjective", { ...baseAuthority, subjectiveCriteria: ["AC-1", "AC-1"] }, "invalid_criterion_authority"],
+    ["non-array judgments", { ...baseAuthority, semanticJudgments: {} }, "invalid_semantic_judgment"],
+    [
+      "legacy reason alias",
+      {
+        ...baseAuthority,
+        subjectiveCriteria: ["AC-2"],
+        semanticJudgments: [{ id: "j", criterion: "AC-2", reason: "legacy alias" }],
+      },
+      "invalid_semantic_judgment",
+    ],
+    [
+      "legacy rationale alias",
+      {
+        ...baseAuthority,
+        subjectiveCriteria: ["AC-2"],
+        semanticJudgments: [{ id: "j", criterion: "AC-2", rationale: "legacy alias" }],
+      },
+      "invalid_semantic_judgment",
+    ],
+    [
+      "judgment-level subjective extra key",
+      {
+        ...baseAuthority,
+        subjectiveCriteria: ["AC-2"],
+        semanticJudgments: [{ id: "j", criterion: "AC-2", statement: "ok", subjective: true }],
+      },
+      "invalid_semantic_judgment",
+    ],
+    [
+      "duplicate judgment id",
+      {
+        ...baseAuthority,
+        semanticJudgments: [
+          { id: "j", criterion: "AC-2", statement: "first" },
+          { id: "j", criterion: "AC-2", statement: "second" },
+        ],
+      },
+      "invalid_semantic_judgment",
+    ],
+    [
+      "blank statement",
+      {
+        ...baseAuthority,
+        semanticJudgments: [{ id: "j", criterion: "AC-2", statement: "   \n" }],
+      },
+      "invalid_semantic_judgment",
+    ],
+    [
+      "judgment id with delimiter",
+      {
+        ...baseAuthority,
+        semanticJudgments: [{ id: "bad:id", criterion: "AC-2", statement: "ok" }],
+      },
+      "invalid_semantic_judgment",
+    ],
+    ["non-array eligibility", { ...baseAuthority, evidenceEligibility: null }, "invalid_evidence_eligibility"],
+    [
+      "eligibility semantic reference",
+      {
+        ...baseAuthority,
+        evidenceEligibility: [{ criterion: "AC-2", reference: "semantic:judgment-ac2" }],
+      },
+      "invalid_evidence_eligibility",
+    ],
+    [
+      "eligibility extra key",
+      {
+        ...baseAuthority,
+        evidenceEligibility: [{ criterion: "AC-1", reference: "check:lint", reason: "extra" }],
+      },
+      "invalid_evidence_eligibility",
+    ],
+    [
+      "eligibility duplicate pair",
+      {
+        ...baseAuthority,
+        evidenceEligibility: [
+          { criterion: "AC-1", reference: "check:lint" },
+          { criterion: "AC-1", reference: "check:lint" },
+        ],
+      },
+      "invalid_evidence_eligibility",
+    ],
+    [
+      "eligibility unknown criterion",
+      {
+        ...baseAuthority,
+        evidenceEligibility: [{ criterion: "AC-9", reference: "check:lint" }],
+      },
+      "invalid_evidence_eligibility",
+    ],
+    [
+      "judgment unknown criterion",
+      {
+        ...baseAuthority,
+        semanticJudgments: [{ id: "j", criterion: "AC-9", statement: "ok" }],
+      },
+      "invalid_semantic_judgment",
+    ],
+  ]
+  for (const [label, authority, expectedCode] of badAuthorities) {
+    const result = enforcedRaw(explicit, observations, authority)
+    assert.notEqual(result.decision, "allow", `${label}: must not allow`)
+    assert.ok(
+      reasonCodes(result).includes(expectedCode),
+      `${label}: expected ${expectedCode}, got ${reasonCodes(result).join(",")}`,
+    )
+  }
+
+  for (const field of ["reviewed_subject_digest", "spec_digest", "policy_digest"]) {
+    const stale = enforcedRaw(
+      explicit,
+      observations,
+      authorityFor(data, {
+        subject: {
+          ...baseAuthority.subject,
+          [field]: `sha256:${"0".repeat(64)}`,
+        },
+      }),
+    )
+    assert.equal(stale.decision, "deny", `${field}: stale binding denies`)
+    assert.ok(reasonCodes(stale).includes("stale_authority_binding"), `${field}: named stale binding`)
+  }
+
+  const unknownObserved = enforcedRaw(
+    explicit,
+    observations,
+    authorityFor(data, {
+      evidenceEligibility: [
+        ...baseAuthority.evidenceEligibility,
+        { criterion: "AC-1", reference: "check:not-observed" },
+      ],
+    }),
+  )
+  assert.notEqual(unknownObserved.decision, "allow")
+  assert.ok(reasonCodes(unknownObserved).includes("unresolved_evidence_eligibility"))
+
+  const semanticReject = clone(explicit)
+  semanticReject.verdict.semantic = "REJECT"
+  rebind(semanticReject)
+  const rejected = enforcedRaw(semanticReject, observationsFor(semanticReject.packet), baseAuthority)
+  assert.equal(rejected.decision, "deny")
+  assert.ok(reasonCodes(rejected).includes("semantic_reject"))
+})
+
+test("enforced eligibility binds exact criterion and literal reference; unauthorized green refs cannot satisfy or evade mixed rules", () => {
+  const data = fixture("healthy-diff")
+  const explicit = normalizedEnforcedData(data)
+  const observations = observationsFor(explicit.packet)
+
+  const relevant = enforcedRaw(
+    explicit,
+    observations,
+    authorityFor(data, {
+      evidenceEligibility: [
+        { criterion: "AC-1", reference: "check:lint" },
+        { criterion: "AC-2", reference: "check:unit-tests" },
+      ],
+    }),
+  )
+  assert.equal(relevant.decision, "allow", JSON.stringify(relevant.reasons))
+
+  const unrelated = clone(explicit)
+  unrelated.findings.criteria_coverage[1].evidence_refs = ["check:lint"]
+  rebind(unrelated)
+  const unrelatedResult = enforcedRaw(
+    unrelated,
+    observationsFor(unrelated.packet),
+    authorityFor(data, {
+      evidenceEligibility: [{ criterion: "AC-1", reference: "check:lint" }],
+    }),
+  )
+  assert.equal(unrelatedResult.decision, "deny")
+  assert.ok(reasonCodes(unrelatedResult).includes("unauthorized_coverage_evidence"))
+  assert.equal(
+    unrelatedResult.disclosures.some(
+      (item) => item.code === "coverage_support" && item.criterion === "AC-2",
+    ),
+    false,
+  )
+
+  const wrongCriterion = enforcedRaw(
+    explicit,
+    observations,
+    authorityFor(data, {
+      evidenceEligibility: [
+        { criterion: "AC-2", reference: "check:lint" },
+        { criterion: "AC-1", reference: "check:unit-tests" },
+      ],
+    }),
+  )
+  assert.equal(wrongCriterion.decision, "deny")
+  assert.ok(reasonCodes(wrongCriterion).includes("unauthorized_coverage_evidence"))
+
+  const differentLiteral = enforcedRaw(
+    explicit,
+    observations,
+    authorityFor(data, {
+      evidenceEligibility: [
+        { criterion: "AC-1", reference: "predicate:lint" },
+        { criterion: "AC-2", reference: "check:unit-tests" },
+      ],
+    }),
+  )
+  assert.equal(differentLiteral.decision, "deny")
+  assert.ok(reasonCodes(differentLiteral).includes("unauthorized_coverage_evidence"))
+
+  const mixedSemantic = clone(explicit)
+  mixedSemantic.findings.criteria_coverage[1].evidence_refs = [
+    "semantic:judgment-ac2",
+    "check:lint",
+  ]
+  rebind(mixedSemantic)
+  const mixedAuthority = authorityFor(data, {
+    semanticJudgments: [
+      { id: "judgment-ac2", criterion: "AC-2", statement: "Explicit semantic judgment for AC-2" },
+    ],
+    evidenceEligibility: [
+      { criterion: "AC-1", reference: "check:lint" },
+      { criterion: "AC-2", reference: "check:unit-tests" },
+    ],
+  })
+  const ineligibleGreen = enforcedRaw(mixedSemantic, observationsFor(mixedSemantic.packet), mixedAuthority)
+  assert.equal(ineligibleGreen.decision, "deny")
+  assert.ok(reasonCodes(ineligibleGreen).includes("unauthorized_coverage_evidence"))
+  assert.ok(reasonCodes(ineligibleGreen).includes("semantic_support_not_subjective"))
+
+  const authorizedMixed = enforcedRaw(
+    mixedSemantic,
+    observationsFor(mixedSemantic.packet),
+    {
+      ...mixedAuthority,
+      subjectiveCriteria: ["AC-2"],
+      evidenceEligibility: [
+        { criterion: "AC-1", reference: "check:lint" },
+        { criterion: "AC-2", reference: "check:lint" },
+      ],
+    },
+  )
+  assert.equal(authorizedMixed.decision, "allow", JSON.stringify(authorizedMixed.reasons))
+  assert.ok(
+    authorizedMixed.disclosures.some(
+      (item) => item.code === "coverage_support" && item.criterion === "AC-2" && item.support === "mixed",
+    ),
+  )
+
+  const masked = clone(explicit)
+  masked.findings.criteria_coverage[0].evidence_refs = ["check:lint", "check:not-observed"]
+  rebind(masked)
+  const maskedResult = enforcedRaw(
+    masked,
+    observationsFor(masked.packet),
+    authorityFor(data, {
+      evidenceEligibility: [
+        { criterion: "AC-1", reference: "check:lint" },
+        { criterion: "AC-1", reference: "check:not-observed" },
+        { criterion: "AC-2", reference: "check:unit-tests" },
+      ],
+    }),
+  )
+  assert.notEqual(maskedResult.decision, "allow")
+  assert.ok(reasonCodes(maskedResult).includes("unresolved_evidence_eligibility"))
+})
+
+test("enforced coverage fails closed on duplicate observed receipt and predicate identities", () => {
+  const data = fixture("healthy-diff")
+  const explicit = normalizedEnforcedData(data)
+  explicit.findings.criteria_coverage[0].evidence_refs = ["receipt:receipt-review-001#lint"]
+  explicit.findings.criteria_coverage[1].evidence_refs = ["check:unit-tests"]
+  rebind(explicit)
+  const authority = authorityFor(data, {
+    evidenceEligibility: [
+      { criterion: "AC-1", reference: "receipt:receipt-review-001#lint" },
+      { criterion: "AC-2", reference: "check:unit-tests" },
+    ],
+  })
+
+  const duplicateReceiptObs = observationsFor(explicit.packet, {
+    receipts: [
+      { ...clone(explicit.packet.evidence[0]), results: [{ id: "lint", result: "pass" }] },
+      { ...clone(explicit.packet.evidence[0]), results: [{ id: "unit-tests", result: "pass" }] },
+    ],
+  })
+  const duplicateReceipt = enforcedRaw(explicit, duplicateReceiptObs, authority)
+  assert.equal(duplicateReceipt.decision, "deny")
+  assert.ok(reasonCodes(duplicateReceipt).includes("ambiguous_observed_identity"))
+
+  const predicateData = normalizedEnforcedData(data)
+  const duplicatePredicateObs = observationsFor(predicateData.packet, {
+    receipts: [
+      { ...clone(predicateData.packet.evidence[0]), id: "receipt-a", results: [{ id: "lint", result: "pass" }, { id: "unit-tests", result: "pass" }] },
+      { ...clone(predicateData.packet.evidence[0]), id: "receipt-b", results: [{ id: "lint", result: "pass" }] },
+    ],
+  })
+  const duplicatePredicate = enforcedRaw(
+    predicateData,
+    duplicatePredicateObs,
+    authorityFor(data, {
+      evidenceEligibility: [
+        { criterion: "AC-1", reference: "check:lint" },
+        { criterion: "AC-2", reference: "check:unit-tests" },
+      ],
+    }),
+  )
+  assert.notEqual(duplicatePredicate.decision, "allow")
+  assert.ok(reasonCodes(duplicatePredicate).includes("ambiguous_observed_identity"))
 })
 
 test("enforced boundary ignores packet/fixture authority fields and uses caller policy and required checks", () => {
