@@ -12,7 +12,10 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.31.0` (closed 2026-12-21). `V2.31.0` was **Quality enforcement and
+through `V2.31.0` (closed 2026-12-21). `V2.32.0` is active for **Portable
+evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
+`TASK-249`; follow-ups `TASK-250`/`TASK-251`; capabilities `pipeline`,
+`evidence`, `evals`). `V2.31.0` was **Quality enforcement and
 preview publication preparation** (`SPEC-0212`–`SPEC-0216`, `SPEC-0218`,
 `SPEC-0219`; `TASK-238`–`TASK-242`, `TASK-244`–`TASK-245`): accepted exact
 dev-only Oxlint adoption with explicit reassessed baseline and mandatory
@@ -120,7 +123,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest closed horizon is `V2.31.0` (quality enforcement and preview publication preparation; SPEC-0212–SPEC-0216, SPEC-0218, SPEC-0219); the next horizon awaits a human policy commit. The product
+plan/apply/rollback. The latest active horizon is `V2.32.0` (portable evidence bundles and developer-facing assurance publishing; SPEC-0223, TASK-249); `V2.31.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
