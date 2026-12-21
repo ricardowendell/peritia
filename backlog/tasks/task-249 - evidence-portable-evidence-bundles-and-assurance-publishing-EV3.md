@@ -28,3 +28,15 @@ Issue #119 candidate next horizon (V2.32.0 draft; requires human policy commit a
 <!-- AC:BEGIN -->
 - [ ] #1 A groomed ready spec and independent review define bundle manifest/export/inspect, compatibility and negative controls without trust uplift or new storage; horizon activation remains a separate human policy commit.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-21T20:51:18.014Z
+
+---
+
+Grooming updated after independent spec review of SPEC-0223: added ADR-0015 (versioned cli-contract-v2 additive evidence verbs, mixed forward-read-only/forward-explicit-write classification, v1 fixture preserved as history), defined exact export/inspect flags/exits/deterministic JSON/text/current-facts contract, ADR-0010 export write-safety/partial-failure matrix, threat-model leak/redaction and label-preservation obligations, manifest version 1.0.0/schema-runtime parity, current #119 status-line updates in analysis/D3-D5-D8 docs, and dependency-risk notes. Deferred scope is tracked as TASK-250 (projection/CI exemplar) and TASK-251 (external consumer + Radar V35 review-ready fixture); #119 EV3 remains open after SPEC-0223. Horizon activation in docs/pipeline.md remains a separate human policy commit.
+
+---
+<!-- COMMENTS:END -->

@@ -1,0 +1,30 @@
+---
+id: TASK-250
+title: 'evidence: deterministic assurance projection and CI publishing exemplar (EV3)'
+status: To Do
+assignee: []
+created_date: '2026-12-21T20:49:00Z'
+labels:
+  - v2
+  - evidence
+  - architecture
+dependencies: []
+references:
+  - https://github.com/ricardowendell/peritia/issues/119
+  - >-
+    docs/specs/active/SPEC-0223-portable-evidence-bundle-manifest-export-inspect.md
+priority: high
+type: enhancement
+ordinal: 250000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Issue #119 EV3 follow-up slice after SPEC-0223: deterministic Markdown/JSON assurance projection from #118 queries plus bounded CI publishing exemplar/dogfood, sanitized artifact/job summary, explicit assessment-vs-enforcement and retention limits; no trust uplift, new store/daemon/model calls/secrets or merge authority.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A ready spec and independent review define deterministic assurance projection, CI exemplar/dogfood, sanitized outputs, failure separation and honest limits; delivery keeps #119 scoped to public contracts without new storage or authority.
+<!-- AC:END -->
