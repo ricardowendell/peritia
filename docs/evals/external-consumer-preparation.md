@@ -8,7 +8,11 @@ all live baseline-vs-Peritia behavior/outcome values remain **unknown/not run**
 until a separate explicit human authorization. This page complements the
 historical synthetic
 [`ambiguous-feature journey`](ambiguous-feature-journey.md), which is not
-rewritten.
+rewritten. A later separately authorized one-draw-per-arm live screening
+(2026-12-21) is recorded in
+[`external-consumer-screening.md`](external-consumer-screening.md); it is E4
+screening only and does not change this preparation record's model-free claim
+boundary.
 
 ## Pinned Peritia artifact and activation
 

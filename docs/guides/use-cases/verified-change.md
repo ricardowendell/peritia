@@ -96,7 +96,11 @@ record is
 [external consumer preparation](../../evals/external-consumer-preparation.md).
 It covers the pinned artifact, frozen external snapshot/task, baseline vs
 hybrid-Peritia arms, independent oracle, rubric and budget policy. Only
-model-free preparation ran; live baseline-vs-Peritia arms remain
-**budget-gated and not run** pending separate explicit human authorization.
-The Radar V35 refinement (discovery/UX scenario and reference-excerpt
-comparison) is a separate follow-up.
+model-free preparation is recorded on that preparation page. A later separately
+authorized one-draw-per-arm live screening is recorded in
+[`external-consumer-screening.md`](../../evals/external-consumer-screening.md):
+hybrid completed with the task oracle green; baseline hit the 600s ceiling with
+lint/test failures and missing required artefacts. It is E4 screening only — not
+a rate claim, promotion evidence or aggregate superiority claim; confirmatory
+live draws remain budget-gated. The Radar V35 refinement (discovery/UX scenario
+and reference-excerpt comparison) is a separate follow-up.

@@ -33,7 +33,11 @@ docs-assurance 7/2/7/0, catalog 20/4/8, evidence 6/0/0, consumer smoke 17 ok.
 The later published prerelease is recorded in
 [preview release publication evidence](evals/preview-release-publication.md)
 (`v1.1.0-preview.1` at `6c9defb`, published 2026-12-21). No external consumer
-outcome, admin setting or paid draw is claimed. The latest closed prior horizon is `V2.30.0`
+outcome, admin setting or paid draw is claimed for those V2.31.0 slices. A
+separately authorized one-draw-per-arm live screening under #102 is recorded in
+[external consumer screening evidence](evals/external-consumer-screening.md)
+(E4 screening only; not a rate or promotion claim). The latest closed prior
+horizon is `V2.30.0`
 (2026-12-20): **Codebase rehabilitation and engineering quality** — wired both
 previously undiscovered standalone test suites and recursive `src/**/*.test.ts`
 discovery with non-vacuous guardrails, first typed test, failing-typed-test

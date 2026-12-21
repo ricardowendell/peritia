@@ -43,7 +43,10 @@ use-case and skill tables ([README](../../../README.md)).
   model-free preparation evidence
   ([`external-consumer-preparation.md`](../../evals/external-consumer-preparation.md))
   freeze a real `sas-to-dbx-accelerator` journey against pinned
-  `v1.1.0-preview.1`; live arms remain budget-gated and not run.
+  `v1.1.0-preview.1`; a separately authorized one-draw-per-arm live screening
+  is recorded in
+  [`external-consumer-screening.md`](../../evals/external-consumer-screening.md)
+  (E4 screening only; confirmatory live draws remain budget-gated).
   `python-luminary` has partial recorded cases
   including a regression; the rewritten `rust-luminary` corpus is declared and
   not measured.
