@@ -954,6 +954,23 @@ export function exportEvidenceBundle({
       exitCode: 1,
     })
   }
+  // Total-byte accounting includes the bundle manifest itself so an exported
+  // bundle can never fail its own inspection total-size check.
+  const outputTotalBytes = totalBytes + built.manifestBytes.length
+  if (outputTotalBytes > MAX_BUNDLE_TOTAL_BYTES) {
+    return emptyExportResult({
+      runId: run,
+      findings: [
+        finding(
+          "size_exceeded",
+          `export total size including bundle manifest (${outputTotalBytes} bytes) exceeds maximum ${MAX_BUNDLE_TOTAL_BYTES} bytes`,
+          BUNDLE_MANIFEST_FILE,
+        ),
+      ],
+      outcome: "refused",
+      exitCode: 1,
+    })
+  }
   const manifestSecretCheck = findSensitiveContent(built.manifestText)
   if (manifestSecretCheck.length > 0) {
     return emptyExportResult({
@@ -1303,6 +1320,98 @@ function currentStringArray(value: unknown, label: string): string[] | null {
   })
 }
 
+function currentRequiredString(value: unknown, label: string): string {
+  if (typeof value !== "string") currentError(`${label} must be a string`)
+  return value
+}
+
+function currentField(value: unknown, label: string, fallback: string | null): string | null {
+  if (value === undefined) return fallback
+  if (value === null) return null
+  if (typeof value !== "string") currentError(`${label} must be a string or null`)
+  return value
+}
+
+function validateCurrentExceptionEntry(entry: unknown, label: string): void {
+  if (!isRecord(entry)) currentError(`${label} must be an object`)
+  checkAllowedCurrentKeys(
+    entry,
+    [
+      "predicate",
+      "subject_digest",
+      "spec_digest",
+      "subjectDigest",
+      "specDigest",
+      "scope",
+      "reason",
+      "authorized_by",
+      "authorizedBy",
+      "expires_at",
+      "expiresAt",
+    ],
+    label,
+  )
+  currentField(entry.predicate, `${label}.predicate`, "")
+  currentField(
+    entry.subject_digest !== undefined ? entry.subject_digest : entry.subjectDigest,
+    `${label}.subject_digest`,
+    "",
+  )
+  currentField(
+    entry.spec_digest !== undefined ? entry.spec_digest : entry.specDigest,
+    `${label}.spec_digest`,
+    "",
+  )
+  if (entry.scope !== undefined && entry.scope !== null) {
+    currentStringArray(entry.scope, `${label}.scope`)
+  }
+  currentField(entry.reason, `${label}.reason`, "")
+  currentField(
+    entry.authorized_by !== undefined ? entry.authorized_by : entry.authorizedBy,
+    `${label}.authorized_by`,
+    "",
+  )
+  currentField(
+    entry.expires_at !== undefined ? entry.expires_at : entry.expiresAt,
+    `${label}.expires_at`,
+    null,
+  )
+}
+
+function validateCurrentObligationEntry(entry: unknown, label: string): void {
+  if (!isRecord(entry)) currentError(`${label} must be an object`)
+  checkAllowedCurrentKeys(entry, ["id", "kind", "statement", "task", "spec"], label)
+  currentRequiredString(entry.id, `${label}.id`)
+  if (entry.kind !== undefined && entry.kind !== null) {
+    currentRequiredString(entry.kind, `${label}.kind`)
+  }
+  currentField(entry.statement, `${label}.statement`, null)
+  currentField(entry.task, `${label}.task`, null)
+  currentField(entry.spec, `${label}.spec`, null)
+}
+
+function validateCurrentBindingEntry(entry: unknown, label: string): void {
+  if (!isRecord(entry)) currentError(`${label} must be an object`)
+  checkAllowedCurrentKeys(
+    entry,
+    ["obligation", "predicate", "confirmed", "confirmed_by", "confirmedBy", "scope"],
+    label,
+  )
+  currentRequiredString(entry.obligation, `${label}.obligation`)
+  currentRequiredString(entry.predicate, `${label}.predicate`)
+  if (entry.confirmed !== undefined && entry.confirmed !== null && typeof entry.confirmed !== "boolean") {
+    currentError(`${label}.confirmed must be a boolean or null`)
+  }
+  currentField(
+    entry.confirmed_by !== undefined ? entry.confirmed_by : entry.confirmedBy,
+    `${label}.confirmed_by`,
+    null,
+  )
+  if (entry.scope !== undefined && entry.scope !== null) {
+    currentStringArray(entry.scope, `${label}.scope`)
+  }
+}
+
 function parseCurrentFacts(input: unknown): NormalizedBundleCurrent {
   if (!isRecord(input)) currentError("current context JSON must be an object")
   checkAllowedCurrentKeys(
@@ -1382,6 +1491,9 @@ function parseCurrentFacts(input: unknown): NormalizedBundleCurrent {
       : input.authorizedExceptions
   if (exceptionsRaw !== undefined && exceptionsRaw !== null) {
     if (!Array.isArray(exceptionsRaw)) currentError("current.authorized_exceptions must be an array")
+    exceptionsRaw.forEach((entry, index) =>
+      validateCurrentExceptionEntry(entry, `current.authorized_exceptions[${index}]`),
+    )
     suppliedFields.push("authorized_exceptions")
   }
   let now: string | null = null
@@ -1393,10 +1505,16 @@ function parseCurrentFacts(input: unknown): NormalizedBundleCurrent {
   }
   if (input.obligations !== undefined && input.obligations !== null) {
     if (!Array.isArray(input.obligations)) currentError("current.obligations must be an array")
+    input.obligations.forEach((entry, index) =>
+      validateCurrentObligationEntry(entry, `current.obligations[${index}]`),
+    )
     suppliedFields.push("obligations")
   }
   if (input.bindings !== undefined && input.bindings !== null) {
     if (!Array.isArray(input.bindings)) currentError("current.bindings must be an array")
+    input.bindings.forEach((entry, index) =>
+      validateCurrentBindingEntry(entry, `current.bindings[${index}]`),
+    )
     suppliedFields.push("bindings")
   }
   let inputs: NormalizedBundleCurrent["inputs"] = null
@@ -1602,13 +1720,31 @@ export function inspectEvidenceBundle({
   }
 
   // Enumerate the bundle tree bounded, never descending or following symlinks.
+  // Entry-count and total-byte limits are enforced while walking/reading: once
+  // a limit is exceeded, no further artifact bytes are read (lstat metadata is
+  // still bounded by the visited-entry limit) so a hostile huge bundle cannot
+  // force unbounded reads. Findings stay explicit (size_exceeded /
+  // entry_limit_exceeded).
   const files: ObservedBundleFile[] = []
   const extraPaths: string[] = []
   let visited = 0
   let totalSize = 0
-  let entryLimitHit = false
+  let entryLimitNoted = false
+  let sizeLimitNoted = false
+  let sizeBudgetExceeded = false
+  let stopTraversal = false
+  const noteEntryLimit = (detail: string): void => {
+    if (entryLimitNoted) return
+    entryLimitNoted = true
+    limitFindings.push(finding("entry_limit_exceeded", detail, null))
+  }
+  const noteSizeLimit = (detail: string, path: string | null): void => {
+    if (sizeLimitNoted) return
+    sizeLimitNoted = true
+    limitFindings.push(finding("size_exceeded", detail, path))
+  }
   const queue: Array<{ abs: string; rel: string }> = [{ abs: bundleReal, rel: "" }]
-  while (queue.length > 0) {
+  while (queue.length > 0 && !stopTraversal) {
     const currentDir = queue.pop()
     if (currentDir === undefined) break
     let names: string[]
@@ -1622,14 +1758,10 @@ export function inspectEvidenceBundle({
     for (const name of names) {
       visited += 1
       if (visited > MAX_BUNDLE_ENTRIES * 4) {
-        entryLimitHit = true
-        limitFindings.push(
-          finding(
-            "entry_limit_exceeded",
-            `bundle contains more entries than the bounded inspection limit (${MAX_BUNDLE_ENTRIES * 4})`,
-            null,
-          ),
+        noteEntryLimit(
+          `bundle contains more entries than the bounded inspection limit (${MAX_BUNDLE_ENTRIES * 4})`,
         )
+        stopTraversal = true
         break
       }
       const rel = currentDir.rel ? `${currentDir.rel}/${name}` : name
@@ -1652,6 +1784,11 @@ export function inspectEvidenceBundle({
         return inspectError("bundle_unreadable", `bundle entry could not be read: ${errorMessage(error)}`)
       }
       if (stat.isSymbolicLink()) {
+        if (files.length >= MAX_BUNDLE_ENTRIES) {
+          noteEntryLimit(`bundle contains more files than maximum ${MAX_BUNDLE_ENTRIES}`)
+          stopTraversal = true
+          break
+        }
         files.push({ path: rel, kind: "symlink", size: stat.size, bytes: null, read_error: null })
         if (rel !== BUNDLE_MANIFEST_FILE) extraPaths.push(rel)
         continue
@@ -1661,27 +1798,36 @@ export function inspectEvidenceBundle({
         continue
       }
       if (!stat.isFile()) {
+        if (files.length >= MAX_BUNDLE_ENTRIES) {
+          noteEntryLimit(`bundle contains more files than maximum ${MAX_BUNDLE_ENTRIES}`)
+          stopTraversal = true
+          break
+        }
         files.push({ path: rel, kind: "other", size: stat.size, bytes: null, read_error: null })
         if (rel !== BUNDLE_MANIFEST_FILE) extraPaths.push(rel)
         continue
       }
+      if (files.length >= MAX_BUNDLE_ENTRIES) {
+        noteEntryLimit(`bundle contains more files than maximum ${MAX_BUNDLE_ENTRIES}`)
+        stopTraversal = true
+        break
+      }
+      const isManifest = rel === BUNDLE_MANIFEST_FILE
+      if (!isManifest) extraPaths.push(rel)
       totalSize += stat.size
       if (totalSize > MAX_BUNDLE_TOTAL_BYTES) {
-        limitFindings.push(
-          finding(
-            "size_exceeded",
-            `bundle total size exceeds maximum ${MAX_BUNDLE_TOTAL_BYTES} bytes`,
-            rel,
-          ),
+        sizeBudgetExceeded = true
+        noteSizeLimit(
+          `bundle total size exceeds maximum ${MAX_BUNDLE_TOTAL_BYTES} bytes; remaining artifact bytes were not read`,
+          rel,
         )
       }
-      if (rel === BUNDLE_MANIFEST_FILE) {
-        continue
-      }
-      extraPaths.push(rel)
+      if (isManifest) continue
       let bytes: Buffer | null = null
       let readError: string | null = null
-      if (stat.size > MAX_BUNDLE_ARTIFACT_BYTES) {
+      if (sizeBudgetExceeded) {
+        readError = "limit_exceeded"
+      } else if (stat.size > MAX_BUNDLE_ARTIFACT_BYTES) {
         readError = `size ${stat.size} exceeds maximum ${MAX_BUNDLE_ARTIFACT_BYTES}`
         limitFindings.push(
           finding(
@@ -1693,25 +1839,16 @@ export function inspectEvidenceBundle({
       } else {
         const read = readBoundedFile(abs, MAX_BUNDLE_ARTIFACT_BYTES, fx)
         if (!read.ok) {
-          if (read.kind === "missing") readError = "missing"
-          else if (read.kind === "size-exceeded") readError = read.detail
-          else readError = read.detail
+          readError = read.kind === "missing" ? "missing" : read.detail
         } else {
           bytes = read.bytes
         }
       }
       files.push({ path: rel, kind: "file", size: stat.size, bytes, read_error: readError })
     }
-    if (entryLimitHit) break
   }
   if (files.length > MAX_BUNDLE_ENTRIES) {
-    limitFindings.push(
-      finding(
-        "entry_limit_exceeded",
-        `bundle contains more files than maximum ${MAX_BUNDLE_ENTRIES}`,
-        null,
-      ),
-    )
+    noteEntryLimit(`bundle contains more files than maximum ${MAX_BUNDLE_ENTRIES}`)
   }
   // Verify realpath containment for every observed regular file.
   for (const file of files) {

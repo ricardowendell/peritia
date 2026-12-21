@@ -32,6 +32,9 @@ import {
   BUNDLE_MANIFEST_FILE,
   BUNDLE_RESULT_SCHEMA,
   MAX_BUNDLE_ARTIFACT_BYTES,
+  MAX_BUNDLE_ENTRIES,
+  MAX_BUNDLE_MANIFEST_BYTES,
+  MAX_BUNDLE_TOTAL_BYTES,
   buildBundleManifest,
   bundleErrorResult,
   canonicalJsonDigestOf,
@@ -55,6 +58,8 @@ import {
 } from "../../src/cli/evidence-registry.ts"
 import { runEvidenceBundleCli } from "./evidence-bundle.mjs"
 import { publishReviewPacket } from "./evidence-store-io.mjs"
+import { sanitizeUntrustedText } from "../../src/capabilities/evidence/context.ts"
+import { scanForbiddenContent } from "./release-archive.mjs"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, "../..")
@@ -189,6 +194,21 @@ function exportRun(t, options = {}) {
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"))
+}
+
+function copyBundle(source, target) {
+  mkdirSync(target, { recursive: true })
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    const src = join(source, entry.name)
+    const dst = join(target, entry.name)
+    if (entry.isDirectory()) {
+      mkdirSync(dst)
+      for (const child of readdirSync(src)) writeFileSync(join(dst, child), readFileSync(join(src, child)))
+    } else {
+      writeFileSync(dst, readFileSync(src))
+    }
+  }
+  return target
 }
 
 function rewriteBundleManifest(bundleDir, mutate) {
@@ -708,6 +728,26 @@ test("inspect --current compares only explicit current facts and never uplifts t
   assert.ok(
     JSON.parse(missingResult.stdout).findings.some((item) => item.code === "current_input_missing"),
   )
+
+  // Invalid entry shapes for optional current fields are rejected (exit 2),
+  // matching the existing evidence-context input-shape expectations.
+  for (const [name, override] of [
+    ["invalid-required-checks", { required_checks: ["lint", 7] }],
+    ["invalid-exceptions", { authorized_exceptions: [{ predicate: 1 }] }],
+    ["invalid-exceptions-unknown", { authorized_exceptions: [{ unknown_field: true }] }],
+    ["invalid-obligations", { obligations: [{ kind: "AC" }] }],
+    ["invalid-bindings", { bindings: [{ obligation: "AC-1" }] }],
+    ["invalid-binding-confirmed", { bindings: [{ obligation: "AC-1", predicate: "lint", confirmed: "yes" }] }],
+  ]) {
+    const path = writeCurrent(other, currentFor(HEALTHY.packet, override), `${name}.json`)
+    const invalidResult = runNode(
+      CLI,
+      ["evidence", "inspect-bundle", output, "--current", path, "--json"],
+      { cwd: other, env },
+    )
+    assert.equal(invalidResult.status, 2, name)
+    assert.equal(JSON.parse(invalidResult.stdout).error.code, "invalid_current", name)
+  }
 
   // Malformed current JSON is a usage/parse error (exit 2), JSON error shape.
   const malformed = join(other, "malformed.json")
@@ -1283,17 +1323,17 @@ test("inspect reports unrelated/missing receipts, mismatched subject/policy, omi
     return target
   }
 
-  // Unrelated extra receipt in manifest + artifact.
+  // Unrelated extra receipt in manifest + artifact with a non-synthetic path.
   const unrelated = cloneBundle("unrelated-receipt")
   const extraReceipt = readJson(join(unrelated, "receipts", "receipt-review-001.json"))
   extraReceipt.id = "receipt-unrelated"
-  const extraPath = join(unrelated, "receipts", "receipt-unrelated.json")
+  const extraPath = join(unrelated, "receipts", "renamed-unrelated-store.json")
   writeFileSync(extraPath, `${JSON.stringify(extraReceipt, null, 2)}\n`)
   rewriteBundleManifest(unrelated, (manifest) => {
     const copy = JSON.parse(JSON.stringify(manifest.artifacts[1]))
-    copy.path = "receipts/receipt-unrelated.json"
+    copy.path = "receipts/renamed-unrelated-store.json"
     copy.id = "receipt-unrelated"
-    copy.provenance.source_ref = "receipts/receipt-unrelated.json"
+    copy.provenance.source_ref = "receipts/renamed-unrelated-store.json"
     copy.size = readFileSync(extraPath).length
     copy.digest.value = exactBytesDigestOf(readFileSync(extraPath))
     copy.canonical_json_digest.value = canonicalJsonDigestOf(extraReceipt)
@@ -1303,7 +1343,14 @@ test("inspect reports unrelated/missing receipts, mismatched subject/policy, omi
   })
   const unrelatedResult = inspectEvidenceBundle({ bundlePath: unrelated, cwd: other })
   assert.equal(unrelatedResult.exit_code, 1)
-  assert.ok(unrelatedResult.findings.some((item) => item.code === "unrelated_receipt"))
+  assert.ok(
+    unrelatedResult.findings.some(
+      (item) =>
+        item.code === "unrelated_receipt" &&
+        item.path === "receipts/renamed-unrelated-store.json",
+    ),
+  )
+  assert.equal(unrelatedResult.findings.some((item) => item.path === "receipts/receipt-unrelated.json"), false)
 
   // Missing required receipt (source store manifest lists it, bundle manifest omits it).
   const missingReceipt = cloneBundle("missing-required-receipt")
@@ -1482,3 +1529,207 @@ const myRename = (oldPath, newPath) => nodeFs.renameSync(oldPath, newPath)
 const myUnlink = (path) => nodeFs.unlinkSync(path)
 const myMkdir = (path, mode) =>
   nodeFs.mkdirSync(path, mode === undefined ? undefined : { mode })
+
+
+test("sensitive-content guard mirrors existing redaction/leak families without importing them", () => {
+  const bundleSource = readFileSync(join(REPO, "src", "capabilities", "evidence", "bundle.ts"), "utf8")
+  assert.doesNotMatch(bundleSource, /from "\.\.\/context\/primitives\.ts"/)
+  assert.doesNotMatch(bundleSource, /from ".*release-archive\.mjs"/)
+  assert.doesNotMatch(bundleSource, /import\s*\([^)]*release-archive/)
+  assert.match(bundleSource, /MIRRORS \(does not import\)/)
+
+  // Families overlapping the existing release-archive credential heuristics.
+  const releaseSamples = [
+    "-----BEGIN PRIVATE KEY-----MIIB",
+    "AKIA0123456789ABCDEF",
+    `ghp_${"a".repeat(24)}`,
+    `sk-${"a".repeat(24)}`,
+    `xoxb-${"a".repeat(12)}`,
+    'password = "abcdefghijklmnop"',
+  ]
+  for (const sample of releaseSamples) {
+    assert.equal(scanForbiddenContent("sample.json", Buffer.from(sample)).length > 0, true, sample)
+    assert.equal(findSensitiveContent(sample).length > 0, true, `${sample} bundle detector`)
+  }
+  // Families overlapping the existing context untrusted-text redaction patterns.
+  const primitiveSamples = [
+    "-----BEGIN RSA PRIVATE KEY-----\nMIIB\n-----END RSA PRIVATE KEY-----",
+    `ghp_${"b".repeat(24)}`,
+    `sk-${"c".repeat(24)}`,
+    "Bearer abcdefghij",
+    "api_key=supersecret123",
+    'password: "abcdefghijklmnop"',
+  ]
+  for (const sample of primitiveSamples) {
+    const sanitized = sanitizeUntrustedText(sample)
+    assert.notEqual(sanitized, sample, `${sample} must be redacted by primitives`)
+    assert.equal(findSensitiveContent(sample).length > 0, true, `${sample} bundle detector`)
+  }
+})
+
+test("inspect enforces total-size and entry-count limits while walking untrusted bundles", (t) => {
+  const { other, output } = exportRun(t)
+
+  // 24 MiB of unlisted files: reads must stop once the total-size limit is
+  // crossed, not read every artifact up to its per-artifact maximum.
+  const bulkSize = copyBundle(output, join(other, "bulk-size"))
+  mkdirSync(join(bulkSize, "bulk"))
+  for (let index = 0; index < 24; index += 1) {
+    writeFileSync(join(bulkSize, "bulk", `a${String(index).padStart(2, "0")}.bin`), Buffer.alloc(1024 * 1024, 0x61))
+  }
+  let bytesRead = 0
+  let bulkOpens = 0
+  const sizeResult = inspectEvidenceBundle({
+    bundlePath: bulkSize,
+    cwd: other,
+    effects: {
+      open(path, flags, mode) {
+        if (String(path).includes(`${bulkSize}/bulk/`)) bulkOpens += 1
+        return mode === undefined ? nodeFs.openSync(path, flags) : nodeFs.openSync(path, flags, mode)
+      },
+      read(fd, buffer, offset, length, position) {
+        const read = nodeFs.readSync(fd, buffer, offset, length, position)
+        bytesRead += read
+        return read
+      },
+    },
+  })
+  assert.equal(sizeResult.exit_code, 1)
+  assert.ok(sizeResult.findings.some((item) => item.code === "size_exceeded"))
+  assert.equal(sizeResult.findings.some((item) => item.code === "unreadable_artifact"), false)
+  assert.ok(bytesRead > 0)
+  assert.ok(
+    bytesRead <= MAX_BUNDLE_TOTAL_BYTES + MAX_BUNDLE_MANIFEST_BYTES + 4096,
+    `bytesRead ${bytesRead} must stay bounded by the total-size limit`,
+  )
+  assert.ok(bytesRead < 24 * 1024 * 1024, "reads must stop before reading every bulk file")
+  assert.ok(bulkOpens < 24, `bug: opened ${bulkOpens} bulk files after total-size limit`)
+
+  // 600 unlisted tiny files: stop reading/enumerating once the entry-count
+  // limit is exceeded and keep the explicit finding.
+  const bulkCount = copyBundle(output, join(other, "bulk-count"))
+  mkdirSync(join(bulkCount, "many"))
+  for (let index = 0; index < 600; index += 1) {
+    writeFileSync(join(bulkCount, "many", `f${String(index).padStart(4, "0")}.txt`), "x")
+  }
+  let manyOpens = 0
+  let manyBytesRead = 0
+  const countResult = inspectEvidenceBundle({
+    bundlePath: bulkCount,
+    cwd: other,
+    effects: {
+      open(path, flags, mode) {
+        if (String(path).includes(`${bulkCount}/many/`)) manyOpens += 1
+        return mode === undefined ? nodeFs.openSync(path, flags) : nodeFs.openSync(path, flags, mode)
+      },
+      read(fd, buffer, offset, length, position) {
+        const read = nodeFs.readSync(fd, buffer, offset, length, position)
+        manyBytesRead += read
+        return read
+      },
+    },
+  })
+  assert.equal(countResult.exit_code, 1)
+  assert.ok(countResult.findings.some((item) => item.code === "entry_limit_exceeded"))
+  assert.ok(manyOpens <= MAX_BUNDLE_ENTRIES, `opened ${manyOpens} files beyond the entry limit`)
+  assert.ok(manyOpens < 600, "entry limit must stop before opening every file")
+  assert.ok(manyBytesRead < 1024 * 1024, `bytesRead ${manyBytesRead} must stay bounded`)
+})
+
+test("inspect cross-checks original provenance and source-manifest packet digests with recomputed bundle_id", (t) => {
+  const { other, output } = exportRun(t)
+
+  const provenanceTampered = copyBundle(output, join(other, "provenance-tampered"))
+  rewriteBundleManifest(provenanceTampered, (manifest) => {
+    manifest.original_provenance.source_manifest.exact_bytes_digest = `sha256:${"b".repeat(64)}`
+    manifest.original_provenance.source_manifest.canonical_json_digest = `sha256:${"c".repeat(64)}`
+  })
+  const tamperedManifest = readJson(join(provenanceTampered, BUNDLE_MANIFEST_FILE))
+  assert.equal(verifyBundleId(tamperedManifest).ok, true, "test must recompute bundle_id")
+  const provenanceResult = inspectEvidenceBundle({ bundlePath: provenanceTampered, cwd: other })
+  assert.equal(provenanceResult.exit_code, 1)
+  const provenanceCodes = provenanceResult.findings.filter(
+    (item) => item.code === "manifest_lineage_mismatch",
+  )
+  assert.ok(provenanceCodes.length >= 2)
+  assert.ok(provenanceCodes.every((item) => item.path === "store-manifest.json"))
+
+  const packetCanonicalTampered = copyBundle(output, join(other, "packet-canonical-tampered"))
+  const storeManifestPath = join(packetCanonicalTampered, "store-manifest.json")
+  const storeManifestValue = readJson(storeManifestPath)
+  storeManifestValue.packet.canonical_json_digest = `sha256:${"d".repeat(64)}`
+  writeFileSync(storeManifestPath, `${JSON.stringify(storeManifestValue, null, 2)}\n`)
+  rewriteBundleManifest(packetCanonicalTampered, (manifest) => {
+    const sourceEntry = artifactEntryFor(manifest, "store-manifest.json")
+    sourceEntry.size = readFileSync(storeManifestPath).length
+    sourceEntry.digest.value = exactBytesDigestOf(readFileSync(storeManifestPath))
+    sourceEntry.canonical_json_digest.value = canonicalJsonDigestOf(storeManifestValue)
+    manifest.original_provenance.source_manifest.exact_bytes_digest = sourceEntry.digest.value
+    manifest.original_provenance.source_manifest.canonical_json_digest =
+      sourceEntry.canonical_json_digest.value
+  })
+  const packetCanonicalResult = inspectEvidenceBundle({
+    bundlePath: packetCanonicalTampered,
+    cwd: other,
+  })
+  assert.equal(packetCanonicalResult.exit_code, 1)
+  assert.ok(
+    packetCanonicalResult.findings.some(
+      (item) =>
+        item.code === "manifest_lineage_mismatch" &&
+        item.path === "artifacts/packet.json" &&
+        item.message.includes("canonical-json"),
+    ),
+  )
+})
+
+test("export total-byte accounting includes the bundle manifest so a near-limit bundle is refused", (t) => {
+  const base = tempRoot("peritia-bundle-near-limit-")
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const project = join(base, "project")
+  const other = join(base, "other")
+  mkdirSync(project)
+  mkdirSync(other)
+  const packet = packetCopy((value) => {
+    const baseReceipt = value.evidence[0]
+    value.evidence = Array.from({ length: 10 }, (_, index) => ({
+      ...JSON.parse(JSON.stringify(baseReceipt)),
+      id: `receipt-${String(index).padStart(2, "0")}`,
+    }))
+  })
+  const published = publishReviewPacket({ project, packet, runId: "run-near-limit" })
+  assert.equal(published.ok, true, published.detail ?? "")
+  const runDir = join(project, ".peritia", "evidence", "runs", "run-near-limit")
+  const manifestPath = join(runDir, "manifest.json")
+  const manifest = readJson(manifestPath)
+  const packetBytes = readFileSync(join(runDir, "artifacts", "packet.json"))
+  const receiptPaths = manifest.receipts.map((entry) => join(runDir, "receipts", entry.ref))
+  const receiptBases = receiptPaths.map((path) => readFileSync(path))
+  const manifestBaseSize = readFileSync(manifestPath).length
+  const targetSourceTotal = MAX_BUNDLE_TOTAL_BYTES - 100
+  const perReceipt = Math.floor((targetSourceTotal - manifestBaseSize - packetBytes.length) / receiptPaths.length)
+  assert.ok(perReceipt > 1024 * 1024 && perReceipt < 2 * 1024 * 1024, `perReceipt ${perReceipt}`)
+  for (let index = 0; index < receiptPaths.length; index += 1) {
+    const baseBytes = receiptBases[index]
+    assert.ok(baseBytes.length <= perReceipt)
+    const padded = Buffer.concat([baseBytes, Buffer.alloc(perReceipt - baseBytes.length, 0x20)])
+    writeFileSync(receiptPaths[index], padded)
+    const parsed = JSON.parse(padded.toString("utf8"))
+    assert.equal(canonicalJsonDigestOf(parsed), manifest.receipts[index].canonical_json_digest)
+    manifest.receipts[index].exact_byte_digest = exactBytesDigestOf(padded)
+  }
+  const manifestText = `${JSON.stringify(manifest, null, 2)}\n`
+  writeFileSync(manifestPath, manifestText)
+  const actualSourceTotal = manifestText.length + packetBytes.length + perReceipt * receiptPaths.length
+  assert.ok(actualSourceTotal <= MAX_BUNDLE_TOTAL_BYTES)
+  assert.ok(MAX_BUNDLE_TOTAL_BYTES - actualSourceTotal < 1000)
+  const out = join(other, "near-limit")
+  const result = exportBundle(project, out, "run-near-limit")
+  assert.equal(result.exit_code, 1)
+  assert.ok(
+    result.findings.some(
+      (item) => item.code === "size_exceeded" && item.message.includes("including bundle manifest"),
+    ),
+  )
+  assert.equal(existsSync(out), false)
+})

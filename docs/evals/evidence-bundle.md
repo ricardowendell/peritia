@@ -51,6 +51,23 @@ Related contracts and design:
 - Deterministic JSON (`peritia/evidence-bundle-result/1`, stable key order,
   sorted findings/entries, bundle-relative paths, no untrusted absolute paths)
   and ordered text sections/counts with documented `0/1/2` exits.
+- Review-hardening coverage: inspection enforces total-byte and entry-count
+  limits while walking/reading untrusted bundles (stops further artifact reads
+  once exceeded; explicit `size_exceeded`/`entry_limit_exceeded` findings;
+  regression counts bytes read/opens on 24 MiB and 600-entry bundles);
+  cross-checks `original_provenance.source_manifest` exact/canonical digests
+  against the store-manifest artifact and the source-manifest packet canonical
+  digest against the packet entry (tampered provenance with recomputed
+  `bundle_id` rejected with `manifest_lineage_mismatch`); export total-byte
+  accounting includes the bundle manifest so a near-limit export cannot fail
+  its own inspection total-size check (regression builds a ~16 MiB source run
+  and proves refusal); `unrelated_receipt` reports the actual manifest receipt
+  path; `--current` validates `required_checks`, `authorized_exceptions`,
+  `obligations` and `bindings` entry shapes consistent with the existing
+  evidence-context input shape; and the sensitive-content guard mirrors (does
+  not import) the existing leak/redaction pattern families, with a drift test
+  tying overlapping families to `context/primitives.ts` and
+  `release-archive.mjs`.
 - Typed Commander evidence-family registration under ADR-0015: active frozen
   `cli-contract-v2` fixture/digest (45 help entries, 88 errors, 12 golden, 39
   parity cases), byte-identical historical `cli-contract-v1.json` provenance,
@@ -62,7 +79,7 @@ Related contracts and design:
 ## Observed commands and results
 
 ```sh
-node --test scripts/lib/evidence-bundle.test.mjs    # 11 tests, 11 pass, 0 fail
+node --test scripts/lib/evidence-bundle.test.mjs    # 15 tests, 15 pass, 0 fail
 node --test scripts/lib/cli-contract.test.mjs       # 10 tests, 10 pass, 0 fail
 node --test scripts/lib/cli-evidence.test.mjs       # 5 tests, 5 pass, 0 fail
 node --test scripts/lib/cli-pilot.test.mjs          # 6 tests, 6 pass, 0 fail
@@ -164,8 +181,10 @@ smoke reproduction, not a threshold claim.
   attestation, encryption, secure-erase, sandbox, cross-user/NFS/distributed
   guarantee or power-loss durability claim beyond implemented fsync/rename
   ordering is made.
-- Redaction/leak checks are high-confidence best-effort pattern families, not an
-  exhaustive DLP guarantee. Export exposes no sensitive-inclusion flag and
+- Redaction/leak checks are high-confidence best-effort pattern families that
+  mirror (do not import) the existing `context/primitives.ts` and
+  `release-archive.mjs` families (drift-tested on representative overlapping
+  samples), not an exhaustive DLP guarantee. Export exposes no sensitive-inclusion flag and
   always excludes raw logs/transcripts/source contents by default; callers must
   still keep secrets out of stored artifacts.
 - No import/import authority, archive/zip/tar format, deterministic assurance

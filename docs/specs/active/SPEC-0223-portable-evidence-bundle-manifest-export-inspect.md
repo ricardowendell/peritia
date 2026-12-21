@@ -422,8 +422,11 @@ doc, script modules and contract fixtures):
 Verification (exact observed commands/results on this commit tree, macOS arm64
 Node v24.22.3, isolated temp fixtures, model-free / $0 / 0 tokens):
 
-- `node --test scripts/lib/evidence-bundle.test.mjs` -> exit 0, 11 tests, 11
-  pass, 0 fail.
+- `node --test scripts/lib/evidence-bundle.test.mjs` -> exit 0, 15 tests, 15
+  pass, 0 fail (includes review-hardening regressions for bounded inspection
+  reads/early stop, provenance/source-manifest/packet digest cross-checks,
+  near-limit manifest-inclusive export accounting, actual unrelated-receipt
+  path, current input-shape validation and sensitive-guard drift).
 - `node --test scripts/lib/cli-contract.test.mjs` -> exit 0, 10/10 pass.
 - `node --test scripts/lib/cli-evidence.test.mjs` -> exit 0, 5/5 pass.
 - `node --test scripts/lib/cli-pilot.test.mjs` -> exit 0, 6/6 pass.
@@ -447,7 +450,9 @@ Node v24.22.3, isolated temp fixtures, model-free / $0 / 0 tokens):
 - `npm run --silent selftest` -> exit 0.
 - `node scripts/spec-check.mjs --spec
   docs/specs/active/SPEC-0223-portable-evidence-bundle-manifest-export-inspect.md
-  --base HEAD` -> exit 0 after commit.
+  --base HEAD~1` -> exit 0 (`ok <spec path> — contract holds`; only
+  `files-declared-untouched` warnings for the base-slice files not touched by
+  the incremental review-fix commit).
 
 Limits: same-user mutable local store/copied bundle; no PKI/signature/
 encryption/secure-erase/sandbox/DLP guarantee (best-effort redaction/leak

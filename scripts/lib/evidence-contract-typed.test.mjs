@@ -101,7 +101,7 @@ const FROZEN_ARTIFACT_HASHES = {
   "contracts/evidence/evidence.schema.json":
     "967e85544f433d246bb613819d0ec700bd2947cf8b335f52a3505a2a970a3b7c",
   "contracts/evidence/README.md":
-    "93d644aba2b56929e6d036fa45de7ba74ea46ba127111372d5407e6a0db64524",
+    "f922f4113e5621d0d2d95c5c75cd2a0157606feb03eaf9c24eb1ae80c9e28a16",
   "contracts/evidence/fixtures/schema-parity.json":
     "da1bb124a19322b0036f2b83680cbeb2f7c0d7e3d44c1629744454a08f9d347b",
   "contracts/review/fixtures/valid-reused-receipt.json":

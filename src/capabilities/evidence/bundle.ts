@@ -553,9 +553,12 @@ export function defaultBundleOmissions(): readonly BundleOmission[] {
 }
 
 // ---------------------------------------------------------------------------
-// Sensitive-content detection (reuses the existing best-effort redaction/leak
-// pattern families from context/primitives.ts and release-archive.mjs; this is
-// a high-confidence fail-closed guard, never an exhaustive DLP claim).
+// Sensitive-content detection. This guard MIRRORS (does not import) the
+// existing best-effort redaction/leak pattern families in
+// src/capabilities/evidence/context/primitives.ts and
+// scripts/lib/release-archive.mjs; tests tie representative overlapping
+// families together as a drift check. It is a high-confidence fail-closed
+// guard, never an exhaustive DLP claim.
 
 const SENSITIVE_PATTERNS: ReadonlyArray<{ readonly label: string; readonly pattern: RegExp }> = [
   { label: "private key material", pattern: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----/ },
@@ -2001,6 +2004,11 @@ export function inspectBundleFacts(input: InspectBundleFactsInput): BundleInspec
       }
       if (observed.kind !== "file") continue
       if (observed.read_error !== null) {
+        if (observed.read_error === "limit_exceeded") {
+          // Bounded inspection stopped reading bytes once a size/count limit
+          // was exceeded; the explicit limit finding already records this.
+          continue
+        }
         integrityOk = false
         findings.push(
           finding("unreadable_artifact", `manifest artifact ${entry.path} could not be read: ${observed.read_error}`, entry.path),
@@ -2182,6 +2190,10 @@ export function inspectBundleFacts(input: InspectBundleFactsInput): BundleInspec
     }
     if (sourceManifestRecords !== null) {
       const sourceReceiptIds = new Set(sourceManifestRecords.receipts.map((entry) => entry.id))
+      const receiptPathById = new Map<string, string>()
+      for (const entry of manifest.artifacts) {
+        if (entry.role === "receipt" && entry.id !== null) receiptPathById.set(entry.id, entry.path)
+      }
       for (const id of sourceReceiptIds) {
         if (!receiptIds.has(id)) {
           integrityOk = false
@@ -2201,7 +2213,38 @@ export function inspectBundleFacts(input: InspectBundleFactsInput): BundleInspec
             finding(
               "unrelated_receipt",
               `bundle receipt ${id} is not referenced by the source store manifest`,
-              `receipts/${id}.json`,
+              receiptPathById.get(id) ?? null,
+            ),
+          )
+        }
+      }
+      // Cross-check original provenance digests against the actual
+      // source-manifest artifact entry/digests (tampered provenance with a
+      // recomputed bundle_id must still fail closed).
+      if (sourceEntry !== null) {
+        if (
+          manifest.original_provenance.source_manifest.exact_bytes_digest !==
+          sourceEntry.digest.value
+        ) {
+          integrityOk = false
+          findings.push(
+            finding(
+              "manifest_lineage_mismatch",
+              "original_provenance.source_manifest.exact_bytes_digest does not match the store-manifest artifact exact-bytes digest",
+              sourceEntry.path,
+            ),
+          )
+        }
+        if (
+          manifest.original_provenance.source_manifest.canonical_json_digest !==
+          sourceEntry.canonical_json_digest.value
+        ) {
+          integrityOk = false
+          findings.push(
+            finding(
+              "manifest_lineage_mismatch",
+              "original_provenance.source_manifest.canonical_json_digest does not match the store-manifest artifact canonical-json digest",
+              sourceEntry.path,
             ),
           )
         }
@@ -2274,6 +2317,20 @@ export function inspectBundleFacts(input: InspectBundleFactsInput): BundleInspec
             finding(
               "manifest_lineage_mismatch",
               "packet artifact digest does not match the source store manifest packet digest",
+              packetEntry.path,
+            ),
+          )
+        }
+        if (
+          typeof sourceManifestRecords.packet.canonical_json_digest === "string" &&
+          packetEntry.canonical_json_digest.value !==
+            sourceManifestRecords.packet.canonical_json_digest
+        ) {
+          integrityOk = false
+          findings.push(
+            finding(
+              "manifest_lineage_mismatch",
+              "packet artifact canonical-json digest does not match the source store manifest packet canonical-json digest",
               packetEntry.path,
             ),
           )

@@ -377,10 +377,12 @@ effect adapter in `src/adapters/evidence/bundle-io.ts` (composed by
   where supported; durability or cleanup failure fails closed and reports
   `recovery-required`/cleanup diagnostics instead of claiming a partial bundle
   complete. Raw logs, transcripts, source contents, credentials and secrets are
-  always excluded and no inclusion flag exists; existing best-effort
-  leak/redaction pattern families refuse credential-like content (not a DLP
-  guarantee). Export never mutates the source store or paths outside the
-  authorized output.
+  always excluded and no inclusion flag exists; the bundle guard mirrors (does
+  not import) the existing best-effort leak/redaction pattern families in
+  `src/capabilities/evidence/context/primitives.ts` and
+  `scripts/lib/release-archive.mjs` and refuses credential-like content (not a
+  DLP guarantee; a drift test ties representative overlapping families). Export
+  never mutates the source store or paths outside the authorized output.
 - **Inspection contract (read-only):** `peritia evidence inspect-bundle <path>
   [--current <file>] [--json] [--help]`. `<path>` is required; optional
   `--current <file>` uses the existing evidence-context input shape for
