@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "external_run_id": "a382d471-e423-470b-a563-bbd9a37f2698",
+  "slug": "SPEC-0216-production-readiness-matrix-reconciliation",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-20T20:50:44.280Z",
+      "ended_at": "2026-12-20T20:50:46.105Z",
+      "duration_ms": 1825,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "89e5c9fdebc5b099bb5b6af8e317b2cf5b4413853d0f9a0610410ccdb2d47118",
+        "head_sha": "349d55f4aa90d4d8a481cd795bd709de8f9a2076",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "rejected",
+      "started_at": "2026-12-20T21:07:25.584Z",
+      "ended_at": "2026-12-20T21:07:25.730Z",
+      "duration_ms": 146,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "89e5c9fdebc5b099bb5b6af8e317b2cf5b4413853d0f9a0610410ccdb2d47118",
+        "head_sha": "9bf6e8be1feb69def213f767be11e5ed6f71d1e6",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "rejected",
+      "started_at": "2026-12-21T00:58:14.966Z",
+      "ended_at": "2026-12-21T00:58:15.085Z",
+      "duration_ms": 119,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "89e5c9fdebc5b099bb5b6af8e317b2cf5b4413853d0f9a0610410ccdb2d47118",
+        "head_sha": "9bf6e8be1feb69def213f767be11e5ed6f71d1e6",
+        "policy_hash": "94ba8f2a767420311a322caa392573c78fe6cb8672083e21d0da2d63e744cf94"
+      }
+    }
+  ]
+}
