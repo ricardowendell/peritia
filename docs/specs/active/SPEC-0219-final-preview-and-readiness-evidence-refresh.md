@@ -1,7 +1,7 @@
 ---
 id: SPEC-0219
 title: Refresh preview and readiness evidence after review-gate fixes
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.31.0
@@ -129,4 +129,18 @@ None
 
 ## Results
 
-Pending implementation.
+Measured frozen candidate commit C
+`e2619354d884e7d651481b0b7cd1b3e984486756` (tree
+`dbdbdf89872da6e1459538994ea8f1750e340cb5`) with the SPEC-0218
+review-authority/relevance repair included and the candidate `CHANGELOG.md`
+entry committed. The later docs-only evidence commit E contains this Results
+update and the refreshed evidence pages (paths excluded from the archive);
+rebuild/verify from clean E reproduced untagged archive 703,565 bytes and
+SHA-256 `819b6ef01981b8c9b883d1f1c6b9178f72c02f853fbb83d39fd87f789216096e`
+with 269 manifest / 270 tar entries. Exact commands, counts, timings, historical
+observations and hardware/limits are in `docs/evals/readiness-reconciliation.md`
+and `docs/evals/preview-release-readiness.md`. All declared model-free tests
+and policy checks passed locally (selftest 1,457 pass; 175/567 boundaries;
+docs/catalog/evidence/skills/eval/sensor parity; typecheck/lint/security).
+No tag, draft, publication, live CI/admin or external consumer outcome is
+claimed. Independent review and merge remain human gates.

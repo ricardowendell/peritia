@@ -1,9 +1,10 @@
 # Quality attributes and production-readiness matrix
 
 Status: **read-only reconciliation** for `V2.31.0`, issue #112, measured
-against integration base `eb41bcd2e5a3a63f8c5375552c8866e3f1536656` and
-worktree subject `b680207570d7f6aea44f0f40d4ab4fcc03712c0f` on one macOS host
-(2026-12-21).
+against final candidate commit `e2619354d884e7d651481b0b7cd1b3e984486756`
+(tree `dbdbdf89872da6e1459538994ea8f1750e340cb5`) on one macOS host
+(2026-12-21). The earlier SPEC-0216 observation at `b680207` is historical after
+the final `CHANGELOG.md` candidate edit.
 The implementation changes documentation only. The earlier `V2.28.0`
 assessment at `1430e91` remains historical:
 [`architecture-assessment.md`](../../evals/architecture-assessment.md) and
@@ -36,7 +37,7 @@ not supported, not a test failure or pass.
 | PORT-4 Windows | No Windows support decision or test. | unsupported | Separate design and support decision required. |
 | COMP-1 CLI contract | Local full suite passes CLI contract and parity fixtures. | partial | Live external commands and signal/error branches are not all observed. |
 | COMP-2 frozen contracts | Local suite passes contract and typed decomposition tests; evidence covers fixture scope. | partial | Synthetic fixtures do not establish real consumer outcomes. |
-| COMP-3 archive and smoke | Current untagged archive: 703,408 bytes, SHA-256 `e3904862048d1f1859bfb658f79018097d41de1ae3293d359a0cc822626b62e2`; 269 manifest/270 tar entries; smoke 17/17. | partial | Unsigned; no cross-platform identity, live publication or external consumer; preview evidence page awaits SPEC-0219 final refresh. |
+| COMP-3 archive and smoke | Final untagged candidate archive: 703,565 bytes, SHA-256 `819b6ef01981b8c9b883d1f1c6b9178f72c02f853fbb83d39fd87f789216096e`; 269 manifest/270 tar entries; smoke 17/17. | partial | Unsigned; no cross-platform identity, live publication or external consumer. |
 | COMP-4 live host integration | No live OpenCode, Copilot CLI or Claude Code installation observed. | unknown | An approved live-host trial is needed. |
 | MAIN-1 boundaries and types | Local graph: 175 modules, 567 dependencies, 0 violations; typecheck clean. | partial | Runtime purity and design cohesion still need review. |
 | MAIN-2 discovery and tests | Local full selftest: 1,457 passed, including both standalone suites and `src/**/*.test.ts`; package selftest and static tests job wire them. | partial | No coverage floor or mutation guarantee; local results are not live CI. |
@@ -48,8 +49,8 @@ not supported, not a test failure or pass.
 | SEC-3 supply chain | Offline dependency baseline: 1 runtime, 296 dev-only, 297 non-root entries, 1 permitted install-script entry, 0 errors. | partial | No advisory-clean, SBOM or authenticity claim; review/admin actions require humans. |
 | SEC-4 workflow security | Static workflow and security fixtures pass locally; Linux jobs and pinned actions are visible in YAML. | partial | No live run or branch protection, ruleset, scanner or account-setting verification. |
 | SEC-5 artifact authenticity | Manifest and checksum provide integrity, not authentication. | unsupported | Archive unsigned; no PKI or attestation. |
-| LAT-1 CLI startup | [Preview evidence](../../evals/preview-release-readiness.md) has historical single-host samples for the candidate. | partial | Descriptive only; no threshold or cross-host claim. |
-| LAT-2 verification duration | Local full selftest 1,457 tests passed; observed suite durations and ~120.2 s wall time are in the reconciliation evidence. | partial | One host/run, no CI speed or performance guarantee. |
+| LAT-1 CLI startup | [Preview evidence](../../evals/preview-release-readiness.md) records current per-suite timing observations; its previous single-host CLI timing samples are historical (candidate `55d1491`). | partial | Descriptive only; no threshold or cross-host claim. |
+| LAT-2 verification duration | Local full selftest 1,457 tests passed; observed suite durations and ~110.4 s wall time are in the reconciliation evidence. | partial | One host/run, no CI speed or performance guarantee. |
 | LAT-3 activation latency | [Quality baseline](../../evals/quality-baselines.md) is historical, not a fresh activation timing run. | partial | A future approved protocol run is needed; budgets are advisory. |
 | LAT-4 Linux/Windows latency | No target-platform measurement here. | unknown | Linux requires observation; Windows is unsupported. |
 
@@ -62,7 +63,7 @@ not supported, not a test failure or pass.
 | Security / supply chain | partial | Strict bound review authority/evidence eligibility tests and workflow-security fixtures pass; offline dependency baseline; pinned Commander closure and archive integrity checked. | No scanner-clean claim, SBOM, PKI or signature; admin protections and live workflows unverified; human review needed. |
 | Docs / diagrams | partial | 7-document docs-assurance scope, 2 SVG/7 Mermaid, 0 errors/warnings. | External links advisory; live rendering and broader portfolio remain unverified. |
 | Contributor / onboarding | partial | Contributor instructions and local model-free checks exist; preview smoke uses isolated fixtures. | No external contributor trial, live host or fresh network clone observed. |
-| Release / distribution | partial | `1.1.0-preview.1` local untagged candidate; 269 manifest/270 tar entries, 703,408 bytes and SHA-256 `e3904862048d1f1859bfb658f79018097d41de1ae3293d359a0cc822626b62e2`; smoke 17/17 and cleanup. See [human-gated runbook](../../guides/preview-release.md); [preview evidence](../../evals/preview-release-readiness.md) is historical pending SPEC-0219 refresh. | No live tag, draft, publication or external migration outcome; tagged artifact may differ; unsigned. Release actions require explicit human approval. |
+| Release / distribution | partial | `1.1.0-preview.1` final local untagged candidate at C; 269 manifest/270 tar entries, 703,565 bytes and SHA-256 `819b6ef01981b8c9b883d1f1c6b9178f72c02f853fbb83d39fd87f789216096e`; smoke 17/17 and cleanup. See [refreshed preview evidence](../../evals/preview-release-readiness.md) and [human-gated runbook](../../guides/preview-release.md). | No live tag, draft, publication or external migration outcome; tagged artifact may differ; unsigned. Release actions require explicit human approval. |
 | Performance / measurement | partial | Historical quality-baseline and preview samples; current local suite timing recorded. | No full current activation re-baseline, enforced thresholds or multi-host comparison. |
 | #102 external outcomes | unknown | No paid/model draw or external consumer trial in this slice. | No outcome or superiority claim; a separate approved and budgeted evaluation is needed. |
 

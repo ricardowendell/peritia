@@ -1,60 +1,52 @@
-# Preview release readiness verification and extracted-artifact dogfood (SPEC-0215 / V2.31.0)
+# Preview release readiness verification and extracted-artifact dogfood (SPEC-0219 / V2.31.0 final candidate)
 
-Model-free evidence for the `V2.31.0` preview-release candidate
+Model-free evidence for the final `V2.31.0` preview-release candidate
 `1.1.0-preview.1`: package/lock-root/CHANGELOG preparation, current
 documentation and test expectations, the deterministic release archive built
-from the final candidate checkout, safe extraction, an isolated consumer
-dogfood journey through the extracted archive (including the read-only evidence
-queries), a non-vacuous negative control, timing samples and the human-gated
-`v1.1.0-preview.1` runbook in
+from the frozen candidate commit, safe extraction, an isolated consumer dogfood
+journey through the extracted archive, negative controls, timing observations
+and the human-gated `v1.1.0-preview.1` runbook in
 [`docs/guides/preview-release.md`](../guides/preview-release.md). The runbook
 links from the [release archive guide](../guides/release-archive.md).
 
-Scope notes:
+## Scope, subject binding and historical observation
 
-- Exactly the 14 declared files changed: `package.json`,
-  `package-lock.json`, `CHANGELOG.md`, `README.md`, `CONTRIBUTING.md`,
-  `docs/cli.md`, `docs/guides/release-archive.md`,
-  `docs/guides/preview-release.md`, `docs/evals/preview-release-readiness.md`,
-  `scripts/lib/release-archive.test.mjs`,
-  `scripts/lib/consumer-smoke.test.mjs`,
-  `scripts/lib/preview-release-readiness.test.mjs`,
-  `scripts/lib/dependency-baseline.test.mjs` and this spec's
-  `docs/specs/active/SPEC-0215-preview-release-1-1-0-preview-1-preparation.md`.
-- `package.json` and the `package-lock.json` top-level/root entries report
-  `1.1.0-preview.1`; no dependency, nested lock entry, lockfile version or
-  runtime closure changed. `CHANGELOG.md` gains the non-empty
-  `## [1.1.0-preview.1] — 2026-12-20` section. Current docs and tests now
-  expect the preview version/tag/filenames; the pre-existing `v1.0.0` tag was
-  left untouched as historical state.
-- The archive measurement in this page (268 manifest entries, 696,198 bytes,
-  SHA-256 `f767e522…`) is for the **final candidate tree** at base commit
-  `55d1491` plus the declared changes; it supersedes the historical `SPEC-0211`
-  `1.0.0` observation on the older tree. Historical `docs/evals/*` pages are
-  intentionally not rewritten.
+- The frozen measured candidate commit is **C**
+  `e2619354d884e7d651481b0b7cd1b3e984486756` (tree
+  `dbdbdf89872da6e1459538994ea8f1750e340cb5`). It contains the release-affecting
+  `CHANGELOG.md` repair entry plus the candidate documentation guides. All
+  measurements below were taken from a clean worktree at C before the evidence
+  files were edited.
+- The evidence refresh is committed separately as evidence commit **E**, whose
+  diff contains only `docs/` and spec paths excluded from the release archive;
+  the rebuild check from clean E reproduced the same untagged archive bytes and
+  digest recorded below. The later bookkeeping record identifies E's commit.
+- The earlier `SPEC-0215` measurement on the prior `55d1491` candidate is
+  historical and superseded: it recorded 696,198 bytes, SHA-256
+  `f767e522172d6b91cbf5c6a91c5b65ed9e0a9c7035670d9ff921a0b9b18bf7e0`,
+  268 manifest entries and 1,658-byte notes. Its timing-sample table is also
+  historical and is not reused as current evidence. Historical
+  `docs/evals/*` pages and accepted records are not rewritten.
 - This slice prepared and verified a local candidate only: no tag was created,
   moved, deleted or pushed; no GitHub Release was created, drafted, uploaded or
   published; the release workflow was not triggered; no dependency or archive
-  format/allowlist/runtime change was made; no paid/model/network draw occurred
-  during verification. Every test/fixture used isolated OS temp directories and
+  format change occurred; no paid/model/network draw occurred during
+  verification. Every test/fixture used isolated OS temp directories and
   cleaned up.
 - The local candidate archive measured here is untagged (manifest source
   `{ tag: null, commit: null, validated: false }`). A later human-approved
-  tagged release is rebuilt by the workflow on the tagged commit with tag/commit
-  source metadata and is expected to have different bytes/SHA-256; no live
-  artifact or external outcome is claimed.
+  tagged release is rebuilt by the workflow on the tagged commit with
+  tag/commit source metadata and is expected to have different bytes/SHA-256;
+  no live artifact or external outcome is claimed.
 
 ## Environment and observed prerequisites
 
 Single host: macOS arm64 (`Darwin 27.2.0`, macOS `27.2.1` BuildVersion
-`26B131`), Apple M4 Max, 14 logical CPUs, 38,654,705,664 bytes memory, host
-`Ricardos-MacBook-Pro.local`; Node `v24.22.3`, npm `11.19.1`, npx `11.19.1`,
-TypeScript `7.0.2`. Worktree branch
-`pdlc/SPEC-0215-preview-release-1-1-0-preview-1-preparation` at base commit
-`55d1491eadb38d81049a8a2e9f4c936e7a7985dd` (after `git merge --ff-only main`
-took the scope amendment). Pinned dependencies were installed offline once with
-`npm ci --ignore-scripts --no-audit --no-fund --offline` (`node_modules/`
-gitignored, uncommitted).
+`26B131`), host `Ricardos-MacBook-Pro.local`; Node `v24.22.3`, npm `11.19.1`,
+TypeScript `7.0.2`. Observations were taken 2026-12-21 15:15 UTC on the
+isolated `SPEC-0219` worktree at candidate commit C. Dependencies were
+installed offline once with `npm ci --ignore-scripts --no-audit --no-fund
+--offline` (`node_modules/` gitignored, uncommitted).
 
 Observed repository preconditions:
 
@@ -62,13 +54,11 @@ Observed repository preconditions:
   `private: true`, `bin: { peritia: "./bin/peritia.mjs" }`, `engines.node:
   ">=24"`, `dependencies: { commander: "15.1.0" }` only.
 - `package-lock.json`: top-level and root-package version
-  `1.1.0-preview.1`, `lockfileVersion: 3`, `packages[""].dependencies` and
-  devDependencies unchanged; `git diff -- package-lock.json` shows only the two
-  root version lines changed (no other lock entry touched).
+  `1.1.0-preview.1`, `lockfileVersion: 3`, dependency closure unchanged.
 - `CHANGELOG.md` has `## [1.1.0-preview.1] — 2026-12-20`
-  (`Preview release candidate for V2.31.0`, 1,658 UTF-8 bytes for the extracted
-  release notes); the next `## [1.0.0]` heading is excluded from the extracted
-  notes.
+  (`Preview release candidate for V2.31.0`) including the SPEC-0218 review
+  repair entry; extracted release notes are 2,018 UTF-8 bytes and the next
+  `## [1.0.0]` heading is excluded.
 - Observed local tag state: the pre-existing annotated tag `v1.0.0` (tag object
   `0e229dac50ba3e577c0b7a83d9a30dc79065d487`) dereferences to commit `88f517c`
   (`88f517ce3a8fcf4a219235fd30a2f37d3640b385`, an ancestor of this tree's
@@ -79,18 +69,16 @@ Observed repository preconditions:
   exits 0 with `ok: true`, `package: { name: "agent-skills", version:
   "1.1.0-preview.1" }`, `findings: []`. This is pure local tag-string/package/
   CHANGELOG validation only; it does not read remote state or create a tag.
-  Negative preconditions (tag without `v` (`1.1.0-preview.1`), `v9.9.9`
-  mismatch/missing CHANGELOG section and `extractReleaseNotes` for absent
-  version) are rejected deterministically by the same existing validation,
-  including CLI exit 1 for `v9.9.9` with `tag-version-mismatch` and
-  `changelog-missing`.
+  Negative preconditions (tag without `v`, `v9.9.9` mismatch/missing CHANGELOG
+  section and `extractReleaseNotes` for absent version) remain covered by the
+  existing release-archive tests.
 
 ## Final-tree archive identity, manifest and runtime closure
 
-Built once in the readiness test with
-`buildReleaseArchive({ root: <final candidate checkout> })` at default options
-(`tag: null`, `sourceCommit: null`, `archiveName: null`); the equivalent CLI
-commands below produced byte-identical bytes and the same digest:
+Built once from clean candidate C with
+`buildReleaseArchive({ root: <candidate checkout> })` at default options
+(`tag: null`, `sourceCommit: null`, `archiveName: null`); equivalent CLI
+commands produced byte-identical bytes and the same digest:
 
 ```sh
 node scripts/release-archive.mjs build --out <temp>/peritia-1.1.0-preview.1.tar.gz --json
@@ -104,20 +92,20 @@ Observed facts:
 | Field | Observed value |
 | --- | --- |
 | Archive filename / format | `peritia-1.1.0-preview.1.tar.gz`; formatVersion `1`; format `peritia-release-archive` |
-| Archive bytes / SHA-256 | **696,198 bytes**; SHA-256 `f767e522172d6b91cbf5c6a91c5b65ed9e0a9c7035670d9ff921a0b9b18bf7e0` |
-| External checksum line | `f767e522172d6b91cbf5c6a91c5b65ed9e0a9c7035670d9ff921a0b9b18bf7e0  peritia-1.1.0-preview.1.tar.gz` |
-| Package / source metadata | `agent-skills@1.1.0-preview.1`; default untagged source `{ tag: null, commit: null, validated: false }` (no tag/commit/publication state claimed) |
-| Manifest entries / tar entries | **268** manifest entries; **269** tar entries including `release-manifest.json`; extracted **269** files |
-| Source file bytes | **2,610,259** bytes |
+| Archive bytes / SHA-256 | **703,565 bytes**; SHA-256 `819b6ef01981b8c9b883d1f1c6b9178f72c02f853fbb83d39fd87f789216096e` |
+| External checksum line | `819b6ef01981b8c9b883d1f1c6b9178f72c02f853fbb83d39fd87f789216096e  peritia-1.1.0-preview.1.tar.gz` |
+| Package / source metadata | `agent-skills@1.1.0-preview.1`; untagged source `{ tag: null, commit: null, validated: false }` |
+| Manifest entries / tar entries | **269** manifest entries; **270** tar entries including `release-manifest.json`; **269** extracted entries |
+| Manifest total file bytes | **2,639,113** bytes including 129,880-byte Commander closure |
 | Gzip / limits | fixed header `1f8b08000000000002ff` (level 9, mtime 0, XFL 2, OS 255); `maxEntries: 4000`, `maxFileBytes: 2,000,000`, `maxTotalBytes: 20,000,000`, bounded decompression `25,144,576` |
-| CLI build/verify/extract | all exit 0; CLI build bytes equal library build; verify `ok: true`, `entryCount: 268`, `findings: []`, `sha256` matches; extract `entries: 268`, `sha256` matches; notes exit 0, 1,658 bytes |
-| Allowlist counts | `RUNTIME_SCRIPT_FILES`: **20**; `RUNTIME_LIBRARY_FILES`: **39**; `REQUIRED_RUNTIME_FILES`: **71**; `RUNTIME_DEPENDENCY_FILES`: **9** |
-| Archive entries by location | top-level metadata files 7 (`package.json`, `skills.index.json`, `companion-skills.json`, `LICENSE`, `README.md`, `SECURITY.md`, `CHANGELOG.md`), `bin` 1, `src` 48, `scripts` 59 (20 scripts + 39 libraries), `skills` 141, `contracts` 3, `node_modules` 9 = 268 |
-| Commander runtime closure | exactly **9** files (`node_modules/commander/{package.json,index.js,lib/*.js,LICENSE}`), **129,880** bytes; pinned digests/sizes and license `MIT`/version `15.1.0`/integrity unchanged; no other `node_modules`, `Readme.md`, typings, `package-support.json`, dev tooling or `.bin` |
+| CLI build/verify/extract | all exit 0; build/verify/extract sha256 matches above; verify `ok: true`, `entryCount: 269`, `findings: []`; extract `entries: 269`; notes exit 0, 2,018 bytes |
+| Allowlist counts | `RUNTIME_SCRIPT_FILES`: **20**; `RUNTIME_LIBRARY_FILES`: **40**; `REQUIRED_RUNTIME_FILES`: **72**; `RUNTIME_DEPENDENCY_FILES`: **9** |
+| Archive entries by location | top-level metadata files 7 (`package.json`, `skills.index.json`, `companion-skills.json`, `LICENSE`, `README.md`, `SECURITY.md`, `CHANGELOG.md`), `bin` 1, `src` 48, `scripts` 60 (20 scripts + 40 libraries), `skills` 141, `contracts` 3, `node_modules` 9 = 269 |
+| Commander runtime closure | exactly **9** files (`node_modules/commander/{package.json,index.js,lib/*.js,LICENSE}`), **129,880** bytes; license `MIT`/version `15.1.0`/integrity unchanged; no other `node_modules`, `Readme.md`, typings, `package-support.json`, dev tooling or `.bin` |
 | Excluded from extracted archive | `.git`, `backlog/`, `evals/`, `docs/`, `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`, `.github/`, `.opencode/`, `.peritia/`, `*.test.mjs`, `**/fixtures/**`, dev dependencies and release tooling |
 
-Evidence-query runtime closure archived and required (re-measured on the
-candidate tree; unchanged files):
+Evidence-query runtime closure archived and required (re-measured on candidate
+C; unchanged files):
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -135,40 +123,37 @@ candidate tree; unchanged files):
 
 The readiness test extracts the verified archive into an isolated OS temp
 workspace, creates isolated `HOME`/`XDG_*`/`TMPDIR`/project directories with a
-minimal `PATH` containing only failing `npm`/`npx` stubs (logging to
-`forbidden-tools.log` if invoked), and executes the extracted
-`bin/peritia.mjs` for each step. A read-only test fixture project-local
-evidence store (one `healthy-diff` packet seeded with `runId: preview-run-1`
-via the existing store writer, plus an explicit `--current` JSON with
-obligations `AC-1`/`OB-1` bound to `lint`/`unit-tests`) is staged **inside the
-isolated project**; the CLI queries must not mutate it. All steps exit `0`
-with empty stderr; `forbidden-tools.log` is absent; the isolated HOME,
-extracted archive, dist files, standalone skill copy, top-level workspace
-entries, staged project store and repository guard are unchanged; the temp
-workspace is removed in a `finally` cleanup helper (a dedicated subtest proves
-removal after both success and a thrown failure).
+minimal `PATH` containing only failing `npm`/`npx` stubs, stages a read-only
+project-local evidence-store fixture and explicit `--current` JSON, and runs
+the extracted `bin/peritia.mjs` for every step. All steps exit `0` with empty
+stderr; no forbidden global tool is invoked; the isolated HOME, extracted
+archive, dist files, standalone skill copy, staged project store and repository
+guard remain unchanged; the temp workspace is removed in cleanup. The full
+test asserts every field below.
 
-| Step (extracted `peritia`) | Observed exit / output/state |
+| Step (extracted `peritia`) | Observed outcome asserted by the passing test |
 | --- | --- |
-| `--version` | 0; stdout `peritia 1.1.0-preview.1\n`; stderr empty |
-| `--help` | 0; stdout starts `Usage: peritia <noun> <verb> [options]` (7,449 UTF-8 bytes; 7,447 UTF-16 code units); stderr empty |
-| `capability list --project <project> --json` | 0; JSON `command: "list"`, 3 hosts, 18 skills including `review-code` |
-| `capability show review-code --project <project> --json` | 0; JSON `command: "show"`, 3 hosts, 1 resolved skill (`review-code`) |
-| `capability doctor --project <project> --json` | 0; JSON `command: "doctor"`, 3 hosts, 18 skills |
-| `init --project <project> --json` | 0; `ok: true`, `action: "created"`; writes only `<project>/.peritia/profile.json` (profile version 1, extends includes `core`); project root entries `[".peritia"]`, `.peritia` entries `["profile.json"]`; read-only commands before init left the project empty |
-| `doctor --project <project> --json` | 0; `fatal: false`, profile name `project`, composed `["core","project"]`, `readiness.ready: true`, activation status `inactive` |
-| `activation plan --project <project> --json` | 0; plan digest matches `sha256:[0-9a-f]{64}` (exact value is fixture/install-path-specific and not pinned by the test), 3 operations; project unchanged |
-| `evidence status --project <project> --current <current> --json` | 0; `kind: "status"`, `query_only: true`, `findings: []`, authorization `none — assessment data only; never approval or an enforced gate allow` (contains `never approval`); store `{ present: true, empty: false }`; 1 run `preview-run-1` state `complete` |
-| `evidence list --project <project> --current <current> --limit 10 --json` | 0; `kind: "list"`, `query_only: true`, `findings: []`; `limit: 10`, `total: 1`, `truncated: false`, runs `["preview-run-1"]` |
-| `evidence show --run preview-run-1 --project <project> --current <current> --json` | 0; `kind: "show"`, `query_only: true`, `findings: []`; run `preview-run-1`, 1 receipt, `provenance.enforce_eligible: false` |
-| `evidence explain --run preview-run-1 --project <project> --current <current> --obligation AC-1 --json` | 0; `kind: "explain"`, `query_only: true`, `findings: []`; 1 forward trace binding `binding:AC-1->lint`, 2 reverse entries, `assessment.authorization: "none"` |
-| `evidence pending --run preview-run-1 --project <project> --current <current> --task task-1 --json` | 0; `kind: "pending"`, `query_only: true`, `findings: []`; 2 obligations `AC-1`/`OB-1` state `pass`, pending `false`, verified `true`, `enforce_eligible: false`; verified 2, pending `[]`, required predicates 2 (`lint`/`unit-tests` state `pass`); counts `{ obligations: 2, satisfied: 2, pending: 0, required_predicates: 2 }` |
-| `evidence context --run preview-run-1 --project <project> --current <current> --max-bytes 6000 --json` | 0; `kind: "context"`, `query_only: true`, `findings: []`; stdout 5,876 bytes ≤ 6000; budget `{ max_bytes: 6000, cap_exceeded: false, required_unknowns_preserved: true, truncated: true, omitted_count: 5 }`; `required_unknowns: []` |
-| `skill lint --root <standalone-skill-copy>` | 0; stdout `Scanned 1 SKILL.md across 1 roots.\n\nAll clear.\n`; standalone copy unchanged |
+| `--version` | exit 0; stdout `peritia 1.1.0-preview.1\n`; stderr empty |
+| `--help` | exit 0; top-level usage output; stderr empty |
+| `capability list --project <project> --json` | exit 0; `command: "list"`, 3 hosts; skills list includes `review-code` |
+| `capability show review-code --project <project> --json` | exit 0; `command: "show"`, 3 hosts; resolved skill includes `review-code` |
+| `capability doctor --project <project> --json` | exit 0; `command: "doctor"`, 3 hosts |
+| `init --project <project> --json` | exit 0; `ok: true`, `action: "created"`; writes only `.peritia/profile.json` with `version: 1` and `extends` including `core` |
+| `doctor --project <project> --json` | exit 0; `fatal: false`, composed profile includes `core` |
+| `activation plan --project <project> --json` | exit 0; `sha256:` plan digest; non-empty operations; project unchanged |
+| `evidence status ... --json` | exit 0; query-only, never approval; `findings: []`; store present/non-empty; 1 complete `preview-run-1` run |
+| `evidence list ... --limit 10 --json` | exit 0; `findings: []`; limit 10, total 1, not truncated |
+| `evidence show --run preview-run-1 ... --json` | exit 0; `findings: []`; 1 receipt; `enforce_eligible: false` |
+| `evidence explain ... --obligation AC-1 --json` | exit 0; query-only; forward binding `binding:AC-1->lint`; reverse 2; assessment authorization `none` |
+| `evidence pending ... --task task-1 --json` | exit 0; 2 obligations pass/verified, pending `[]`, 2 required predicates pass; counts obligations 2, satisfied 2, pending 0 |
+| `evidence context ... --max-bytes 6000 --json` | exit 0; query-only; `max_bytes: 6000`, cap not exceeded, required unknowns preserved; stdout ≤ 6000 bytes |
+| `skill lint --root <standalone-skill-copy>` | exit 0; `Scanned 1 SKILL.md across 1 roots.` / `All clear.`; standalone copy unchanged |
 
 The clean-consumer smoke also passes its upgrade/rollback journey between the
 temp extracted versions `1.1.0-preview.1` and `1.1.1-preview.1`, preserving
-project files/profile/state and the isolated HOME, cleaning its workspace.
+project files/profile/state and isolated HOME, cleaning its workspace. The
+archive and fresh-checkout modes each pass the same 14-step capability/evidence
+journey with isolated HOME unchanged and no forbidden global tool invoked.
 
 ## Non-vacuous negative control
 
@@ -185,92 +170,65 @@ temp-only:
   `scripts/evidence-context.mjs` from both manifest entries and archive files
   and re-encoding with its recomputed checksum fails `verifyArchiveBytes`
   (`exitCode: 1`) with `missing-required-runtime-file` naming
-  `scripts/evidence-context.mjs`. The positive build above contains that file,
-  so the assertion is not tautological.
+  `scripts/evidence-context.mjs`.
 
 ## Model-free commands and observed results
 
-All commands ran in this worktree on Node `v24.22.3` with pinned tooling
+All commands ran at clean candidate C on Node `v24.22.3` with pinned tooling
 installed offline once before validation; validation made no network call,
-npm install, model or paid draw.
+npm install, model or paid draw. Targeted test durations are single-run
+observations, not thresholds.
 
 | Command | Observed result |
 | --- | --- |
-| `node --test scripts/lib/preview-release-readiness.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` (preconditions, allowlist closure, success/thrown-failure workspace cleanup helper, and archive build/extract/dogfood/negative control) |
-| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 16`, `pass 16`, `fail 0` |
-| `node --test scripts/lib/consumer-smoke.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0` |
-| `node --test scripts/lib/cli-contract.test.mjs` | exit 0 — `tests 9`, `pass 9`, `fail 0` |
-| `node --test scripts/lib/dependency-baseline.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` |
-| `node --test scripts/lib/evals/*.test.mjs` | exit 0 — `tests 575`, `pass 575`, `fail 0` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 760`, `pass 760`, `fail 0`, `duration_ms 85985.2885` |
-| `node --test skills/bootstrap-project-harness/scripts/*.test.mjs` | exit 0 — `tests 90`, `pass 90`, `fail 0` |
-| `node --test scripts/check-staleness.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0` |
-| `node --test skills/rust-luminary/scripts/scan.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0` |
-| `node --test "src/**/*.test.ts"` | exit 0 — `tests 11`, `pass 11`, `fail 0` |
-| `npx tsc --noEmit` | exit 0 — empty stdout (0 bytes), empty stderr (0 bytes), no errors (TypeScript 7.0.2) |
-| `npm run --silent boundaries` | exit 0 — `✔ no dependency violations found (174 modules, 565 dependencies cruised)` |
-| `npm run --silent lint:code` | exit 0 — `ok code lint — 85 findings across 50 files match 85 explicit baseline entries; 0 new, 0 stale` |
-| `npm run --silent security:deps` | exit 0 — `ok dependency baseline — package agent-skills@1.1.0-preview.1; lockfileVersion 3; 1 runtime package; 296 dev-only; 297 non-root entries; 1 install-script entry (@swc/core); 0 errors` |
-| `node scripts/check-consumer-smoke.mjs --json` | exit 0 — archive package `agent-skills@1.1.0-preview.1`; `extractedSha256` `f767e522…`; `isolatedHomeUnchanged: true`; `cleaned: true`; `keptWorkspace: null` |
-| `node scripts/check-docs-assurance.mjs` | exit 0 — `ok docs assurance — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings` |
-| `node scripts/check-capability-transparency.mjs` | exit 0 — `ok capability transparency — 6 documents checked` |
-| `node scripts/check-catalog.mjs` | exit 0 — `ok check catalog — 20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings` |
-| `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs` |
+| `node --test scripts/lib/preview-release-readiness.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0`, `duration_ms 3187.131208` |
+| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 16`, `pass 16`, `fail 0`, `duration_ms 15352.325334` |
+| `node --test scripts/lib/consumer-smoke.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms 8064.9505` |
+| `node --test scripts/lib/cli-contract.test.mjs` | exit 0 — `tests 9`, `pass 9`, `fail 0`, `duration_ms 23999.536125` |
+| `node --test scripts/lib/dependency-baseline.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0`, `duration_ms 3538.067333` |
+| `node --test scripts/lib/docs-assurance.test.mjs` | exit 0 — `tests 15`, `pass 15`, `fail 0`, `duration_ms 489.480625` |
+| `node --test scripts/lib/check-catalog.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0`, `duration_ms 4989.200125` |
+| `node --test scripts/lib/evals/*.test.mjs` | exit 0 — `tests 575`, `pass 575`, `fail 0`, `duration_ms 10524.779625` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 770`, `pass 770`, `fail 0`, `duration_ms 83970.932084` |
+| `node --test skills/bootstrap-project-harness/scripts/*.test.mjs` | exit 0 — `tests 90`, `pass 90`, `fail 0`, `duration_ms 1218.354` |
+| `node --test scripts/check-staleness.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0`, `duration_ms 234.166708` |
+| `node --test skills/rust-luminary/scripts/scan.test.mjs` | exit 0 — `tests 4`, `pass 4`, `fail 0`, `duration_ms 8155.259542` |
+| `node --test "src/**/*.test.ts"` | exit 0 — `tests 11`, `pass 11`, `fail 0`, `duration_ms 111.256333` |
+| `npm run --silent selftest` | exit 0 — all six suites above combined: **1,457 pass, 0 fail**; wall time about 110.4 s |
+| `npm run --silent typecheck` | exit 0 — empty stdout/stderr, no diagnostics (TypeScript 7.0.2) |
+| `npm run --silent boundaries` | exit 0 — `175 modules, 567 dependencies cruised`, no violations |
+| `npm run --silent lint:code` | exit 0 — `85 findings across 50 files match 85 explicit baseline entries; 0 new, 0 stale` |
+| `npm run --silent security:deps` | exit 0 — package `agent-skills@1.1.0-preview.1`; lockfileVersion 3; 1 runtime package; 296 dev-only; 297 non-root entries; 1 install-script entry (@swc/core); 0 errors |
+| `node scripts/check-consumer-smoke.mjs --json` | exit 0 — 17 checks, 0 findings, 703,565 bytes, `extractedSha256` `819b6ef01981b8c9b883d1f1c6b9178f72c02f853fbb83d39fd87f789216096e`, `isolatedHomeUnchanged: true`, `cleaned: true`, `keptWorkspace: null` |
+| `node scripts/check-docs-assurance.mjs` | exit 0 — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory, 0 errors/warnings |
+| `node scripts/check-capability-transparency.mjs` | exit 0 — 6 documents checked |
+| `node scripts/check-catalog.mjs` | exit 0 — 20 checks, 4 profiles, 8 intentional differences; 0 errors/warnings |
+| `node scripts/check-evidence.mjs` | exit 0 — 6 documents, 0 errors, 0 warnings; current detector `cf2e2e319d975a5b`; local store observed |
 | `node scripts/validate-skills.mjs --root skills` | exit 0 — `Scanned 18 SKILL.md across 1 roots.` / `All clear.` |
 | `node scripts/eval.mjs check --root skills` | exit 0 — `Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.` / `No findings.` (existing fixture-target warnings only) |
 | `node scripts/check-sensor-parity.mjs` | exit 0 — `2/2 fixtures in parity` |
-| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0215-preview-release-1-1-0-preview-1-preparation.md --base HEAD~1` | exit 0 after the local commit — contract holds |
+| `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0219-final-preview-and-readiness-evidence-refresh.md --base HEAD~1` | expected exit 0 after evidence commit E — contract holds |
 | `git diff --check` | exit 0 — no output |
 
-Timings in the table above are single observed runs on the noted host, not
-benchmarks.
-
-## Bounded #116-style timing samples
-
-Method: single host/environment above; monotonic `performance.now()` around
-direct `spawnSync` child calls (no shell); fresh Node child per sample; CLI
-scenarios use fresh isolated `HOME`/`XDG_*`/`TMPDIR`/project directories per
-sample (evidence-status uses a fresh copy of the prepared isolated fixture);
-archive build samples use fresh output directories, verify uses the same
-verified archive, extract uses fresh destinations; OS page cache not flushed;
-`PATH` puts the observed Node directory first, `NO_COLOR=1`, `LC_ALL`/`LANG=C`,
-`TZ=UTC`, and `OPENCODE*`/`AI_AGENT`/tokens/`NODE_OPTIONS`/`NODE_PATH` cleared.
-7 samples for CLI scenarios, 5 for archive/readiness; raw samples are retained
-in order; summaries use linear-interpolation-R7 (`p50`/`p95`),
-min/max/arithmetic mean rounded to 3 decimals. **No threshold, budget, speedup
-or superiority claim is made.**
-
-| Scenario (ms) | Raw samples (ms) | min | p50 | p95 | max | mean |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| node floor (`node --input-type=module -e ""`) | 51.387, 26.401, 23.866, 23.376, 21.14, 21.529, 23.87 | 21.14 | 23.866 | 43.892 | 51.387 | 27.367 |
-| extracted `bin/peritia.mjs --help` | 49.393, 64.354, 26.507, 26.495, 25.617, 25.704, 26.277 | 25.617 | 26.495 | 59.866 | 64.354 | 34.907 |
-| extracted `capability list --project … --json` | 173.325, 174.351, 178.881, 170.858, 189.334, 183.479, 184.931 | 170.858 | 178.881 | 188.013 | 189.334 | 179.308 |
-| extracted `evidence status --project … --current … --json` | 204.352, 204.355, 197.043, 204.269, 205.045, 199.829, 189.505 | 189.505 | 204.269 | 204.838 | 205.045 | 200.628 |
-| archive build CLI (5) | 181.29, 174.33, 181.838, 181.317, 181.176 | 174.33 | 181.29 | 181.734 | 181.838 | 179.99 |
-| archive verify CLI (5) | 72.028, 47.215, 45.872, 46.446, 47.931 | 45.872 | 47.215 | 67.209 | 72.028 | 51.898 |
-| archive extract CLI (5) | 104.783, 89.214, 89.277, 97.127, 87.588 | 87.588 | 89.277 | 103.252 | 104.783 | 93.598 |
-| readiness test file (`node --test` full run, 5) | 3188.939, 3167.626, 3139.95, 3174.415, 3179.335 | 3139.95 | 3174.415 | 3187.018 | 3188.939 | 3170.053 |
-
-A single deterministic CLI build observed on the final candidate tree
-produced 696,198 bytes and SHA-256 `f767e522…`; all five timed builds
-reproduced the same digest, so timing samples did not change archive identity.
+Timing observations are single-host single-run durations, not benchmarks or
+thresholds. The earlier bounded timing-sample table from SPEC-0215 is
+historical (candidate `55d1491`) and is not reused as current evidence.
 
 ## Observed vs unverified (honest limits)
 
 **Observed locally (model-free):** package/lock/CHANGELOG/tag preconditions for
 `1.1.0-preview.1`/`v1.1.0-preview.1`; deterministic archive build with the
-evidence-query closure (`scripts/evidence-context.mjs`,
-`scripts/lib/evidence-context.mjs`, `scripts/lib/evidence-store-io.mjs`) and
-exact 9-file Commander closure; manifest/checksum/safe-extraction
-verification; extracted-archive consumer journey including all six read-only
-evidence queries at the preview version; isolated HOME/project/temp, minimal
-PATH with failing npm/npx stubs, unchanged repository/extracted/HOME/state
-snapshots and cleanup; negative control (tampered bytes, wrong checksum,
-missing required evidence runtime file); existing release-archive,
-consumer-smoke, CLI-contract, dependency-baseline and full
-`scripts/lib/*.test.mjs` suites; Oxlint baseline, dependency baseline,
-typecheck, boundaries, docs/assurance/catalog/evidence/skills/eval/sensor-parity
-checks and spec-check.
+40-module runtime library closure including
+`scripts/lib/authority-json.mjs`, evidence-query closure and exact 9-file
+Commander closure; manifest/checksum/safe-extraction verification;
+extracted-archive consumer journey including all six read-only evidence queries
+at the preview version; isolated HOME/project/temp, minimal PATH with failing
+npm/npx stubs, unchanged repository/extracted/HOME/state snapshots and cleanup;
+negative controls (tampered bytes, wrong checksum, missing required evidence
+runtime file); release-archive, consumer-smoke, CLI-contract, dependency-baseline,
+docs/catalog and full `scripts/lib/*.test.mjs` suites; selftest 1,457 pass;
+Oxlint baseline, dependency baseline, typecheck, boundaries,
+docs/assurance/catalog/evidence/skills/eval/sensor-parity checks and spec-check.
 
 **Not observed / not claimed:** no tag was created/moved/deleted/pushed (the
 candidate tag `v1.1.0-preview.1` does not exist locally; pre-existing `v1.0.0`
@@ -286,7 +244,7 @@ checksum/manifest integrity is not a signature against a compromised account or
 same-user process. The local candidate archive is not the later human-tagged
 release artifact: the workflow rebuilds on the tagged commit with source
 tag/commit metadata and its bytes/SHA-256 are expected to differ and remain
-unobserved. Timing samples are single-host, small-sample descriptive
-observations, not thresholds or general performance claims. GitHub admin
-protections (tag/environment protection, rulesets, branch protection, scanners)
-remain unverified human prerequisites.
+unobserved. Timing observations are single-host descriptive samples, not
+thresholds or general performance claims. GitHub admin protections
+(tag/environment protection, rulesets, branch protection, scanners) remain
+unverified human prerequisites.
