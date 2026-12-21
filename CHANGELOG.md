@@ -47,6 +47,14 @@ no tag, GitHub Release or publication is created until a human approves the
   runbook. Tag creation/push, draft upload and publication remain human gates,
   and the pre-existing `v1.0.0` tag is untouched (SPEC-0215, #71/#102).
 
+### Fixed
+
+- Enforced review now requires caller authority bound to observed subject,
+  spec and check-policy digests plus exact criterion-to-evidence eligibility;
+  bare aliases, whole-receipt and observation-only references fail closed,
+  missing coverage cannot allow, and offline assessment/frozen fixtures remain
+  unchanged (SPEC-0218, #112 follow-up).
+
 ## [1.0.0] — 2026-12-15
 
 First stable release. It carries the 0.11.0 content under a 1.0 version claim:

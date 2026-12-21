@@ -1,6 +1,7 @@
 # Preview release runbook and checklist (human-gated)
 
-Status: **V2.31.0 preview-release candidate runbook** (`SPEC-0215`) for the
+Status: **V2.31.0 preview-release candidate runbook** (`SPEC-0215`; final
+evidence refreshed by `SPEC-0219`) for the
 `1.1.0-preview.1` package/`v1.1.0-preview.1` tag. This is an internal
 maintainer checklist for a future human-approved preview tag and GitHub draft
 Release. It does **not** create, move or push a tag, draft, publish or edit a
@@ -40,9 +41,11 @@ older checkout or from any unverified remote state:
 - **Never move, delete, force-update or reuse the pre-existing `v1.0.0` tag**:
   it points at an older commit (`88f517c`) and is historical state, not this
   candidate. The candidate is a distinct `v1.1.0-preview.1` tag/version.
-- No dependency, lock closure, `package.json` script, `.github/workflows/
-  release.yml`, policy, schema, archive format/allowlist or production/CLI
-  behavior change was made by this slice. `npm ci --ignore-scripts --no-audit
+- The candidate keeps the existing dependency/lock closure, package scripts,
+  release workflow, policy and schema. The SPEC-0218 review-gate repair changes
+  the documented public review behavior and adds the bounded
+  `scripts/lib/authority-json.mjs` public-CLI helper to the runtime allowlist;
+  it does not change the archive format. `npm ci --ignore-scripts --no-audit
   --no-fund --offline` once per checkout installs the pinned tooling and the
   exact `commander@15.1.0` runtime closure; `node_modules/` is ignored and
   never committed.
