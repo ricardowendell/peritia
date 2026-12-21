@@ -29,9 +29,11 @@ human-gated tag/draft/publication leaving `v1.0.0` untouched (#71/#102), and
 docs-only readiness-matrix reconciliation to measured V2.31 facts (#112).
 Independent reviews, `pdlc verify` and `pdlc merge` completed for all seven
 delivered specs; final gates: full selftest 1,457 pass, boundaries 175/567/0,
-docs-assurance 7/2/7/0, catalog 20/4/8, evidence 6/0/0, consumer smoke 17 ok;
-no live CI on latest local commits, admin, tag/draft/publication or external
-consumer outcome is claimed. The latest closed prior horizon is `V2.30.0`
+docs-assurance 7/2/7/0, catalog 20/4/8, evidence 6/0/0, consumer smoke 17 ok.
+The later published prerelease is recorded in
+[preview release publication evidence](evals/preview-release-publication.md)
+(`v1.1.0-preview.1` at `6c9defb`, published 2026-12-21). No external consumer
+outcome, admin setting or paid draw is claimed. The latest closed prior horizon is `V2.30.0`
 (2026-12-20): **Codebase rehabilitation and engineering quality** — wired both
 previously undiscovered standalone test suites and recursive `src/**/*.test.ts`
 discovery with non-vacuous guardrails, first typed test, failing-typed-test

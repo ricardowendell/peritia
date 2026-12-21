@@ -8,7 +8,11 @@ releases themselves are the record of what shipped.
 Status: **v2 program active** — issue #83 (`Capability M0`–`M11`) is the planning
 spine, aligned by [`docs/strategy/v2/reconciliation.md`](strategy/v2/reconciliation.md).
 The latest pdlc horizon **V2.31.0** (quality enforcement and preview publication preparation; SPEC-0212–SPEC-0216, SPEC-0218, SPEC-0219, #91/#110/#111/#71/#102/#112)
-is closed on 2026-12-21; the next horizon awaits a human policy commit. `V2.30.0` (codebase rehabilitation and engineering quality; SPEC-0207–SPEC-0211, #91/#110/#121/#122/#71/#102)
+is closed on 2026-12-21; the next horizon awaits a human policy commit. The
+V2.31.0 preview release `v1.1.0-preview.1` was published as a prerelease on
+2026-12-21 (tag `6c9defb`; archive 703,605 bytes SHA-256 `638068a3…`; see
+[publication evidence](evals/preview-release-publication.md)); #119 EV3 remains
+the explicitly queued next product candidate. `V2.30.0` (codebase rehabilitation and engineering quality; SPEC-0207–SPEC-0211, #91/#110/#121/#122/#71/#102)
 is closed on 2026-12-20.
 `V2.29.0` (typed domain rehabilitation; SPEC-0197–SPEC-0206, #120/#121/#123 + minimal #114) is closed on 2026-12-20.
 `V2.28.0` (engineering foundation; SPEC-0192–SPEC-0196, #91/#120/#122/#112) is closed on 2026-12-19.

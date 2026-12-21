@@ -15,6 +15,8 @@ The deterministic artifact contract, allowlist, commands and limits are in the
 the candidate tree (archive digest, closure, dogfood journey, negative control
 and timings) is in
 [`docs/evals/preview-release-readiness.md`](../evals/preview-release-readiness.md).
+The actual published `v1.1.0-preview.1` release record is in
+[`docs/evals/preview-release-publication.md`](../evals/preview-release-publication.md).
 Security posture and residual risk are in [`SECURITY.md`](../../SECURITY.md)
 and the [threat model](../security/threat-model.md).
 

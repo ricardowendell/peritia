@@ -9,6 +9,11 @@ and the human-gated `v1.1.0-preview.1` runbook in
 [`docs/guides/preview-release.md`](../guides/preview-release.md). The runbook
 links from the [release archive guide](../guides/release-archive.md).
 
+> **Post-publication note (2026-12-21):** the measurements below remain the
+> pre-publication candidate C/E evidence. The actual tagged workflow run,
+> published prerelease and downloaded-asset verification are recorded in
+> [`preview-release-publication.md`](preview-release-publication.md).
+
 ## Scope, subject binding and historical observation
 
 - The frozen measured candidate commit is **C**
