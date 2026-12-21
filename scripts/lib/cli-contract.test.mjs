@@ -33,8 +33,12 @@ const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, "..", "..")
 const REPO_REAL = realpathSync(REPO)
 const CLI = join(REPO, "bin", "peritia.mjs")
-const FIXTURE_PATH = join(here, "fixtures", "cli-contract-v1.json")
-const FIXTURE_SHA256 = "1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955"
+// Active oracle is cli-contract-v2 (SPEC-0223 / ADR-0015). The historical
+// cli-contract-v1 fixture stays byte-identical and SHA-256-pinned below.
+const FIXTURE_PATH = join(here, "fixtures", "cli-contract-v2.json")
+const FIXTURE_SHA256 = "eb7a1fbb4f4ef9da7721e8a8c27c1b27ec1f138d86d5d0f67605af0056318ba6"
+const FIXTURE_V1_PATH = join(here, "fixtures", "cli-contract-v1.json")
+const FIXTURE_V1_SHA256 = "1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955"
 const PACKAGE_JSON = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"))
 
 function sha256(bytes) {
@@ -43,6 +47,11 @@ function sha256(bytes) {
 
 function readFixture() {
   const raw = readFileSync(FIXTURE_PATH)
+  return { raw, fixture: JSON.parse(raw.toString("utf8")) }
+}
+
+function readHistoricalFixture() {
+  const raw = readFileSync(FIXTURE_V1_PATH)
   return { raw, fixture: JSON.parse(raw.toString("utf8")) }
 }
 
@@ -265,14 +274,21 @@ function assertNoVolatileStrings(value, path, forbidden) {
   }
 }
 
-test("frozen cli-contract-v1 fixture is hash-pinned, complete, path/timestamp-free and points at real script targets", () => {
+test("active cli-contract-v2 fixture is hash-pinned, complete, path/timestamp-free and v1 provenance stays byte-identical", () => {
   const { raw, fixture } = readFixture()
-  assert.equal(sha256(raw), FIXTURE_SHA256, "frozen fixture bytes must match the pinned sha256")
-  assert.equal(fixture.schema, "cli-contract-v1")
-  assert.equal(fixture.provenance.spec, "SPEC-0194")
+  assert.equal(sha256(raw), FIXTURE_SHA256, "frozen v2 fixture bytes must match the pinned sha256")
+  assert.equal(fixture.schema, "cli-contract-v2")
+  assert.equal(fixture.provenance.spec, "SPEC-0223")
   assert.equal(fixture.provenance.source, "bin/peritia.mjs")
-  assert.equal(fixture.help.length, 43)
+  assert.equal(fixture.help.length, 45)
   assert.equal(fixture.provenance.helpTexts, fixture.help.length)
+  const historical = readHistoricalFixture()
+  assert.equal(sha256(historical.raw), FIXTURE_V1_SHA256, "historical v1 fixture bytes must stay unmodified")
+  assert.equal(historical.fixture.schema, "cli-contract-v1")
+  assert.equal(historical.fixture.help.length, 43)
+  assert.equal(fixture.provenance.supersedes, "cli-contract-v1")
+  assert.equal(fixture.provenance.previousFixture, "scripts/lib/fixtures/cli-contract-v1.json")
+  assert.equal(fixture.provenance.previousFixtureSha256, FIXTURE_V1_SHA256)
 
   const helpKeys = fixture.help.map((entry) => entry.key)
   assert.equal(new Set(helpKeys).size, helpKeys.length, "help keys must be unique")
@@ -292,7 +308,7 @@ test("frozen cli-contract-v1 fixture is hash-pinned, complete, path/timestamp-fr
   }
   assert.equal(fixture.errors.length, 88)
   assert.equal(fixture.goldenCases.length, 12)
-  assert.equal(fixture.parityCases.length, 37)
+  assert.equal(fixture.parityCases.length, 39)
 
   const scriptTargets = new Set()
   for (const top of Object.values(fixture.groups.topLevel)) scriptTargets.add(top.forwardScript)
@@ -323,6 +339,144 @@ test("frozen cli-contract-v1 fixture is hash-pinned, complete, path/timestamp-fr
     assert.equal(entry.args.includes("--model"), false, `${entry.id} must not invoke a model option`)
     assert.equal(entry.args.includes("--judge"), false, `${entry.id} must not invoke judge mode`)
   }
+})
+
+test("cli-contract-v2 differs from historical v1 only by documented additive evidence help/registry/error/new cases and never rewrites v1", () => {
+  const v2 = readFixture().fixture
+  const v1 = readHistoricalFixture().fixture
+  assert.equal(sha256(readHistoricalFixture().raw), FIXTURE_V1_SHA256)
+
+  // Help: exactly the two additive verb help entries; only root and evidence text changed.
+  const v1HelpByKey = new Map(v1.help.map((entry) => [entry.key, entry]))
+  const v2HelpByKey = new Map(v2.help.map((entry) => [entry.key, entry]))
+  const addedHelpKeys = v2.help
+    .map((entry) => entry.key)
+    .filter((key) => !v1HelpByKey.has(key))
+    .sort()
+  assert.deepEqual(addedHelpKeys, ["evidence export", "evidence inspect-bundle"])
+  const documentedChangedHelp = new Set(["root", "evidence"])
+  for (const entry of v1.help) {
+    const next = v2HelpByKey.get(entry.key)
+    assert.ok(next, `v1 help key ${entry.key} must remain in v2`)
+    assert.deepEqual(next.args, entry.args)
+    assert.deepEqual(next.aliases, entry.aliases)
+    assert.equal(next.status, entry.status)
+    assert.equal(next.stderr, entry.stderr)
+    if (!documentedChangedHelp.has(entry.key)) {
+      assert.deepEqual(next, entry, `v1 help entry ${entry.key} must be unchanged`)
+    }
+  }
+  for (const key of addedHelpKeys) {
+    const entry = v2HelpByKey.get(key)
+    assert.equal(entry.status, 0)
+    assert.equal(entry.stderr, "")
+    assert.match(entry.stdout, /^Usage: peritia evidence /)
+    const verb = key.split(" ")[1]
+    assert.deepEqual(entry.args, ["evidence", verb, "--help"])
+    assert.deepEqual(entry.aliases, [["evidence", verb, "-h"]])
+  }
+
+  // Errors: same count/ids; only evidence missing/unknown diagnostics changed (additive verb list).
+  assert.equal(v2.errors.length, v1.errors.length)
+  const changedErrorIds = []
+  for (let index = 0; index < v1.errors.length; index += 1) {
+    const before = v1.errors[index]
+    const after = v2.errors[index]
+    assert.equal(after.id, before.id)
+    assert.deepEqual(after.args, before.args)
+    assert.equal(after.status, before.status)
+    assert.equal(after.stdout, before.stdout)
+    assert.equal(after.noChild, before.noChild)
+    if (JSON.stringify(after) !== JSON.stringify(before)) {
+      changedErrorIds.push(before.id)
+      assert.equal(before.args[0], "evidence")
+      if (before.id === "evidence-missing-verb") {
+        assert.match(after.stderr, /export or inspect-bundle/)
+        assert.equal(
+          before.stderr.replace("pending or context", "pending, context, export or inspect-bundle"),
+          after.stderr,
+        )
+      } else {
+        assert.match(after.stderr, /export, inspect-bundle/)
+        assert.equal(
+          before.stderr.replace("pending, context)", "pending, context, export, inspect-bundle)"),
+          after.stderr,
+        )
+      }
+    }
+  }
+  assert.deepEqual(changedErrorIds.sort(), [
+    "evidence-missing-verb",
+    "evidence-unknown-verb",
+    "evidence-unsupported-verb-lint",
+    "evidence-unsupported-verb-store",
+  ])
+  assert.match(v2.errors.find((entry) => entry.id === "evidence-missing-verb").stderr, /export or inspect-bundle/)
+  assert.match(v2.errors.find((entry) => entry.id === "evidence-unknown-verb").stderr, /export, inspect-bundle/)
+
+  // Golden and parity cases: existing cases unchanged; new parity cases appended only.
+  assert.deepEqual(v2.goldenCases, v1.goldenCases)
+  assert.deepEqual(v2.parityCases.slice(0, v1.parityCases.length), v1.parityCases)
+  const addedParity = v2.parityCases.slice(v1.parityCases.length)
+  assert.deepEqual(addedParity.map((entry) => entry.id).sort(), [
+    "evidence-export-missing-source-json",
+    "evidence-inspect-bundle-missing-path-json",
+  ])
+  for (const entry of addedParity) {
+    assert.equal(entry.directScript, "scripts/evidence-bundle.mjs")
+    assert.equal(entry.directArgs[0], entry.args[1])
+    assert.equal(entry.args[0], "evidence")
+    assert.equal(entry.args.includes("--model"), false)
+    assert.equal(entry.args.includes("--judge"), false)
+  }
+  assert.deepEqual(v2.helpOverrides, v1.helpOverrides)
+  assert.deepEqual(v2.version, v1.version)
+
+  // Groups: top-level and other nouns unchanged; evidence gains exactly two verbs + effects.
+  assert.deepEqual(v2.groups.topLevel, v1.groups.topLevel)
+  for (const noun of Object.keys(v1.groups.nouns)) {
+    if (noun !== "evidence") {
+      assert.deepEqual(v2.groups.nouns[noun], v1.groups.nouns[noun], `noun ${noun} must be unchanged`)
+    }
+  }
+  const v1Evidence = v1.groups.nouns.evidence
+  const v2Evidence = v2.groups.nouns.evidence
+  for (const [name, verb] of Object.entries(v1Evidence.verbs)) {
+    assert.deepEqual(v2Evidence.verbs[name], verb, `existing evidence verb ${name} must be unchanged`)
+  }
+  assert.deepEqual(
+    Object.keys(v2Evidence.verbs).filter((name) => !Object.hasOwn(v1Evidence.verbs, name)).sort(),
+    ["export", "inspect-bundle"],
+  )
+  assert.deepEqual(v2Evidence.verbs.export, {
+    forwardScript: "scripts/evidence-bundle.mjs",
+    argvPrefix: ["export"],
+    help: "evidence export",
+  })
+  assert.deepEqual(v2Evidence.verbs["inspect-bundle"], {
+    forwardScript: "scripts/evidence-bundle.mjs",
+    argvPrefix: ["inspect-bundle"],
+    help: "evidence inspect-bundle",
+  })
+  assert.equal(v2Evidence.effects.export, "forward-explicit-write")
+  assert.equal(v2Evidence.effects["inspect-bundle"], "forward-read-only")
+  for (const name of Object.keys(v1Evidence.verbs)) {
+    assert.equal(v2Evidence.effects[name], "forward-read-only", name)
+  }
+  assert.equal(v1Evidence.effects, undefined, "v1 historical fixture must stay unmodified")
+
+  // Prototype-key diagnostics change only for the additive evidence verb list.
+  const v1EvidenceNoun = v1.prototypeKeys.nouns.find((noun) => noun.noun === "evidence")
+  const v2EvidenceNoun = v2.prototypeKeys.nouns.find((noun) => noun.noun === "evidence")
+  assert.equal(v1EvidenceNoun.message.replace("context)", "context, export, inspect-bundle)"), v2EvidenceNoun.message)
+  assert.deepEqual(
+    v2.prototypeKeys.nouns.filter((noun) => noun.noun !== "evidence"),
+    v1.prototypeKeys.nouns.filter((noun) => noun.noun !== "evidence"),
+  )
+  assert.deepEqual(
+    { ...v1.prototypeKeys, nouns: undefined, format: undefined },
+    { ...v2.prototypeKeys, nouns: undefined, format: undefined },
+  )
 })
 
 test("help, help aliases, --help overrides and version match the frozen golden text without spawning a child", (t) => {
@@ -551,6 +705,7 @@ test("contract comparator and fixture hash fail on synthetic drift", () => {
   assert.equal(mutated.length, result.stdout.length)
   assert.throws(() => compareText(mutated, expected.stdout), /frozen contract output drifted/)
   assert.equal(sha256(raw), FIXTURE_SHA256)
+  assert.equal(sha256(readHistoricalFixture().raw), FIXTURE_V1_SHA256)
   assert.throws(() => {
     assert.equal(
       sha256(Buffer.concat([raw, Buffer.from("\n")])),

@@ -90,7 +90,7 @@ const FROZEN_ARTIFACT_HASHES = {
   "docs/decisions/ADR-0008-narrow-pure-kernel.md":
     "dbd7564b7d654d97c7c42d7ae025a545330eedc304fd53e23b9e0d7da9669889",
   "docs/analysis/evidence/domain-context-map.md":
-    "9f474e1bf27f9452c967cf9c2f8a737ee2a647e69c4cc705b66090fed3f0d244",
+    "cd060755aeb112e56e5b3b4e3456d7292c3625641acc1952e2ddbc8dbdc76873",
 }
 
 const REVIEW_WRAPPER_EXPORTS = [

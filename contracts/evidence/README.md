@@ -41,11 +41,18 @@ flowchart TD
     Receipt -.->|"explicit opt-in immutable publication (SPEC-0190)"| StoreData
     subgraph Store["Project-local evidence store (ADR-0010; never trust uplift)"]
         StoreData["Pure store contract src/capabilities/evidence/store.ts<br/>effect adapter src/adapters/evidence/store-io.ts via legacy facade<br/>.peritia/evidence runs with manifest, artifacts and receipts, filesystem authoritative"]
-        StoreRetention["Read-time validation of manifest/packet/receipt version, digest, integrity, lineage and containment<br/>explicit-approval cleanup/migration/gitignore, no auto-GC, portable export/bundles planned #119"]
+        StoreRetention["Read-time validation of manifest/packet/receipt version, digest, integrity, lineage and containment<br/>explicit-approval cleanup/migration/gitignore, no auto-GC"]
+        BundleContract["Portable directory bundle 1.0.0 contract src/capabilities/evidence/bundle.ts<br/>schema/validation/projection, explicit omissions/unknowns, no rehash or trust uplift"]
+        BundleIo["Bounded bundle effect adapter src/adapters/evidence/bundle-io.ts<br/>explicit allowlisted exact-byte export, staged atomic no-clobber publication; read-only inspect"]
+        BundleOut["Directory bundle: versioned 1.0.0 manifest + copied packet/receipt/source-manifest bytes<br/>original provenance/digest domains/assessment labels preserved; same-user mutable, no PKI/encryption/sandbox claim"]
         StoreData --> StoreRetention
+        BundleContract --> BundleIo
     end
     StoreData -.->|"stored packet read validated at read time, same caller authority and fresh observation required"| Fresh
     StoreRetention --> Query["Read-only evidence queries and context<br/>src/capabilities/evidence/context.ts and scripts/lib/evidence-context.mjs<br/>query_only true, historical validity never current eligibility"]
+    StoreData -->|"explicit caller export --run/--output only"| BundleIo
+    BundleIo --> BundleOut
+    BundleOut -.->|"separate-workspace read-only inspect-bundle; never approval, current eligibility or import authority"| Consumer["Independent reviewer, developer or CI<br/>must independently re-validate current state and authority"]
     Authority --> Fresh
     Fresh --> Assessment["Pure assessment gate src/capabilities/evidence/review-gate.ts<br/>evaluateReviewGate over supplied packet and findings, exits 0 or 2"]
     Fresh --> Enforced["Enforced review boundary src/capabilities/evidence/review-gate.ts<br/>fresh observation required, exits 0 allow, 1 deny or incomplete or requires_approval, 2 invalid"]
@@ -101,9 +108,20 @@ effects require explicit approval and no automatic GC or rewrite occurs.
 Read-only queries and context (`src/capabilities/evidence/context.ts`,
 `scripts/lib/evidence-context.mjs`) report `query_only` assessment data only,
 never an enforced gate allow; historical validity is never current eligibility
-without explicitly supplied current facts. No PKI, signature authority, sandbox
-or merge/approval authority is claimed. Portable export/bundles (`#119`) remain
-planned.
+without explicitly supplied current facts. The portable evidence directory
+bundle (`SPEC-0223`, #119 first slice) is implemented as a pure 1.0.0 manifest
+contract in `src/capabilities/evidence/bundle.ts` and a bounded effect adapter
+`src/adapters/evidence/bundle-io.ts` (via `scripts/lib/evidence-bundle.mjs`) for
+explicit allowlisted exact-byte `peritia evidence export --run <id> --output
+<path>` and strictly read-only `peritia evidence inspect-bundle <path>
+[--current <file>]`: staged same-parent atomic no-clobber publication preserves
+original provenance, digest domains, assessment-vs-enforced labels, explicit
+omissions/unknowns and exact bytes without silent rehash, refuses existing
+outputs/unsafe paths/secret-like content, exposes no inclusion flag, and
+inspection never extracts, executes, writes, follows untrusted symlinks or
+uplifts trust/current eligibility/approval. `#119` import/archive/CI
+publishing/external consumer remain planned. No PKI, signature authority,
+encryption, sandbox or merge/approval authority is claimed.
 
 ## Shape and identity
 
@@ -314,11 +332,86 @@ evidence schema.
   shared interface only where available and preserve standalone/manual paths;
   independent reviewer re-observation/verification/re-running remains
   required.
-- **Planned / not implemented:** portable export/bundles/import, deterministic
-  CI summary and external consumer publishing (`#119`) remain queued; eval-lab/
-  historical `runs/`, frozen fixtures, activation, bootstrap and authored
-  knowledge are not migrated. Real external consumer outcomes and Linux/Windows
-  behavior remain unverified.
+- **Portable bundle status:** export and read-only inspection
+  (`SPEC-0223`, #119 first slice) are implemented as described above; import,
+  archive/zip/tar formats, deterministic assurance projection/CI publishing and
+  external consumer integration (`#119` follow-ups/TASK-250/TASK-251) remain
+  planned/queued. Eval-lab/historical `runs/`, frozen fixtures, activation,
+  bootstrap and authored knowledge are not migrated. Real external consumer
+  outcomes and Linux/Windows behavior remain unverified.
+
+## Portable evidence bundle (actual, `SPEC-0223` / #119 first slice)
+
+`contracts/evidence/bundle.schema.json` (JSON Schema 2020-12) and
+`contracts/evidence/fixtures/bundle-schema-parity.json` fix the minimal
+versioned `1.0.0` directory bundle manifest contract; the pure strict-TS
+implementation lives in `src/capabilities/evidence/bundle.ts` and the bounded
+effect adapter in `src/adapters/evidence/bundle-io.ts` (composed by
+`scripts/lib/evidence-bundle.mjs`, thin CLI `scripts/evidence-bundle.mjs`).
+
+- **Manifest (version `1.0.0`):** `bundle-manifest.json` records schema/kind,
+  deterministic `bundle_id` (canonical-json digest of manifest content),
+  producer identity, supported versions, original provenance (source store/run/
+  source manifest digests and original producers), subject/policy/spec identity,
+  digest algorithm (`sha256`) and distinct `exact-bytes`/`canonical-json`
+  domains, selected scope, sorted allowlisted artifacts (bundle-relative path,
+  role, receipt id where applicable, size, exact-byte and canonical-json
+  digests, original provenance), lineage parents/omissions, explicit omissions
+  and unknowns, and explicit `assessment_vs_enforced` (`mode: assessment`,
+  `enforced: false`, authorization none) context. It does not duplicate the
+  EvidenceReceipt schema; packet/receipt artifacts inside the bundle remain
+  validated `1.0.0` evidence/review contracts. Absent, malformed, unknown or
+  newer manifest versions fail closed with no silent downgrade or legacy bundle
+  format.
+- **Export contract (explicit write):** `peritia evidence export --run <id>
+  --output <path> [--project <dir>] [--json] [--help]`. `--run`/`--output` are
+  required; `--project` defaults to the existing read-only project-root
+  resolution (no global fallback); `--output` resolves from cwd and any existing
+  path is refused. Export uses only the validated store-manifest allowlist
+  (packet artifact, receipt artifacts and the source store manifest), verifies
+  exact/canonical digests and copies exact source bytes (never rehashes or
+  normalizes provenance), refuses missing/corrupt/incomplete/unsupported/
+  lineage/conflict/unsafe inputs, and uses ADR-0010-style write safety:
+  same-parent bounded staging, per-file fsync, atomic no-clobber output
+  directory reservation, manifest-last ordering and parent-directory fsync
+  where supported; durability or cleanup failure fails closed and reports
+  `recovery-required`/cleanup diagnostics instead of claiming a partial bundle
+  complete. Raw logs, transcripts, source contents, credentials and secrets are
+  always excluded and no inclusion flag exists; existing best-effort
+  leak/redaction pattern families refuse credential-like content (not a DLP
+  guarantee). Export never mutates the source store or paths outside the
+  authorized output.
+- **Inspection contract (read-only):** `peritia evidence inspect-bundle <path>
+  [--current <file>] [--json] [--help]`. `<path>` is required; optional
+  `--current <file>` uses the existing evidence-context input shape for
+  explicitly supplied current facts (no implicit git/collector/check
+  observation; absent facts leave applicability/staleness `unknown`).
+  Inspection validates manifest schema/version `1.0.0`, path containment,
+  duplicate/conflicting entries, bounded size/count limits, exact-byte and
+  canonical-json digests, packet/receipt/source-manifest validity and lineage;
+  it never extracts, executes, writes, calls a model/network or follows
+  untrusted paths/symlinks. It separately reports integrity, recorded
+  provenance/applicability and authorization status (always none), keeps
+  original provenance and explicit unknown/omitted/stale/mismatched/
+  unsupported/tampered conditions, treats unknown dependency coverage
+  conservatively and never grants eligibility, approval, enforced-allow or merge
+  authority.
+- **Result contract and exits:** both verbs emit deterministic JSON with schema
+  id `peritia/evidence-bundle-result/1` (stable key order, sorted findings/
+  entries, explicit codes/messages and bundle-relative paths with no untrusted
+  absolute paths) or stable ordered text sections/counts. Export exits `0`
+  exported, `1` refused/finding/partial/recovery-required, `2` usage/parse
+  error; inspect exits `0` valid/no findings (explicit omissions/unknowns are
+  data), `1` findings, `2` usage/read/parse error. These are assessment data,
+  never approval or an enforced gate allow.
+- **Limits:** the source store and bundle directory are same-user mutable;
+  copying or structural validity never authenticates content. No
+  import/import authority, archive/zip/tar format, signing/PKI/encryption,
+  secure erase, sandbox, DLP guarantee, automatic GC, hosted service or
+  deterministic CI publishing/external consumer claim is made in this slice;
+  `TASK-250`/`TASK-251` and `#119` EV3 remain queued. Observed model-free
+  commands/results/costs/latency and limits are recorded in
+  [`docs/evals/evidence-bundle.md`](../../docs/evals/evidence-bundle.md).
 
 ## Legacy advisory limits and relevance
 

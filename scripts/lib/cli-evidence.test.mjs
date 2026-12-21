@@ -40,8 +40,12 @@ import { REQUIRED_RUNTIME_FILES, RUNTIME_ALLOWLIST } from "./release-archive.mjs
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, "..", "..")
 const CLI = join(REPO, "bin", "peritia.mjs")
-const FIXTURE_PATH = join(here, "fixtures", "cli-contract-v1.json")
-const FIXTURE_SHA256 = "1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955"
+// Active oracle is cli-contract-v2 (SPEC-0223 / ADR-0015); historical v1 stays
+// byte-identical and hash-pinned.
+const FIXTURE_PATH = join(here, "fixtures", "cli-contract-v2.json")
+const FIXTURE_SHA256 = "eb7a1fbb4f4ef9da7721e8a8c27c1b27ec1f138d86d5d0f67605af0056318ba6"
+const FIXTURE_V1_PATH = join(here, "fixtures", "cli-contract-v1.json")
+const FIXTURE_V1_SHA256 = "1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955"
 
 function sha256(data) {
   return createHash("sha256").update(data).digest("hex")
@@ -203,6 +207,24 @@ const NATIVE_VERBS = {
       json: { type: "boolean" },
     },
   },
+  export: {
+    script: "scripts/evidence-bundle.mjs",
+    argvPrefix: ["export"],
+    options: {
+      run: { type: "string" },
+      output: { type: "string" },
+      project: { type: "string" },
+      json: { type: "boolean" },
+    },
+  },
+  "inspect-bundle": {
+    script: "scripts/evidence-bundle.mjs",
+    argvPrefix: ["inspect-bundle"],
+    options: {
+      current: { type: "string" },
+      json: { type: "boolean" },
+    },
+  },
 }
 
 function nativeOptions(verb, args) {
@@ -213,7 +235,7 @@ function nativeOptions(verb, args) {
     allowPositionals: true,
   })
   const options = {}
-  for (const key of ["project", "current", "run", "spec", "task", "obligation", "predicate", "limit", "store"]) {
+  for (const key of ["project", "current", "run", "spec", "task", "obligation", "predicate", "limit", "store", "output"]) {
     if (typeof values[key] === "string") options[key] = values[key]
   }
   if (typeof values["max-bytes"] === "string") options.maxBytes = values["max-bytes"]
@@ -236,7 +258,7 @@ function nativeEvidenceControl(args, fixture) {
     stderr,
   })
   if (args.length === 0) {
-    return output(2, "", wrapperError("evidence needs a verb: run, audit, status, list, show, explain, pending or context"))
+    return output(2, "", wrapperError("evidence needs a verb: run, audit, status, list, show, explain, pending, context, export or inspect-bundle"))
   }
   const [first, ...rest] = args
   if (first === "--help" || first === "-h") {
@@ -247,7 +269,7 @@ function nativeEvidenceControl(args, fixture) {
       2,
       "",
       wrapperError(
-        `unknown evidence verb '${first}' (supported: run, audit, status, list, show, explain, pending, context)`,
+        `unknown evidence verb '${first}' (supported: run, audit, status, list, show, explain, pending, context, export, inspect-bundle)`,
       ),
     )
   }
@@ -264,20 +286,22 @@ function nativeEvidenceControl(args, fixture) {
   }
 }
 
-test("typed evidence registry and pure outcomes match the frozen cli-contract-v1 fixture", () => {
+test("typed evidence registry and pure outcomes match the active cli-contract-v2 fixture with v1 provenance preserved", () => {
   const { raw, fixture } = readFixture()
-  assert.equal(sha256(raw), FIXTURE_SHA256, "frozen fixture bytes must remain unmodified")
-  assert.equal(fixture.schema, "cli-contract-v1")
-  assert.equal(fixture.help.length, 43)
+  assert.equal(sha256(raw), FIXTURE_SHA256, "frozen v2 fixture bytes must remain unmodified")
+  assert.equal(fixture.schema, "cli-contract-v2")
+  assert.equal(fixture.help.length, 45)
   assert.equal(fixture.errors.length, 88)
   assert.equal(fixture.goldenCases.length, 12)
-  assert.equal(fixture.parityCases.length, 37)
+  assert.equal(fixture.parityCases.length, 39)
+  const historicalRaw = readFileSync(FIXTURE_V1_PATH)
+  assert.equal(sha256(historicalRaw), FIXTURE_V1_SHA256, "historical v1 fixture bytes must remain unmodified")
 
   const evidenceGroup = fixture.groups.nouns.evidence
   const evidenceHelp = fixture.help.filter(
     (entry) => entry.key === "evidence" || entry.key.startsWith("evidence "),
   )
-  assert.equal(evidenceHelp.length, 9)
+  assert.equal(evidenceHelp.length, 11)
   const helpByKey = new Map(evidenceHelp.map((entry) => [entry.key, entry.stdout]))
   assert.equal(EVIDENCE_HELP, helpByKey.get("evidence"))
   assert.deepEqual(EVIDENCE_VERBS.map((verb) => verb.name).sort(), Object.keys(evidenceGroup.verbs).sort())
@@ -286,7 +310,8 @@ test("typed evidence registry and pure outcomes match the frozen cli-contract-v1
     assert.ok(expected, `fixture must define evidence ${verb.name}`)
     assert.equal(verb.script, expected.forwardScript)
     assert.deepEqual([...verb.argvPrefix], expected.argvPrefix)
-    assert.equal(verb.effect, "forward-read-only")
+    assert.equal(verb.effect, evidenceGroup.effects[verb.name])
+    assert.equal(verb.effect, verb.name === "export" ? "forward-explicit-write" : "forward-read-only")
     assert.equal(verb.help, helpByKey.get(expected.help))
   }
 
@@ -337,7 +362,7 @@ test("typed evidence registry and pure outcomes match the frozen cli-contract-v1
   }
 
   const evidenceParity = fixture.parityCases.filter((entry) => entry.args[0] === "evidence")
-  assert.equal(evidenceParity.length, 9)
+  assert.equal(evidenceParity.length, 11)
   for (const entry of evidenceParity) {
     const output = evidenceOutput(runEvidenceCli(entry.args.slice(1)))
     assert.equal(output.kind, "forward", entry.id)
@@ -411,6 +436,19 @@ test("Commander evidence family matches an independent node:util parseArgs/stati
     ["context", "--max-bytes", "--json"],
     ["show", "--wat"],
     ["show", "--project", "skills"],
+    ["export", "--help"],
+    ["export", "-h"],
+    ["inspect-bundle", "--help"],
+    ["inspect-bundle", "-h"],
+    ["export", "--run", "run-1", "--output", "out dir", "--project", "project dir", "--json"],
+    ["export", "--run", "run-1", "--output", "out dir"],
+    ["inspect-bundle", "bundle dir", "--current", "current file.json", "--json"],
+    ["inspect-bundle", "bundle dir"],
+    ["export", "--include-sensitive", "--run", "run-1", "--output", "out"],
+    ["export", "--wat", "x"],
+    ["inspect-bundle", "--wat"],
+    ["export", "--run", "a", "--run", "b", "--output", "o"],
+    ["inspect-bundle", "bundle dir", "--current", "a", "--current", "b"],
   ]
 
   const originalExit = process.exit
@@ -457,6 +495,8 @@ test("evidence handlers translate typed options without effects and Commander st
     ["pending", ["--task", "TASK-1"]],
     ["context", ["--max-bytes", "4096", "--max-chars", "2000", "--json"]],
     ["run", ["run dir", "--json"]],
+    ["export", ["--run", "run-1", "--output", "out dir", "--json"]],
+    ["inspect-bundle", ["bundle dir", "--current", "current file.json", "--json"]],
   ]
   for (const [name, args] of argumentSets) {
     const verb = EVIDENCE_VERBS.find((item) => item.name === name)
@@ -473,6 +513,7 @@ test("evidence handlers translate typed options without effects and Commander st
       maxBytes: "4096",
       maxChars: "2000",
       store: "store",
+      output: "out dir",
       strict: true,
       json: true,
     })
@@ -483,7 +524,7 @@ test("evidence handlers translate typed options without effects and Commander st
     assert.deepEqual(handled.options, parsedOptions)
   }
   assert.deepEqual(
-    parseEvidenceOptions({ project: 1, current: true, limit: "2", maxBytes: "3", json: "yes" }),
+    parseEvidenceOptions({ project: 1, current: true, limit: "2", maxBytes: "3", output: 4, json: "yes" }),
     { limit: "2", maxBytes: "3" },
   )
   assert.deepEqual(snapshotTree(root), before, "pure handler must not write files")
@@ -565,6 +606,9 @@ test("evidence handlers translate typed options without effects and Commander st
     "EVIDENCE_EXPLAIN_HELP",
     "EVIDENCE_PENDING_HELP",
     "EVIDENCE_CONTEXT_HELP",
+    "EVIDENCE_EXPORT_HELP",
+    "EVIDENCE_INSPECT_BUNDLE_HELP",
+    "EVIDENCE_BUNDLE_SCRIPT",
     "CHECK_EVAL_RUN_SCRIPT",
     "CHECK_EVIDENCE_SCRIPT",
     "EVIDENCE_CONTEXT_SCRIPT",
@@ -574,6 +618,10 @@ test("evidence handlers translate typed options without effects and Commander st
     "scripts/check-eval-run.mjs",
     "scripts/check-evidence.mjs",
     "scripts/evidence-context.mjs",
+    "scripts/evidence-bundle.mjs",
+    "export requires --run",
+    "inspect-bundle requires <path>",
+    "--include-sensitive",
   ]) {
     assert.equal(
       binSource.includes(duplicateMarker),
@@ -588,6 +636,10 @@ test("evidence handlers translate typed options without effects and Commander st
     "src/cli/main.ts",
     "src/cli/registry.ts",
     "src/cli/errors.ts",
+    "scripts/evidence-bundle.mjs",
+    "scripts/lib/evidence-bundle.mjs",
+    "src/capabilities/evidence/bundle.ts",
+    "src/adapters/evidence/bundle-io.ts",
   ]) {
     assert.ok(REQUIRED_RUNTIME_FILES.includes(path), `release archive must require ${path}`)
   }
@@ -685,13 +737,13 @@ test("bin routes evidence help/errors with no child and forwards unchanged argv 
     {
       args: ["evidence", "constructor"],
       stderr: wrapperError(
-        "unknown evidence verb 'constructor' (supported: run, audit, status, list, show, explain, pending, context)",
+        "unknown evidence verb 'constructor' (supported: run, audit, status, list, show, explain, pending, context, export, inspect-bundle)",
       ),
     },
     {
       args: ["evidence", "__proto__", "--help"],
       stderr: wrapperError(
-        "unknown evidence verb '__proto__' (supported: run, audit, status, list, show, explain, pending, context)",
+        "unknown evidence verb '__proto__' (supported: run, audit, status, list, show, explain, pending, context, export, inspect-bundle)",
       ),
     },
   ]
@@ -739,7 +791,7 @@ test("bin routes evidence help/errors with no child and forwards unchanged argv 
   assert.deepEqual(snapshotTree(base), before, "evidence calls must not mutate the isolated workspace")
   assert.equal(relative(tmpdir(), base).startsWith(".."), false, "temp fixture must stay under OS tmp")
   assert.ok(!base.endsWith(sep))
-  assert.ok(helpByKey.size === 9)
+  assert.ok(helpByKey.size === 11)
 })
 
 test("the evidence oracle rejects deliberate fixture and control drift (negative control)", () => {

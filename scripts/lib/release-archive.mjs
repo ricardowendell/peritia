@@ -75,6 +75,7 @@ export const RUNTIME_SCRIPT_FILES = Object.freeze([
   "scripts/decision-frontier.mjs",
   "scripts/domain-projection.mjs",
   "scripts/eval.mjs",
+  "scripts/evidence-bundle.mjs",
   "scripts/evidence-context.mjs",
   "scripts/implementation-contract.mjs",
   "scripts/implementation-receipt.mjs",
@@ -123,6 +124,7 @@ export const RUNTIME_LIBRARY_FILES = Object.freeze([
   "scripts/lib/evals/transcript.mjs",
   "scripts/lib/evals/verdict.mjs",
   "scripts/lib/evidence-adapter.mjs",
+  "scripts/lib/evidence-bundle.mjs",
   "scripts/lib/evidence-contract.mjs",
   "scripts/lib/evidence-context.mjs",
   "scripts/lib/evidence-store-io.mjs",
@@ -226,13 +228,13 @@ export const RUNTIME_ALLOWLIST = Object.freeze([
     path: "bin/peritia.mjs",
     kind: "file",
     rationale:
-      "public peritia CLI entry point (thin launcher routing the capability pilot and read-only evidence Commander families through src/cli plus static dispatch, help/version and other commands)",
+      "public peritia CLI entry point (thin launcher routing the capability pilot and mixed evidence Commander family — read-only queries plus explicit export/inspect-bundle — through src/cli plus static dispatch, help/version and other commands)",
   }),
   Object.freeze({
     path: "src",
     kind: "directory",
     rationale:
-      "strict TypeScript capability/profile/contract runtime plus the confined capability and evidence Commander registry/handlers imported by the public CLI through Node 24 type stripping",
+      "strict TypeScript capability/profile/contract runtime (including the pure evidence bundle contract and bounded bundle effect adapter) plus the confined capability and evidence Commander registry/handlers imported by the public CLI through Node 24 type stripping",
   }),
   Object.freeze({
     path: "scripts",
@@ -250,7 +252,7 @@ export const RUNTIME_ALLOWLIST = Object.freeze([
     path: "contracts",
     kind: "directory",
     rationale:
-      "public evidence/review contract READMEs and JSON schema; fixture and E3 experimental corpora are excluded",
+      "public evidence/review contract READMEs and JSON schemas (including the versioned 1.0.0 portable bundle manifest schema); fixture and E3 experimental corpora are excluded",
   }),
   Object.freeze({
     path: "skills.index.json",
@@ -344,6 +346,7 @@ export const REQUIRED_RUNTIME_FILES = Object.freeze([
     "scripts/activation-apply.mjs",
     "scripts/activation-rollback.mjs",
     "scripts/eval.mjs",
+    "scripts/evidence-bundle.mjs",
     "scripts/evidence-context.mjs",
     "scripts/validate-skills.mjs",
     ...RUNTIME_LIBRARY_FILES,
@@ -352,6 +355,8 @@ export const REQUIRED_RUNTIME_FILES = Object.freeze([
     "src/capabilities/profiles/resolver.ts",
     "src/capabilities/profiles/model.ts",
     "src/capabilities/profiles/activation.ts",
+    "src/capabilities/evidence/bundle.ts",
+    "src/adapters/evidence/bundle-io.ts",
     "src/cli/main.ts",
     "src/cli/registry.ts",
     "src/cli/errors.ts",

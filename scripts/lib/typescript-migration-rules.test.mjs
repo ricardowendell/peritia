@@ -404,7 +404,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const topScripts = flatFiles("scripts").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),
   )
-  assert.equal(topScripts.length, 50)
+  assert.equal(topScripts.length, 51)
   assert.equal(topScripts.includes("eval.mjs"), true)
   assert.equal(topScripts.includes("check-catalog.mjs"), true)
   assert.equal(topScripts.includes("check-code-lint.mjs"), true)
@@ -418,7 +418,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const libModules = flatFiles("scripts/lib").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),
   )
-  assert.equal(libModules.length, 36)
+  assert.equal(libModules.length, 37)
   const libTests = flatFiles("scripts/lib").filter((name) => name.endsWith(".test.mjs"))
   assert.equal(libTests.length >= 60, true)
   assert.equal(libTests.includes("activation-characterization.test.mjs"), true)
@@ -567,7 +567,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   assert.equal(countFiles("evals", (file) => file.includes("/fixtures/")), 493)
   assert.equal(countFiles("skills/bootstrap-project-harness/templates", () => true), 46)
   assert.equal(countFiles(".github/ISSUE_TEMPLATE", () => true), 3)
-  assert.equal(countFiles("contracts", (file) => file.includes("/fixtures/")), 22)
+  assert.equal(countFiles("contracts", (file) => file.includes("/fixtures/")), 23)
   const libFixtureFiles = flatFiles("scripts/lib/fixtures").filter((name) =>
     name.endsWith(".json"),
   )

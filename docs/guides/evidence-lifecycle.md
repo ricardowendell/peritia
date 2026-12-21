@@ -11,6 +11,7 @@ Related contracts and design:
 [project-local store design](../analysis/evidence/discovery-and-handover.md),
 [store adapter and migration evidence](../evals/evidence-store.md),
 [discovery/context evidence](../evals/evidence-context.md),
+[portable evidence bundle evidence](../evals/evidence-bundle.md),
 [threat model](../security/threat-model.md),
 [enforcement boundary](../analysis/evidence/enforcement-boundary.md).
 
@@ -59,6 +60,8 @@ node bin/peritia.mjs review packet --repo . --base <rev> --head <rev> \
   (fresh observation still required). Missing/corrupt/unsupported/conflicting
   stored data exits 2 deterministically; storage never replaces fresh
   observation or caller authority.
+- Portable bundle export is explicit caller action and writes only a new
+  output directory; inspection is read-only (see below).
 
 ## Inspecting and managing evidence
 
@@ -157,6 +160,64 @@ explicit data), `1` explicit findings/missing/corrupt/invalid, `2`
 usage/read/parse error. None is approval or an enforced gate allow; the
 enforced review boundary remains separate (`docs/analysis/evidence/enforcement-boundary.md`).
 
+## Portable evidence bundles (export and read-only inspection)
+
+`SPEC-0223` adds the first bounded `#119` slice: an explicit allowlisted export
+and a strictly read-only independent inspector for a versioned directory bundle.
+It is not an import/archive format, signing mechanism or CI publishing system.
+
+```sh
+# explicit export of one stored run to a new directory (never overwrites)
+node bin/peritia.mjs evidence export --run <run-id> --output <new-dir> --project . --json
+
+# read-only inspection from a separate workspace, optionally with explicit current facts
+node bin/peritia.mjs evidence inspect-bundle <new-dir> --current current.json --json
+```
+
+- **Contract:** `contracts/evidence/bundle.schema.json` fixes manifest version
+  `1.0.0` (`bundle-manifest.json`) with subject/policy/spec identity, producer,
+  digest algorithm and distinct exact-bytes/canonical-json domains, original
+  provenance, allowlisted artifact digest/size/reference entries, selected
+  scope, lineage, explicit omissions/unknowns and assessment-vs-enforced
+  labels. Absent/malformed/unknown/newer versions fail closed. It does not
+  duplicate the receipt schema.
+- **Export flags/exits:** `--run <id>` and `--output <path>` are required;
+  `--project <dir>` uses the same read-only project-root resolution as the
+  queries (no global fallback); `--output` resolves from cwd and any existing
+  path is refused. `--json` emits deterministic schema
+  `peritia/evidence-bundle-result/1`; text mode uses stable ordered sections and
+  counts. Exit `0` exported, `1` refused/finding/partial/recovery-required, `2`
+  usage/parse error.
+- **Allowlist and write safety:** only the source store manifest, packet artifact
+  and manifest-listed receipt artifacts are copied byte-for-byte after digest
+  validation (never rehashed); raw logs, transcripts, source contents and
+  credentials/secrets are excluded by default and no inclusion flag exists. A
+  best-effort leak/redaction check refuses credential-like content (not a DLP
+  guarantee). Publication uses same-parent bounded staging, per-file fsync,
+  atomic no-clobber output reservation, manifest-last ordering and
+  parent-directory fsync where supported; durability/cleanup failure fails
+  closed and reports `recovery-required`/cleanup diagnostics, never a complete
+  partial bundle. The source store and paths outside the output are untouched;
+  existing outputs, races, unsafe/symlink paths, conflicts and
+  missing/corrupt/incomplete/unsupported sources are refused.
+- **Inspection flags/exits:** `inspect-bundle <path>` is required; optional
+  `--current <file>` uses the existing evidence-context input shape for
+  explicitly supplied current facts (no implicit git/collector/check
+  observation; absent facts leave applicability/staleness `unknown`). It
+  validates schema/version `1.0.0`, containment, duplicates/conflicts, bounded
+  size/count, digests, packet/receipt/source-manifest validity and lineage;
+  never extracts, executes, writes, calls a model/network or follows untrusted
+  paths/symlinks. Exit `0` valid/no findings (explicit omissions/unknowns are
+  data), `1` findings (missing/tampered/corrupt/duplicate/conflict/unsupported
+  version/path/size/lineage/current mismatch), `2` usage/read/parse error.
+- **Never trust uplift:** integrity, recorded provenance/applicability and
+  authorization are reported separately; copied/valid bundles and explicit
+  trusted-producer configuration never authenticate content or grant current
+  eligibility, approval, enforced-allow or merge authority. Limits: same-user
+  mutable local store/bundle; no encryption, PKI/signature, sandbox, secure
+  erase or DLP guarantee; no import authority; import/archive/CI publishing and
+  external consumer integration remain queued.
+
 ## Safe migration and retention
 
 - Store records are immutable; same run id/different content is refused as a
@@ -174,11 +235,12 @@ enforced review boundary remains separate (`docs/analysis/evidence/enforcement-b
 - Keep secrets, credentials, raw logs, transcripts and sensitive source out of
   store artifacts and `--current` inputs; excluded/redacted defaults are not a
   guarantee that caller-authored JSON is safe.
-- **Planned / not available:** `#119` portable evidence bundles/export,
-  inspection/import round-trip, deterministic CI summary and external consumer
-  publishing are not implemented in this slice. Do not expect an export or CI
-  publishing command; the only shipped store effects are the explicit opt-in
-  publication/consumption and explicit-approval adapter lifecycle APIs above.
+- **Planned / not available:** `#119` import/import authority, archive/zip/tar
+  formats, deterministic assurance CI summary/publishing and external consumer
+  integration remain queued. Portable `evidence export` and `evidence
+  inspect-bundle` are implemented as described above; the only other shipped
+  store effects are the explicit opt-in publication/consumption and
+  explicit-approval adapter lifecycle APIs.
 
 ## Manual/standalone fallback and limits
 
@@ -192,6 +254,8 @@ enforced review boundary remains separate (`docs/analysis/evidence/enforcement-b
   truncated/missing output as approval. A query exit 0 is not a gate decision.
 - Same-user mutability, unencrypted local files, no PKI/signature/attestation,
   no sandbox, no cross-user/NFS/distributed lock and no power-loss durability
-  beyond implemented fsync/rename semantics are documented limits. Linux/
-  Windows behavior and real external consumer outcomes are unverified; Linux/
-  Windows and behavioral/outcome claims are not made.
+  beyond implemented fsync/rename/atomic-ordering semantics are documented
+  limits; copied bundles share these limits and redaction/leak checks are
+  best-effort, not a DLP guarantee. Linux/Windows behavior and real external
+  consumer outcomes are unverified; Linux/Windows and behavioral/outcome claims
+  are not made.

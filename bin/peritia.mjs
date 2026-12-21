@@ -68,6 +68,8 @@ Commands:
   evidence explain [options] read-only bidirectional evidence trace (--run)
   evidence pending [options] read-only pending obligations over explicit bindings
   evidence context [options] read-only bounded handover context
+  evidence export [options]  explicit export of one stored run to a new directory bundle
+  evidence inspect-bundle <path> [options] read-only inspection of a portable evidence bundle
   spec check [options]       read-only spec contract check (spec-check.mjs)
   spec contract [options]    read-only SpecContract/readiness projection
   spec frontier [options]    read-only DecisionFrontier/readiness validation
@@ -110,8 +112,11 @@ the explicit fail-closed gate decision (default assessment over supplied
 artifacts; --enforce freshly observes current facts through a protected local
 adapter/handover and exits 0 only for allow, 1 for deny/incomplete/
 requires_approval, 2 for invalid/read/observation errors); evidence run/audit and the add-only
-evidence status/list/show/explain/pending/context queries are read-only
-assessments/data, not gate decisions, approval or permission. CLI3 spec/implementation/decision
+evidence status/list/show/explain/pending/context queries and inspect-bundle are
+read-only assessments/data, not gate decisions, approval or permission; the
+additive evidence export verb is the single explicit write that copies
+allowlisted evidence into a new directory bundle with no overwrite, staged
+atomic publication, no sensitive-inclusion flag and no authority uplift. CLI3 spec/implementation/decision
 and bootstrap operations are read-only assessments/observations, never
 authority; bootstrap state requires --json (legacy default text smoke mode is
 not exposed). CLI4 capability discovery/doctor and activation plan remain
@@ -805,10 +810,11 @@ async function main(argv) {
   }
 
   if (noun === "evidence") {
-    // Read-only evidence family (SPEC-0209 / ADR-0011): the typed registry and
-    // pure handler under src/cli own the verb definitions, frozen help/errors
-    // and argv forwarding; no evidence command/help/option definitions live
-    // here.
+    // Evidence family (SPEC-0209 / ADR-0011; additive export/inspect-bundle
+    // per SPEC-0223 / ADR-0015): the typed registry and pure handler under
+    // src/cli own the verb definitions, frozen help/errors, effect
+    // classification and argv forwarding; no evidence command/help/option
+    // definitions live here.
     const { runEvidenceCli } = await import("../src/cli/main.ts")
     const outcome = runEvidenceCli(rest)
     if (outcome.kind === "output") {

@@ -1,7 +1,11 @@
 # Read-only evidence discovery, assurance queries and bounded handover context
 
 Status: accepted analysis for `SPEC-0191` (`V2.27.0`, issue `#118` EV2 P0),
-following `ADR-0010` (project-local evidence store), `ADR-0009` (explicit review
+current `#119` status note (`SPEC-0223`, 2026-12-21): the bounded portable
+directory bundle export and read-only inspection slice is implemented (1.0.0
+manifest, explicit allowlisted export, read-only inspect); import/archive/CI
+publishing/external consumer remain queued. Historical observations below are
+preserved at their recorded base. Following `ADR-0010` (project-local evidence store), `ADR-0009` (explicit review
 enforcement and provenance), the [lifecycle inventory](lifecycle-inventory.md),
 the [enforcement boundary](enforcement-boundary.md), the
 [relevance and lineage analysis](relevance-lineage.md) and the
@@ -38,8 +42,10 @@ The slice adds:
 Non-goals deliberately excluded: database/vector/graph store, mutable
 authoritative index or cache, generic query DSL, new evidence/receipt/packet
 schema or runner, embeddings/semantic model/LLM verdict, autonomous planning,
-mandatory runtime/MCP, hosted dashboard/daemon/network, portable export/bundle
-or CI summary (`#119`, planned), and diagram portfolio expansion.
+mandatory runtime/MCP, hosted dashboard/daemon/network, and diagram portfolio
+expansion. Portable export and read-only inspection are implemented by the
+separate `SPEC-0223` slice (`bundle.ts`/`bundle-io.ts` + 1.0.0 manifest schema);
+`#119` import/archive/CI summary/publishing/external consumer remain planned.
 
 ## Separation: storage vs assessment vs enforced gate
 
@@ -290,9 +296,13 @@ query model, model verdict or authority layer.
   read by this layer, but callers must not place secrets in artifacts or
   `--current` inputs.
 - Linux/Windows behavior, real external consumer outcomes/behavioral claims,
-  production/certification/superiority claims and `#119` portable
-  export/bundles/CI publishing are unverified/planned; `#119` is not
-  implemented here.
+  production/certification/superiority claims and `#119` import/archive/CI
+  publishing remain unverified/planned. The bounded `SPEC-0223` export and
+  read-only inspection slice is implemented separately (see
+  [`docs/guides/evidence-lifecycle.md`](../../guides/evidence-lifecycle.md) and
+  [`docs/evals/evidence-bundle.md`](../../evals/evidence-bundle.md)); copying or
+  inspecting a bundle never replaces fresh observation, re-observation or
+  caller authority.
 - Related records:
   [`docs/cli.md`](../../cli.md),
   [`docs/guides/evidence-lifecycle.md`](../../guides/evidence-lifecycle.md),

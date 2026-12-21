@@ -31,8 +31,8 @@ import { RUNTIME_DEPENDENCY } from "./release-archive.mjs"
 // SPEC-0195 model-free Commander pilot tests.
 //
 // Compares the typed Commander pilot under src/cli against an independent
-// native node:util parseArgs/static control over the frozen cli-contract-v1
-// capability cases, proves no process.exit/direct output/child spawn on
+// native node:util parseArgs/static control over the active cli-contract-v2
+// capability cases (historical v1 stays byte-identical), proves no process.exit/direct output/child spawn on
 // wrapper-owned invalid usage, checks source/static Commander confinement and
 // the dependency-cruiser rule with positive/negative temp fixtures, and keeps
 // every fixture under the OS temp directory with cleanup. No model, network,
@@ -41,8 +41,12 @@ import { RUNTIME_DEPENDENCY } from "./release-archive.mjs"
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, "..", "..")
 const CLI = join(REPO, "bin", "peritia.mjs")
-const FIXTURE_PATH = join(here, "fixtures", "cli-contract-v1.json")
-const FIXTURE_SHA256 = "1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955"
+// Active oracle is cli-contract-v2 (SPEC-0223 / ADR-0015); the historical v1
+// fixture remains byte-identical and SHA-256-pinned.
+const FIXTURE_PATH = join(here, "fixtures", "cli-contract-v2.json")
+const FIXTURE_SHA256 = "eb7a1fbb4f4ef9da7721e8a8c27c1b27ec1f138d86d5d0f67605af0056318ba6"
+const FIXTURE_V1_PATH = join(here, "fixtures", "cli-contract-v1.json")
+const FIXTURE_V1_SHA256 = "1d48e35c5c4d68b20e491da9b06853166d89a56426b9a47eb9ab8be300b8f955"
 const DC_BIN = join(REPO, "node_modules", "dependency-cruiser", "bin", "dependency-cruiser.mjs")
 
 function sha256(data) {
@@ -248,14 +252,19 @@ test("Commander pilot dependency, lockfile and installed closure match the accep
   }
 })
 
-test("Commander pilot preserves the frozen cli-contract-v1 capability help, error and forwarding oracle", () => {
+test("Commander pilot preserves the cli-contract-v2 capability help, error and forwarding oracle and historical v1 bytes", () => {
   const { raw, fixture } = readFixture()
-  assert.equal(sha256(raw), FIXTURE_SHA256, "frozen fixture bytes must remain unmodified")
-  assert.equal(fixture.schema, "cli-contract-v1")
-  assert.equal(fixture.help.length, 43)
+  assert.equal(sha256(raw), FIXTURE_SHA256, "frozen v2 fixture bytes must remain unmodified")
+  assert.equal(fixture.schema, "cli-contract-v2")
+  assert.equal(fixture.help.length, 45)
   assert.equal(fixture.errors.length, 88)
   assert.equal(fixture.goldenCases.length, 12)
-  assert.equal(fixture.parityCases.length, 37)
+  assert.equal(fixture.parityCases.length, 39)
+  assert.equal(
+    sha256(readFileSync(FIXTURE_V1_PATH)),
+    FIXTURE_V1_SHA256,
+    "historical cli-contract-v1 fixture bytes must remain unmodified",
+  )
 
   const capabilityHelp = fixture.help.filter(
     (entry) => entry.key === "capability" || entry.key.startsWith("capability "),

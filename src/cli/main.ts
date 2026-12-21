@@ -1,7 +1,7 @@
-// main.ts — Commander wiring for the bounded read-only CLI families:
-// the `capability list|show|doctor` pilot (SPEC-0195 / ADR-0011) and the
-// `evidence run|audit|status|list|show|explain|pending|context` family
-// (SPEC-0209 / ADR-0011).
+// main.ts — Commander wiring for the bounded CLI families: the
+// `capability list|show|doctor` pilot (SPEC-0195 / ADR-0011) and the mixed
+// `evidence run|audit|status|list|show|explain|pending|context|export|
+// inspect-bundle` family (SPEC-0209/SPEC-0223 / ADR-0011 / ADR-0015).
 //
 // Each family uses Commander command/option definitions from its typed registry
 // with exitOverride and captured configureOutput, so parsing never calls

@@ -1354,7 +1354,7 @@ test("CLI usage/read/parse errors exit 2 with empty stdout and deterministic std
 test("wrapper preserves legacy evidence verbs and rejects unsupported verbs without a child", () => {
   const sides = tempRoot("peritia-evidence-wrapper ")
   try {
-    for (const verb of ["wat", "lint", "store", "export"]) {
+    for (const verb of ["wat", "lint", "store"]) {
       const result = runNode(WRAPPER, ["evidence", verb])
       assert.equal(result.status, 2, `${verb} exit2`)
       assert.equal(result.stdout, "")

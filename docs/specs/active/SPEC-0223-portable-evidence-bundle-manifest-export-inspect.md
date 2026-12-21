@@ -1,7 +1,7 @@
 ---
 id: SPEC-0223
 title: Portable evidence bundle manifest, explicit export and read-only inspection
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.32.0
@@ -58,6 +58,10 @@ files:
   - scripts/lib/cli.test.mjs
   - scripts/lib/release-archive.mjs
   - scripts/lib/release-archive.test.mjs
+  - scripts/lib/evidence-context.test.mjs
+  - scripts/lib/evidence-contract-typed.test.mjs
+  - scripts/lib/assurance-domain-typed.test.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
   - docs/cli.md
   - docs/architecture.md
   - docs/diagrams/README.md
@@ -378,3 +382,76 @@ None
   forwarding/read-only/no-child/`cli-contract-v2` migration, archive closure,
   boundaries/typecheck/docs/evidence/spec gates; no live external consumer or
   paid/model draw.
+
+## Results
+
+Implemented the complete declared SPEC-0223 slice within the declared files
+(plus the four mechanical selftest baseline-test updates declared in `files:`
+because frozen hash/count tests pin the updated contract docs, review analysis
+doc, script modules and contract fixtures):
+
+- Contract/pure/adapter/CLI: `contracts/evidence/bundle.schema.json` +
+  `contracts/evidence/fixtures/bundle-schema-parity.json` (32 schema/runtime
+  differential cases), pure `src/capabilities/evidence/bundle.ts` (1.0.0
+  manifest validation/projection/rendering, sensitive-content pattern guard,
+  deterministic `peritia/evidence-bundle-result/1` results), bounded
+  `src/adapters/evidence/bundle-io.ts` (allowlisted exact-byte export with
+  same-parent staging, per-file fsync, atomic no-clobber output reservation,
+  manifest-last ordering, parent-directory fsync/cleanup/recovery diagnostics;
+  strictly read-only inspection with explicit `--current` only),
+  `scripts/lib/evidence-bundle.mjs`, thin `scripts/evidence-bundle.mjs`.
+- Typed Commander evidence family (`src/cli/evidence-registry.ts`,
+  `src/cli/commands/evidence.ts`, `src/cli/main.ts`, `bin/peritia.mjs`): adds
+  `export` (`forward-explicit-write`) and `inspect-bundle`
+  (`forward-read-only`) with exact documented flags/help/exits; existing
+  `evidence run|audit|status|list|show|explain|pending|context` behavior
+  preserved; active `scripts/lib/fixtures/cli-contract-v2.json` fixture/digest
+  with `cli-contract-v1.json` byte-identical historical provenance and
+  additive-only migration/negative tests in `cli-contract.test.mjs`,
+  `cli-evidence.test.mjs`, `cli-pilot.test.mjs`, `cli.test.mjs`.
+- Release archive allowlist/rationale and required-file metadata updated for
+  the new bundle modules and schema; fixtures remain excluded. Docs updated:
+  `contracts/evidence/README.md`, `docs/cli.md`, `docs/architecture.md`
+  (D3/D4/D8 actual-vs-proposed and observed counts), `docs/diagrams/README.md`
+  rows, `docs/guides/evidence-lifecycle.md`, `docs/guides/release-archive.md`,
+  `docs/security/threat-model.md` (R-09/#117–#119 status), the three
+  `docs/analysis/evidence/*` current `#119` status lines and
+  `docs/evals/evidence-bundle.md` (observed commands/results/costs/latency and
+  honest limits).
+
+Verification (exact observed commands/results on this commit tree, macOS arm64
+Node v24.22.3, isolated temp fixtures, model-free / $0 / 0 tokens):
+
+- `node --test scripts/lib/evidence-bundle.test.mjs` -> exit 0, 11 tests, 11
+  pass, 0 fail.
+- `node --test scripts/lib/cli-contract.test.mjs` -> exit 0, 10/10 pass.
+- `node --test scripts/lib/cli-evidence.test.mjs` -> exit 0, 5/5 pass.
+- `node --test scripts/lib/cli-pilot.test.mjs` -> exit 0, 6/6 pass.
+- `node --test scripts/lib/cli.test.mjs` -> exit 0, 33/33 pass.
+- `node --test scripts/lib/release-archive.test.mjs` -> exit 0, 16/16 pass.
+- `node --test scripts/lib/evidence-contract-typed.test.mjs
+  scripts/lib/assurance-domain-typed.test.mjs
+  scripts/lib/typescript-migration-rules.test.mjs
+  scripts/lib/evidence-context.test.mjs` -> exit 0, 47/47 pass (mechanical
+  frozen-hash/count/unsupported-verb baseline updates only).
+- `npx tsc --noEmit` -> exit 0.
+- `npm run --silent boundaries` -> exit 0, 179 modules, 582 dependencies, 0
+  violations, 0 cycles.
+- `node scripts/check-docs-assurance.mjs` -> exit 0, 7 documents, 2 SVG
+  diagrams, 7 Mermaid blocks, 0 errors/warnings.
+- `node scripts/check-catalog.mjs` -> exit 0, 20 checks, 4 profiles, 8
+  intentional differences, 0 errors/warnings.
+- `node scripts/check-evidence.mjs` -> exit 0, 6 documents, 0 errors/warnings.
+- `node scripts/validate-skills.mjs --root skills` -> exit 0, 18 SKILL.md, all
+  clear.
+- `npm run --silent selftest` -> exit 0.
+- `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0223-portable-evidence-bundle-manifest-export-inspect.md
+  --base HEAD` -> exit 0 after commit.
+
+Limits: same-user mutable local store/copied bundle; no PKI/signature/
+encryption/secure-erase/sandbox/DLP guarantee (best-effort redaction/leak
+pattern guard); no import/import authority, archive/zip/tar format,
+deterministic CI publishing, external consumer, model/network or paid draw;
+no production/audit-certification/approval/merge authority; Linux/Windows and
+real external consumer outcomes unverified; `#119` EV3 remains open.

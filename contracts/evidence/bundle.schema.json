@@ -1,0 +1,603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peritia.dev/contracts/evidence/1.0.0/bundle.schema.json",
+  "$ref": "#/$defs/EvidenceBundleManifest",
+  "$defs": {
+    "DigestValue": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "NullableDigest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DigestValue"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "Digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "domain",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "sha256"
+        },
+        "domain": {
+          "const": "exact-bytes"
+        },
+        "value": {
+          "$ref": "#/$defs/DigestValue"
+        }
+      }
+    },
+    "CanonicalDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "domain",
+        "value"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "sha256"
+        },
+        "domain": {
+          "const": "canonical-json"
+        },
+        "value": {
+          "$ref": "#/$defs/DigestValue"
+        }
+      }
+    },
+    "Producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):([0-5]\\d)(?::([0-5]\\d)(?:\\.(\\d+))?)?(Z|[+-]([01]\\d|2[0-3]):([0-5]\\d))$"
+    },
+    "OriginalProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_kind",
+        "store_layout_version",
+        "run_id",
+        "source_manifest",
+        "source_created_at",
+        "original_producers"
+      ],
+      "properties": {
+        "source_kind": {
+          "const": "peritia-project-local-evidence-store"
+        },
+        "store_layout_version": {
+          "const": "1.0.0"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_manifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "exact_bytes_digest",
+            "canonical_json_digest"
+          ],
+          "properties": {
+            "path": {
+              "const": "store-manifest.json"
+            },
+            "exact_bytes_digest": {
+              "$ref": "#/$defs/DigestValue"
+            },
+            "canonical_json_digest": {
+              "$ref": "#/$defs/DigestValue"
+            }
+          }
+        },
+        "source_created_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "original_producers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Producer"
+          }
+        }
+      }
+    },
+    "Subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base",
+        "head",
+        "working_tree_digest",
+        "reviewed_subject_digest"
+      ],
+      "properties": {
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "working_tree_digest": {
+          "$ref": "#/$defs/NullableDigest"
+        },
+        "reviewed_subject_digest": {
+          "$ref": "#/$defs/DigestValue"
+        }
+      }
+    },
+    "Spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest",
+        "scope"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "$ref": "#/$defs/DigestValue"
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "ArtifactProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "run_id",
+        "source_ref"
+      ],
+      "properties": {
+        "source": {
+          "const": "peritia-project-local-evidence-store"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ArtifactEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "role",
+        "id",
+        "media_type",
+        "size",
+        "digest",
+        "canonical_json_digest",
+        "provenance"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "receipt"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "id": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "source-manifest",
+            "packet",
+            "receipt"
+          ]
+        },
+        "id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "media_type": {
+          "const": "application/json"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "canonical_json_digest": {
+          "$ref": "#/$defs/CanonicalDigest"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ArtifactProvenance"
+        }
+      }
+    },
+    "LineageParent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt_id",
+        "kind",
+        "id",
+        "digest",
+        "resolved"
+      ],
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "receipt",
+            "artifact"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "$ref": "#/$defs/DigestValue"
+        },
+        "resolved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "LineageOmission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "detail",
+        "ref"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "parents",
+        "omissions"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "unknown"
+          ]
+        },
+        "parents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LineageParent"
+          }
+        },
+        "omissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LineageOmission"
+          }
+        }
+      }
+    },
+    "Omission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "detail",
+        "scope"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Unknown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "detail",
+        "ref"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AssessmentVsEnforced": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "enforced",
+        "authorization"
+      ],
+      "properties": {
+        "mode": {
+          "const": "assessment"
+        },
+        "enforced": {
+          "const": false
+        },
+        "authorization": {
+          "const": "none \u2014 assessment data only; never approval or an enforced gate allow"
+        }
+      }
+    },
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "run_id",
+        "selection",
+        "paths"
+      ],
+      "properties": {
+        "kind": {
+          "const": "single-run-evidence"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selection": {
+          "const": "store-manifest-references-only"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "EvidenceBundleManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "kind",
+        "bundle_id",
+        "created_at",
+        "producer",
+        "supported_versions",
+        "original_provenance",
+        "subject",
+        "policy_digest",
+        "spec",
+        "digest_algorithm",
+        "digest_domains",
+        "scope",
+        "artifacts",
+        "lineage",
+        "omissions",
+        "unknowns",
+        "assessment_vs_enforced",
+        "authorization"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "kind": {
+          "const": "peritia-evidence-bundle"
+        },
+        "bundle_id": {
+          "$ref": "#/$defs/DigestValue"
+        },
+        "created_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "producer": {
+          "$ref": "#/$defs/Producer"
+        },
+        "supported_versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          }
+        },
+        "original_provenance": {
+          "$ref": "#/$defs/OriginalProvenance"
+        },
+        "subject": {
+          "$ref": "#/$defs/Subject"
+        },
+        "policy_digest": {
+          "$ref": "#/$defs/DigestValue"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        },
+        "digest_algorithm": {
+          "const": "sha256"
+        },
+        "digest_domains": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "enum": [
+              "exact-bytes",
+              "canonical-json"
+            ]
+          },
+          "$comment": "Order exact-bytes then canonical-json is enforced by validateBundleManifest (invalid_digest_domain) as a semantic rule."
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/$defs/ArtifactEntry"
+          },
+          "$comment": "Artifact paths and receipt ids must be unique and sorted by path. JSON Schema 2020-12 cannot express cross-item uniqueness or ordering, so standard schema validation accepts duplicates/unsorted arrays; validateBundleManifest enforces duplicate_artifact_path, duplicate_receipt_id and unsorted_artifacts as separate cross-field semantic rules."
+        },
+        "lineage": {
+          "$ref": "#/$defs/Lineage"
+        },
+        "omissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Omission"
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unknown"
+          }
+        },
+        "assessment_vs_enforced": {
+          "$ref": "#/$defs/AssessmentVsEnforced"
+        },
+        "authorization": {
+          "const": "none \u2014 assessment data only; never approval or an enforced gate allow"
+        }
+      }
+    }
+  }
+}

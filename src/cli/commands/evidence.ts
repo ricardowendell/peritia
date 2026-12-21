@@ -4,9 +4,10 @@
 // The evidence family owns no wrapper option-syntax diagnostics: only the
 // frozen help/error markers and verb argv forwarding are wrapper-owned. This
 // handler is a thin, effect-free translation layer that returns the forward
-// request with the original argv unchanged (prefixed with the query verb for
-// status/list/show/explain/pending/context). It never imports commander or
-// performs shell, filesystem, process, network, model, trust or domain policy.
+// request with the original argv unchanged (prefixed with the verb for
+// status/list/show/explain/pending/context/export/inspect-bundle). It never
+// imports commander or performs shell, filesystem, process, network, model,
+// trust or domain policy; effect classification lives in the registry.
 
 import type { EvidenceVerbDefinition } from "../evidence-registry.ts"
 
@@ -22,6 +23,7 @@ export type EvidenceParsedOptions = {
   readonly maxBytes?: string
   readonly maxChars?: string
   readonly store?: string
+  readonly output?: string
   readonly strict?: boolean
   readonly json?: boolean
 }
@@ -51,6 +53,7 @@ export function parseEvidenceOptions(source: Record<string, unknown>): EvidenceP
     maxBytes?: string
     maxChars?: string
     store?: string
+    output?: string
     strict?: boolean
     json?: boolean
   } = {}
@@ -65,6 +68,7 @@ export function parseEvidenceOptions(source: Record<string, unknown>): EvidenceP
   if (typeof source.maxBytes === "string") options.maxBytes = source.maxBytes
   if (typeof source.maxChars === "string") options.maxChars = source.maxChars
   if (typeof source.store === "string") options.store = source.store
+  if (typeof source.output === "string") options.output = source.output
   if (source.strict === true) options.strict = true
   if (source.json === true) options.json = true
   return options

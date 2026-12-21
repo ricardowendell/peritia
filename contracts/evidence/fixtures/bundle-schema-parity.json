@@ -1,0 +1,4878 @@
+{
+  "schema": "evidence-bundle-schema-parity",
+  "schema_version": "1.0.0",
+  "contract": "contracts/evidence/bundle.schema.json",
+  "runtime": "src/capabilities/evidence/bundle.ts#validateBundleManifest",
+  "spec": "SPEC-0223",
+  "notes": [
+    "Schema/runtime differential cases for the 1.0.0 bundle manifest.",
+    "JSON Schema 2020-12 cannot express cross-item uniqueness, ordering, cross-field equality (scope paths vs artifacts) or calendar-exact timestamps; those are documented semantic boundaries where schema_valid may be true and runtime_valid false.",
+    "No JSON Schema runtime dependency is added; scripts/lib/evidence-bundle.test.mjs reads the published schema with a small test-only reader for the standard keywords it uses."
+  ],
+  "cases": [
+    {
+      "id": "valid",
+      "description": "complete valid 1.0.0 bundle manifest",
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "missing-required-field",
+      "description": "missing policy_digest is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_policy_digest",
+        "missing_required_field"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "unknown-field",
+      "description": "unknown top-level field is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unknown_field"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow",
+        "extra": true
+      }
+    },
+    {
+      "id": "absent-version",
+      "description": "absent schema_version fails closed",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "missing_schema_version"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "malformed-version",
+      "description": "non-string schema_version fails closed",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_schema_version"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": 1,
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "unknown-version",
+      "description": "unknown schema_version 2.0.0 fails closed",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unsupported_schema_version"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "2.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "newer-version",
+      "description": "newer schema_version 1.1.0 fails closed without downgrade",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unsupported_schema_version"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.1.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "supported-versions-unknown",
+      "description": "supported_versions declaring an unknown version fails closed",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unsupported_schema_version"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "2.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "duplicate-receipt-id",
+      "description": "duplicate receipt id with same path/digest is rejected",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "duplicate_artifact_path",
+        "duplicate_receipt_id",
+        "scope_paths_mismatch"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "conflicting-receipt-id",
+      "description": "same receipt id with different path/digest is a conflict",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "conflicting_receipt_id",
+        "unsorted_artifacts"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "receipts/r2.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          },
+          {
+            "path": "receipts/r2.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r2.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "duplicate-artifact-path",
+      "description": "duplicate artifact path is rejected",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "duplicate_artifact_path",
+        "duplicate_receipt_id",
+        "scope_paths_mismatch",
+        "unsorted_artifacts"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "unsorted-artifacts",
+      "description": "unsorted artifact entries are rejected",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unsorted_artifacts"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "path-traversal",
+      "description": "path traversal artifact path is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_artifact_path",
+        "path_traversal"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "../escape.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "../escape.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "absolute-path",
+      "description": "absolute artifact path is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "absolute_path",
+        "invalid_artifact_path"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "/abs/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "/abs/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "backslash-path",
+      "description": "backslash separator artifact path is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "backslash_separator",
+        "invalid_artifact_path"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts\\\\packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts\\\\packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "symlink-marker",
+      "description": "symlink marker path is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_artifact_path",
+        "symlink_marker"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "receipts/r1.json",
+            "store-manifest.json",
+            "symlink:packet.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "symlink:packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "git-metadata-segment",
+      "description": ".git metadata segment path is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_path"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/.git/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/.git/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "wrong-digest-domain",
+      "description": "wrong digest domain is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_digest_domain"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "wrong-digest-algorithm",
+      "description": "wrong digest algorithm is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_digest_algorithm"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha512",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "bad-digest-value",
+      "description": "malformed digest value is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_digest"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:xyz"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "invalid-timestamp-calendar",
+      "description": "regex-shaped but impossible calendar timestamp is rejected",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_timestamp"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-02-30T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "invalid-timestamp-shape",
+      "description": "malformed timestamp is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_timestamp"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "not-a-time",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "wrong-authorization",
+      "description": "authorization must remain none/assessment data only",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_authorization"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "approved"
+      }
+    },
+    {
+      "id": "enforced-true",
+      "description": "enforced true is rejected (assessment only)",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_assessment_context"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": true,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "unknown-lineage-without-omission",
+      "description": "unknown lineage without an explicit omission is rejected",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "missing_lineage_omission"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "unknown",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "missing-source-manifest",
+      "description": "manifest without a source-manifest artifact is rejected",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "missing_required_artifact"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "scope-paths-mismatch",
+      "description": "scope paths must equal sorted artifact paths",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "scope_paths_mismatch"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "negative-size",
+      "description": "negative artifact size is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_size"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": -1,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "wrong-media-type",
+      "description": "wrong media_type is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_media_type"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "text/plain",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "receipt-id-missing",
+      "description": "receipt artifact with null id is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "missing_receipt_id"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": null,
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "packet-id-non-null",
+      "description": "non-receipt artifact with an id is rejected",
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_artifact_id"
+      ],
+      "boundary": "structural",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": "x",
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    },
+    {
+      "id": "orphan-lineage-parent-missing-receipt",
+      "description": "lineage parent for a missing receipt is rejected",
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "lineage_receipt_missing"
+      ],
+      "boundary": "semantic",
+      "manifest": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-12-19T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-1",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "canonical_json_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_created_at": "2026-12-19T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "gate-runner",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "policy_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "spec": {
+          "id": "SPEC-0126",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "scripts/lib/review-gate.mjs"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-1",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/r1.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 10,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/r1.json",
+            "role": "receipt",
+            "id": "r1",
+            "media_type": "application/json",
+            "size": 11,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": "receipts/r1.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 12,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-1",
+              "source_ref": ".peritia/evidence/runs/run-1/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [
+            {
+              "receipt_id": "r9",
+              "kind": "receipt",
+              "id": "r9",
+              "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+              "resolved": false
+            }
+          ],
+          "omissions": [
+            {
+              "code": "unresolved-derived-parent",
+              "detail": "parent missing",
+              "ref": "r9"
+            }
+          ]
+        },
+        "omissions": [],
+        "unknowns": [],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      }
+    }
+  ]
+}

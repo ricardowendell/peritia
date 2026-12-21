@@ -1,9 +1,10 @@
 # Peritia architecture
 
 Status: normative for code organization in this repository, recorded by
-`SPEC-0152` for `V2.12.0` (#90 ARCH1), and extended by
+`SPEC-0152` for `V2.12.0` (#90 ARCH1), extended by
 [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) for the narrow pure
-kernel. [`docs/pipeline.md`](pipeline.md) remains
+kernel and by `SPEC-0223`/`ADR-0015` for the additive portable evidence bundle
+contract and mixed read-only plus explicit-export evidence family. [`docs/pipeline.md`](pipeline.md) remains
 the process policy; [`docs/decisions/`](decisions/README.md) remains the record
 of accepted decisions; `AGENTS.md` is the routing contract. This document says
 where code belongs, which direction dependencies may point and where purity and
@@ -75,7 +76,8 @@ flowchart LR
 ## Component architecture (D3)
 
 Actual current component architecture and import direction at base commit
-`217b13e` with the SPEC-0209 evidence CLI Commander migration, with the known
+`217b13e` with the SPEC-0209 evidence CLI Commander migration and the
+SPEC-0223 additive portable evidence bundle/export/inspect slice, with the known
 legacy/debt exceptions from
 [`docs/evals/architecture-core.md`](evals/architecture-core.md),
 [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) and the current boundary
@@ -84,13 +86,16 @@ shipped baseline; dashed arrows are known legacy debt to remove in bounded
 migrations or the ADR-0007/ADR-0008 proposed direction, not a pattern to copy.
 Implemented strict-TS pure capability modules live under `src/capabilities/`
 (including the eight pure `src/capabilities/evidence/context/*` modules
-re-exported by the `evidence/context.ts` compatibility barrel) and explicit
-effect adapters under `src/adapters/activation/` and
-`src/adapters/evidence/`; legacy `scripts/lib/*.mjs` paths remain compatibility
-facades or legacy modules. The two Commander-owned CLI families live under
-`src/cli/` (`registry.ts`/`commands/capabilities.ts` for `capability
-list|show|doctor` and `evidence-registry.ts`/`commands/evidence.ts` for the
-read-only `evidence` family, with shared `main.ts` wiring and `errors.ts`
+re-exported by the `evidence/context.ts` compatibility barrel and the pure
+`evidence/bundle.ts` 1.0.0 manifest/validation/projection) and explicit effect
+adapters under `src/adapters/activation/` and `src/adapters/evidence/` (including
+the bounded `bundle-io.ts` export/inspection adapter); legacy
+`scripts/lib/*.mjs` paths remain compatibility facades or legacy modules. The
+two Commander-owned CLI families live under `src/cli/` (`registry.ts`/
+`commands/capabilities.ts` for `capability list|show|doctor` and
+`evidence-registry.ts`/`commands/evidence.ts` for the mixed `evidence` family:
+read-only `run|audit|status|list|show|explain|pending|context|inspect-bundle`
+plus explicit-write `export`, with shared `main.ts` wiring and `errors.ts`
 mapping); other CLI families stay on static dispatch. The separate
 proposed-direction subgraph records only
 remaining bounded migrations; it is not shipped and asserts no orchestration
@@ -103,12 +108,12 @@ flowchart LR
     subgraph Current["Current baseline (SPEC-0209 layout at base 217b13e)"]
         Bin["bin/peritia.mjs thin launcher<br/>static dispatch plus lazy capability/evidence Commander families"]
         LegacyScripts["Legacy entry wrappers scripts/*.mjs<br/>CLIs and compatibility entry points"]
-        TypedCli["Typed CLI registry/handlers src/cli/*.ts<br/>main, registry, errors, evidence-registry<br/>commands/{capabilities,evidence}<br/>Commander capability list|show|doctor + evidence run|audit|status|list|show|explain|pending|context"]
+        TypedCli["Typed CLI registry/handlers src/cli/*.ts<br/>main, registry, errors, evidence-registry<br/>commands/{capabilities,evidence}<br/>Commander capability list|show|doctor + mixed evidence family (read-only queries/inspect-bundle; explicit export)"]
         Commander["Runtime dependency commander@15.1.0<br/>MIT; imported only by src/cli/main.ts and errors.ts"]
-        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
+        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,bundle,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
         LegacyLib["Legacy library and compatibility facades scripts/lib/*.mjs<br/>re-exports, legacy pure domain and effect composition"]
         AdaptersAct["Explicit effect adapters src/adapters/activation/*.ts<br/>executor, filesystem, lock, observation, recovery, state-store"]
-        AdaptersEv["Explicit effect adapters src/adapters/evidence/*.ts<br/>git-observation (only child_process), filesystem-io, store-io"]
+        AdaptersEv["Explicit effect adapters src/adapters/evidence/*.ts<br/>git-observation (only child_process), filesystem-io, store-io, bundle-io"]
         Kernel["Narrow pure kernel src/kernel/contracts/markdown.ts<br/>deterministic; imports no internal module"]
         Lab["Isolated evaluation lab<br/>scripts/lib/evals/*.mjs, evals/ corpus, local eval runs"]
         Skills["Portable skill directories skills/*/<br/>SKILL.md, references, skill-local scripts; no repository imports"]
@@ -150,9 +155,14 @@ re-exports the eight pure `evidence/context/*` modules
 (`contract`, `primitives`, `normalize`, `assess`, `analyze`, `projections`,
 `handover`, `render`); they import only sibling context modules while
 capabilities keep their relative/kernel/`node:crypto` boundaries, adding no
-layer, behavior, authority or effect. `src/cli/` now holds the two Commander-owned
-families (`capability` and `evidence`) under shared `main.ts`/`errors.ts`
-wiring; no other family uses Commander.
+layer, behavior, authority or effect. `src/capabilities/evidence/bundle.ts`
+(pure 1.0.0 manifest/validation/inspection projection) and
+`src/adapters/evidence/bundle-io.ts` (bounded export/inspection effects behind
+`scripts/lib/evidence-bundle.mjs` and thin `scripts/evidence-bundle.mjs`) add
+the portable evidence bundle slice without a new layer, dependency, store or
+authority. `src/cli/` holds the two Commander-owned families (`capability` and
+the mixed read-only/explicit-write `evidence` family) under shared
+`main.ts`/`errors.ts` wiring; no other family uses Commander.
 
 ## Domain context map (D4)
 
@@ -165,12 +175,14 @@ analytical headings **Intent**, **Verification**, **Evidence** and **Assurance**
 are navigation labels, not accepted glossary terms or a new domain model; this
 section creates no policy, schema or authority. The #121 analysis recorded the
 V2.29.0 typed extractions as proposed at commit `14c1cf4`; the bounded slices
-`SPEC-0199`, `SPEC-0200`, `SPEC-0201` and `SPEC-0202` delivered them, so this
-D4 labels the implemented modules actual and keeps only still-undelivered items
-(such as `#119` portable export/bundles and `#70` native host adapters) as
-proposed/not shipped. The canonical source of D4 is this Mermaid block in this
-document; the domain analysis remains the source reference and accessible
-rationale, not a second diagram source.
+`SPEC-0199`, `SPEC-0200`, `SPEC-0201` and `SPEC-0202` delivered them, and
+`SPEC-0223` delivers the bounded `#119` portable export/read-only inspection
+slice (`bundle.ts`/`bundle-io.ts` + 1.0.0 manifest), so this D4 labels those
+implemented modules actual and keeps only still-undelivered items (such as
+`#119` import/archive/CI publishing/external consumer and `#70` native host
+adapters) as proposed/not shipped. The canonical source of D4 is this Mermaid
+block in this document; the domain analysis remains the source reference and
+accessible rationale, not a second diagram source.
 
 ```mermaid
 %% diagram-id: D4
@@ -187,6 +199,7 @@ flowchart LR
         EvidenceContract["EvidenceReceipt v1 pure contract, eligibility/gate/provenance<br/>src/capabilities/evidence/contract.ts and eligibility.ts"]
         EvidenceStore["Project-local evidence store contract and effect adapter<br/>src/capabilities/evidence/store.ts and src/adapters/evidence/store-io.ts<br/>.peritia/evidence opt-in; filesystem authoritative"]
         EvidenceQuery["Read-only evidence queries and context<br/>src/capabilities/evidence/context.ts and scripts/lib/evidence-context.mjs<br/>query_only; never approval"]
+        EvidenceBundle["Portable evidence bundle export and read-only inspection (SPEC-0223 actual)<br/>src/capabilities/evidence/bundle.ts and src/adapters/evidence/bundle-io.ts<br/>1.0.0 manifest; explicit export, no overwrite; no rehash/trust uplift"]
     end
     subgraph Assurance["Assurance context (analytical heading; several surfaces)"]
         AssuranceGates["Review and implementation assessment/closeout<br/>src/capabilities/evidence/review-gate.ts and implementation-receipt.ts"]
@@ -199,7 +212,7 @@ flowchart LR
         SupportPdlc["Tracked pdlc runs/* and runs/metrics/*<br/>external process provenance; no repository evidence consumer"]
     end
     Caller["Caller authority and supplied facts<br/>trusted producers, authorized exceptions, required checks, valid time, human approval, observed current facts"]
-    Proposed["Proposed only (not shipped)<br/>#119 portable export/bundles/import; #70 native host adapters"]
+    Proposed["Proposed only (not shipped)<br/>#119 import/archive/CI publishing/external consumer; #70 native host adapters"]
     IntentDocs -->|"obligations, AC/OB and spec/contract digests as pure projections"| AssuranceGates
     IntentDocs -->|"adapted expected obligations"| VerifyGate
     VerifyChecks -->|"observed outcomes"| VerifyCollector
@@ -209,6 +222,8 @@ flowchart LR
     EvidenceContract -->|"pure store layout, validation and lineage"| EvidenceStore
     EvidenceStore -->|"stored artifacts read-time validated; never replaces fresh observation"| VerifyGate
     EvidenceStore -->|"read-only run projections"| EvidenceQuery
+    EvidenceStore -->|"allowlisted exact-byte export (explicit caller write)"| EvidenceBundle
+    EvidenceBundle -->|"bundle 1.0.0 + findings/omissions; never approval or current eligibility"| Caller
     AssuranceGates -->|"assessment or gate decision, never approval"| Caller
     AssuranceChecks -->|"findings over docs, claims and citations"| Caller
     SupportProfiles -->|"profile plan and activation state; separate from evidence store"| EvidenceStore
@@ -218,7 +233,7 @@ flowchart LR
     Caller -->|"explicit authority and approval supplied separately"| AssuranceGates
     Caller -->|"explicit approval for mutation"| SupportProfiles
     Caller -->|"explicit authority for publication and cleanup"| EvidenceStore
-    EvidenceStore -.->|"proposed portable export/bundles (#119); never trust uplift"| Proposed
+    EvidenceBundle -.->|"proposed import/archive/CI publishing/external consumer (#119 follow-ups); never trust uplift"| Proposed
     SupportPdlc -.->|"separate external provenance; not an evidence store"| EvidenceStore
 ```
 
@@ -235,10 +250,12 @@ explicit caller action and packet claims are never authority. The Evidence
 context holds the pure `EvidenceReceipt` contract/eligibility/provenance
 (`src/capabilities/evidence/contract.ts`, `eligibility.ts`), the project-local
 store contract and adapter (`store.ts`, `src/adapters/evidence/store-io.ts`,
-`.peritia/evidence` opt-in, filesystem authoritative) and the read-only query
-layer (`context.ts`, `evidence-context.mjs`); structural or stored validity
-never grants trust, current-subject match or authority, and query output is
-assessment data only. The Assurance context is several existing surfaces, not
+`.peritia/evidence` opt-in, filesystem authoritative), the read-only query
+layer (`context.ts`, `evidence-context.mjs`) and the SPEC-0223 portable bundle
+contract/adapter (`bundle.ts`, `bundle-io.ts`) for explicit allowlisted export
+and strictly read-only inspection; structural, copied or stored validity never
+grants trust, current-subject match or authority, and query/inspection output
+is assessment data only. The Assurance context is several existing surfaces, not
 one module: pure review/implementation assessment/closeout and read-only
 docs/claims/catalog/citation checks; they return findings or gate decisions and
 own no merge or approval authority. Supporting contexts cover profiles and
@@ -250,25 +267,29 @@ references) and tracked pdlc `runs/` provenance (external historical record,
 not an evidence store). Caller-supplied authority/current facts/approval are
 explicit separate inputs to verification, assurance, activation and store
 effects; they are never inferred from packets, fixtures, stored artifacts or
-persistence. The only proposed/not-shipped items shown are `#119` portable
-export/bundles/import and `#70` native host adapters, drawn dashed and carrying
-no approval.
+persistence. The only proposed/not-shipped items shown are the `#119` follow-up
+import/archive/CI publishing/external consumer slice and `#70` native host
+adapters, drawn dashed and carrying no approval.
 
 ## Actual dependency view (D8)
 
 Collapsed actual dependency view derived from the worktree boundary graph on
-base commit `217b13e` with the SPEC-0209 evidence CLI Commander migration,
-using `dependency-cruiser@18.9.1` (parser `@swc/core@1.16.31`, config
+base commit `08e0e44` with the SPEC-0209 evidence CLI Commander migration and
+the SPEC-0223 portable evidence bundle export/inspect slice, using
+`dependency-cruiser@18.9.1` (parser `@swc/core@1.16.31`, config
 `.dependency-cruiser.mjs`, `tsconfig.json`; Node `v24.22.3`). This is a
 hand-maintained collapsed view, not generated output: the reproducible command
 `npm run --silent boundaries` (`depcruise --config .dependency-cruiser.mjs src
-scripts bin skills/*/scripts`) reported **172 modules, 556 dependencies cruised,
-0 violations** and the `no-circular` rule passed. Those 172 modules are 163
-repository modules (1 kernel, 32 capabilities, 9 adapters, 6 CLI, 1 `bin`, 48
-top-level scripts, 35 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node
-built-ins and 1 `commander` module. The two new typed evidence CLI modules add
-three internal `src/cli` dependency edges; cross-layer edges are unchanged.
-Solid arrows are observed import/dispatch direction; dashed arrows are the four
+scripts bin skills/*/scripts`) reported **179 modules, 582 dependencies cruised,
+0 violations** and the `no-circular` rule passed. Those 179 modules are 170
+repository modules (1 kernel, 33 capabilities, 10 adapters, 6 CLI, 1 `bin`, 51
+top-level scripts, 37 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node
+built-ins and 1 `commander` module. The SPEC-0223 slice adds the pure
+`src/capabilities/evidence/bundle.ts`, the bounded adapter
+`src/adapters/evidence/bundle-io.ts`, the composition
+`scripts/lib/evidence-bundle.mjs` and the thin `scripts/evidence-bundle.mjs`
+entry point without adding a dependency, layer or boundary violation. Solid
+arrows are observed import/dispatch direction; dashed arrows are the four
 allowlisted debt edges or the proposed remaining-migration direction.
 Regeneration/update rule: when the import graph
 or `.dependency-cruiser.mjs` changes, re-run `npm run --silent boundaries`,
@@ -278,14 +299,14 @@ registry row, and update the collapsed nodes/edges in the same bounded change.
 ```mermaid
 %% diagram-id: D8
 flowchart LR
-    subgraph Observed["Observed current baseline at base 217b13e with SPEC-0209<br/>172 modules, 556 dependencies cruised, 0 violations, 0 cycles"]
+    subgraph Observed["Observed current baseline at base 08e0e44 with SPEC-0209 + SPEC-0223<br/>179 modules, 582 dependencies cruised, 0 violations, 0 cycles"]
         D8Bin["bin/peritia.mjs (1)"]
         D8Cli["src/cli/** (6 TS)<br/>commander confined here"]
         D8Kernel["src/kernel/** (1 TS)<br/>imports no internal module"]
-        D8Caps["src/capabilities/** (32 TS)<br/>evidence (incl. context/*), exploration, profiles; node:crypto only"]
-        D8Adapters["src/adapters/** (9 TS)<br/>activation/* and evidence/*"]
-        D8Scripts["scripts/*.mjs (48 entry CLIs/wrappers)"]
-        D8Lib["scripts/lib/*.mjs (35)<br/>legacy pure modules and compatibility facades"]
+        D8Caps["src/capabilities/** (33 TS)<br/>evidence (incl. context/* and bundle), exploration, profiles; node:crypto only"]
+        D8Adapters["src/adapters/** (10 TS)<br/>activation/* and evidence/* (incl. bundle-io)"]
+        D8Scripts["scripts/*.mjs (51 entry CLIs/wrappers)"]
+        D8Lib["scripts/lib/*.mjs (37)<br/>legacy pure modules and compatibility facades"]
         D8Lab["scripts/lib/evals/*.mjs (24)<br/>isolated eval lab"]
         D8Skills["skills/*/scripts/* (7 .mjs cruised)<br/>portable skill-local helpers"]
         D8Debt["Known debt edges (4 across 3 modules)<br/>eval-economics to evals/cache and evals/runcheck<br/>review-enforcement-e3 to evals/verdict<br/>implementation-receipt to bootstrap-operational"]
@@ -297,13 +318,13 @@ flowchart LR
     D8Bin -->|"1 lazy import"| D8Cli
     D8Bin -.->|"spawn dispatch (not imported)"| D8Scripts
     D8Cli -->|"2 imports, src/cli only"| CommanderD8
-    D8Scripts -->|"49 imports"| D8Lib
+    D8Scripts -->|"52 imports"| D8Lib
     D8Scripts -->|"11 imports"| D8Caps
     D8Scripts -->|"27 imports"| D8Lab
-    D8Lib -->|"6 facade re-exports"| D8Adapters
-    D8Lib -->|"7 imports"| D8Caps
+    D8Lib -->|"7 facade re-exports"| D8Adapters
+    D8Lib -->|"8 imports"| D8Caps
     D8Lib -->|"3 imports"| D8Kernel
-    D8Adapters -->|"20 imports"| D8Caps
+    D8Adapters -->|"23 imports"| D8Caps
     D8Adapters -->|"1 import"| D8Kernel
     D8Caps -->|"1 import"| D8Kernel
     D8Lab -->|"1 import"| D8Kernel
@@ -313,22 +334,22 @@ flowchart LR
     D8Lib -.->|"proposed bounded migration only"| D8Proposed
 ```
 
-Accessible text equivalent: the observed baseline has 172 modules and 556
+Accessible text equivalent: the observed baseline has 179 modules and 582
 dependencies with no violations or cycles: `bin/peritia.mjs` lazily imports
 `src/cli/**` (one edge) and statically spawns `scripts/*.mjs` entry wrappers
 (dispatch, not an import); `src/cli/**` imports `commander@15.1.0` twice and is
 the only layer allowed to; top-level `scripts/*.mjs` import `scripts/lib/*.mjs`
-(49), typed capabilities (11) and the eval lab (27); `scripts/lib/*.mjs` re-export
-typed adapters (6), import typed capabilities (7) and the kernel (3); the two
-explicit adapter groups import pure capabilities (20) and the kernel parser (1);
-`src/capabilities/**` imports the kernel parser (1) and only `node:crypto` as a
-built-in; the kernel imports no internal module; the eval lab imports the kernel
-parser (1) and never the reverse. The SPEC-0209 migration adds the typed
-`src/cli/evidence-registry.ts` and `src/cli/commands/evidence.ts` modules (6
-`src/cli` modules total) with three internal `src/cli` dependency edges
-(`main.ts` -> `evidence-registry.ts`, `main.ts` -> `commands/evidence.ts`,
-`commands/evidence.ts` -> `evidence-registry.ts`); no cross-layer count,
-boundary rule or cycle changed. Known allowlisted debt is exactly four edges:
+(52), typed capabilities (11) and the eval lab (27); `scripts/lib/*.mjs`
+re-export typed adapters (7), import typed capabilities (8) and the kernel (3);
+the explicit adapter groups import pure capabilities (23), adapters (16) and the
+kernel parser (1); `src/capabilities/**` imports the kernel parser (1), sibling
+capabilities and only `node:crypto` as a built-in; the kernel imports no
+internal module; the eval lab imports the kernel parser (1) and never the
+reverse. The SPEC-0209 migration left six `src/cli` modules and the SPEC-0223
+slice adds `src/capabilities/evidence/bundle.ts`,
+`src/adapters/evidence/bundle-io.ts`, `scripts/lib/evidence-bundle.mjs` and
+`scripts/evidence-bundle.mjs` with no new dependency, cross-layer exception or
+cycle. Known allowlisted debt is exactly four edges:
 `scripts/lib/eval-economics.mjs` -> `evals/cache.mjs` and `evals/runcheck.mjs`,
 `scripts/lib/review-enforcement-e3.mjs` -> `evals/verdict.mjs`, and
 `scripts/lib/implementation-receipt.mjs` ->
@@ -428,10 +449,10 @@ flowchart TD
 
 - `bin/peritia.mjs` is a thin adapter: static dispatch for remaining command
   families, a lazy import of the typed `src/cli/` Commander families for the
-  read-only `capability list|show|doctor` pilot and the read-only `evidence`
-  family (`run|audit|status|list|show|explain|pending|context`), wrapper-owned
-  help and usage errors, and unchanged argv/stdout/stderr/exit/signal
-  forwarding. It contains no business rules, no shell, no flag rewriting and no
+  read-only `capability list|show|doctor` pilot and the mixed `evidence` family
+  (read-only `run|audit|status|list|show|explain|pending|context|inspect-bundle`
+  plus explicit-write `export`), wrapper-owned help and usage errors, and
+  unchanged argv/stdout/stderr/exit/signal forwarding. It contains no business rules, no shell, no flag rewriting and no
   JSON envelope. Wrapper errors exit 2 without starting a child.
 - Commander (`commander@15.1.0`, MIT) is the single approved runtime CLI
   dependency (`ADR-0011`) and is imported only under `src/cli/**`, enforced by
@@ -439,9 +460,12 @@ flowchart TD
   definitions and handlers validate/translate argv and delegate to existing
   legacy behavior with no domain, filesystem, process, network, model or trust
   policy; parsing uses `exitOverride`/configured output rather than
-  `process.exit`. The frozen `cli-contract-v1` fixture/tests remain the oracle,
-  and no new verbs, options, aliases or help/UX changes are allowed without a
-  human decision.
+  `process.exit`. The frozen `cli-contract-v2` fixture/tests are the active
+  oracle (superseding v1 under ADR-0015; `cli-contract-v1.json` stays
+  byte-identical historical provenance), and no new verbs, options, aliases or
+  help/UX changes are allowed without a human decision. The evidence family is
+  mixed: existing verbs and `inspect-bundle` are `forward-read-only`; `export`
+  is the one additive `forward-explicit-write` verb.
 - New CLI operations map to an existing or newly declared script/module whose
   contract is tested directly. If dispatch/help grows too large, extract a
   table or helper only with behavior-parity evidence; do not create a generic
@@ -585,9 +609,9 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 | Kernel stays narrow and inward | `src/kernel/` imports only kernel-internal modules and the allowed deterministic built-ins; capability/CLI/adapters may import kernel | Kernel rules are strict in the boundary gate; admission requires ≥2 consumers or debt removal (ADR-0008) |
 | Domain modules do not depend on the eval lab | `scripts/lib/*` imports no `scripts/lib/evals/*` | Known debt after `SPEC-0156`: `eval-economics` imports `evals/cache.mjs` and `evals/runcheck.mjs`; `review-enforcement-e3` imports `evals/verdict.mjs` (3 lab edges; the five `speccheck.mjs` edges were removed by the kernel parser slice) |
 | Portable skills stay self-contained | `skills/*/scripts/*` import no repository-only paths; reverse imports are absent | Holds for skill -> repo imports; one repo -> skill import (`implementation-receipt` -> `bootstrap-operational`) is debt |
-| CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding; `src/cli/**` Commander definitions/handlers only validate/translate argv and delegate | Holds: static dispatch for remaining families; bounded typed Commander registry/handlers for `capability list|show|doctor` and read-only `evidence` (`run|audit|status|list|show|explain|pending|context`) with no domain/fs/process/trust policy; frozen `cli-contract-v1` oracle passes |
+| CLI contains no business rules | `bin/peritia.mjs` owns only dispatch/help/usage forwarding; `src/cli/**` Commander definitions/handlers only validate/translate argv and delegate | Holds: static dispatch for remaining families; bounded typed Commander registry/handlers for `capability list|show|doctor` and mixed `evidence` (read-only `run|audit|status|list|show|explain|pending|context|inspect-bundle`, explicit-write `export`) with no domain/fs/process/trust policy; active frozen `cli-contract-v2` oracle passes and `cli-contract-v1.json` stays byte-identical |
 | Read-only operations do not write | Read-only commands leave target trees unchanged | Holds per CLI3 evidence/tests and CLI4/pilot read-only snapshots; keep testing on new commands |
-| Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds: frozen `cli-contract-v1` fixture/tests guard the CLI contract; legacy wrappers keep direct parity tests |
+| Public contracts do not change silently | Contract/CLI changes carry parity, fixture or compatibility tests | Holds: active frozen `cli-contract-v2` fixture/tests (with additive-only migration tests from byte-identical `cli-contract-v1.json`) guard the CLI contract; legacy wrappers keep direct parity tests |
 | Dependencies are justified | No new runtime dependency without an ADR and lockfile review | One exact-pinned runtime dependency `commander@15.1.0` (MIT, zero transitive runtime deps) per ADR-0011, confined to `src/cli/**` and shipped only as the allowlisted archive closure; pinned dev tooling (`typescript`, `@types/node`, `dependency-cruiser`, and `@swc/core` as its TypeScript parser) is development-only |
 | CLI library confinement | Only `src/cli/**` imports `commander`; kernel/capabilities/adapters/scripts/bin/skills do not | Enforced by the strict `cli-library-confinement` dependency-cruiser rule with positive/negative fixtures |
 | Strict TypeScript baseline stays enforceable | `src/**/*.ts` stays strict/NodeNext/erasable/`noEmit` under `tsconfig.json`; new shared code defaults to strict TypeScript and exceptions are explicit | `npm run typecheck` is required in the catalog fast/full/ci profiles and CI; the migration guardrail test verifies config, gates and bounded fixtures; migration/escape discipline is review-checked |

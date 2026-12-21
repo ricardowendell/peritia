@@ -52,8 +52,12 @@ V2.28.0 (`SPEC-0195`) promoted `commander@15.1.0` to the sole exact runtime
 dependency for the bounded read-only `capability list|show|doctor` CLI pilot;
 `V2.30.0` (`SPEC-0209`) added the read-only `evidence` family (`run|audit|
 status|list|show|explain|pending|context` and the evidence noun) to the same
-confined typed Commander registry without adding a dependency or changing the
-frozen `cli-contract-v1` observable contract; `npm ci --ignore-scripts
+confined typed Commander registry without adding a dependency; `V2.32.0`
+(`SPEC-0223`/`ADR-0015`) adds the additive `evidence export` (explicit write)
+and `evidence inspect-bundle` (read-only) verbs, the pure/effect bundle modules
+and thin `scripts/evidence-bundle.mjs`, with the active frozen
+`cli-contract-v2` fixture (historical `cli-contract-v1.json` preserved
+byte-identical) and no new dependency; `npm ci --ignore-scripts
 --no-audit --no-fund` installs it with the pinned dev tooling, and
 `scripts/lib/release-archive.mjs` archives only its allowlisted runtime closure. The [roadmap](../roadmap.md) tracks horizon status and history.
 
@@ -103,10 +107,10 @@ and public metadata:
 | Included path/root | Why |
 | --- | --- |
 | `bin/peritia.mjs` | Public CLI entry point (thin launcher routing the `capability` and `evidence` Commander families through `src/cli/**` plus static dispatch/help/version for other commands; source-built at release from an `npm ci` checkout because the Commander closure is archived). |
-| `src/` | Strict TypeScript capability/profile/contract runtime plus the confined `src/cli/**` Commander registry/handlers for the `capability` and read-only `evidence` families imported by CLI scripts through Node 24 type stripping. |
-| `scripts/` (`RUNTIME_SCRIPT_FILES`: 20 wrapped public CLI scripts, including `scripts/evidence-context.mjs` for the read-only evidence queries; `RUNTIME_LIBRARY_FILES`: the explicit 40-module transitive import closure under `scripts/lib`, including the evidence-query closure `scripts/lib/evidence-context.mjs`, `scripts/lib/evidence-store-io.mjs` and the bounded review-authority JSON parser `scripts/lib/authority-json.mjs`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
+| `src/` | Strict TypeScript capability/profile/contract runtime (including the pure evidence bundle contract `src/capabilities/evidence/bundle.ts` and bounded adapter `src/adapters/evidence/bundle-io.ts`) plus the confined `src/cli/**` Commander registry/handlers for the `capability` and mixed `evidence` families imported by CLI scripts through Node 24 type stripping. |
+| `scripts/` (`RUNTIME_SCRIPT_FILES`: 21 wrapped public CLI scripts, including `scripts/evidence-context.mjs` for the read-only evidence queries and `scripts/evidence-bundle.mjs` for explicit bundle export and read-only inspection; `RUNTIME_LIBRARY_FILES`: the explicit 41-module transitive import closure under `scripts/lib`, including the evidence query/bundle closure `scripts/lib/evidence-context.mjs`, `scripts/lib/evidence-bundle.mjs`, `scripts/lib/evidence-store-io.mjs` and the bounded review-authority JSON parser `scripts/lib/authority-json.mjs`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
 | `skills/` | First-party authored skills, references, bundled skill-local scripts and templates. Tests, eval corpora and fixture trees are excluded. |
-| `contracts/` | Public evidence/review contract READMEs and JSON schema; fixture and E3 experimental corpora are excluded. |
+| `contracts/` | Public evidence/review contract READMEs and JSON schemas (including the versioned 1.0.0 portable bundle manifest schema `contracts/evidence/bundle.schema.json`); fixture and E3 experimental corpora are excluded. |
 | `skills.index.json`, `companion-skills.json`, `package.json` | Profile/init/doctor/capability metadata and the package name/version/one pinned runtime dependency read by `peritia --version` and CLI scripts. |
 | `LICENSE`, `README.md`, `SECURITY.md`, `CHANGELOG.md` | Public license, overview, security policy and release-notes source. |
 | `node_modules/commander/{package.json,index.js,lib/*.js,LICENSE}` | Exact allowlisted runtime dependency closure for `commander@15.1.0` (MIT, zero transitive runtime deps): 9 files with pinned SHA-256/size, license, lockfile integrity and registry/repository provenance in the manifest. `Readme.md`, `typings/index.d.ts`, `package-support.json` and every other `node_modules`/dev dependency are excluded. |
@@ -118,7 +122,7 @@ by path/content rules):
 | --- | --- |
 | `.git/`, `node_modules/` (except the exact allowlisted Commander closure), `package-lock.json`, `tsconfig.json`, `.dependency-cruiser.mjs`, `.github/`, `.githooks/`, `.opencode/`, `.peritia/`, `.pdlc/`, `.lane/` | VCS/development tooling and local repository/project state are not consumer runtime; the lockfile is not shipped and its single runtime dependency integrity/provenance is recorded in the archive manifest. |
 | `backlog/`, `runs/`, `evals/`, `docs/` | Working queue, local run/private store, eval answer keys/fixtures and repository docs/evidence are not needed by the consumer CLI/skills. |
-| `**/*.test.*`, `**/fixtures/**`, `**/__pycache__/**`, `skills/**/evals/**`, `contracts/review/e3/**`, `scripts/lib/*` outside `RUNTIME_LIBRARY_FILES` | Tests, fixture trees, bytecode caches, experimental answer-key corpora, unreachable dev/maintainer helpers and release tooling itself are development-only. |
+| `**/*.test.*`, `**/fixtures/**`, `**/__pycache__/**`, `skills/**/evals/**`, `contracts/review/e3/**`, `scripts/lib/*` outside `RUNTIME_LIBRARY_FILES` | Tests, fixture trees (including `contracts/evidence/fixtures/bundle-schema-parity.json`), bytecode caches, experimental answer-key corpora, unreachable dev/maintainer helpers and release tooling itself are development-only. |
 | `.env*`, `credentials*`, `secrets*`, `answers*`, `cases.md`, `references/evals.md`, `*.pem`, `*.key` and credential-like content heuristics | Answer-key/credential material must never ship; builds and verification fail closed on credential-like content (`PRIVATE KEY` headers, AWS/GitHub/API/Slack-style tokens, credential assignments). |
 
 Heuristic secret scanning is a high-confidence guard, **not** a substitute for
@@ -346,9 +350,10 @@ human-published GitHub Release plus checksum comparison and this verifier.
 - No npm package, registry release, global installer, native binary or
   marketplace distribution; no typed-core replacement or architecture redesign
   (#113/#115/#70 remain out of scope). Only the confined read-only
-  `capability list|show|doctor` and read-only `evidence`
-  (`run|audit|status|list|show|explain|pending|context`) families use the
-  typed Commander registry under `src/cli/**`; the remaining CLI families
+  `capability list|show|doctor` and mixed `evidence` family (read-only
+  `run|audit|status|list|show|explain|pending|context|inspect-bundle` plus the
+  explicit-write `export` verb) use the typed Commander registry under
+  `src/cli/**`; the remaining CLI families
   (`eval`, `skill`, `review`, `spec`, `implementation`, `bootstrap`,
   `activation`, top-level `init`/`doctor`) stay on static dispatch. Evidence
   and capability-pilot retirement criteria are recorded in

@@ -29,11 +29,16 @@ is [`docs/evals/evidence-lifecycle.md`](../../evals/evidence-lifecycle.md).
   cleanup/migration/gitignore planners, managed-state subject exclusion and the
   first opt-in `ReviewPacket` producer -> `ReviewGate` consumer migration are
   implemented; see the [SPEC-0190 selected migration section](#spec-0190-selected-migration-and-implementation-status)
-  below. Discovery/query/context (`#118`), portable export/bundles (`#119`),
-  eval-lab/historical/activation/bootstrap migrations and automatic GC remain
-  unimplemented/unapproved.
+  below. Discovery/query/context (`#118`) is implemented by `SPEC-0191`; the
+  bounded portable export/read-only inspection slice (`#119` first slice) is
+  implemented by `SPEC-0223` (1.0.0 directory manifest, explicit allowlisted
+  export, read-only inspection). `#119` import/archive/CI publishing/external
+  consumer follow-ups remain queued; eval-lab/historical/activation/bootstrap
+  migrations and automatic GC remain unimplemented/unapproved.
 - **Related records and follow-ups:** `#118` (read-only discovery/query/bounded
-  context), `#119` (portable bundles/export), `#116` (measurement protocol),
+  context; implemented by `SPEC-0191`), `#119` (portable bundles/export;
+  bounded export/read-only inspect implemented by `SPEC-0223`, import/archive/
+  CI publishing/external consumer queued), `#116` (measurement protocol),
   `#112` (architecture/readiness) and `#106` (broader schema/typing inventory)
   are linked dependencies/context; `ADR-0009` and the threat-model R-09
   constraints remain the authority boundary for this inventory.
@@ -230,11 +235,14 @@ dependency, package script, database, daemon, index, CAS or network path.
   CLI parity/help/usage and one isolated temp-project implementation-to-review
   journey are recorded in `docs/evals/evidence-store.md`; exact commands and
   raw #116-protocol samples live there.
-- **Still out of scope / later:** `#118` read-only discovery/query/context,
-  `#119` portable export/bundles, eval-lab/historical/`runs/`/activation/
-  bootstrap migrations, automatic GC/cleanup, any new CLI verb, schema/authority
-  change, trust uplift/PKI/encryption/secure-erase/sandbox/durability claim,
-  and real external consumer outcome measurements.
+- **Still out of scope / later:** `#118` read-only discovery/query/context
+  (implemented by `SPEC-0191`), `#119` portable import/archive/CI publishing/
+  external consumer follow-ups (the bounded export/read-only inspection slice
+  is implemented by `SPEC-0223`), eval-lab/historical/`runs/`/activation/
+  bootstrap migrations, automatic GC/cleanup, any new CLI verb beyond the
+  documented additive evidence verbs, schema/authority change, trust
+  uplift/PKI/encryption/secure-erase/sandbox/durability claim, and real
+  external consumer outcome measurements.
 
 ## Open limits carried into the ADR
 
@@ -242,9 +250,11 @@ dependency, package script, database, daemon, index, CAS or network path.
   no consumer counts are reported.
 - The `SPEC-0189` slice delivered only the ADR, inventory, pure contract and
   tests. `SPEC-0190` now adds the adapter, immutable publication, explicit
-  planners and the selected review opt-in migration; discovery/query/context
-  (`#118`), portable export/bundles (`#119`) and any other producer/consumer
-  migration remain unimplemented/unapproved.
+  planners and the selected review opt-in migration; `SPEC-0191` implements
+  discovery/query/context (`#118`) and `SPEC-0223` implements the bounded
+  portable export/read-only inspection slice (`#119` first slice); import/
+  archive/CI publishing and any other producer/consumer migration remain
+  unimplemented/unapproved.
 - Historical eval-lab runs, frozen review/evidence fixtures, specs, ADRs and
   activation state are untouched and remain provenance.
 - Platform/security limits (Linux/Windows, trust/PKI, sandbox, same-user

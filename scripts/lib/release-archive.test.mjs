@@ -150,6 +150,11 @@ test("build produces byte-identical deterministic archive, sorted manifest entri
     "src/capabilities/profiles/first-run.ts",
     "skills/review-code/SKILL.md",
     "contracts/evidence/evidence.schema.json",
+    "contracts/evidence/bundle.schema.json",
+    "scripts/evidence-bundle.mjs",
+    "scripts/lib/evidence-bundle.mjs",
+    "src/capabilities/evidence/bundle.ts",
+    "src/adapters/evidence/bundle-io.ts",
   ]) {
     assert.ok(paths.includes(expected), `expected runtime file ${expected}`)
   }
@@ -197,6 +202,7 @@ test("runtime allowlist excludes dev tooling, tests, fixtures, state, private st
     "contracts/review/fixtures/healthy-diff.json",
     "contracts/review/e3/cases.json",
     "contracts/evidence/fixtures/valid-receipt.json",
+    "contracts/evidence/fixtures/bundle-schema-parity.json",
   ]
   for (const path of excluded) assert.equal(paths.includes(path), false, `excluded path leaked: ${path}`)
   const nodeModulesPaths = paths.filter((path) => path.includes("node_modules"))

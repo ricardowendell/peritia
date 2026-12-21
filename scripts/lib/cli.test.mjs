@@ -2318,6 +2318,8 @@ test("evidence status/list/show/explain/pending/context forward read-only querie
       [["evidence", "context", "--help"], /Usage: peritia evidence context/],
       [["evidence", "run", "--help"], /Usage: peritia evidence run/],
       [["evidence", "audit", "--help"], /Usage: peritia evidence audit/],
+      [["evidence", "export", "--help"], /Usage: peritia evidence export --run <id> --output <path>/],
+      [["evidence", "inspect-bundle", "--help"], /Usage: peritia evidence inspect-bundle <path>/],
     ]
     for (const [args, pattern] of helpCases) {
       const result = runCli(args)
@@ -2369,3 +2371,78 @@ test("evidence status/list/show/explain/pending/context forward read-only querie
     rmSync(side, { recursive: true, force: true })
   }
 })
+
+
+test("evidence export and inspect-bundle preserve explicit-write/read-only contract parity and leave source unchanged", () => {
+  const base = tempRoot("peritia evidence bundle ")
+  const side = tempRoot("peritia evidence bundle side ")
+  try {
+    const fixture = JSON.parse(
+      readFileSync(join(repo, "contracts", "review", "fixtures", "healthy-diff.json"), "utf8"),
+    )
+    const packet = JSON.parse(JSON.stringify(fixture.packet))
+    const published = publishReviewPacket({ project: base, packet, runId: "cli-bundle-run" })
+    assert.equal(published.ok, true, published.detail ?? "")
+    const storeBefore = snapshotTree(join(base, ".peritia"))
+    const bundleScript = join(repo, "scripts", "evidence-bundle.mjs")
+    const output = "bundle"
+    const exportArgs = ["--run", "cli-bundle-run", "--output", output, "--project", base, "--json"]
+    const exportWrapper = runCli(["evidence", "export", ...exportArgs], { cwd: side })
+    const directExportArgs = ["--run", "cli-bundle-run", "--output", "bundle-direct", "--project", base, "--json"]
+    const exportDirect = run(bundleScript, ["export", ...directExportArgs], { cwd: side })
+    assert.equal(exportWrapper.status, exportDirect.status, "evidence export direct parity status")
+    assert.equal(exportWrapper.stdout, exportDirect.stdout, "evidence export direct parity stdout")
+    assert.equal(exportWrapper.stderr, exportDirect.stderr, "evidence export direct parity stderr")
+    assert.equal(exportWrapper.status, 0, exportWrapper.stderr)
+    const exported = JSON.parse(exportWrapper.stdout)
+    assert.equal(exported.schema, "peritia/evidence-bundle-result/1")
+    assert.equal(exported.verb, "export")
+    assert.equal(exported.outcome, "exported")
+    assert.equal(exported.exit_code, 0)
+    assert.equal(exported.enforce_eligible, false)
+    assert.equal(exported.authorization, "none — assessment data only; never approval or an enforced gate allow")
+    assert.equal(exported.bundle.manifest_path, "bundle-manifest.json")
+    assert.equal(exported.bundle.entry_count, 3)
+    assert.deepEqual(exported.findings, [])
+    assert.deepEqual(snapshotTree(join(base, ".peritia")), storeBefore, "export must not mutate source store")
+
+    const inspectArgs = [output, "--json"]
+    const inspectWrapper = runCli(["evidence", "inspect-bundle", ...inspectArgs], { cwd: side })
+    const inspectDirect = run(bundleScript, ["inspect-bundle", ...inspectArgs], { cwd: side })
+    assertParity(inspectWrapper, inspectDirect, "evidence inspect-bundle direct parity")
+    assert.equal(inspectWrapper.status, 0, inspectWrapper.stderr)
+    const inspected = JSON.parse(inspectWrapper.stdout)
+    assert.equal(inspected.schema, "peritia/evidence-bundle-result/1")
+    assert.equal(inspected.verb, "inspect-bundle")
+    assert.equal(inspected.outcome, "valid")
+    assert.equal(inspected.exit_code, 0)
+    assert.equal(inspected.query_only, true)
+    assert.equal(inspected.enforce_eligible, false)
+    assert.equal(inspected.integrity, "valid")
+    assert.equal(inspected.applicability.status, "unknown")
+    assert.deepEqual(inspected.findings, [])
+
+    // Existing output is refused without overwrite; source/store untouched.
+    const existing = runCli(
+      ["evidence", "export", "--run", "cli-bundle-run", "--output", output, "--project", base, "--json"],
+      { cwd: side },
+    )
+    assert.equal(existing.status, 1, existing.stderr)
+    assert.equal(JSON.parse(existing.stdout).findings[0].code, "output_exists")
+    // No sensitive-inclusion flag exists: usage error exit 2.
+    const include = runCli(
+      ["evidence", "export", "--run", "cli-bundle-run", "--output", "other", "--include-sensitive"],
+      { cwd: side },
+    )
+    assert.equal(include.status, 2, include.stderr)
+    assert.match(include.stderr, /--include-sensitive/)
+    assertEqualNoNewStore(base, storeBefore)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+    rmSync(side, { recursive: true, force: true })
+  }
+})
+
+function assertEqualNoNewStore(base, before) {
+  assert.deepEqual(snapshotTree(join(base, ".peritia")), before)
+}

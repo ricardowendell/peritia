@@ -1,6 +1,11 @@
 # Peritia CLI
 
-Status: **CLI4 capability slice** — read-only capability discovery/doctor and
+Status: **mixed evidence family + portable bundle slice** — `V2.32.0`
+`SPEC-0223`/`ADR-0015` adds the additive `evidence export` (explicit write) and
+`evidence inspect-bundle` (read-only) verbs with the active frozen
+`cli-contract-v2` contract, byte-identical historical `cli-contract-v1.json`
+provenance and a versioned 1.0.0 portable directory bundle manifest; plus the
+**CLI4 capability slice** — read-only capability discovery/doctor and
 plan-only activation planning (`V2.16.0`, issues #89/#101) plus
 the `V2.21.0` explicit authorized **project-local activation apply/rollback**
 slice (`SPEC-0176`, failure reporting observed/recovery-required qualified by
@@ -20,11 +25,13 @@ spec/implementation/decision/helper and bootstrap inspection operations,
 read-only capability discovery/doctor and plan-only activation planning,
 first-run project profile writing/project doctor, and explicit authorized
 project-local activation apply/rollback to the existing scripts. The bounded
-read-only `capability list|show|doctor` family (`SPEC-0195`) and the read-only
-`evidence` family (`SPEC-0209`) are parsed through the typed Commander registry
-in `src/cli/**` (ADR-0011) and `bin/peritia.mjs` is their thin launcher plus
-static dispatch for every other command; remaining CLI families keep static
-dispatch and the frozen `cli-contract-v1` behavior is unchanged. The
+read-only `capability list|show|doctor` family (`SPEC-0195`) and the mixed
+`evidence` family (read-only `SPEC-0209` verbs plus additive explicit-write
+`export` and read-only `inspect-bundle` per `SPEC-0223`/ADR-0015) are parsed
+through the typed Commander registry in `src/cli/**` (ADR-0011) and
+`bin/peritia.mjs` is their thin launcher plus static dispatch for every other
+command; remaining CLI families keep static dispatch. The active frozen CLI
+contract oracle is `cli-contract-v2` (v1 fixture bytes stay byte-identical). The
 legacy `scripts/*.mjs` entry points remain authoritative; global installer,
 sync, npm/registry packaging, automated publication and other authority
 operations remain deferred/unavailable (the preview deterministic release
@@ -43,8 +50,9 @@ page.
   v24.22.3). One exact-pinned runtime dependency, `commander@15.1.0` (MIT,
   Node `>=22.12.0`, zero transitive runtime dependencies, lockfile integrity),
   is imported only under `src/cli/**` for the two bounded Commander-owned
-  families (`capability list|show|doctor` and read-only `evidence`)
-  (ADR-0011, enforced by the `cli-library-confinement` boundary rule); there is
+  families (`capability list|show|doctor` and the mixed read-only/explicit-write
+  `evidence` family) (ADR-0011/ADR-0015, enforced by the
+  `cli-library-confinement` boundary rule); there is
   no other runtime
   dependency and no npm/registry release, global install or claimed published
   artifact. The preview release archive includes only the allowlisted Commander
@@ -64,7 +72,8 @@ page.
   - `peritia review --help`, `peritia review packet --help`, `peritia review gate --help`
   - `peritia evidence --help`, `peritia evidence run --help`, `peritia evidence audit --help`,
     `peritia evidence status --help`, `peritia evidence list --help`, `peritia evidence show --help`,
-    `peritia evidence explain --help`, `peritia evidence pending --help`, `peritia evidence context --help`
+    `peritia evidence explain --help`, `peritia evidence pending --help`, `peritia evidence context --help`,
+    `peritia evidence export --help`, `peritia evidence inspect-bundle --help`
   - `peritia spec --help`, `peritia spec check --help`, `peritia spec contract --help`, `peritia spec frontier --help`, `peritia spec project --help`
   - `peritia implementation --help`, `peritia implementation contract --help`, `peritia implementation receipt --help`
   - `peritia bootstrap --help`, `peritia bootstrap state --help`, `peritia bootstrap rust --help`
@@ -248,6 +257,8 @@ tooling with a human publish gate; see
 | `peritia evidence explain [options]` | `scripts/evidence-context.mjs explain [...]` | **read-only bidirectional trace** (`--run <id>` required); `--obligation <id>`, `--predicate <id>`, `--current`, `--project`, `--json`; obligation -> binding -> predicate -> observation/execution -> receipt -> assessment plus reverse traversal and ineligibility reasons; no graph DB/query DSL |
 | `peritia evidence pending [options]` | `scripts/evidence-context.mjs pending [...]` | **read-only pending obligations**; `--project`, `--current`, `--run`, `--spec`, `--task`, `--obligation`, `--predicate`, `--json`; explicit AC/OB/REASONS-style obligations and first-slice manual confirmed bindings (`confirmed: true` + `confirmed_by`), absent binding unresolved; scoped exceptions/next steps; no invented requirement/authorization/model verdict |
 | `peritia evidence context [options]` | `scripts/evidence-context.mjs context [...]` | **read-only bounded handover context**; `--project`, `--current`, `--run`, `--spec`, `--task`, `--obligation`, `--predicate`, `--max-bytes <n>` (default 4096), `--max-chars <n>`, `--json`; deterministic cap, required unknowns always preserved, explicit truncation/omissions, verified vs pending, rationale/next steps; raw logs/transcripts/source/secrets excluded by default; artifact Markdown treated as untrusted data |
+| `peritia evidence export --run <id> --output <path> [--project <dir>] [--json]` | `scripts/evidence-bundle.mjs export [...]` | **explicit write** (the only write in the evidence family; `forward-explicit-write`): exports one stored run to a new directory bundle with versioned `1.0.0` manifest. `--run`/`--output` required; `--project` uses the existing read-only project-root resolution (no global fallback); `--output` resolves from cwd and any existing path is refused. Allowlisted exact-byte copy of store-manifest-referenced packet/receipt artifacts + source store manifest (never rehash/normalize provenance); same-parent staged publication, per-file fsync, atomic no-clobber output reservation, manifest-last and parent-directory fsync where supported; fail closed with `recovery-required`/cleanup diagnostics on durability/cleanup failure; no inclusion flag, raw logs/transcripts/source/secrets/credentials excluded by default with best-effort leak/redaction refusal (not a DLP guarantee); never mutates the source store or paths outside output; JSON schema `peritia/evidence-bundle-result/1`; exits 0 exported, 1 refused/finding/partial/recovery-required, 2 usage/parse error |
+| `peritia evidence inspect-bundle <path> [--current <file>] [--json]` | `scripts/evidence-bundle.mjs inspect-bundle [...]` | **strictly read-only** (`forward-read-only`): validates bundle manifest schema/version `1.0.0`, path containment, duplicate/conflicting entries, bounded size/count, exact-byte and canonical-json digests, packet/receipt/source-manifest validity and lineage; optional `--current <file>` uses the existing evidence-context input shape for explicit current facts (no implicit git/collector/check observation; absent stays `unknown`); never extracts, executes, writes, calls a model/network or follows untrusted paths/symlinks; reports integrity, recorded provenance/applicability and authorization separately and never uplifts trust/approval/current eligibility; JSON schema `peritia/evidence-bundle-result/1` or ordered text; exits 0 valid/no findings (explicit omissions/unknowns are data), 1 findings, 2 usage/read/parse error |
 
 #### Read-only evidence queries (V2.27.0, `SPEC-0191`)
 
@@ -287,6 +298,46 @@ explicit missing `--run` (`run_missing`); listing-limit truncation preserves
 store presence (`list_limit_exceeded`, never false `store_missing`/`store-empty`).
 A valid scoped exception never waives a missing observation, which stays
 `missing` with a `missing_predicate_evidence` finding and exit `1`.
+
+#### Portable evidence bundles (V2.32.0, `SPEC-0223`, ADR-0015)
+
+The two additive evidence verbs are parsed by the same typed Commander family
+and forwarded unchanged to `scripts/evidence-bundle.mjs`:
+
+```sh
+node bin/peritia.mjs evidence export --run <run-id> --output <new-dir> --project . --json
+node bin/peritia.mjs evidence inspect-bundle <new-dir> [--current current.json] --json
+```
+
+- **Manifest contract:** `contracts/evidence/bundle.schema.json` fixes the
+  minimal versioned `1.0.0` directory manifest (`bundle-manifest.json`) with
+  subject/policy/spec identity, producer, digest algorithm and distinct
+  `exact-bytes`/`canonical-json` domains, original provenance, allowlisted
+  bundle-relative artifacts (digest/size/reference), selected scope, lineage,
+  explicit omissions/unknowns and assessment-vs-enforced labels; it does not
+  duplicate the `evidence.schema.json` receipt schema. Absent/malformed/unknown/
+  newer versions fail closed; no legacy bundle format and no silent rehash or
+  trust uplift exist.
+- **Result contract:** both verbs emit deterministic JSON schema id
+  `peritia/evidence-bundle-result/1` (stable key order, sorted findings/entries,
+  explicit codes/messages and bundle-relative paths, no untrusted absolute
+  paths) or stable ordered text sections/counts (`outcome`, `exit`, `schema`,
+  `authorization`, `enforce_eligible: false`, bundle/integrity/applicability/
+  artifacts/omissions/unknowns/findings counts). `--json` selects JSON; exit
+  mappings are exact (export `0` exported / `1` refused/finding/partial/
+  recovery-required / `2` usage/parse error; inspect `0` valid/no findings /
+  `1` findings / `2` usage/read/parse error). Neither verb grants eligibility,
+  approval, enforced-allow or merge authority.
+- **Write safety and limits:** export stages in a same-parent temporary
+  directory, fsyncs files and directories where supported, reserves the output
+  directory atomically with no-clobber `mkdir` and writes the manifest last so
+  a partial bundle is never complete; existing outputs, racing creations,
+  unsafe/symlink paths, conflicts, incomplete/corrupt/unsupported sources and
+  secret-like content are refused. Redaction/leak checks are best-effort, not
+  a DLP guarantee, and no sensitive-inclusion flag exists. Import, archive/zip/
+  tar formats, signing/PKI/encryption, deterministic CI publishing and external
+  consumer integration remain queued (`#119` follow-ups); the source store and
+  bundle remain same-user mutable with no PKI/signature/sandbox claim.
 
 ### CLI2 commands
 
@@ -376,32 +427,41 @@ definition in `src/cli/` (`registry.ts`, `commands/capabilities.ts`,
 it only for this family and remains a thin launcher. Help/usage/version text,
 wrapper exit-2 errors with empty stdout, no-child behavior, JSON/comma/path/`--`
 handling, duplicate/option syntax errors and child stdout/stderr/exit
-passthrough are preserved exactly against the frozen `cli-contract-v1`
-fixture/tests; the handler forwards the original verb argv unchanged to
+passthrough are preserved exactly against the active frozen `cli-contract-v2`
+fixture/tests (superseding v1 under ADR-0015; `cli-contract-v1.json` remains
+byte-identical historical provenance); the handler forwards the original verb argv unchanged to
 `scripts/capability-discovery.mjs` and adds no verbs/options/aliases/UX or
 trust. Commander is imported only under `src/cli/**` and enforced by the
 `cli-library-confinement` dependency-cruiser rule. Remaining command families
 retain static dispatch.
 
-**Commander evidence family (`SPEC-0209`, ADR-0011).**
-`peritia evidence run|audit|status|list|show|explain|pending|context` and the
-top-level `evidence` noun help/errors are defined in typed strict-TypeScript
-registry metadata under `src/cli/` (`evidence-registry.ts`,
-`commands/evidence.ts`, wired in `main.ts`) and parsed with
-`exitOverride`/captured `configureOutput` (no `process.exit`, direct stream
-writes, filesystem, process, network, model or trust policy in the pure
+**Commander evidence family (`SPEC-0209`/`SPEC-0223`, ADR-0011, ADR-0015).**
+`peritia evidence run|audit|status|list|show|explain|pending|context|export|
+inspect-bundle` and the top-level `evidence` noun help/errors are defined in
+typed strict-TypeScript registry metadata under `src/cli/`
+(`evidence-registry.ts`, `commands/evidence.ts`, wired in `main.ts`) and parsed
+with `exitOverride`/captured `configureOutput` (no `process.exit`, direct
+stream writes, filesystem, process, network, model or trust policy in the pure
 registry/handler). `bin/peritia.mjs` lazily imports `src/cli/main.ts` only for
-this family and no longer contains evidence help/verb definitions or static
-evidence dispatch. The frozen `cli-contract-v1` observable contract is
-preserved exactly: all 43 help texts (including `evidence` and every evidence
-verb), 88 wrapper errors, 12 golden cases, 37 parity cases, prototype-key
-rejection, no-child wrapper failures, stdout/stderr/exit/signal behavior and
-argv forwarding (`evidence run`/`audit` to `scripts/check-eval-run.mjs`/
-`scripts/check-evidence.mjs` with args unchanged; `status|list|show|explain|
-pending|context` to `scripts/evidence-context.mjs` with `verb` + args). The
-wrapper owns no new evidence option-syntax diagnostics; model-free evidence is
-recorded in [`evals/cli-evidence-migration.md`](evals/cli-evidence-migration.md).
-No evidence verb/option/alias/help/output/exit/authority behavior changed.
+this family and contains no evidence help/verb definitions or static evidence
+dispatch. Classification is mixed: existing verbs and `inspect-bundle` are
+`forward-read-only`; `export` is the explicit additive
+`forward-explicit-write` verb. The active frozen `cli-contract-v2` observable
+contract (SPEC-0223/ADR-0015) preserves every v1 case apart from the documented
+additive root/evidence help, registry/error surface and new verb parity cases:
+45 help texts, 88 wrapper errors, 12 golden cases, 39 parity cases,
+prototype-key rejection, no-child wrapper failures, stdout/stderr/exit/signal
+behavior and argv forwarding (`evidence run`/`audit` to
+`scripts/check-eval-run.mjs`/`scripts/check-evidence.mjs` with args unchanged;
+`status|list|show|explain|pending|context` to `scripts/evidence-context.mjs`
+with `verb` + args; `export|inspect-bundle` to `scripts/evidence-bundle.mjs`
+with `verb` + args). `scripts/lib/fixtures/cli-contract-v1.json` remains
+byte-identical and SHA-256-pinned historical provenance, with migration and
+negative tests proving additive-only differences. The wrapper owns no evidence
+option-syntax diagnostics; model-free evidence is recorded in
+[`evals/cli-evidence-migration.md`](evals/cli-evidence-migration.md) and
+[`evals/evidence-bundle.md`](evals/evidence-bundle.md). Existing evidence
+command behavior/defaults are unchanged.
 
 **Capability pilot transitional wrapping and retirement criteria (`SPEC-0209`; not retired).**
 The capability pilot still uses its bounded transitional wrapping unchanged:
@@ -428,7 +488,9 @@ all of:
    output/exit/stderr; and
 4. the frozen `cli-contract-v1` fixture preserved or explicitly superseded by
    the approved versioned contract, with new positive/negative/control tests
-   proving the retired wrapping is no longer needed.
+   proving the retired wrapping is no longer needed (`cli-contract-v2` now
+   exists as the active successor under ADR-0015, but the capability wrapping is
+   not retired here).
 
 **CLI4 authority boundary.** Capability discovery/list/show/doctor and activation
 plan are strictly read-only/plan-only: they never write files, apply or sync
@@ -574,9 +636,14 @@ node bin/peritia.mjs evidence show --project . --run <run-id> --current current.
 node bin/peritia.mjs evidence explain --project . --run <run-id> --obligation AC-1 --current current.json --json
 node bin/peritia.mjs evidence pending --project . --run <run-id> --current current.json --json
 node bin/peritia.mjs evidence context --project . --run <run-id> --current current.json --max-bytes 4096 --json
+node bin/peritia.mjs evidence export --run <run-id> --output ./bundle --project . --json
+node bin/peritia.mjs evidence inspect-bundle ./bundle --current current.json --json
 ```
 
-The six verbs are read-only assessment data, never approval or an enforced gate
+The portable bundle verbs are described above: `export` is the single explicit
+write (new output only, allowlisted exact bytes, staged atomic no-clobber
+publication, no sensitive-inclusion flag) and `inspect-bundle` is strictly
+read-only with explicit `--current` comparison only. The six query verbs are read-only assessment data, never approval or an enforced gate
 allow; missing stores are explicit findings (`store_missing`, exit 1), a
 present empty store is explicit (`store-empty`) with `status`/`list`/`context`
 exit 0 and `pending`/missing-`--run` findings exit 1, queries never initialize
@@ -700,7 +767,12 @@ V2.27.0 (`SPEC-0191`) adds the thin read-only
 `peritia evidence status|list|show|explain|pending|context`) plus its read-only
 composition library `scripts/lib/evidence-context.mjs` and pure projection
 module `src/capabilities/evidence/context.ts`; it writes nothing and executes no
-checks. `check-staleness.test.mjs` is the one
+checks. V2.32.0 (`SPEC-0223`) adds `scripts/evidence-bundle.mjs` (wrapped as
+`peritia evidence export|inspect-bundle`) plus composition
+`scripts/lib/evidence-bundle.mjs`, pure `src/capabilities/evidence/bundle.ts`
+and bounded effect adapter `src/adapters/evidence/bundle-io.ts`; `export` writes
+only a new explicitly authorized output directory bundle and `inspect-bundle`
+is strictly read-only. `check-staleness.test.mjs` is the one
 top-level `*.test.mjs` and is a node:test file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;
 **maintainer** = repository publication/CI/inventory/analysis helper;
