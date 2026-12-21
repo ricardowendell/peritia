@@ -29,13 +29,15 @@ Concept names below are stable; literal paths are illustrative. If the repo's la
    - Are all `depends_on` specs already in `implemented` status? If not, note the dependency risk.
    - Are there open specs with partially overlapping scope? If so, surface the conflict before writing.
      If any gap is critical, ask the user to resolve it before grooming. Do not guess product direction, and do not read silence as an answer: if the question goes unanswered, keep the spec `draft` and name the gap that blocked `ready` — write no invented content.
-4. **Sweep for related work, then check the specs folder.** If the host provides
-   a related-work index (`related` on PATH), run it from the repo root with the
-   item's title and body. Treat the top 5 as candidates to open: the ranking
-   proposes, it does not decide, and a hit is neither a duplicate nor a link to
-   add. If `related` is absent, exits 2 (no local embedding server) or the index
-   is empty, name the skip and fall back to reading the specs folder. Then
-   decide whether a matching spec already exists.
+4. **Sweep for related work, then check the specs folder.** The `related`
+   helper is optional and is not included in the installed preview artifact.
+   If the host provides it on PATH, run it from the repo root with the item's
+   title and body. Treat the top 5 as candidates to open: the ranking proposes,
+   it does not decide, and a hit is neither a duplicate nor a link to add. If
+   `related` is absent (including an installed preview artifact), exits 2 (no
+   local embedding server) or the index is empty, name the skip in the grooming
+   output, do not block or invent a substitute, and read the specs folder and
+   backlog instead. Then decide whether a matching spec already exists.
 5. Update the existing spec when possible. Create a new spec only when needed.
 6. **Assess size and blast radius before writing scope.** A spec is too broad if it:
    - Touches more than one feature area simultaneously (e.g., home + closing + data model + new flow).
