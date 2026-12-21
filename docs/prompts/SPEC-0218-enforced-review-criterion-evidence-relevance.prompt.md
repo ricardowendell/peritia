@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0218
-spec_sha: d1edd5ee09f5cc5cca78718f3d2a1b05ce741d69afaf26092bc2046a3b629a63
-contract_sha: 8ebb97d5d9afc328ee69b89d199d85986befbbbc649fb6a6099c7f56abd6360f
+spec_sha: c8c0d679ccb00673e89aaa9221ef980ff568a833ef5d5f1054ef7e14ab66c2a0
+contract_sha: 706018c39f0f83a3f2f7cea1529cf79bcf17ed594cefc7f67e6e19d533fcac4c
 ---
 
 # Implementation Prompt: SPEC-0218 Atomic enforced review authority and relevance repair
@@ -29,61 +29,63 @@ contract_sha: 8ebb97d5d9afc328ee69b89d199d85986befbbbc649fb6a6099c7f56abd6360f
 - [required] [OB-12] Offline assessment and historical artifact readability MUST remain unchanged. (source: SPEC-0218 OB-12).
 - [required] [OB-13] The direct CLI help and `docs/cli.md` MUST document the new option. (source: SPEC-0218 OB-13).
 - [required] [OB-14] The wrapper's existing frozen `review gate --help` output and `scripts/lib/fixtures/cli-contract-v1.json` MUST remain byte-identical. (source: SPEC-0218 OB-14).
-- [required] [OB-15] Eligibility mappings MUST bind the exact criterion and evidence reference to the reviewed subject and spec digest. (source: SPEC-0218 OB-15).
-- [required] [OB-16] A changed binding MUST require caller and reviewer reassessment (source: SPEC-0218 OB-16).
-- [required] [OB-17] the mapping MUST NOT claim evidence completeness. (source: SPEC-0218 OB-17).
-- [required] [OB-18] A satisfied criterion with missing `evidence_refs` MUST NOT yield `allow` in current enforcement. (source: SPEC-0218 OB-18).
-- [required] [OB-19] Offline assessment and historical artifact readability MUST remain intact. (source: SPEC-0218 OB-19).
-- [required] [OB-20] Authority MUST remain separate from packet, findings, verdict, stored artifact and receipt claims. (source: SPEC-0218 OB-20).
-- [required] [OB-21] The boundary MUST NOT infer eligibility from a passing check, an evidence reference, a supplied semantic judgment or artifact text. (source: SPEC-0218 OB-21).
-- [required] [OB-22] A mixed-support criterion MUST NOT use an ineligible green reference to evade semantic-only subjective-criterion requirements. (source: SPEC-0218 OB-22).
-- [required] [OB-23] Existing failing checks, stale observations, semantic rejections and exception rules MUST retain their fail-closed behavior. (source: SPEC-0218 OB-23).
-- [required] [OB-24] Pure assessment and frozen assessment fixtures MUST retain their current behavior. (source: SPEC-0218 OB-24).
-- [required] [OB-25] Any enforced-mode compatibility change MUST be explicit and tested. (source: SPEC-0218 OB-25).
-- [required] [OB-26] Tests MUST cover relevant versus unrelated pass references, missing and malformed authority, wrong criterion, mixed support, each supported reference form, stale or failed evidence, forged artifact authority, rejection of bare aliases and extra delimiters, rejected whole-receipt and observation refs, omitted and empty evidence refs, and duplicate observed identities. (source: SPEC-0218 OB-26).
-- [required] [OB-27] Documentation MUST distinguish caller-authorized eligibility from objective proof, identity authentication, reviewer independence and merge authority. (source: SPEC-0218 OB-27).
-- [required] [OB-28] The enforced-only `--semantic-authority <file>` MUST contain exactly `subject`, `subjectiveCriteria`, `semanticJudgments` and `evidenceEligibility`. (source: SPEC-0218 OB-28).
-- [required] [OB-29] Each reference component MUST be a nonempty identifier with no whitespace, `:` or `#`. (source: SPEC-0218 OB-29).
-- [required] [OB-30] Deterministic components MUST match freshly observed identities (source: SPEC-0218 OB-30).
-- [required] [OB-31] the same literal reference MUST appear in caller eligibility and coverage (source: SPEC-0218 OB-31).
-- [required] [OB-32] semantic components MUST match caller-supplied judgments. (source: SPEC-0218 OB-32).
-- [required] [OB-33] Unknown or nonexistent identifiers MUST fail closed. (source: SPEC-0218 OB-33).
-- [required] [OB-34] Control characters MUST be rejected (source: SPEC-0218 OB-34).
-- [required] [OB-35] comparisons MUST be exact without trimming or Unicode normalization. (source: SPEC-0218 OB-35).
-- [required] [OB-36] A reference MUST resolve uniquely: duplicate observed receipt (source: SPEC-0218 OB-36).
-- [required] [OB-37] predicate identities MUST NOT resolve by first match or map overwrite. (source: SPEC-0218 OB-37).
-- [required] [OB-38] Every referenced item MUST be authorized and resolve (source: SPEC-0218 OB-38).
-- [required] [OB-39] another valid reference MUST NOT mask an invalid or ineligible one. (source: SPEC-0218 OB-39).
-- [required] [OB-40] The input object MUST contain exactly `subject`, `subjectiveCriteria`, `semanticJudgments` and `evidenceEligibility`. (source: SPEC-0218 OB-40).
-- [required] [OB-41] `subject` MUST contain exactly `reviewed_subject_digest`, `spec_digest` and `policy_digest`, each a `sha256:` prefix followed by 64 lowercase hexadecimal characters. (source: SPEC-0218 OB-41).
-- [required] [OB-42] Each judgment MUST contain exactly nonempty `id`, `criterion` and nonblank `statement` (source: SPEC-0218 OB-42).
-- [required] [OB-43] each eligibility entry MUST contain exactly nonempty `criterion` and `reference`, with a deterministic reference only. (source: SPEC-0218 OB-43).
-- [required] [OB-44] The enforced boundary MUST apply the same strict judgment and eligibility schemas as the CLI; legacy direct-caller aliases (`reason`, `rationale`, judgment-level `subjective`) (source: SPEC-0218 OB-44).
-- [required] [OB-45] extra keys MUST NOT be accepted there. (source: SPEC-0218 OB-45).
-- [required] [OB-46] All three collections MUST be arrays. (source: SPEC-0218 OB-46).
-- [required] [OB-47] Existing separately supplied trusted producers, exceptions, required checks and time MUST NOT be overridden by this input. (source: SPEC-0218 OB-47).
-- [required] [OB-48] The option MUST occur at most once (source: SPEC-0218 OB-48).
-- [required] [OB-49] MUST be rejected in assessment mode. (source: SPEC-0218 OB-49).
-- [required] [OB-50] The CLI MUST reject duplicate JSON object keys, including escaped-equivalent keys, unknown keys, wrong types, duplicate judgment identifiers, duplicate subjective criteria and duplicate criterion/reference pairs. (source: SPEC-0218 OB-50).
-- [required] [OB-51] The authority input MUST be no larger than 1 MiB and no deeper than 32 JSON nesting levels, with the outermost object at depth 1. (source: SPEC-0218 OB-51).
-- [required] [OB-52] Values MUST have the types and nonempty fields of the candidate example in SPEC-0217; criteria (source: SPEC-0218 OB-52).
-- [required] [OB-53] deterministic references MUST be checked against the freshly observed spec and reference identities. (source: SPEC-0218 OB-53).
-- [required] [OB-54] The duplicate-key-safe parser MUST be bounded and tested, use no new dependency (source: SPEC-0218 OB-54).
-- [required] [OB-55] MUST NOT change assessment-mode parsing. (source: SPEC-0218 OB-55).
-- [required] [OB-56] The authority-only parser MUST read no more than 1 MiB plus one byte before rejecting oversize input, reject invalid UTF-8, and completely scan JSON structure and strings before parsing or constructing the value. (source: SPEC-0218 OB-56).
-- [required] [OB-57] It MUST reject invalid JSON, trailing content, malformed escapes and excessive depth. (source: SPEC-0218 OB-57).
-- [required] [OB-58] It MUST compare decoded object keys within each object so escaped-equivalent duplicates are rejected (source: SPEC-0218 OB-58).
-- [required] [OB-59] and MUST handle prototype-named keys without prototype mutation. (source: SPEC-0218 OB-59).
-- [required] [OB-60] Tests MUST cover exact and over-limit input, depths 32 and 33, nested and escaped duplicates, string escapes and structural characters, invalid UTF-8, malformed JSON and prototype-named keys. (source: SPEC-0218 OB-60).
-- [required] [OB-61] Malformed invocation, read, JSON, grammar or shape errors MUST exit 2. (source: SPEC-0218 OB-61).
-- [required] [OB-62] A well-formed authority input with unknown criterion or observed identity, missing authority, stale binding or other enforcement failure MUST produce a named non-allow decision and exit 1. (source: SPEC-0218 OB-62).
-- [required] [OB-63] JSON output MUST retain the semantic judgment disclosure (source: SPEC-0218 OB-63).
-- [required] [OB-64] text output MUST identify semantic support without calling it proof. (source: SPEC-0218 OB-64).
-- [required] [OB-65] After the human supplies their actual verdict, the pdlc review record MUST truthfully identify the human reviewer and the one-time exception (source: SPEC-0218 OB-65).
-- [required] [OB-66] and MUST NOT claim an enforced allow. (source: SPEC-0218 OB-66).
-- [required] [OB-67] Temporary authority and evidence artifacts MUST remain outside the observed worktree (source: SPEC-0218 OB-67).
-- [required] [OB-68] the reviewer MUST re-observe the frozen candidate after checks and require reassessment if it changes. (source: SPEC-0218 OB-68).
-- [required] [OB-69] The reviewer MUST independently assess the appropriateness and sufficiency of the caller's mappings and judgments; the mapping is not a representation of partial-criterion proof. (source: SPEC-0218 OB-69).
+- [required] [OB-15] The public CLI helper MUST be included in the runtime archive allowlist (source: SPEC-0218 OB-15).
+- [required] [OB-16] and the maintained module-count baseline MUST be updated for the new helper; no other allowlist/baseline item may change. (source: SPEC-0218 OB-16).
+- [required] [OB-17] Eligibility mappings MUST bind the exact criterion and evidence reference to the reviewed subject and spec digest. (source: SPEC-0218 OB-17).
+- [required] [OB-18] A changed binding MUST require caller and reviewer reassessment (source: SPEC-0218 OB-18).
+- [required] [OB-19] the mapping MUST NOT claim evidence completeness. (source: SPEC-0218 OB-19).
+- [required] [OB-20] A satisfied criterion with missing `evidence_refs` MUST NOT yield `allow` in current enforcement. (source: SPEC-0218 OB-20).
+- [required] [OB-21] Offline assessment and historical artifact readability MUST remain intact. (source: SPEC-0218 OB-21).
+- [required] [OB-22] Authority MUST remain separate from packet, findings, verdict, stored artifact and receipt claims. (source: SPEC-0218 OB-22).
+- [required] [OB-23] The boundary MUST NOT infer eligibility from a passing check, an evidence reference, a supplied semantic judgment or artifact text. (source: SPEC-0218 OB-23).
+- [required] [OB-24] A mixed-support criterion MUST NOT use an ineligible green reference to evade semantic-only subjective-criterion requirements. (source: SPEC-0218 OB-24).
+- [required] [OB-25] Existing failing checks, stale observations, semantic rejections and exception rules MUST retain their fail-closed behavior. (source: SPEC-0218 OB-25).
+- [required] [OB-26] Pure assessment and frozen assessment fixtures MUST retain their current behavior. (source: SPEC-0218 OB-26).
+- [required] [OB-27] Any enforced-mode compatibility change MUST be explicit and tested. (source: SPEC-0218 OB-27).
+- [required] [OB-28] Tests MUST cover relevant versus unrelated pass references, missing and malformed authority, wrong criterion, mixed support, each supported reference form, stale or failed evidence, forged artifact authority, rejection of bare aliases and extra delimiters, rejected whole-receipt and observation refs, omitted and empty evidence refs, and duplicate observed identities. (source: SPEC-0218 OB-28).
+- [required] [OB-29] Documentation MUST distinguish caller-authorized eligibility from objective proof, identity authentication, reviewer independence and merge authority. (source: SPEC-0218 OB-29).
+- [required] [OB-30] The enforced-only `--semantic-authority <file>` MUST contain exactly `subject`, `subjectiveCriteria`, `semanticJudgments` and `evidenceEligibility`. (source: SPEC-0218 OB-30).
+- [required] [OB-31] Each reference component MUST be a nonempty identifier with no whitespace, `:` or `#`. (source: SPEC-0218 OB-31).
+- [required] [OB-32] Deterministic components MUST match freshly observed identities (source: SPEC-0218 OB-32).
+- [required] [OB-33] the same literal reference MUST appear in caller eligibility and coverage (source: SPEC-0218 OB-33).
+- [required] [OB-34] semantic components MUST match caller-supplied judgments. (source: SPEC-0218 OB-34).
+- [required] [OB-35] Unknown or nonexistent identifiers MUST fail closed. (source: SPEC-0218 OB-35).
+- [required] [OB-36] Control characters MUST be rejected (source: SPEC-0218 OB-36).
+- [required] [OB-37] comparisons MUST be exact without trimming or Unicode normalization. (source: SPEC-0218 OB-37).
+- [required] [OB-38] A reference MUST resolve uniquely: duplicate observed receipt (source: SPEC-0218 OB-38).
+- [required] [OB-39] predicate identities MUST NOT resolve by first match or map overwrite. (source: SPEC-0218 OB-39).
+- [required] [OB-40] Every referenced item MUST be authorized and resolve (source: SPEC-0218 OB-40).
+- [required] [OB-41] another valid reference MUST NOT mask an invalid or ineligible one. (source: SPEC-0218 OB-41).
+- [required] [OB-42] The input object MUST contain exactly `subject`, `subjectiveCriteria`, `semanticJudgments` and `evidenceEligibility`. (source: SPEC-0218 OB-42).
+- [required] [OB-43] `subject` MUST contain exactly `reviewed_subject_digest`, `spec_digest` and `policy_digest`, each a `sha256:` prefix followed by 64 lowercase hexadecimal characters. (source: SPEC-0218 OB-43).
+- [required] [OB-44] Each judgment MUST contain exactly nonempty `id`, `criterion` and nonblank `statement` (source: SPEC-0218 OB-44).
+- [required] [OB-45] each eligibility entry MUST contain exactly nonempty `criterion` and `reference`, with a deterministic reference only. (source: SPEC-0218 OB-45).
+- [required] [OB-46] The enforced boundary MUST apply the same strict judgment and eligibility schemas as the CLI; legacy direct-caller aliases (`reason`, `rationale`, judgment-level `subjective`) (source: SPEC-0218 OB-46).
+- [required] [OB-47] extra keys MUST NOT be accepted there. (source: SPEC-0218 OB-47).
+- [required] [OB-48] All three collections MUST be arrays. (source: SPEC-0218 OB-48).
+- [required] [OB-49] Existing separately supplied trusted producers, exceptions, required checks and time MUST NOT be overridden by this input. (source: SPEC-0218 OB-49).
+- [required] [OB-50] The option MUST occur at most once (source: SPEC-0218 OB-50).
+- [required] [OB-51] MUST be rejected in assessment mode. (source: SPEC-0218 OB-51).
+- [required] [OB-52] The CLI MUST reject duplicate JSON object keys, including escaped-equivalent keys, unknown keys, wrong types, duplicate judgment identifiers, duplicate subjective criteria and duplicate criterion/reference pairs. (source: SPEC-0218 OB-52).
+- [required] [OB-53] The authority input MUST be no larger than 1 MiB and no deeper than 32 JSON nesting levels, with the outermost object at depth 1. (source: SPEC-0218 OB-53).
+- [required] [OB-54] Values MUST have the types and nonempty fields of the candidate example in SPEC-0217; criteria (source: SPEC-0218 OB-54).
+- [required] [OB-55] deterministic references MUST be checked against the freshly observed spec and reference identities. (source: SPEC-0218 OB-55).
+- [required] [OB-56] The duplicate-key-safe parser MUST be bounded and tested, use no new dependency (source: SPEC-0218 OB-56).
+- [required] [OB-57] MUST NOT change assessment-mode parsing. (source: SPEC-0218 OB-57).
+- [required] [OB-58] The authority-only parser MUST read no more than 1 MiB plus one byte before rejecting oversize input, reject invalid UTF-8, and completely scan JSON structure and strings before parsing or constructing the value. (source: SPEC-0218 OB-58).
+- [required] [OB-59] It MUST reject invalid JSON, trailing content, malformed escapes and excessive depth. (source: SPEC-0218 OB-59).
+- [required] [OB-60] It MUST compare decoded object keys within each object so escaped-equivalent duplicates are rejected (source: SPEC-0218 OB-60).
+- [required] [OB-61] and MUST handle prototype-named keys without prototype mutation. (source: SPEC-0218 OB-61).
+- [required] [OB-62] Tests MUST cover exact and over-limit input, depths 32 and 33, nested and escaped duplicates, string escapes and structural characters, invalid UTF-8, malformed JSON and prototype-named keys. (source: SPEC-0218 OB-62).
+- [required] [OB-63] Malformed invocation, read, JSON, grammar or shape errors MUST exit 2. (source: SPEC-0218 OB-63).
+- [required] [OB-64] A well-formed authority input with unknown criterion or observed identity, missing authority, stale binding or other enforcement failure MUST produce a named non-allow decision and exit 1. (source: SPEC-0218 OB-64).
+- [required] [OB-65] JSON output MUST retain the semantic judgment disclosure (source: SPEC-0218 OB-65).
+- [required] [OB-66] text output MUST identify semantic support without calling it proof. (source: SPEC-0218 OB-66).
+- [required] [OB-67] After the human supplies their actual verdict, the pdlc review record MUST truthfully identify the human reviewer and the one-time exception (source: SPEC-0218 OB-67).
+- [required] [OB-68] and MUST NOT claim an enforced allow. (source: SPEC-0218 OB-68).
+- [required] [OB-69] Temporary authority and evidence artifacts MUST remain outside the observed worktree (source: SPEC-0218 OB-69).
+- [required] [OB-70] the reviewer MUST re-observe the frozen candidate after checks and require reassessment if it changes. (source: SPEC-0218 OB-70).
+- [required] [OB-71] The reviewer MUST independently assess the appropriateness and sufficiency of the caller's mappings and judgments; the mapping is not a representation of partial-criterion proof. (source: SPEC-0218 OB-71).
 
 ## Entities
 
@@ -106,10 +108,11 @@ contract_sha: 8ebb97d5d9afc328ee69b89d199d85986befbbbc649fb6a6099c7f56abd6360f
 - [write] `scripts/check-review-gate.mjs` — enforced-only --semantic-authority option, bounded strict parser integration and exit behavior; assessment parsing unchanged. (source: SPEC-0218 files).
 - [write] `scripts/lib/authority-json.mjs` — dependency-free bounded UTF-8 byte reader/lexer/parser with duplicate decoded-key and depth checks. (source: SPEC-0218 files).
 - [write] `scripts/lib/authority-json.test.mjs` — parser boundary and negative tests. (source: SPEC-0218 files).
+- [write] `scripts/lib/release-archive.mjs` — add only the new public-CLI helper to the runtime library allowlist. (source: SPEC-0218 files).
+- [write] `scripts/lib/typescript-migration-rules.test.mjs` — update only the maintained scripts/lib module-count baseline for the new helper. (source: SPEC-0218 files).
 - [write] `bin/peritia.mjs` — only if wrapper forwarding needs adjustment; existing help output must not change. (source: SPEC-0218 files).
 - [write] `scripts/lib/review-gate.test.mjs` — direct-boundary tests and enforced test updates. (source: SPEC-0218 files).
-- [write] `scripts/lib/review-integration.test.mjs` — direct and wrapper CLI tests, stored/direct parity and frozen-assessment regression.
-- [write] `scripts/lib/cli.test.mjs` — update the enforced stored-packet fixture/authority and preserve its assessment and read-only assertions (source: SPEC-0218 files). (source: SPEC-0218 files).
+- [write] `scripts/lib/review-integration.test.mjs` — direct and wrapper CLI tests, stored/direct parity and frozen-assessment regression. (source: SPEC-0218 files).
 - [write] `scripts/lib/assurance-domain-typed.test.mjs` — update typed authority inputs/assertions for strict bound authority. (source: SPEC-0218 files).
 - [write] `scripts/lib/evidence-vertical-journey.test.mjs` — update journey inputs/assertions for bound authority and exact refs. (source: SPEC-0218 files).
 - [write] `docs/cli.md` — document the option and limits. (source: SPEC-0218 files).

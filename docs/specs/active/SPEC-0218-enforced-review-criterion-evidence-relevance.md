@@ -26,6 +26,8 @@ files:
   - scripts/check-review-gate.mjs
   - scripts/lib/authority-json.mjs
   - scripts/lib/authority-json.test.mjs
+  - scripts/lib/release-archive.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
   - bin/peritia.mjs
   - scripts/lib/review-gate.test.mjs
   - scripts/lib/review-integration.test.mjs
@@ -44,6 +46,8 @@ tests:
   - node --test scripts/lib/cli.test.mjs
   - node --test scripts/lib/evidence-vertical-journey.test.mjs
   - node --test scripts/lib/cli-contract.test.mjs
+  - node --test scripts/lib/release-archive.test.mjs
+  - node --test scripts/lib/typescript-migration-rules.test.mjs
   - node scripts/validate-skills.mjs --root skills
 ---
 
@@ -90,6 +94,9 @@ caller assertion, not proof that the evidence is actually relevant.
 - The direct CLI help and `docs/cli.md` MUST document the new option. The
   wrapper's existing frozen `review gate --help` output and
   `scripts/lib/fixtures/cli-contract-v1.json` MUST remain byte-identical.
+- The public CLI helper MUST be included in the runtime archive allowlist, and
+  the maintained module-count baseline MUST be updated for the new helper; no
+  other allowlist/baseline item may change.
 - Eligibility mappings MUST bind the exact criterion and evidence reference to
   the reviewed subject and spec digest. A changed binding MUST require caller
   and reviewer reassessment; the mapping MUST NOT claim evidence completeness.
