@@ -29,6 +29,7 @@ files:
   - bin/peritia.mjs
   - scripts/lib/review-gate.test.mjs
   - scripts/lib/review-integration.test.mjs
+  - scripts/lib/cli.test.mjs
   - scripts/lib/assurance-domain-typed.test.mjs
   - scripts/lib/evidence-vertical-journey.test.mjs
   - docs/cli.md
@@ -40,6 +41,7 @@ tests:
   - node --test scripts/lib/authority-json.test.mjs
   - node --test scripts/lib/assurance-domain-typed.test.mjs
   - node --test scripts/lib/review-integration.test.mjs
+  - node --test scripts/lib/cli.test.mjs
   - node --test scripts/lib/evidence-vertical-journey.test.mjs
   - node --test scripts/lib/cli-contract.test.mjs
   - node scripts/validate-skills.mjs --root skills

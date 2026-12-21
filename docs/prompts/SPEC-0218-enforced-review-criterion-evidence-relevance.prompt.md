@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0218
-spec_sha: a7a8daa1048ff9e77fc7b1fa5a62a7f77b94a8f969932ddd1b1fb8267da59167
-contract_sha: 9448eda9a74dba3f75e58298afb94298968bc9b4af5ac15b2528d3570bb318dc
+spec_sha: d1edd5ee09f5cc5cca78718f3d2a1b05ce741d69afaf26092bc2046a3b629a63
+contract_sha: 8ebb97d5d9afc328ee69b89d199d85986befbbbc649fb6a6099c7f56abd6360f
 ---
 
 # Implementation Prompt: SPEC-0218 Atomic enforced review authority and relevance repair
@@ -108,7 +108,8 @@ contract_sha: 9448eda9a74dba3f75e58298afb94298968bc9b4af5ac15b2528d3570bb318dc
 - [write] `scripts/lib/authority-json.test.mjs` — parser boundary and negative tests. (source: SPEC-0218 files).
 - [write] `bin/peritia.mjs` — only if wrapper forwarding needs adjustment; existing help output must not change. (source: SPEC-0218 files).
 - [write] `scripts/lib/review-gate.test.mjs` — direct-boundary tests and enforced test updates. (source: SPEC-0218 files).
-- [write] `scripts/lib/review-integration.test.mjs` — direct and wrapper CLI tests, stored/direct parity and frozen-assessment regression. (source: SPEC-0218 files).
+- [write] `scripts/lib/review-integration.test.mjs` — direct and wrapper CLI tests, stored/direct parity and frozen-assessment regression.
+- [write] `scripts/lib/cli.test.mjs` — update the enforced stored-packet fixture/authority and preserve its assessment and read-only assertions (source: SPEC-0218 files). (source: SPEC-0218 files).
 - [write] `scripts/lib/assurance-domain-typed.test.mjs` — update typed authority inputs/assertions for strict bound authority. (source: SPEC-0218 files).
 - [write] `scripts/lib/evidence-vertical-journey.test.mjs` — update journey inputs/assertions for bound authority and exact refs. (source: SPEC-0218 files).
 - [write] `docs/cli.md` — document the option and limits. (source: SPEC-0218 files).
