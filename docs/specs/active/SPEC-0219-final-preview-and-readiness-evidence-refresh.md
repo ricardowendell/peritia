@@ -1,7 +1,7 @@
 ---
 id: SPEC-0219
 title: Refresh preview and readiness evidence after review-gate fixes
-status: draft
+status: ready
 priority: high
 profile: feature
 milestone: V2.31.0
@@ -23,8 +23,10 @@ depends_on:
   - SPEC-0218-enforced-review-criterion-evidence-relevance
 blocks: []
 files:
+  - CHANGELOG.md
   - docs/evals/preview-release-readiness.md
   - docs/guides/preview-release.md
+  - docs/guides/release-archive.md
   - docs/analysis/architecture/quality-attributes-and-readiness.md
   - docs/evals/readiness-reconciliation.md
   - docs/specs/active/SPEC-0219-final-preview-and-readiness-evidence-refresh.md
@@ -32,8 +34,16 @@ tests:
   - node --test scripts/lib/preview-release-readiness.test.mjs
   - node --test scripts/lib/release-archive.test.mjs
   - node --test scripts/lib/consumer-smoke.test.mjs
+  - node --test scripts/lib/docs-assurance.test.mjs
+  - node --test scripts/lib/check-catalog.test.mjs
   - node scripts/check-consumer-smoke.mjs --json
   - node scripts/check-docs-assurance.mjs
+  - node scripts/check-capability-transparency.mjs
+  - node scripts/check-catalog.mjs
+  - node scripts/check-evidence.mjs
+  - node scripts/validate-skills.mjs --root skills
+  - node scripts/eval.mjs check --root skills
+  - node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0219-final-preview-and-readiness-evidence-refresh.md --base HEAD~1
 ---
 
 # SPEC-0219: Refresh preview and readiness evidence after review-gate fixes
@@ -56,6 +66,23 @@ remaining subject to the existing human gates.
 - After the prerequisite fixes and SPEC-0216 review, the implementation MUST
   identify the measured source subject and rerun affected archive,
   extracted-consumer, readiness and documentation checks model-free.
+- The implementation MUST update the `CHANGELOG.md` `1.1.0-preview.1` section
+  with the SPEC-0218 review-authority/relevance repair and update
+  `docs/guides/release-archive.md` runtime-library allowlist facts and the
+  preview runbook for that repair; the frozen `v1.0.0` tag and version
+  `1.1.0-preview.1` MUST remain unchanged.
+- The implementation MUST use this reproducible binding procedure: first commit
+  every release-affecting change (including `CHANGELOG.md` and any path included
+  by the release archive, plus any guide/docs edits that do not depend on
+  measurement) as the frozen candidate commit C; from clean C run the archive
+  build/verify/extract, consumer smoke, preview readiness test and declared
+  model-free checks; then record the measured docs, readiness reconciliation and
+  spec Results in a separate evidence commit E containing only paths excluded
+  from the release archive. It MUST rebuild/verify after E and confirm identical
+  untagged archive bytes/digest; if any release-affecting file changes after C
+  or the digest differs, stop and repeat from a new C. It MUST name C and E
+  separately and MUST NOT claim the later tagged workflow artifact has the same
+  bytes/digest.
 - The implementation MUST reconcile declared current evidence and runbook
   claims with observed outputs, preserving historical observations as
   historical and stating exact commands, subject identities and limitations.
@@ -85,19 +112,20 @@ remaining subject to the existing human gates.
 
 ## Open Questions
 
-- [blocking] Specify a reproducible final-candidate and evidence-binding
-  procedure implementing the agreed measured-code versus later-evidence
-  distinction, including how release-affecting files are identified.
-- [blocking] Resolve overlapping write targets with SPEC-0216 after its
-  independent re-review and establish whether additional current evidence or
-  tests need explicit file scope.
+None
 
 ## Prompt Notes
 
-- **Approach:** Inspect the final reviewed subject, run the declared model-free
-  checks and record only observations tied to the approved subject procedure.
+- **Entities:** Final V2.31 preview candidate measurements, measured candidate
+  commit C, separate evidence commit E, archive identity and historical
+  observations.
+- **Approach:** Update CHANGELOG/guides, commit candidate C, measure from clean
+  C, write evidence docs and commit E, rebuild/verify at E; reconcile current
+  readiness links and preserve historical values.
 - **Safeguards:** Preserve previous tag identity and historical records; do not
-  mistake a local archive or green local checks for a live published release.
+  mistake a local archive or green local checks for a live published release;
+  never edit runtime code, dependencies, workflows, policy, frozen fixtures or
+  historical spec results. Refresh only declared files.
 
 ## Results
 
