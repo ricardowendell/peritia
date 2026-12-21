@@ -86,3 +86,17 @@ intervention, false-block and outcome values stay `unknown`.
 
 The [use-cases index](README.md) tracks status; pending live demonstrations are
 not measured outcomes.
+
+## External consumer preparation
+
+A real external-consumer journey in `sas-to-dbx-accelerator` is frozen in the
+[external consumer protocol](../../analysis/journeys/external-consumer.md)
+against pinned `v1.1.0-preview.1`; the model-free preparation and validation
+record is
+[external consumer preparation](../../evals/external-consumer-preparation.md).
+It covers the pinned artifact, frozen external snapshot/task, baseline vs
+hybrid-Peritia arms, independent oracle, rubric and budget policy. Only
+model-free preparation ran; live baseline-vs-Peritia arms remain
+**budget-gated and not run** pending separate explicit human authorization.
+The Radar V35 refinement (discovery/UX scenario and reference-excerpt
+comparison) is a separate follow-up.

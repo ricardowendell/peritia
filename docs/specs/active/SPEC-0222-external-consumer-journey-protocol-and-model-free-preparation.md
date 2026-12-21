@@ -1,7 +1,7 @@
 ---
 id: SPEC-0222
 title: External consumer journey protocol and model-free preparation
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.31.0
@@ -149,4 +149,13 @@ None
 
 ## Results
 
-Pending implementation.
+Frozen the real external-consumer protocol in
+`docs/analysis/journeys/external-consumer.md` and recorded model-free
+preparation evidence in `docs/evals/external-consumer-preparation.md`, linking
+both from `docs/guides/use-cases/verified-change.md` and
+`docs/guides/use-cases/README.md`. Observed model-free gates in the isolated
+worktree: docs assurance 7/2/7/0; docs-assurance tests 15/15; capability
+transparency 6 documents; catalog 20/4/8; check-evidence 6/0/0; validate-skills
+18 clear; selftest 1,457 pass (575+770+90+7+4+11); `git diff --check` clean.
+No paid/live-model run, external-repo modification, runtime/policy/release
+change or Radar V35 claim was made.

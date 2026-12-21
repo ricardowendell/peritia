@@ -38,7 +38,13 @@ use-case and skill tables ([README](../../../README.md)).
   [ambiguous-feature journey protocol](../../analysis/journeys/ambiguous-feature.md)
   and [model-free evidence](../../evals/ambiguous-feature-journey.md) claim
   E0/E1 reproducibility only. Live baseline-vs-Peritia outcome comparison is
-  budget-gated and not run. `python-luminary` has partial recorded cases
+  budget-gated and not run. The external consumer protocol
+  ([`external-consumer.md`](../../analysis/journeys/external-consumer.md)) and
+  model-free preparation evidence
+  ([`external-consumer-preparation.md`](../../evals/external-consumer-preparation.md))
+  freeze a real `sas-to-dbx-accelerator` journey against pinned
+  `v1.1.0-preview.1`; live arms remain budget-gated and not run.
+  `python-luminary` has partial recorded cases
   including a regression; the rewritten `rust-luminary` corpus is declared and
   not measured.
 
