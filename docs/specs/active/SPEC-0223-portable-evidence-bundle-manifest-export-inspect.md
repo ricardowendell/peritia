@@ -58,6 +58,10 @@ files:
   - scripts/lib/cli.test.mjs
   - scripts/lib/release-archive.mjs
   - scripts/lib/release-archive.test.mjs
+  - scripts/lib/evidence-context.test.mjs
+  - scripts/lib/evidence-contract-typed.test.mjs
+  - scripts/lib/assurance-domain-typed.test.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
   - docs/cli.md
   - docs/architecture.md
   - docs/diagrams/README.md
