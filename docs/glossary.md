@@ -80,6 +80,12 @@ A numbered condition in a spec's Acceptance Criteria that a **ReviewFinding** or
 positional within one spec digest.
 _Avoid_: obligation, requirement (reserved for REASONS)
 
+**Evidence eligibility**:
+The caller's explicit assertion that particular evidence may support a
+particular **AcceptanceCriterion**; an independent reviewer judges whether the
+assertion is appropriate. Eligibility is not proof of relevance.
+_Avoid_: proof of relevance, passing check
+
 **ReviewPacket**:
 The immutable review input binding one **Subject**, spec digest, declared
 scope, **AcceptanceCriterion** list, check requirements, **Evidence receipt**s
