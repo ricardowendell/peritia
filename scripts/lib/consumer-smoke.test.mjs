@@ -166,6 +166,36 @@ function mutateRelease(from, to) {
   return text.replace(from, to)
 }
 
+const RELEASE_INSTALL = "npm ci --ignore-scripts --no-audit --no-fund"
+const RELEASE_INSTALL_STEP = `      - name: Install pinned runtime dependency closure
+        run: ${RELEASE_INSTALL}`
+
+function validateReleaseInstall(text) {
+  const findings = []
+  const stepCount = text.split(RELEASE_INSTALL_STEP).length - 1
+  if (stepCount !== 1) {
+    findings.push(`expected exactly one pinned dependency install step, found ${stepCount}`)
+  }
+  const runCount = (
+    text.match(/^\s*run: npm ci --ignore-scripts --no-audit --no-fund$/gm) ?? []
+  ).length
+  if (runCount !== 1) {
+    findings.push(`expected exactly one ${RELEASE_INSTALL} command, found ${runCount}`)
+  }
+  const setup = text.indexOf("actions/setup-node@")
+  const install = text.indexOf(RELEASE_INSTALL_STEP)
+  const validateTag = text.indexOf(
+    "      - name: Verify release tag matches package version and CHANGELOG",
+  )
+  const build = text.indexOf("      - name: Build deterministic release archive and checksum")
+  if (!(setup >= 0 && setup < install && install < validateTag && install < build)) {
+    findings.push(
+      "pinned dependency install must run after setup-node and before tag validation and archive build",
+    )
+  }
+  return findings
+}
+
 test("draft release workflow is tag-triggered v*, least-privilege, pinned, secret-free and human-published", () => {
   const text = readFileSync(RELEASE_WORKFLOW, "utf8")
   assert.match(text, /^name: release$/m)
@@ -213,6 +243,31 @@ test("draft release workflow is tag-triggered v*, least-privilege, pinned, secre
   ]) {
     assert.ok(text.includes(snippet), `release workflow missing ${snippet}`)
   }
+
+  // The pinned runtime dependency closure must be installed before archive
+  // build; the clean runner has no node_modules until npm ci runs.
+  assert.deepEqual(validateReleaseInstall(text), [])
+  const missingInstall = mutateRelease(`${RELEASE_INSTALL_STEP}\n`, "")
+  assert.ok(
+    validateReleaseInstall(missingInstall).some((finding) => /exactly one/.test(finding)),
+    "missing dependency install must fail",
+  )
+  const duplicateInstall = mutateRelease(
+    RELEASE_INSTALL_STEP,
+    `${RELEASE_INSTALL_STEP}\n${RELEASE_INSTALL_STEP}`,
+  )
+  assert.ok(
+    validateReleaseInstall(duplicateInstall).some((finding) => /exactly one/.test(finding)),
+    "duplicate dependency install must fail",
+  )
+  const installAfterBuild = missingInstall.replace(
+    "      - name: Upload archive",
+    `${RELEASE_INSTALL_STEP}\n      - name: Upload archive`,
+  )
+  assert.ok(
+    validateReleaseInstall(installAfterBuild).some((finding) => /after setup-node/.test(finding)),
+    "dependency install after archive build must fail",
+  )
 
   // Draft-only upload with GITHUB_TOKEN/gh, rerun-safe, never auto-publish/tag/bump.
   assert.match(text, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}|GITHUB_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/)

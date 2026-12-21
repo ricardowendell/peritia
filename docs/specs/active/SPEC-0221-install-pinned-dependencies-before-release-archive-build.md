@@ -1,7 +1,7 @@
 ---
 id: SPEC-0221
 title: Install pinned dependencies before release archive build
-status: ready
+status: implemented
 priority: high
 profile: bug
 milestone: V2.31.0
@@ -100,4 +100,15 @@ None
 
 ## Results
 
-Pending implementation.
+Added the pinned `npm ci --ignore-scripts --no-audit --no-fund` step to the
+release job after `setup-node` and before `validate-tag`/archive build in
+`.github/workflows/release.yml`. Added positive and negative ordering/
+occurrence assertions to `scripts/lib/consumer-smoke.test.mjs` and documented
+the install step in `docs/guides/release-archive.md`. Red-before-green:
+consumer-smoke failed before the workflow edit with the expected missing
+install findings, then passed 5/5 after the fix. Observed model-free gates:
+consumer-smoke 5/5, release-archive 16/16, workflow-security 13/13, ci-platform
+7/7, catalog 20/4/8, docs assurance 7/2/7, validate-skills 18 clear,
+selftest 1,457 pass (575+770+90+7+4+11), typecheck/lint/security/boundaries
+pass (175 modules/567 dependencies), and `git diff --check` clean. No tag,
+Release, push or live-workflow claim is made by this slice.

@@ -285,15 +285,18 @@ It pins `actions/checkout` and `actions/setup-node` to verified immutable
 and uses no repository secrets, PR/fork triggers or untrusted expression
 interpolation in run scripts. Steps:
 
-1. `validate-tag` verifies the tag matches `package.json` version and
+1. `npm ci --ignore-scripts --no-audit --no-fund` installs the pinned
+   `node_modules/commander@15.1.0` runtime dependency closure on the clean
+   runner once, before tag validation and archive build;
+2. `validate-tag` verifies the tag matches `package.json` version and
    `CHANGELOG.md`;
-2. build writes the deterministic archive, external checksum and release notes
+3. build writes the deterministic archive, external checksum and release notes
    on the tagged commit;
-3. `release-archive.test.mjs`, `consumer-smoke.test.mjs`,
+4. `release-archive.test.mjs`, `consumer-smoke.test.mjs`,
    `release-archive.mjs verify` and `check-consumer-smoke.mjs --archive ...`
    run artifact-security/allowlist/tamper and clean-consumer checks before any
    upload;
-4. `gh` with the job's `GITHUB_TOKEN` (`GH_TOKEN: ${{ github.token }}`) creates
+5. `gh` with the job's `GITHUB_TOKEN` (`GH_TOKEN: ${{ github.token }}`) creates
    or updates only a **draft** GitHub Release and uploads the archive,
    checksum and notes (`--clobber` for reruns). It refuses to modify an
    already-published release, never auto-publishes, never creates/pushes tags
