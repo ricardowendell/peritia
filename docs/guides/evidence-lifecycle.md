@@ -12,6 +12,7 @@ Related contracts and design:
 [store adapter and migration evidence](../evals/evidence-store.md),
 [discovery/context evidence](../evals/evidence-context.md),
 [portable evidence bundle evidence](../evals/evidence-bundle.md),
+[assurance projection and CI exemplar evidence](../evals/evidence-assurance.md),
 [threat model](../security/threat-model.md),
 [enforcement boundary](../analysis/evidence/enforcement-boundary.md).
 
@@ -215,8 +216,102 @@ node bin/peritia.mjs evidence inspect-bundle <new-dir> --current current.json --
   trusted-producer configuration never authenticate content or grant current
   eligibility, approval, enforced-allow or merge authority. Limits: same-user
   mutable local store/bundle; no encryption, PKI/signature, sandbox, secure
-  erase or DLP guarantee; no import authority; import/archive/CI publishing and
-  external consumer integration remain queued.
+  erase or DLP guarantee; no import authority; import/archive and external
+  consumer integration remain queued.
+
+## Deterministic assurance projection and CI publishing exemplar
+
+`SPEC-0224` adds a deterministic read-only assurance projection over the
+existing `#118` `pending`/`context` query results and a documented GitHub
+Actions publishing exemplar. It is not a new `peritia` CLI verb/option, a
+contract version change, storage, schema duplicate, trust uplift, eligibility
+or merge authority.
+
+```sh
+node scripts/evidence-assurance.mjs --project <dir> --current <file> [--json]
+# optional filters: --run <id> --spec <id> --task <id> --obligation <id> --predicate <id>
+# projection-owned output bound: --max-bytes <n> (default 8192; JSON or Markdown)
+```
+
+- **Composition and purity:** the pure effect-free strict-TS module
+  `src/capabilities/evidence/assurance-projection.ts` maps the existing
+  `pending`/`context` results without reimplementing validation, eligibility,
+  lineage, assessment or receipt rules. The read-only composition
+  `scripts/lib/evidence-assurance.mjs` and thin `scripts/evidence-assurance.mjs`
+  reuse `queryEvidence` with the same explicit-current file validation,
+  project-root resolution, filters and error handling; they never initialize
+  or write `.peritia`, execute checks, observe git/collector facts implicitly,
+  call a model/network or add a CLI verb. The context query is requested with
+  its maximum source cap so the projection owns `--max-bytes` truncation.
+- **Contract and states:** JSON schema id
+  `peritia/evidence-assurance-projection/1` (contract `1.0.0`) exposes
+  `query_only: true`, explicit assessment-only authorization and
+  assessment-vs-enforced/merge-authority boundary text, `enforce_eligible:
+  false`, current subject/policy/spec/authority/time states, store/filters,
+  merged deduplicated/sorted findings and diagnostics, all visible obligations
+  (with `pending_obligations` subset), required predicates, verified records,
+  exceptions, counts, required unknowns, next steps, notes/rationale/
+  exclusions, untrusted-data notice and projection-owned cap/truncation
+  metadata. Every existing `#118` state (`pass`, `failed`/red, `missing`,
+  `stale`, `unknown`, `ineligible`, `error`, `not_applicable`, `invalid`,
+  `conflict`, `unresolved`, `requires_approval`) is exposed explicitly. There
+  is no aggregate score, pass rate, overall green/approved flag, approval or
+  merge permission; individual records are data only. Markdown is stably
+  ordered, quotes/escapes artifact Markdown as untrusted data, redacts secret/
+  absolute-path patterns and omits raw logs, transcripts, source contents and
+  credentials. Required unknowns are preserved even under truncation; omitted
+  refs and cap-exceeded (`required_unknowns` vs envelope-only) states are
+  explicit.
+- **Exit semantics:** `0` when the merged findings list is empty (explicit
+  unknown/stale/pending/omitted states are data), `1` when it is non-empty
+  (including `missing_obligations` for a present empty store with no
+  obligations/required checks; the projection is still emitted with explicit
+  unknowns), and `2` for usage/read/parse errors with no partial projection.
+  No exit is approval, eligibility or an enforced gate allow.
+- **CI publishing exemplar:** [`examples/evidence-publishing.yml`](examples/evidence-publishing.yml)
+  is a documented example, not a live workflow file. It uses a fresh
+  independent checkout (`fetch-depth: 0`, `persist-credentials: false`),
+  top-level `permissions: contents: read`, full-SHA pinned `actions/checkout`,
+  `actions/setup-node` (Node 24) and `actions/upload-artifact`, no
+  `pull_request_target`, no `secrets.` references, no write permissions, no
+  automatic PR comments, no model invocation, no private pipeline dependency
+  and no additional egress beyond pinned actions and authorized project checks.
+  Step ids/outcomes are concrete: `required_checks` runs the project's
+  authorized checks and the existing enforced review gate with actual exits
+  (never trusting worker receipts or projected summaries);
+  `evidence_publish`, `publish_summary`, `upload_artifacts` and
+  `publish_status` are wired with `if: always()` so failure observation cannot
+  be skipped.
+- **Fresh observation and separation:** the exemplar produces a job-local
+  evidence run from fresh observation through `peritia review packet
+  --store-publish` using caller-supplied checks descriptors observed in that
+  job (never repository-committed or worker receipts), exports the
+  allowlisted bundle with `peritia evidence export`, inspects it with
+  `peritia evidence inspect-bundle --current` from a separate workspace
+  directory, renders sanitized projection summary/JSON with
+  `scripts/evidence-assurance.mjs` and explicitly reports `bundle:
+  not-produced` rather than fabricating a bundle when fresh observation/export
+  cannot produce one. The summary step writes only sanitized Markdown
+  projection output and outcome diagnostics to `$GITHUB_STEP_SUMMARY`; the
+  upload step uses explicit `retention-days` and only sanitized
+  summary/projection plus the leak-guarded exact-byte bundle paths (never
+  whole-workspace, environment dumps or raw logs); the final `publish_status`
+  step inspects persisted job-local outcome files and reports distinct
+  nonzero diagnostics for required-check/gate failure versus projection/
+  export/inspection/upload failure.
+- **Bundle versus summary and limits:** exported bundle files are
+  leak-guarded exact-byte copies per `SPEC-0223`/`ADR-0010` and are not
+  re-sanitized or silently rewritten by this slice; untrusted content inside
+  a copied bundle remains untrusted. Only projection/summary JSON/Markdown is
+  sanitized/escaped/redacted, and that redaction is best-effort, not a DLP
+  guarantee. A successful upload never converts a failed required check, gate
+  or evidence finding into success, and an upload failure never masks or
+  replaces a required-check/gate failure. GitHub artifact retention is finite;
+  the job summary is not a durable audit store; upload is best-effort; a fresh
+  job-local store is ephemeral unless uploaded; same-user/trust and redaction
+  limits apply; no merge authority is granted. Limitations: no live GitHub
+  Actions run, retention enforcement, provider authentication, external
+  consumer outcome or paid/model claim is verified here.
 
 ## Safe migration and retention
 
@@ -236,11 +331,11 @@ node bin/peritia.mjs evidence inspect-bundle <new-dir> --current current.json --
   store artifacts and `--current` inputs; excluded/redacted defaults are not a
   guarantee that caller-authored JSON is safe.
 - **Planned / not available:** `#119` import/import authority, archive/zip/tar
-  formats, deterministic assurance CI summary/publishing and external consumer
-  integration remain queued. Portable `evidence export` and `evidence
-  inspect-bundle` are implemented as described above; the only other shipped
-  store effects are the explicit opt-in publication/consumption and
-  explicit-approval adapter lifecycle APIs.
+  formats and external consumer integration remain queued. Deterministic
+  assurance projection and the bounded CI publishing exemplar are implemented
+  above; portable `evidence export`/`evidence inspect-bundle` and the explicit
+  opt-in publication/consumption and explicit-approval adapter lifecycle APIs
+  are the shipped store effects.
 
 ## Manual/standalone fallback and limits
 

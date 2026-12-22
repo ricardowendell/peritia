@@ -57,7 +57,12 @@ confined typed Commander registry without adding a dependency; `V2.32.0`
 and `evidence inspect-bundle` (read-only) verbs, the pure/effect bundle modules
 and thin `scripts/evidence-bundle.mjs`, with the active frozen
 `cli-contract-v2` fixture (historical `cli-contract-v1.json` preserved
-byte-identical) and no new dependency; `npm ci --ignore-scripts
+byte-identical) and no new dependency; `V2.32.0` (`SPEC-0224`) also adds the
+read-only deterministic assurance projection runtime script
+`scripts/evidence-assurance.mjs` with composition
+`scripts/lib/evidence-assurance.mjs` and pure typed module
+`src/capabilities/evidence/assurance-projection.ts` (no new `peritia` CLI verb
+or contract version); `npm ci --ignore-scripts
 --no-audit --no-fund` installs it with the pinned dev tooling, and
 `scripts/lib/release-archive.mjs` archives only its allowlisted runtime closure. The [roadmap](../roadmap.md) tracks horizon status and history.
 
@@ -107,8 +112,8 @@ and public metadata:
 | Included path/root | Why |
 | --- | --- |
 | `bin/peritia.mjs` | Public CLI entry point (thin launcher routing the `capability` and `evidence` Commander families through `src/cli/**` plus static dispatch/help/version for other commands; source-built at release from an `npm ci` checkout because the Commander closure is archived). |
-| `src/` | Strict TypeScript capability/profile/contract runtime (including the pure evidence bundle contract `src/capabilities/evidence/bundle.ts` and bounded adapter `src/adapters/evidence/bundle-io.ts`) plus the confined `src/cli/**` Commander registry/handlers for the `capability` and mixed `evidence` families imported by CLI scripts through Node 24 type stripping. |
-| `scripts/` (`RUNTIME_SCRIPT_FILES`: 21 wrapped public CLI scripts, including `scripts/evidence-context.mjs` for the read-only evidence queries and `scripts/evidence-bundle.mjs` for explicit bundle export and read-only inspection; `RUNTIME_LIBRARY_FILES`: the explicit 41-module transitive import closure under `scripts/lib`, including the evidence query/bundle closure `scripts/lib/evidence-context.mjs`, `scripts/lib/evidence-bundle.mjs`, `scripts/lib/evidence-store-io.mjs` and the bounded review-authority JSON parser `scripts/lib/authority-json.mjs`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
+| `src/` | Strict TypeScript capability/profile/contract runtime (including the pure evidence bundle contract `src/capabilities/evidence/bundle.ts`, deterministic assurance projection module `src/capabilities/evidence/assurance-projection.ts` and bounded adapter `src/adapters/evidence/bundle-io.ts`) plus the confined `src/cli/**` Commander registry/handlers for the `capability` and mixed `evidence` families imported by CLI scripts through Node 24 type stripping. |
+| `scripts/` (`RUNTIME_SCRIPT_FILES`: 22 wrapped public CLI scripts, including `scripts/evidence-context.mjs` for the read-only evidence queries, `scripts/evidence-bundle.mjs` for explicit bundle export and read-only inspection and `scripts/evidence-assurance.mjs` for the read-only deterministic assurance projection; `RUNTIME_LIBRARY_FILES`: the explicit 42-module transitive import closure under `scripts/lib`, including the evidence query/bundle/assurance closure `scripts/lib/evidence-context.mjs`, `scripts/lib/evidence-bundle.mjs`, `scripts/lib/evidence-assurance.mjs`, `scripts/lib/evidence-store-io.mjs` and the bounded review-authority JSON parser `scripts/lib/authority-json.mjs`) | Public CLI forwards to these thin scripts; only shared pure/effect helpers reachable from their relative imports are included. Maintainer/experiment libraries outside that import closure — including `workflow-security.mjs`, `review-enforcement-e3.mjs`, `compress.mjs`, `related.mjs`, `backlog-comment.mjs`, `check-catalog.mjs` and the release-archive tooling itself — are explicitly excluded rather than admitted by a wildcard. |
 | `skills/` | First-party authored skills, references, bundled skill-local scripts and templates. Tests, eval corpora and fixture trees are excluded. |
 | `contracts/` | Public evidence/review contract READMEs and JSON schemas (including the versioned 1.0.0 portable bundle manifest schema `contracts/evidence/bundle.schema.json`); fixture and E3 experimental corpora are excluded. |
 | `skills.index.json`, `companion-skills.json`, `package.json` | Profile/init/doctor/capability metadata and the package name/version/one pinned runtime dependency read by `peritia --version` and CLI scripts. |

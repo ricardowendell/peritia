@@ -1,0 +1,196 @@
+# evidence-publishing.yml — documented GitHub Actions publishing exemplar
+# for SPEC-0224 (not a live workflow; copy only after reviewing project
+# policy, required checks and retention expectations).
+#
+# Security/authority properties:
+# - fresh independent checkout with full history and no persisted credentials;
+# - minimal top-level permissions: contents read (no write permission);
+# - every action pinned to an immutable full-SHA commit;
+# - no repository secrets, no automatic pull request comments, no model
+#   invocation, no private pipeline dependency and no additional egress beyond
+#   the pinned actions and authorized project checks;
+# - only sanitized projection/summary output is rendered to the job summary;
+#   the exported bundle is a leak-guarded exact-byte copy whose untrusted
+#   artifact content remains untrusted (best-effort redaction, not a DLP
+#   guarantee), and is never re-sanitized or rewritten here;
+# - a successful upload never converts a failed required check, gate or
+#   evidence finding into success, and an upload failure never masks or
+#   replaces a required-check/gate failure;
+# - this example has no merge authority and is never approval or an enforced
+#   gate allow.
+name: evidence-publishing-exemplar
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  assurance-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fresh independent subject
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - id: required_checks
+        name: Authorized required checks and enforced review gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p outcomes artifacts
+          # Authorized project checks run here in the fresh checkout. Use
+          # their actual command exits; never trust worker receipts or
+          # projected summaries as authority.
+          check_status=0
+          node scripts/check-required.mjs > artifacts/required-checks.log 2>&1 || check_status=$?
+          # Existing enforced review gate where the project configures a
+          # spec/packet. Caller-supplied checks descriptors must be observed
+          # in this job, never repository-committed or worker receipts.
+          gate_status=0
+          if [ -n "${SPEC_PATH:-}" ] && [ -f "${SPEC_PATH}" ] && [ -n "${CHECKS_FILE:-}" ]; then
+            node bin/peritia.mjs review gate --enforce --repo . --base "${BASE_REV:-HEAD~1}" --head "${HEAD_REV:-HEAD}" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --findings "$FINDINGS_FILE" --verdict "$VERDICT_FILE" --json > artifacts/review-gate.json 2> artifacts/review-gate.err || gate_status=$?
+          fi
+          status="pass"
+          if [ "$check_status" -ne 0 ] || [ "$gate_status" -ne 0 ]; then status="fail"; fi
+          printf '{"status":"%s","check_exit":%d,"gate_exit":%d,"detail":"actual check/gate command exits"}\n' "$status" "$check_status" "$gate_status" > outcomes/required_checks.json
+          if [ "$status" = "fail" ]; then exit 1; fi
+
+      - id: evidence_publish
+        name: Fresh job-local evidence observation, export, inspect and projection
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          mkdir -p outcomes artifacts artifacts/inspect-workspace
+          status="pass"
+          detail="fresh job-local evidence run exported and inspected"
+          # If configured fresh observation cannot produce a bundle, record
+          # the explicit state rather than fabricating one.
+          bundle_state="bundle: not-produced"
+          : > artifacts/summary.md
+          : > artifacts/projection.json
+          store_published=0
+          if [ -n "${SPEC_PATH:-}" ] && [ -f "${SPEC_PATH}" ] && [ -n "${CHECKS_FILE:-}" ]; then
+            node bin/peritia.mjs review packet --repo . --base "${BASE_REV:-HEAD~1}" --head "${HEAD_REV:-HEAD}" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --created-at "${CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" --id "${PACKET_ID:-ci-evidence-packet}" --json --store-publish --store-run-id "${RUN_ID:-ci-run}" > artifacts/packet.json 2> artifacts/packet.err && store_published=1 || status="fail"
+            if [ "$store_published" -eq 1 ]; then
+              if node bin/peritia.mjs evidence export --run "${RUN_ID:-ci-run}" --output artifacts/bundle --project . --json > artifacts/export.json 2> artifacts/export.err; then
+                if (cd artifacts/inspect-workspace && node "$GITHUB_WORKSPACE/bin/peritia.mjs" evidence inspect-bundle "$GITHUB_WORKSPACE/artifacts/bundle" --current "$CURRENT_FILE" --json) > artifacts/inspect.json 2> artifacts/inspect.err; then
+                  bundle_state="bundle: exported-and-inspected"
+                else
+                  status="fail"
+                  detail="inspection failure"
+                fi
+              else
+                status="fail"
+                detail="export failure"
+              fi
+            else
+              status="fail"
+              detail="fresh observation/store publication failure"
+            fi
+          else
+            bundle_state="bundle: not-produced"
+          fi
+          # Render only the sanitized deterministic projection summary/JSON
+          # with explicit current facts; never render raw bundle contents.
+          if [ -n "${CURRENT_FILE:-}" ] && [ -f "${CURRENT_FILE}" ]; then
+            node scripts/evidence-assurance.mjs --project . --current "$CURRENT_FILE" --json > artifacts/projection.json 2> artifacts/projection.err || { status="fail"; detail="projection failure"; }
+            node scripts/evidence-assurance.mjs --project . --current "$CURRENT_FILE" > artifacts/summary.md 2>> artifacts/projection.err || { status="fail"; detail="projection failure"; }
+          else
+            status="fail"
+            detail="projection failure: explicit current facts file was not supplied"
+          fi
+          printf '%s\n' "$bundle_state" >> artifacts/summary.md
+          printf '{"status":"%s","detail":"%s","bundle_state":"%s"}\n' "$status" "$detail" "$bundle_state" > outcomes/evidence_publish.json
+
+      - id: publish_summary
+        name: Sanitized job summary and outcome diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          mkdir -p outcomes artifacts
+          status="pass"
+          if [ -n "${CURRENT_FILE:-}" ] && [ -f "${CURRENT_FILE}" ]; then
+            node scripts/evidence-assurance.mjs --project . --current "$CURRENT_FILE" > artifacts/summary.md 2> artifacts/summary.err
+            projection_exit=$?
+            if [ "$projection_exit" -eq 2 ]; then status="fail"; fi
+          else
+            status="fail"
+          fi
+          {
+            printf '\n## Evidence assurance summary (sanitized projection only)\n\n'
+            if [ -s artifacts/summary.md ]; then
+              cat artifacts/summary.md
+            else
+              printf 'projection summary unavailable; see explicit outcome diagnostics\n'
+            fi
+            printf '\n### Required check/gate outcome\n\n'
+            cat outcomes/required_checks.json 2>/dev/null || printf 'missing outcome\n'
+            printf '\n### Evidence publish outcome\n\n'
+            cat outcomes/evidence_publish.json 2>/dev/null || printf 'missing outcome\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf '{"status":"%s","detail":"sanitized projection and outcome diagnostics written to job summary"}\n' "$status" > outcomes/publish_summary.json
+
+      - id: upload_artifacts
+        name: Upload sanitized summary/projection and leak-guarded bundle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-assurance
+          retention-days: 14
+          # Explicit paths only: sanitized summary/projection plus the
+          # leak-guarded exact-byte bundle when produced. Never whole-workspace
+          # or environment dumps.
+          path: |
+            artifacts/summary.md
+            artifacts/projection.json
+            artifacts/bundle
+
+      - id: upload_outcome_record
+        name: Persist artifact upload step outcome
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          mkdir -p outcomes
+          upload_outcome="${{ steps.upload_artifacts.outcome }}"
+          status="pass"
+          if [ "$upload_outcome" != "success" ]; then status="fail"; fi
+          printf '{"status":"%s","detail":"upload step outcome=%s"}\n' "$status" "$upload_outcome" > outcomes/upload_artifacts.json
+
+      - id: publish_status
+        name: Final deterministic publishing status with distinct diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          check_failed=0
+          publish_failed=0
+          if ! grep -q '"status":"pass"' outcomes/required_checks.json 2>/dev/null; then check_failed=1; fi
+          for outcome in outcomes/evidence_publish.json outcomes/publish_summary.json outcomes/upload_artifacts.json; do
+            if ! grep -q '"status":"pass"' "$outcome" 2>/dev/null; then publish_failed=1; fi
+          done
+          if [ "$check_failed" -eq 1 ]; then
+            printf '\n### Status: required-check/gate failure\n\n' >> "$GITHUB_STEP_SUMMARY"
+            printf 'required-check/gate failure: authorized checks or the enforced review gate did not pass\n'
+          fi
+          if [ "$publish_failed" -eq 1 ]; then
+            printf '\n### Status: projection/export/inspection/upload failure\n\n' >> "$GITHUB_STEP_SUMMARY"
+            printf 'projection/export/inspection/upload failure: evidence publication, projection, export, inspection or artifact upload did not complete\n'
+          fi
+          if [ "$check_failed" -eq 1 ] || [ "$publish_failed" -eq 1 ]; then
+            printf 'publish_status: failing job with distinct diagnostics; no merge authority\n'
+            exit 1
+          fi
+          printf 'publish_status: required checks/gate and evidence publication passed; no merge authority or approval\n'
+          exit 0

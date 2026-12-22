@@ -119,9 +119,15 @@ original provenance, digest domains, assessment-vs-enforced labels, explicit
 omissions/unknowns and exact bytes without silent rehash, refuses existing
 outputs/unsafe paths/secret-like content, exposes no inclusion flag, and
 inspection never extracts, executes, writes, follows untrusted symlinks or
-uplifts trust/current eligibility/approval. `#119` import/archive/CI
-publishing/external consumer remain planned. No PKI, signature authority,
-encryption, sandbox or merge/approval authority is claimed.
+uplifts trust/current eligibility/approval. Deterministic assurance projection
+(`SPEC-0224`: pure `src/capabilities/evidence/assurance-projection.ts` over the
+existing pending/context results plus read-only `scripts/evidence-assurance.mjs`)
+and a documented bounded GitHub Actions publishing exemplar
+(`docs/guides/examples/evidence-publishing.yml`, not a live workflow) are
+implemented without a new `peritia` CLI verb/option, storage, schema or trust
+uplift. `#119` import/archive/external consumer remain planned. No PKI,
+signature authority, encryption, sandbox or merge/approval authority is
+claimed.
 
 ## Shape and identity
 
@@ -332,13 +338,15 @@ evidence schema.
   shared interface only where available and preserve standalone/manual paths;
   independent reviewer re-observation/verification/re-running remains
   required.
-- **Portable bundle status:** export and read-only inspection
-  (`SPEC-0223`, #119 first slice) are implemented as described above; import,
-  archive/zip/tar formats, deterministic assurance projection/CI publishing and
-  external consumer integration (`#119` follow-ups/TASK-250/TASK-251) remain
-  planned/queued. Eval-lab/historical `runs/`, frozen fixtures, activation,
-  bootstrap and authored knowledge are not migrated. Real external consumer
-  outcomes and Linux/Windows behavior remain unverified.
+- **Portable bundle and projection status:** export and read-only inspection
+  (`SPEC-0223`, #119 first slice) are implemented as described above;
+  deterministic read-only assurance projection and the documented bounded CI
+  publishing exemplar (`SPEC-0224`, #119 EV3 follow-up) are implemented as
+  described below; import, archive/zip/tar formats and external consumer
+  integration (`#119` follow-ups/TASK-251) remain planned/queued. Eval-lab/
+  historical `runs/`, frozen fixtures, activation, bootstrap and authored
+  knowledge are not migrated. Real external consumer outcomes, a live CI run
+  and Linux/Windows behavior remain unverified.
 
 ## Portable evidence bundle (actual, `SPEC-0223` / #119 first slice)
 
@@ -410,10 +418,75 @@ effect adapter in `src/adapters/evidence/bundle-io.ts` (composed by
   copying or structural validity never authenticates content. No
   import/import authority, archive/zip/tar format, signing/PKI/encryption,
   secure erase, sandbox, DLP guarantee, automatic GC, hosted service or
-  deterministic CI publishing/external consumer claim is made in this slice;
-  `TASK-250`/`TASK-251` and `#119` EV3 remain queued. Observed model-free
+  external consumer claim is made in this slice; `TASK-251` and `#119` EV3
+  remain queued. The deterministic assurance projection and bounded CI
+  publishing exemplar (`SPEC-0224`) are documented below; observed model-free
   commands/results/costs/latency and limits are recorded in
-  [`docs/evals/evidence-bundle.md`](../../docs/evals/evidence-bundle.md).
+  [`docs/evals/evidence-bundle.md`](../../docs/evals/evidence-bundle.md) and
+  [`docs/evals/evidence-assurance.md`](../../docs/evals/evidence-assurance.md).
+
+## Deterministic assurance projection and CI publishing exemplar (actual, `SPEC-0224` / #119 EV3 follow-up)
+
+`SPEC-0224` adds a compact deterministic projection over the existing read-only
+`#118` query results and a documented GitHub Actions publishing example. It
+adds no `peritia` CLI verb, option, alias or frozen contract change (ADR-0015),
+no store/schema/dependency and no approval, current eligibility, enforced gate
+allow or merge authority.
+
+- **Pure module and composition:** `src/capabilities/evidence/assurance-projection.ts`
+  is strict TypeScript and effect-free (no filesystem, process, git, network,
+  clock, randomness, model or dependency); it reuses the existing
+  `evidence/context` result shapes and untrusted-text sanitization/Markdown
+  escaping helpers without duplicating validation, eligibility, lineage,
+  assessment or receipt logic. `scripts/lib/evidence-assurance.mjs` composes
+  the existing read-only `queryEvidence` pending and context queries with the
+  same explicit-current file validation, project-root resolution and filters;
+  `scripts/evidence-assurance.mjs` is the thin CLI. It never initializes or
+  writes `.peritia`, caches, executes checks, observes git/collector/checks
+  implicitly, or calls a model/network. The context query is requested with
+  its maximum source cap so `--max-bytes` truncation is owned by the
+  projection.
+- **Contract:** `node scripts/evidence-assurance.mjs [--project <dir>] [--current <file>] [--run <id>] [--spec <id>] [--task <id>] [--obligation <id>] [--predicate <id>] [--max-bytes <n>] [--json] [--help]`.
+  JSON schema id `peritia/evidence-assurance-projection/1`, contract `1.0.0`,
+  `query_only: true`, explicit assessment-only authorization and
+  assessment-vs-enforced/merge-authority boundary text, `enforce_eligible:
+  false`, current states/facts, store/filters, merged deduplicated/sorted
+  pending+context findings and diagnostics, all visible obligations (with an
+  explicit `pending_obligations` subset), required predicates, verified
+  records, exceptions, counts, required unknowns, next steps, notes/rationale/
+  exclusions, untrusted-data notice and projection-owned truncation/cap
+  metadata. Every existing `#118` state is exposed explicitly; there is no
+  aggregate score, pass rate, overall green/approved flag or approval/merge
+  permission. Markdown is stably ordered and quotes/escapes untrusted artifact
+  text; raw logs, transcripts, source contents, secrets/credentials and
+  absolute local paths are not emitted. Required unknowns are preserved under
+  truncation and omitted refs/cap-exceeded states are explicit (`--max-bytes`
+  default `8192`, positive integer up to the existing context cap).
+- **Exit semantics:** `0` when the merged findings list is empty (explicit
+  unknown/stale/pending/omitted states are data); `1` when non-empty, including
+  `missing_obligations` for a present empty store with no obligations/required
+  checks (projection still emitted with explicit unknowns); `2` usage/read/
+  parse error with no partial projection. No exit is approval, eligibility or
+  an enforced gate allow.
+- **CI exemplar and limits:** [`docs/guides/examples/evidence-publishing.yml`](../../docs/guides/examples/evidence-publishing.yml)
+  is documented from [`docs/guides/evidence-lifecycle.md`](../../docs/guides/evidence-lifecycle.md)
+  and is not a live workflow: fresh independent checkout, top-level
+  `permissions: contents: read`, full-SHA pinned actions, no
+  `pull_request_target`, no repository secrets, no write permissions, no
+  automatic PR comments, no model invocation and no extra egress. It preserves
+  concrete observable step ids/outcomes (`required_checks`, `evidence_publish`,
+  `publish_summary`, `upload_artifacts`, `publish_status`) with `if: always()`
+  failure observation and persisted job-local outcome files; required checks
+  and the existing enforced review gate use actual exits, fresh job-local
+  evidence is published/exported/inspected from a separate workspace or
+  explicitly reported as `bundle: not-produced`, and required-check/gate
+  failure is distinguished from projection/export/inspection/upload failure
+  without masking either. Only sanitized projection/summary output is rendered
+  to the job summary/uploaded; the exported bundle is a leak-guarded exact-byte
+  copy whose untrusted content remains untrusted (best-effort redaction, not a
+  DLP guarantee). GitHub artifact retention is finite, the job summary is not
+  a durable audit store, a fresh job-local store is ephemeral unless uploaded,
+  and no merge authority or live CI/retention enforcement claim is made.
 
 ## Legacy advisory limits and relevance
 

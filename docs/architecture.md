@@ -3,8 +3,11 @@
 Status: normative for code organization in this repository, recorded by
 `SPEC-0152` for `V2.12.0` (#90 ARCH1), extended by
 [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) for the narrow pure
-kernel and by `SPEC-0223`/`ADR-0015` for the additive portable evidence bundle
-contract and mixed read-only plus explicit-export evidence family. [`docs/pipeline.md`](pipeline.md) remains
+kernel, by `SPEC-0223`/`ADR-0015` for the additive portable evidence bundle
+contract and mixed read-only plus explicit-export evidence family, and by
+`SPEC-0224` for the pure deterministic assurance projection module plus
+read-only runtime script and documented bounded CI publishing exemplar (no new
+`peritia` CLI verb/option or contract version). [`docs/pipeline.md`](pipeline.md) remains
 the process policy; [`docs/decisions/`](decisions/README.md) remains the record
 of accepted decisions; `AGENTS.md` is the routing contract. This document says
 where code belongs, which direction dependencies may point and where purity and
@@ -86,8 +89,9 @@ shipped baseline; dashed arrows are known legacy debt to remove in bounded
 migrations or the ADR-0007/ADR-0008 proposed direction, not a pattern to copy.
 Implemented strict-TS pure capability modules live under `src/capabilities/`
 (including the eight pure `src/capabilities/evidence/context/*` modules
-re-exported by the `evidence/context.ts` compatibility barrel and the pure
-`evidence/bundle.ts` 1.0.0 manifest/validation/projection) and explicit effect
+re-exported by the `evidence/context.ts` compatibility barrel, the pure
+`evidence/bundle.ts` 1.0.0 manifest/validation/projection and the pure
+deterministic `evidence/assurance-projection.ts`) and explicit effect
 adapters under `src/adapters/activation/` and `src/adapters/evidence/` (including
 the bounded `bundle-io.ts` export/inspection adapter); legacy
 `scripts/lib/*.mjs` paths remain compatibility facades or legacy modules. The
@@ -110,7 +114,7 @@ flowchart LR
         LegacyScripts["Legacy entry wrappers scripts/*.mjs<br/>CLIs and compatibility entry points"]
         TypedCli["Typed CLI registry/handlers src/cli/*.ts<br/>main, registry, errors, evidence-registry<br/>commands/{capabilities,evidence}<br/>Commander capability list|show|doctor + mixed evidence family (read-only queries/inspect-bundle; explicit export)"]
         Commander["Runtime dependency commander@15.1.0<br/>MIT; imported only by src/cli/main.ts and errors.ts"]
-        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,bundle,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
+        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>evidence/{contract,eligibility,review-gate,implementation-receipt,store,context,bundle,assurance-projection,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}"]
         LegacyLib["Legacy library and compatibility facades scripts/lib/*.mjs<br/>re-exports, legacy pure domain and effect composition"]
         AdaptersAct["Explicit effect adapters src/adapters/activation/*.ts<br/>executor, filesystem, lock, observation, recovery, state-store"]
         AdaptersEv["Explicit effect adapters src/adapters/evidence/*.ts<br/>git-observation (only child_process), filesystem-io, store-io, bundle-io"]
@@ -160,7 +164,11 @@ layer, behavior, authority or effect. `src/capabilities/evidence/bundle.ts`
 `src/adapters/evidence/bundle-io.ts` (bounded export/inspection effects behind
 `scripts/lib/evidence-bundle.mjs` and thin `scripts/evidence-bundle.mjs`) add
 the portable evidence bundle slice without a new layer, dependency, store or
-authority. `src/cli/` holds the two Commander-owned families (`capability` and
+authority. `SPEC-0224` adds the pure `src/capabilities/evidence/assurance-projection.ts`,
+read-only composition `scripts/lib/evidence-assurance.mjs` and thin
+`scripts/evidence-assurance.mjs` (no `peritia` CLI verb/option) plus the
+documented bounded CI publishing exemplar (`docs/guides/examples/evidence-publishing.yml`)
+without a new layer, dependency, store or authority. `src/cli/` holds the two Commander-owned families (`capability` and
 the mixed read-only/explicit-write `evidence` family) under shared
 `main.ts`/`errors.ts` wiring; no other family uses Commander.
 
@@ -177,9 +185,11 @@ section creates no policy, schema or authority. The #121 analysis recorded the
 V2.29.0 typed extractions as proposed at commit `14c1cf4`; the bounded slices
 `SPEC-0199`, `SPEC-0200`, `SPEC-0201` and `SPEC-0202` delivered them, and
 `SPEC-0223` delivers the bounded `#119` portable export/read-only inspection
-slice (`bundle.ts`/`bundle-io.ts` + 1.0.0 manifest), so this D4 labels those
-implemented modules actual and keeps only still-undelivered items (such as
-`#119` import/archive/CI publishing/external consumer and `#70` native host
+slice (`bundle.ts`/`bundle-io.ts` + 1.0.0 manifest), and `SPEC-0224` delivers
+the deterministic read-only assurance projection (`assurance-projection.ts` +
+read-only script) and documented bounded CI publishing exemplar, so this D4
+labels those implemented modules actual and keeps only still-undelivered items
+(such as `#119` import/archive/external consumer and `#70` native host
 adapters) as proposed/not shipped. The canonical source of D4 is this Mermaid
 block in this document; the domain analysis remains the source reference and
 accessible rationale, not a second diagram source.
@@ -200,6 +210,7 @@ flowchart LR
         EvidenceStore["Project-local evidence store contract and effect adapter<br/>src/capabilities/evidence/store.ts and src/adapters/evidence/store-io.ts<br/>.peritia/evidence opt-in; filesystem authoritative"]
         EvidenceQuery["Read-only evidence queries and context<br/>src/capabilities/evidence/context.ts and scripts/lib/evidence-context.mjs<br/>query_only; never approval"]
         EvidenceBundle["Portable evidence bundle export and read-only inspection (SPEC-0223 actual)<br/>src/capabilities/evidence/bundle.ts and src/adapters/evidence/bundle-io.ts<br/>1.0.0 manifest; explicit export, no overwrite; no rehash/trust uplift"]
+        EvidenceAssurance["Deterministic assurance projection and CI publishing exemplar (SPEC-0224 actual)<br/>src/capabilities/evidence/assurance-projection.ts and scripts/evidence-assurance.mjs<br/>query_only; no score/green/approval; documented bounded example, not a live workflow"]
     end
     subgraph Assurance["Assurance context (analytical heading; several surfaces)"]
         AssuranceGates["Review and implementation assessment/closeout<br/>src/capabilities/evidence/review-gate.ts and implementation-receipt.ts"]
@@ -251,10 +262,13 @@ context holds the pure `EvidenceReceipt` contract/eligibility/provenance
 (`src/capabilities/evidence/contract.ts`, `eligibility.ts`), the project-local
 store contract and adapter (`store.ts`, `src/adapters/evidence/store-io.ts`,
 `.peritia/evidence` opt-in, filesystem authoritative), the read-only query
-layer (`context.ts`, `evidence-context.mjs`) and the SPEC-0223 portable bundle
+layer (`context.ts`, `evidence-context.mjs`), the SPEC-0223 portable bundle
 contract/adapter (`bundle.ts`, `bundle-io.ts`) for explicit allowlisted export
-and strictly read-only inspection; structural, copied or stored validity never
-grants trust, current-subject match or authority, and query/inspection output
+and strictly read-only inspection and the SPEC-0224 deterministic assurance
+projection/read-only script (`assurance-projection.ts`,
+`scripts/evidence-assurance.mjs`) plus documented bounded CI publishing
+exemplar; structural, copied or stored validity never
+grants trust, current-subject match or authority, and query/inspection/projection output
 is assessment data only. The Assurance context is several existing surfaces, not
 one module: pure review/implementation assessment/closeout and read-only
 docs/claims/catalog/citation checks; they return findings or gate decisions and
@@ -268,7 +282,7 @@ not an evidence store). Caller-supplied authority/current facts/approval are
 explicit separate inputs to verification, assurance, activation and store
 effects; they are never inferred from packets, fixtures, stored artifacts or
 persistence. The only proposed/not-shipped items shown are the `#119` follow-up
-import/archive/CI publishing/external consumer slice and `#70` native host
+import/archive/external consumer slice and `#70` native host
 adapters, drawn dashed and carrying no approval.
 
 ## Actual dependency view (D8)
@@ -280,15 +294,20 @@ the SPEC-0223 portable evidence bundle export/inspect slice, using
 `.dependency-cruiser.mjs`, `tsconfig.json`; Node `v24.22.3`). This is a
 hand-maintained collapsed view, not generated output: the reproducible command
 `npm run --silent boundaries` (`depcruise --config .dependency-cruiser.mjs src
-scripts bin skills/*/scripts`) reported **179 modules, 582 dependencies cruised,
-0 violations** and the `no-circular` rule passed. Those 179 modules are 170
-repository modules (1 kernel, 33 capabilities, 10 adapters, 6 CLI, 1 `bin`, 51
-top-level scripts, 37 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node
+scripts bin skills/*/scripts`) reported **182 modules, 587 dependencies cruised,
+0 violations** and the `no-circular` rule passed. Those 182 modules are 173
+repository modules (1 kernel, 34 capabilities, 10 adapters, 6 CLI, 1 `bin`, 52
+top-level scripts, 38 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node
 built-ins and 1 `commander` module. The SPEC-0223 slice adds the pure
 `src/capabilities/evidence/bundle.ts`, the bounded adapter
 `src/adapters/evidence/bundle-io.ts`, the composition
 `scripts/lib/evidence-bundle.mjs` and the thin `scripts/evidence-bundle.mjs`
-entry point without adding a dependency, layer or boundary violation. Solid
+entry point without adding a dependency, layer or boundary violation; the
+SPEC-0224 slice adds the pure
+`src/capabilities/evidence/assurance-projection.ts`, the read-only composition
+`scripts/lib/evidence-assurance.mjs` and the thin
+`scripts/evidence-assurance.mjs` entry point (no new `peritia` verb) without a
+dependency, layer or boundary violation. Solid
 arrows are observed import/dispatch direction; dashed arrows are the four
 allowlisted debt edges or the proposed remaining-migration direction.
 Regeneration/update rule: when the import graph
@@ -299,14 +318,14 @@ registry row, and update the collapsed nodes/edges in the same bounded change.
 ```mermaid
 %% diagram-id: D8
 flowchart LR
-    subgraph Observed["Observed current baseline at base 08e0e44 with SPEC-0209 + SPEC-0223<br/>179 modules, 582 dependencies cruised, 0 violations, 0 cycles"]
+    subgraph Observed["Observed current baseline at base 08e0e44 with SPEC-0209 + SPEC-0223 + SPEC-0224<br/>182 modules, 587 dependencies cruised, 0 violations, 0 cycles"]
         D8Bin["bin/peritia.mjs (1)"]
         D8Cli["src/cli/** (6 TS)<br/>commander confined here"]
         D8Kernel["src/kernel/** (1 TS)<br/>imports no internal module"]
-        D8Caps["src/capabilities/** (33 TS)<br/>evidence (incl. context/* and bundle), exploration, profiles; node:crypto only"]
+        D8Caps["src/capabilities/** (34 TS)<br/>evidence (incl. context/*, bundle, assurance-projection), exploration, profiles; node:crypto only"]
         D8Adapters["src/adapters/** (10 TS)<br/>activation/* and evidence/* (incl. bundle-io)"]
-        D8Scripts["scripts/*.mjs (51 entry CLIs/wrappers)"]
-        D8Lib["scripts/lib/*.mjs (37)<br/>legacy pure modules and compatibility facades"]
+        D8Scripts["scripts/*.mjs (52 entry CLIs/wrappers)"]
+        D8Lib["scripts/lib/*.mjs (38)<br/>legacy pure modules and compatibility facades"]
         D8Lab["scripts/lib/evals/*.mjs (24)<br/>isolated eval lab"]
         D8Skills["skills/*/scripts/* (7 .mjs cruised)<br/>portable skill-local helpers"]
         D8Debt["Known debt edges (4 across 3 modules)<br/>eval-economics to evals/cache and evals/runcheck<br/>review-enforcement-e3 to evals/verdict<br/>implementation-receipt to bootstrap-operational"]
@@ -334,7 +353,7 @@ flowchart LR
     D8Lib -.->|"proposed bounded migration only"| D8Proposed
 ```
 
-Accessible text equivalent: the observed baseline has 179 modules and 582
+Accessible text equivalent: the observed baseline has 182 modules and 587
 dependencies with no violations or cycles: `bin/peritia.mjs` lazily imports
 `src/cli/**` (one edge) and statically spawns `scripts/*.mjs` entry wrappers
 (dispatch, not an import); `src/cli/**` imports `commander@15.1.0` twice and is
@@ -345,11 +364,13 @@ the explicit adapter groups import pure capabilities (23), adapters (16) and the
 kernel parser (1); `src/capabilities/**` imports the kernel parser (1), sibling
 capabilities and only `node:crypto` as a built-in; the kernel imports no
 internal module; the eval lab imports the kernel parser (1) and never the
-reverse. The SPEC-0209 migration left six `src/cli` modules and the SPEC-0223
+reverse. The SPEC-0209 migration left six `src/cli` modules, the SPEC-0223
 slice adds `src/capabilities/evidence/bundle.ts`,
 `src/adapters/evidence/bundle-io.ts`, `scripts/lib/evidence-bundle.mjs` and
-`scripts/evidence-bundle.mjs` with no new dependency, cross-layer exception or
-cycle. Known allowlisted debt is exactly four edges:
+`scripts/evidence-bundle.mjs`, and the SPEC-0224 slice adds
+`src/capabilities/evidence/assurance-projection.ts`,
+`scripts/lib/evidence-assurance.mjs` and `scripts/evidence-assurance.mjs` with
+no new dependency, cross-layer exception or cycle. Known allowlisted debt is exactly four edges:
 `scripts/lib/eval-economics.mjs` -> `evals/cache.mjs` and `evals/runcheck.mjs`,
 `scripts/lib/review-enforcement-e3.mjs` -> `evals/verdict.mjs`, and
 `scripts/lib/implementation-receipt.mjs` ->

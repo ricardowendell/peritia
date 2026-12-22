@@ -1,7 +1,7 @@
 ---
 id: SPEC-0224
 title: Deterministic assurance projection and bounded CI publishing exemplar
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.32.0
@@ -509,3 +509,105 @@ None
   malicious/secret fixtures, simulated upload/publish failure versus required-
   check/gate failure; archive/boundary/type/lint/security/docs/evidence/spec
   gates.
+
+## Results
+
+Implemented the complete declared SPEC-0224 slice within the declared files
+(no new `peritia` CLI verb/option/alias/help entry, no contract-version or
+frozen fixture/digest change, no storage/schema dependency/trust uplift/merge
+authority, no actual `.github/workflows` change and no model/paid draw):
+
+- Pure projection/composition/script: strict-TS effect-free
+  `src/capabilities/evidence/assurance-projection.ts` (schema
+  `peritia/evidence-assurance-projection/1`, contract `1.0.0`, deterministic
+  JSON key/section order, reused evidence-context shapes and sanitization/
+  Markdown escaping helpers, merged deduplicated/sorted pending+context
+  findings/diagnostics, all visible obligations plus `pending_obligations`,
+  required predicates, verified/exceptions/counts/unknowns, explicit all-state
+  mapping with no score/pass-rate/green/approved aggregate, projection-owned
+  `--max-bytes` truncation with required-unknown preservation and explicit
+  omitted/cap metadata), read-only `scripts/lib/evidence-assurance.mjs`
+  (reuses `queryEvidence` pending/context with the same explicit-current/root/
+  filter/error behavior and requests the context maximum source cap so the
+  projection owns truncation) and thin `scripts/evidence-assurance.mjs` with
+  exact flags/help/exits (0 empty merged findings, 1 non-empty including
+  present-empty-store `missing_obligations` with emitted projection, 2 usage/
+  read/parse error with no partial projection).
+- CI exemplar and tests: `docs/guides/examples/evidence-publishing.yml`
+  (fresh independent checkout, top-level `permissions: contents: read`,
+  full-SHA pinned checkout/setup-node/upload-artifact, Node 24,
+  `fetch-depth: 0`, `persist-credentials: false`, no `pull_request_target`/
+  secrets/write permissions/PR comments/model calls/extra egress/private pdlc
+  dependency; concrete `required_checks`, `evidence_publish`,
+  `publish_summary`, `upload_artifacts`/`upload_outcome_record` and
+  `publish_status` steps with `if: always()`, persisted job-local outcome
+  files, fresh job-local `review packet --store-publish`/`evidence export`/
+  `inspect-bundle --current` or explicit `bundle: not-produced`, sanitized
+  projection summary, explicit `retention-days`, explicit sanitized/bundle
+  upload paths and distinct required-check/gate versus projection/export/
+  inspection/upload failure diagnostics); model-free dogfood/negative suite
+  `scripts/lib/evidence-assurance.test.mjs` covering determinism, exact mapping,
+  merged findings/exit semantics, all explicit states/no aggregate hiding,
+  projection-owned truncation/envelope-only for JSON+Markdown, untrusted
+  Markdown/secret/absolute-path sanitization, read-only snapshots, usage/help/
+  limit/malformed-current exits, actual public CLI gate/evidence exits,
+  separate-workspace bundle export/inspect round-trip and tamper/unsupported/
+  stale failures, CI exemplar static properties and injected pipeline failure
+  separation.
+- Archive/docs closure: release archive runtime script/library/required-file
+  allowlist and rationale plus mechanical baseline test counts/hashes updated
+  for the new script/module/typed file; updated
+  `contracts/evidence/README.md`, `docs/cli.md`,
+  `docs/guides/evidence-lifecycle.md`, `docs/guides/release-archive.md`,
+  `docs/security/threat-model.md` (R-09 and explicit projection/CI controls and
+  residual risks), `docs/architecture.md`, `docs/diagrams/README.md`,
+  `docs/analysis/evidence/discovery-and-handover.md`,
+  `docs/analysis/evidence/lifecycle-inventory.md`,
+  `docs/analysis/evidence/domain-context-map.md` current `#119` status lines
+  (historical evidence preserved), and created
+  `docs/evals/evidence-assurance.md` with exact model-free commands/results,
+  output sizes, measured inference-free latency, positive/injected-failure
+  observations, exemplar static dogfood results, #116-style context/limits and
+  observed-vs-unobserved residual trust boundary; `docs/README.md` and
+  milestone status remain separate closure bookkeeping.
+
+Verification (exact observed commands/results on this commit tree, macOS arm64
+Darwin 27.2.0, Apple M4 Max 14 logical CPUs, 36864 MiB memory, Node v24.22.3,
+Git 2.56.1, TypeScript 7.0.2, isolated temp fixtures, model-free/$0):
+
+- `node --test scripts/lib/evidence-assurance.test.mjs` -> exit 0, 12 tests,
+  12 pass, 0 fail.
+- `node --test scripts/lib/release-archive.test.mjs` -> exit 0, 16 tests, 16
+  pass, 0 fail.
+- `node --test scripts/lib/evidence-contract-typed.test.mjs
+  scripts/lib/assurance-domain-typed.test.mjs
+  scripts/lib/typescript-migration-rules.test.mjs` -> exit 0, 27 tests, 27
+  pass, 0 fail (mechanical frozen-hash/count baseline updates for changed
+  docs and new typed/script files only).
+- `npx tsc --noEmit` -> exit 0 (TypeScript: No errors found).
+- `npm run --silent lint:code` -> exit 0 (85 baseline findings, 0 new, 0 stale).
+- `npm run --silent boundaries` -> exit 0 (182 modules, 587 dependencies, 0
+  violations).
+- `npm run --silent security:deps` -> exit 0 (1 runtime package, 296 dev-only,
+  1 install-script entry; 0 errors).
+- `node scripts/check-docs-assurance.mjs` -> exit 0 (7 documents, 2 SVG
+  diagrams, 7 Mermaid blocks, 0 errors/warnings).
+- `node scripts/check-catalog.mjs` -> exit 0 (20 checks, 4 profiles, 8
+  intentional differences, 0 errors/warnings).
+- `node scripts/check-evidence.mjs` -> exit 0 (6 documents, 0 errors/warnings).
+- `node scripts/validate-skills.mjs --root skills` -> exit 0 (18 SKILL.md, all
+  clear).
+- `npm run --silent selftest` -> exit 0 (observed 799 lib tests, 90 bootstrap
+  tests, 7 rust-luminary tests, 4 staleness tests and 11 typed tests all
+  pass/0 fail, sensor parity 2/2 fixtures; the one unrelated activation lock
+  concurrency flake observed on an earlier run passed on isolated rerun and the
+  final full selftest run).
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0224-deterministic-assurance-projection-and-ci-publishing-exemplar.md --base HEAD~1`
+  -> exit 0 (`contract holds`; run on the committed declared-file diff).
+
+Limits: no live GitHub Actions run, retention enforcement, provider
+authentication, external consumer (`TASK-251`)/Radar V35 coverage, Linux/
+Windows behavior, signing/PKI/encryption/sandbox/DLP guarantee, trust uplift,
+approval/eligibility or merge authority is claimed; exported bundle files
+remain leak-guarded exact-byte copies with untrusted content and best-effort
+redaction is not DLP; `#119` EV3 remains open.
