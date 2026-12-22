@@ -405,6 +405,7 @@ test("projection is deterministic, schema-tagged, query-only and maps all existi
     assert.equal(mapped.predicate, "lint")
     assert.equal(mapped.receipt_ref, "evidence:run:run-1/receipt/receipt-review-001")
     assert.equal(mapped.observation.state, "pass")
+    assert.equal(mapped.observation.receipt.ref, "evidence:run:run-1/receipt/receipt-review-001")
     assert.equal(mapped.binding.predicate, "lint")
     assert.equal(mapped.assessment_eligible, true)
     assert.equal(mapped.enforce_eligible, false)
@@ -439,6 +440,7 @@ test("projection is deterministic, schema-tagged, query-only and maps all existi
     assert.match(md1.stdout, /## Current facts/)
     assert.match(md1.stdout, /obligation:AC-1/)
     assert.match(md1.stdout, /state: pass/)
+    assert.match(md1.stdout, /receipt_ref: evidence:run:run-1\/receipt\/receipt-review-001/)
     assert.match(md1.stdout, /required-check:lint/)
     assert.match(md1.stdout, /## Required unknowns/)
     assert.match(md1.stdout, /## Budget/)
@@ -1237,6 +1239,27 @@ test("CI exemplar has pinned actions, minimal read-only permissions, no secrets/
   assert.match(requiredChecks, /actual/i)
   assert.doesNotMatch(requiredChecks, /continue-on-error/)
   assert.doesNotMatch(requiredChecks, /--receipt\b/)
+  assert.doesNotMatch(yaml, /scripts\/check-required\.mjs/)
+  assert.match(requiredChecks, /npm run --silent selftest/)
+  assert.match(requiredChecks, /review packet/)
+  assert.match(requiredChecks, /--packet artifacts\/required-packet\.json/)
+  for (const requiredArg of [
+    "--findings",
+    "--verdict",
+    "--repo",
+    "--base",
+    "--head",
+    "--spec",
+    "--checks",
+  ]) {
+    assert.match(requiredChecks, new RegExp(requiredArg), `gate requires ${requiredArg}`)
+  }
+  assert.ok(requiredChecks.includes('[ ! -f "$FINDINGS_FILE" ]'))
+  assert.ok(requiredChecks.includes('[ ! -f "$VERDICT_FILE" ]'))
+  assert.ok(requiredChecks.includes('[ ! -f "$CHECKS_FILE" ]'))
+  assert.ok(requiredChecks.includes('[ ! -f "$SPEC_PATH" ]'))
+  assert.match(requiredChecks, /required-packet-result\.json/)
+  assert.match(requiredChecks, /required-packet\.json/)
 
   for (const [name, block] of [
     ["evidence_publish", evidencePublish],
@@ -1253,16 +1276,29 @@ test("CI exemplar has pinned actions, minimal read-only permissions, no secrets/
   assert.match(evidencePublish, /bundle: not-produced/)
   assert.match(evidencePublish, /evidence export/)
   assert.match(evidencePublish, /inspect-bundle/)
-  assert.match(evidencePublish, /--current/)
+  assert.match(evidencePublish, /--current "\$current_abs"/)
+  assert.ok(evidencePublish.includes('${CURRENT_FILE#/}'))
+  assert.doesNotMatch(evidencePublish, /inspect-bundle[^\n]*--current "\$CURRENT_FILE"/)
   assert.match(evidencePublish, /scripts\/evidence-assurance\.mjs/)
   assert.match(evidencePublish, /outcomes\/evidence_publish/)
   assert.match(evidencePublish, /fresh/i)
   assert.doesNotMatch(evidencePublish, /continue-on-error/)
+  assert.match(evidencePublish, /projection_exit/)
+  assert.match(evidencePublish, /\[ "\$projection_exit" -eq 2 \]/)
+  assert.match(evidencePublish, /\[ "\$markdown_exit" -eq 2 \]/)
+  assert.doesNotMatch(evidencePublish, /evidence-assurance\.mjs[^\n]*\|\|/)
+  assert.match(evidencePublish, /bundle-state\.txt/)
 
   assert.match(publishSummary, /GITHUB_STEP_SUMMARY/)
   assert.match(publishSummary, /evidence-assurance\.mjs/)
   assert.match(publishSummary, /outcomes\/required_checks/)
   assert.match(publishSummary, /outcomes\/evidence_publish/)
+  assert.match(publishSummary, /current_abs/)
+  assert.ok(publishSummary.includes('${CURRENT_FILE#/}'))
+  assert.match(publishSummary, /--current "\$current_abs"/)
+  assert.match(publishSummary, /\[ "\$projection_exit" -eq 2 \]/)
+  assert.match(publishSummary, /bundle-state\.txt/)
+  assert.match(publishSummary, /bundle: not-produced/)
 
   assert.match(uploadArtifacts, /retention-days:\s*\d+/)
   assert.match(uploadArtifacts, /sanitized|summary/)
@@ -1295,6 +1331,24 @@ test("CI exemplar has pinned actions, minimal read-only permissions, no secrets/
   assert.match(docsText, /upload failure never/i)
   assert.match(docsText, /no merge authority|never (?:an )?approval|merge authority/i)
   assert.match(lifecycle, /examples\/evidence-publishing\.yml/)
+  for (const inputName of [
+    "BASE_REV",
+    "HEAD_REV",
+    "SPEC_PATH",
+    "CHECKS_FILE",
+    "FINDINGS_FILE",
+    "VERDICT_FILE",
+    "CURRENT_FILE",
+    "RUN_ID",
+    "PACKET_ID",
+    "CREATED_AT",
+    "TRUSTED_PRODUCER",
+    "SEMANTIC_AUTHORITY_FILE",
+  ]) {
+    assert.ok(lifecycle.includes(inputName), `guide documents caller input ${inputName}`)
+  }
+  assert.match(lifecycle, /absolute path before any `cd`/)
+  assert.doesNotMatch(`${yaml}\n${lifecycle}`, /scripts\/check-required\.mjs/)
   assert.match(yaml, /best-effort/i)
   assert.match(yaml, /not (?:a )?DLP/i)
   assert.match(yaml, /leak-guarded/i)
@@ -1417,7 +1471,7 @@ test("equivalent isolated pipeline separates required-check/gate failure from pr
     const malformedCurrent = join(base, "malformed-current.json")
     writeFileSync(malformedCurrent, "{")
 
-    const runPipeline = ({ inputs, currentFile, simulate }) => {
+    const runPipeline = ({ inputs, currentFile, simulate, projectionExtra = [] }) => {
       pipelineSequence += 1
       const work = join(base, `pipeline-${pipelineSequence}`)
       mkdirSync(join(work, "outcomes"), { recursive: true })
@@ -1464,7 +1518,7 @@ test("equivalent isolated pipeline separates required-check/gate failure from pr
       let publishDetail = ""
       const projection = runNode(
         SCRIPT,
-        ["--project", evidenceProject, "--current", currentFile, "--json"],
+        ["--project", evidenceProject, "--current", currentFile, ...projectionExtra, "--json"],
         { env, cwd: work },
       )
       let projectionText = ""
@@ -1577,6 +1631,8 @@ test("equivalent isolated pipeline separates required-check/gate failure from pr
         requiredStatus: checkOutcome.status,
         publishStatus: publishOutcome.status,
         uploadStatus: uploadOutcome.status,
+        projectionStatus: projection.status,
+        projectionRetained: projectionText.length > 0,
         exit: diagnostics.length > 0 ? 1 : 0,
         diagnostics,
       }
@@ -1588,6 +1644,21 @@ test("equivalent isolated pipeline separates required-check/gate failure from pr
     assert.equal(passAll.uploadStatus, "pass")
     assert.equal(passAll.exit, 0)
     assert.deepEqual(passAll.diagnostics, [])
+
+    // Explicit findings exit 1 from the projection is data (output retained),
+    // not a projection failure; only exit 2 fails the publish outcome.
+    const projectionFindings = runPipeline({
+      inputs: passInputs,
+      currentFile: goodCurrent,
+      projectionExtra: ["--run", "missing-run"],
+    })
+    assert.equal(projectionFindings.projectionStatus, 1)
+    assert.equal(projectionFindings.projectionRetained, true)
+    assert.equal(projectionFindings.requiredStatus, "pass")
+    assert.equal(projectionFindings.publishStatus, "pass")
+    assert.equal(projectionFindings.uploadStatus, "pass")
+    assert.equal(projectionFindings.exit, 0)
+    assert.deepEqual(projectionFindings.diagnostics, [])
 
     const checkFailed = runPipeline({ inputs: failInputs, currentFile: goodCurrent })
     assert.equal(checkFailed.requiredStatus, "fail")

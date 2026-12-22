@@ -277,11 +277,31 @@ node scripts/evidence-assurance.mjs --project <dir> --current <file> [--json]
   automatic PR comments, no model invocation, no private pipeline dependency
   and no additional egress beyond pinned actions and authorized project checks.
   Step ids/outcomes are concrete: `required_checks` runs the project's
-  authorized checks and the existing enforced review gate with actual exits
-  (never trusting worker receipts or projected summaries);
+  authorized checks (replace the documented repository command with the
+  project's required-check command) and the existing enforced review gate with
+  actual exits (never trusting worker receipts or projected summaries);
   `evidence_publish`, `publish_summary`, `upload_artifacts` and
   `publish_status` are wired with `if: always()` so failure observation cannot
   be skipped.
+- **Caller configuration (exemplar inputs):** the consuming project supplies
+  caller-owned values in the job environment; the example validates file
+  inputs before invoking the enforced gate:
+  - required: `BASE_REV`, `HEAD_REV`, `SPEC_PATH`, `CHECKS_FILE` (caller-observed
+    check descriptors), `FINDINGS_FILE`, `VERDICT_FILE`, `CURRENT_FILE`
+    (explicit current facts) and `RUN_ID` (fresh job-local run id);
+  - optional: `PACKET_ID`, `CREATED_AT`, `TRUSTED_PRODUCER` (default
+    `review-collector@1.0.0`) and `SEMANTIC_AUTHORITY_FILE` (caller authority
+    file; validated when supplied).
+  `SPEC_PATH`, `CHECKS_FILE`, `FINDINGS_FILE`, `VERDICT_FILE` and any supplied
+  `SEMANTIC_AUTHORITY_FILE` must be readable regular files before the gate is
+  invoked; missing/unreadable inputs fail the required-check outcome rather
+  than calling the gate with absent arguments. The required-check step runs
+  the project's authorized required-check command and then produces a fresh
+  job-observed packet with `peritia review packet` (extracting its `packet`
+  object) and passes `--packet` plus `--findings`, `--verdict`, `--repo`,
+  `--base`, `--head`, `--spec` and `--checks` to `peritia review gate
+  --enforce`. `CURRENT_FILE` is resolved to an absolute path before any `cd`
+  (including the separate-workspace `inspect-bundle --current` call).
 - **Fresh observation and separation:** the exemplar produces a job-local
   evidence run from fresh observation through `peritia review packet
   --store-publish` using caller-supplied checks descriptors observed in that
@@ -291,8 +311,11 @@ node scripts/evidence-assurance.mjs --project <dir> --current <file> [--json]
   directory, renders sanitized projection summary/JSON with
   `scripts/evidence-assurance.mjs` and explicitly reports `bundle:
   not-produced` rather than fabricating a bundle when fresh observation/export
-  cannot produce one. The summary step writes only sanitized Markdown
-  projection output and outcome diagnostics to `$GITHUB_STEP_SUMMARY`; the
+  cannot produce one. Projection exit `1` with emitted output is explicit
+  findings/unknown data (retained in the uploaded projection/summary); only exit
+  `2` is treated as a projection failure, matching `publish_summary`. The
+  summary step writes only sanitized Markdown projection output, the preserved
+  explicit bundle state and outcome diagnostics to `$GITHUB_STEP_SUMMARY`; the
   upload step uses explicit `retention-days` and only sanitized
   summary/projection plus the leak-guarded exact-byte bundle paths (never
   whole-workspace, environment dumps or raw logs); the final `publish_status`

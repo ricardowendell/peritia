@@ -90,8 +90,8 @@ Measured with one seeded isolated temp project (healthy review fixture
 published to `.peritia/evidence`, explicit current JSON with current subject,
 policy, spec, trusted producers, required checks and a manual binding):
 
-- Default projection (`--project <dir> --current <file>`): JSON `7541` bytes,
-  Markdown `4260` bytes, exit `0` (both within default `--max-bytes 8192`).
+- Default projection (`--project <dir> --current <file>`): JSON `7744` bytes,
+  Markdown `4305` bytes, exit `0` (both within default `--max-bytes 8192`).
 - `--max-bytes 2048` JSON: `3418` bytes, `budget.truncated: true`,
   `omitted_count: 12`, `budget.cap_exceeded: true` (envelope + required
   unknowns exceed the tiny cap; required unknowns preserved); Markdown
@@ -106,8 +106,8 @@ policy, spec, trusted producers, required checks and a manual binding):
   query with `MAX_CONTEXT_CAP` (`16777216`) so a 90-obligation/90-note source
   was not pre-truncated; the projection also reports
   `budget.source_cap_bytes: 16777216`.
-- Inference-free latency (in-process, 7 runs, ms): `3.10, 2.33, 2.61, 2.49,
-  2.54, 2.16, 2.50`; descriptive median `2.50` ms. (Not a benchmark; excludes
+- Inference-free latency (in-process, 7 runs, ms): `2.75, 2.60, 2.28, 2.28,
+  2.31, 2.30, 2.27`; descriptive median `2.30` ms. (Not a benchmark; excludes
   process startup and is not a cross-host claim.)
 
 ## Positive, negative and injected-failure observations
@@ -172,7 +172,7 @@ The model-free test suite covers isolated temp workspaces and observed:
   failed check into success; upload failure never masks or replaces check
   failure).
 - **CI exemplar static dogfood:** `docs/guides/examples/evidence-publishing.yml`
-  (`10291` bytes, `197` lines, 3 full-SHA pinned `uses`, 5 `if: always()`
+  (`14447` bytes, `263` lines, 3 full-SHA pinned `uses`, 5 `if: always()`
   steps) has top-level `permissions: contents: read`, checkout
   `fetch-depth: 0`/`persist-credentials: false`, Node 24 setup, no
   `pull_request_target`, no `secrets.` references, no write permissions, no
@@ -184,7 +184,15 @@ The model-free test suite covers isolated temp workspaces and observed:
   sanitized summary/projection plus leak-guarded bundle paths; docs record
   best-effort redaction (not DLP), finite retention, job summary not a durable
   audit store, sanitized projection versus exact-byte bundle and no merge
-  authority.
+  authority. `required_checks` uses a documented repository required-check
+  command, validates caller files (`SPEC_PATH`, `CHECKS_FILE`, `FINDINGS_FILE`,
+  `VERDICT_FILE`, revisions), creates a fresh job-observed packet via
+  `peritia review packet` and passes `--packet` plus all enforced-gate
+  arguments; `evidence_publish` resolves `CURRENT_FILE` to an absolute path
+  before `cd`, treats only projection exit `2` as failure (exit `1` retains
+  emitted findings/projection output), and preserves the explicit bundle state
+  in the uploaded summary; the equivalent pipeline test observes projection
+  exit `1` retained without turning the publish outcome into failure.
 
 ## Observed vs unobserved and residual trust boundary
 
@@ -214,10 +222,17 @@ The model-free test suite covers isolated temp workspaces and observed:
 
 ## Final verification update
 
-Final repository gates recorded in the implementing commit's verification run:
-`node --test scripts/lib/evidence-assurance.test.mjs` passed 12/12,
-`node --test scripts/lib/release-archive.test.mjs` passed 16/16, typed freezes
-passed 27/27, `npx tsc --noEmit`, `lint:code`, `boundaries`,
+Review remediation (fix commit): `required_checks` now validates caller files,
+runs a real repository required-check command and passes a fresh job-observed
+`--packet` to `review gate --enforce`; `evidence_publish` treats only
+projection exit `2` as failure and resolves `CURRENT_FILE` absolutely before
+`cd`; the uploaded summary preserves the explicit bundle state; projection
+Markdown uses the mapped receipt reference (compact observation also carries
+its receipt fields); the equivalent pipeline test covers retained projection
+exit `1`. Final repository gates recorded in the implementing fix commit's
+verification run: `node --test scripts/lib/evidence-assurance.test.mjs` passed
+12/12, `node --test scripts/lib/release-archive.test.mjs` passed 16/16, typed
+freezes passed 27/27, `npx tsc --noEmit`, `lint:code`, `boundaries`,
 `security:deps`, `check-docs-assurance`, `check-catalog`, `check-evidence`,
 `validate-skills --root skills` and `npm run --silent selftest` all passed;
 `spec-check --base HEAD~1` held on the committed declared-file diff.

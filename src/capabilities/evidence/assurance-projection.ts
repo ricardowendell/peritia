@@ -244,6 +244,7 @@ function mergeDiagnostics(pendingValue: unknown, contextValue: unknown): Evidenc
 function compactObservation(value: unknown): Record<string, unknown> | null {
   if (!isRecord(value)) return null
   const observation = asRecord(value)
+  const receipt = asRecord(observation["receipt"])
   return {
     ref: fieldString(observation, "ref"),
     result: fieldString(observation, "result"),
@@ -253,6 +254,12 @@ function compactObservation(value: unknown): Record<string, unknown> | null {
     reasons: stringList(observation["reasons"]),
     assessment_eligible: fieldBoolean(observation, "assessment_eligible"),
     enforce_eligible: false,
+    receipt: {
+      id: fieldString(receipt, "id"),
+      ref: fieldString(receipt, "ref"),
+      run_id: fieldString(receipt, "run_id"),
+      source: fieldString(receipt, "source"),
+    },
     message_untrusted: fieldString(observation, "message_untrusted"),
     message_is_untrusted_data: true,
   }
@@ -574,9 +581,10 @@ export function renderAssuranceMarkdown(projection: AssuranceProjection): string
     }
     if (isRecord(item["observation"])) {
       const observation = asRecord(item["observation"])
-      const receipt = asRecord(observation["receipt"])
+      const observationReceipt = asRecord(observation["receipt"])
+      const receiptRef = item["receipt_ref"] ?? observationReceipt["ref"]
       lines.push(
-        `  - observation: result=${escapeValue(observation["result"])} | state=${escapeValue(observation["state"])} | freshness=${escapeValue(observation["freshness"])} | receipt_ref=${escapeValue(receipt["ref"])}`,
+        `  - observation: result=${escapeValue(observation["result"])} | state=${escapeValue(observation["state"])} | freshness=${escapeValue(observation["freshness"])} | receipt_ref=${escapeValue(receiptRef)}`,
       )
       lines.push(...quoteUntrustedBlock(observation["message_untrusted"]))
     }

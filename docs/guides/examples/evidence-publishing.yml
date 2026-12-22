@@ -2,6 +2,14 @@
 # for SPEC-0224 (not a live workflow; copy only after reviewing project
 # policy, required checks and retention expectations).
 #
+# Caller-supplied configuration for the consuming project (see
+# docs/guides/evidence-lifecycle.md for the exact meaning and limits):
+# required: BASE_REV, HEAD_REV, SPEC_PATH, CHECKS_FILE, FINDINGS_FILE,
+# VERDICT_FILE, CURRENT_FILE, RUN_ID; optional: PACKET_ID, CREATED_AT,
+# TRUSTED_PRODUCER, SEMANTIC_AUTHORITY_FILE. All file inputs must be readable
+# regular files in the fresh job workspace. Replace the documented repository
+# required-check command below with the project's authorized required checks.
+#
 # Security/authority properties:
 # - fresh independent checkout with full history and no persisted credentials;
 # - minimal top-level permissions: contents read (no write permission);
@@ -47,17 +55,41 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p outcomes artifacts
-          # Authorized project checks run here in the fresh checkout. Use
+          # Authorized project checks run here in the fresh checkout and use
           # their actual command exits; never trust worker receipts or
-          # projected summaries as authority.
+          # projected summaries as authority. Replace this repository gate
+          # command with the project's authorized required checks.
           check_status=0
-          node scripts/check-required.mjs > artifacts/required-checks.log 2>&1 || check_status=$?
-          # Existing enforced review gate where the project configures a
-          # spec/packet. Caller-supplied checks descriptors must be observed
-          # in this job, never repository-committed or worker receipts.
+          npm run --silent selftest > artifacts/required-checks.log 2>&1 || check_status=$?
+
+          # The existing enforced review gate needs a fresh job-observed packet
+          # plus caller-supplied findings/verdict files. Validate every caller
+          # file before invoking the gate; never trust repository-committed
+          # packets or worker receipts as authority.
           gate_status=0
-          if [ -n "${SPEC_PATH:-}" ] && [ -f "${SPEC_PATH}" ] && [ -n "${CHECKS_FILE:-}" ]; then
-            node bin/peritia.mjs review gate --enforce --repo . --base "${BASE_REV:-HEAD~1}" --head "${HEAD_REV:-HEAD}" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --findings "$FINDINGS_FILE" --verdict "$VERDICT_FILE" --json > artifacts/review-gate.json 2> artifacts/review-gate.err || gate_status=$?
+          if [ -z "${SPEC_PATH:-}" ] || [ ! -f "$SPEC_PATH" ] || \
+             [ -z "${CHECKS_FILE:-}" ] || [ ! -f "$CHECKS_FILE" ] || \
+             [ -z "${FINDINGS_FILE:-}" ] || [ ! -f "$FINDINGS_FILE" ] || \
+             [ -z "${VERDICT_FILE:-}" ] || [ ! -f "$VERDICT_FILE" ] || \
+             [ -z "${BASE_REV:-}" ] || [ -z "${HEAD_REV:-}" ]; then
+            echo "required gate caller inputs missing or unreadable" >&2
+            gate_status=2
+          else
+            packet_status=0
+            node bin/peritia.mjs review packet --repo . --base "$BASE_REV" --head "$HEAD_REV" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --created-at "${CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" --id "${PACKET_ID:-ci-required-packet}" --json > artifacts/required-packet-result.json 2> artifacts/required-packet.err || packet_status=$?
+            if [ "$packet_status" -eq 0 ]; then
+              node -e 'const fs = require("node:fs"); const result = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); fs.writeFileSync(process.argv[2], JSON.stringify(result.packet, null, 2) + "\n")' artifacts/required-packet-result.json artifacts/required-packet.json || packet_status=$?
+            fi
+            if [ "$packet_status" -ne 0 ]; then
+              gate_status=$packet_status
+            elif [ -n "${SEMANTIC_AUTHORITY_FILE:-}" ] && [ ! -f "$SEMANTIC_AUTHORITY_FILE" ]; then
+              echo "semantic authority caller file is unreadable" >&2
+              gate_status=2
+            elif [ -n "${SEMANTIC_AUTHORITY_FILE:-}" ]; then
+              node bin/peritia.mjs review gate --enforce --packet artifacts/required-packet.json --findings "$FINDINGS_FILE" --verdict "$VERDICT_FILE" --repo . --base "$BASE_REV" --head "$HEAD_REV" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --trusted-producer "${TRUSTED_PRODUCER:-review-collector@1.0.0}" --semantic-authority "$SEMANTIC_AUTHORITY_FILE" --json > artifacts/review-gate.json 2> artifacts/review-gate.err || gate_status=$?
+            else
+              node bin/peritia.mjs review gate --enforce --packet artifacts/required-packet.json --findings "$FINDINGS_FILE" --verdict "$VERDICT_FILE" --repo . --base "$BASE_REV" --head "$HEAD_REV" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --trusted-producer "${TRUSTED_PRODUCER:-review-collector@1.0.0}" --json > artifacts/review-gate.json 2> artifacts/review-gate.err || gate_status=$?
+            fi
           fi
           status="pass"
           if [ "$check_status" -ne 0 ] || [ "$gate_status" -ne 0 ]; then status="fail"; fi
@@ -71,6 +103,7 @@ jobs:
         run: |
           set -u
           mkdir -p outcomes artifacts artifacts/inspect-workspace
+          workspace="${GITHUB_WORKSPACE:-$PWD}"
           status="pass"
           detail="fresh job-local evidence run exported and inspected"
           # If configured fresh observation cannot produce a bundle, record
@@ -78,12 +111,26 @@ jobs:
           bundle_state="bundle: not-produced"
           : > artifacts/summary.md
           : > artifacts/projection.json
+          # Resolve CURRENT_FILE to an absolute path before any cd.
+          current_abs=""
+          if [ -n "${CURRENT_FILE:-}" ]; then
+            if [ "${CURRENT_FILE#/}" = "$CURRENT_FILE" ]; then
+              current_abs="$workspace/$CURRENT_FILE"
+            else
+              current_abs="$CURRENT_FILE"
+            fi
+          fi
           store_published=0
-          if [ -n "${SPEC_PATH:-}" ] && [ -f "${SPEC_PATH}" ] && [ -n "${CHECKS_FILE:-}" ]; then
-            node bin/peritia.mjs review packet --repo . --base "${BASE_REV:-HEAD~1}" --head "${HEAD_REV:-HEAD}" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --created-at "${CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" --id "${PACKET_ID:-ci-evidence-packet}" --json --store-publish --store-run-id "${RUN_ID:-ci-run}" > artifacts/packet.json 2> artifacts/packet.err && store_published=1 || status="fail"
+          if [ -n "${SPEC_PATH:-}" ] && [ -f "$SPEC_PATH" ] && [ -n "${CHECKS_FILE:-}" ] && [ -f "$CHECKS_FILE" ]; then
+            if node bin/peritia.mjs review packet --repo . --base "${BASE_REV:-HEAD~1}" --head "${HEAD_REV:-HEAD}" --spec "$SPEC_PATH" --checks "$CHECKS_FILE" --created-at "${CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" --id "${PACKET_ID:-ci-evidence-packet}" --json --store-publish --store-run-id "${RUN_ID:-ci-run}" > artifacts/packet.json 2> artifacts/packet.err; then
+              store_published=1
+            else
+              status="fail"
+              detail="fresh observation/store publication failure"
+            fi
             if [ "$store_published" -eq 1 ]; then
               if node bin/peritia.mjs evidence export --run "${RUN_ID:-ci-run}" --output artifacts/bundle --project . --json > artifacts/export.json 2> artifacts/export.err; then
-                if (cd artifacts/inspect-workspace && node "$GITHUB_WORKSPACE/bin/peritia.mjs" evidence inspect-bundle "$GITHUB_WORKSPACE/artifacts/bundle" --current "$CURRENT_FILE" --json) > artifacts/inspect.json 2> artifacts/inspect.err; then
+                if [ -n "$current_abs" ] && [ -f "$current_abs" ] && (cd artifacts/inspect-workspace && node "$workspace/bin/peritia.mjs" evidence inspect-bundle "$workspace/artifacts/bundle" --current "$current_abs" --json) > artifacts/inspect.json 2> artifacts/inspect.err; then
                   bundle_state="bundle: exported-and-inspected"
                 else
                   status="fail"
@@ -93,23 +140,27 @@ jobs:
                 status="fail"
                 detail="export failure"
               fi
-            else
-              status="fail"
-              detail="fresh observation/store publication failure"
             fi
           else
             bundle_state="bundle: not-produced"
           fi
           # Render only the sanitized deterministic projection summary/JSON
           # with explicit current facts; never render raw bundle contents.
-          if [ -n "${CURRENT_FILE:-}" ] && [ -f "${CURRENT_FILE}" ]; then
-            node scripts/evidence-assurance.mjs --project . --current "$CURRENT_FILE" --json > artifacts/projection.json 2> artifacts/projection.err || { status="fail"; detail="projection failure"; }
-            node scripts/evidence-assurance.mjs --project . --current "$CURRENT_FILE" > artifacts/summary.md 2>> artifacts/projection.err || { status="fail"; detail="projection failure"; }
+          # Exit 1 with emitted projection is explicit findings/unknown data
+          # (retain output); only exit 2 is a usage/read/parse failure.
+          if [ -n "$current_abs" ] && [ -f "$current_abs" ]; then
+            node scripts/evidence-assurance.mjs --project . --current "$current_abs" --json > artifacts/projection.json 2> artifacts/projection.err
+            projection_exit=$?
+            if [ "$projection_exit" -eq 2 ]; then status="fail"; detail="projection failure"; fi
+            node scripts/evidence-assurance.mjs --project . --current "$current_abs" > artifacts/summary.md 2>> artifacts/projection.err
+            markdown_exit=$?
+            if [ "$markdown_exit" -eq 2 ]; then status="fail"; detail="projection failure"; fi
           else
             status="fail"
             detail="projection failure: explicit current facts file was not supplied"
           fi
-          printf '%s\n' "$bundle_state" >> artifacts/summary.md
+          printf '%s\n' "$bundle_state" > artifacts/bundle-state.txt
+          printf '\n%s\n' "$bundle_state" >> artifacts/summary.md
           printf '{"status":"%s","detail":"%s","bundle_state":"%s"}\n' "$status" "$detail" "$bundle_state" > outcomes/evidence_publish.json
 
       - id: publish_summary
@@ -119,13 +170,29 @@ jobs:
         run: |
           set -u
           mkdir -p outcomes artifacts
+          workspace="${GITHUB_WORKSPACE:-$PWD}"
           status="pass"
-          if [ -n "${CURRENT_FILE:-}" ] && [ -f "${CURRENT_FILE}" ]; then
-            node scripts/evidence-assurance.mjs --project . --current "$CURRENT_FILE" > artifacts/summary.md 2> artifacts/summary.err
+          current_abs=""
+          if [ -n "${CURRENT_FILE:-}" ]; then
+            if [ "${CURRENT_FILE#/}" = "$CURRENT_FILE" ]; then
+              current_abs="$workspace/$CURRENT_FILE"
+            else
+              current_abs="$CURRENT_FILE"
+            fi
+          fi
+          if [ -n "$current_abs" ] && [ -f "$current_abs" ]; then
+            node scripts/evidence-assurance.mjs --project . --current "$current_abs" > artifacts/summary.md 2> artifacts/summary.err
             projection_exit=$?
             if [ "$projection_exit" -eq 2 ]; then status="fail"; fi
           else
             status="fail"
+          fi
+          # Preserve the explicit bundle state in the rendered/uploaded summary.
+          printf '\n' >> artifacts/summary.md
+          if [ -f artifacts/bundle-state.txt ]; then
+            cat artifacts/bundle-state.txt >> artifacts/summary.md
+          else
+            printf 'bundle: not-produced\n' >> artifacts/summary.md
           fi
           {
             printf '\n## Evidence assurance summary (sanitized projection only)\n\n'
