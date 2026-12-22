@@ -42,12 +42,15 @@ declares `task:`, `files:`, `milestone:` and `capabilities:`.
 ## Release horizons
 
 The `milestones:` block in the frontmatter activates one horizon at a time
-(today `V2.32.0`); the catalog, the capabilities and the runbook are in
-`docs/milestones/README.md`. A `ready` spec declares the `milestone:` and
+(today `V2.32.0`, closed 2026-12-22; the active slot stays on the closed
+manifest so no scope is executable until a successor horizon is activated by a
+separate human policy commit); the catalog, the capabilities and the runbook are
+in `docs/milestones/README.md`. A `ready` spec declares the `milestone:` and
 `capabilities:` of the active horizon. `plan` shows a future horizon without
 scheduling it; `dispatch`, `resume` and `verify` refuse any spec outside the
-active one. Advancing the horizon is a human gate that changes this file — a tag
-alone advances nothing.
+active one, and a closed manifest refuses every spec targeting it. Advancing
+the horizon is a human gate that changes this file — a tag alone advances
+nothing.
 
 ## Stages
 
