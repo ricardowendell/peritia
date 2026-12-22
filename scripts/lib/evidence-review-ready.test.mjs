@@ -431,6 +431,42 @@ test("golden cross-repo fixture reconstructs the exact deterministic review-read
   assert.equal(viaRunner.exitCode, 0)
   assert.equal(viaRunner.stdout, result.json)
   assert.equal(viaRunner.stderr, "")
+  // Absent current facts still expose recorded inputs/producers from the bundle.
+  const noCurrent = reviewReadyEvidenceBundle({
+    bundlePath: bundleDir,
+    cwd: base,
+    currentFile: null,
+  })
+  assert.equal(noCurrent.ok, true)
+  assert.equal(noCurrent.exit_code, 1)
+  assert.equal(noCurrent.projection.applicability.current_supplied, false)
+  assert.ok(noCurrent.projection.invalidation_reasons.includes("current_facts_absent"))
+  assert.deepEqual(
+    noCurrent.projection.subject_dependency_digests.inputs,
+    [
+      {
+        ref: "config/pipeline.yaml",
+        recorded_digest: `sha256:${"b".repeat(64)}`,
+        current_digest: null,
+        state: "unknown",
+      },
+      {
+        ref: "src/transform.sql",
+        recorded_digest: `sha256:${"a".repeat(64)}`,
+        current_digest: null,
+        state: "unknown",
+      },
+    ],
+  )
+  assert.deepEqual(noCurrent.projection.tool_version.recorded_producers, [
+    "cross-repo-checker@2.0.0",
+  ])
+  assert.deepEqual(noCurrent.projection.tool_version.receipt_producers, [
+    "cross-repo-checker@2.0.0",
+  ])
+  assert.deepEqual(noCurrent.projection.tool_version.manifest_producers, [
+    "cross-repo-checker@2.0.0",
+  ])
   // Fixture reconstruction stays isolated and read-only.
   const bundleSnapshot = snapshotTree(bundleDir)
   assert.deepEqual(snapshotTree(bundleDir), bundleSnapshot)
@@ -856,6 +892,17 @@ test("dependency and applicability invalidation matrix reports exact states, rea
   assert.ok(absentProjection.obligations.every((item) => item.disposition === "unknown"))
   assert.ok(absentProjection.obligations[0].reasons.includes("current_facts_absent"))
   assert.ok(absentProjection.obligations[0].reasons.includes("dependency_coverage_unknown"))
+  assert.deepEqual(absentProjection.subject_dependency_digests.inputs, [
+    {
+      ref: "diff.patch",
+      recorded_digest: `sha256:${"7".repeat(64)}`,
+      current_digest: null,
+      state: "unknown",
+    },
+  ])
+  assert.deepEqual(absentProjection.tool_version.recorded_producers, ["gate-runner@1.0.0"])
+  assert.deepEqual(absentProjection.tool_version.receipt_producers, ["gate-runner@1.0.0"])
+  assert.deepEqual(absentProjection.tool_version.manifest_producers, ["gate-runner@1.0.0"])
   assert.equal(absentProjection.conservative_rerun_required, true)
 
   // Partial current facts: missing policy/spec/trusted producers with matching subject/inputs.
@@ -931,8 +978,9 @@ test("informational and required manifest unknowns and receipt-level lineage unk
   assert.equal(healthyProjection.unknown_coverage.informational_count, 1)
   assert.equal(healthyProjection.conservative_rerun_required, false)
 
-  // Required unknown refs matching obligation ref, predicate, required check id/ref.
-  for (const ref of ["obligation:AC-1", "lint", "required-check:lint", "predicate:lint"]) {
+  // Required unknown refs matching exact obligation ref, obligation predicate,
+  // required packet check id or emitted required-check ref only.
+  for (const ref of ["obligation:AC-1", "lint", "required-check:lint"]) {
     const copyDir = join(info.other, `required-${ref.replace(/[^A-Za-z0-9]/g, "-")}`)
     copyBundle(info.bundle, copyDir)
     addManifestUnknown(copyDir, {
@@ -968,6 +1016,11 @@ test("informational and required manifest unknowns and receipt-level lineage unk
     detail: "explicit informational unknown for unrelated ref",
     ref: "unrelated-receipt-ref",
   })
+  addManifestUnknown(infoCopy, {
+    code: "predicate-prefix-unknown-probe",
+    detail: "explicit informational unknown for a prefixed predicate ref",
+    ref: "predicate:lint",
+  })
   const infoResult = runNode(
     CLI_SCRIPT,
     ["--bundle", infoCopy, "--current", info.currentFile, "--json"],
@@ -981,6 +1034,47 @@ test("informational and required manifest unknowns and receipt-level lineage unk
     infoProjection.unknowns.find((entry) => entry.code === "informational-unknown-probe").classification,
     "informational",
   )
+  assert.equal(
+    infoProjection.unknowns.find((entry) => entry.code === "predicate-prefix-unknown-probe").classification,
+    "informational",
+  )
+  // A bare caller-required check id is not a required unknown ref, while the
+  // emitted required-check:<id> ref is required.
+  const customInfo = makeBundle(t, {
+    runId: "run-custom-required-check",
+    currentOverrides: {
+      required_checks: ["lint", "unit-tests", "custom-required"],
+    },
+  })
+  for (const [ref, expectedStatus, expectedClassification] of [
+    ["custom-required", 0, "informational"],
+    ["required-check:custom-required", 1, "required"],
+  ]) {
+    const dir = join(customInfo.other, `custom-${ref.replace(/[^A-Za-z0-9]/g, "-")}`)
+    copyBundle(customInfo.bundle, dir)
+    addManifestUnknown(dir, {
+      code: "custom-required-unknown-probe",
+      detail: `explicit unknown for ${ref}`,
+      ref,
+    })
+    const result = runNode(
+      CLI_SCRIPT,
+      ["--bundle", dir, "--current", customInfo.currentFile, "--json"],
+      { cwd: customInfo.other, env: customInfo.env },
+    )
+    assert.equal(result.status, expectedStatus, ref)
+    const projection = parseStdout(result, ref)
+    assert.equal(
+      projection.invalidation_reasons.includes("required_unknown"),
+      expectedClassification === "required",
+      ref,
+    )
+    assert.equal(
+      projection.unknowns.find((entry) => entry.code === "custom-required-unknown-probe").classification,
+      expectedClassification,
+      ref,
+    )
+  }
 
   // Receipt-level lineage-unknown bundle: lineage_unknown finding/reason and exit 1.
   const derivedPacket = packetCopy((packet) => {

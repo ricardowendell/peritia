@@ -65,7 +65,8 @@ Related contracts and design:
   SHA-256 JSON/canonical digests; golden bundle 4 files / 10,810 bytes
   (`bundle-manifest.json` 5,731 B, `artifacts/packet.json` 2,783 B,
   `receipts/receipt-cross-001.json` 1,346 B, `store-manifest.json` 950 B);
-  golden review-ready JSON 13,197 bytes, Markdown 9,042 bytes, exit `0`.
+  golden review-ready JSON 13,189 characters (13,197 UTF-8 bytes), Markdown
+  9,032 characters (9,042 UTF-8 bytes), exit `0`.
 - External-side Python 3 stdlib template
   `docs/guides/examples/evidence-external-consumer.py` (reads only the
   published `bundle-manifest.json` and public `evidence inspect-bundle` +
@@ -149,10 +150,14 @@ The test suites observed:
   mismatch (priority unknown over stale, all applicable invalidation tokens).
 - **Unknowns/lineage:** healthy receipt informational
   `execution-identity-unknown` exit `0`; extra unrelated informational unknown
-  exit `0`; required-ref unknowns (`obligation:AC-1`, `lint`,
-  `required-check:lint`, `predicate:lint`) emit `required_unknown`, set
-  `conservative_rerun_required: true` and exit `1`; receipt-level lineage
-  unknown emits `lineage_unknown`, unknown coverage and exit `1`.
+  exit `0`; required-ref unknowns matching exactly `obligation:AC-1`, `lint`
+  (projected obligation predicate / required packet check ID) or
+  `required-check:lint` emit `required_unknown`, set
+  `conservative_rerun_required: true` and exit `1`; prefixed/invented forms such
+  as `predicate:lint` and a bare caller-only required check ID remain
+  informational (while the emitted `required-check:<id>` ref is required),
+  and receipt-level lineage unknown emits `lineage_unknown`, unknown coverage
+  and exit `1`.
 - **Integrity failures:** unsupported bundle version, missing manifest,
   malformed manifest, corrupt packet artifact, tampered receipt bytes and
   missing required receipt all emit structured exit-1 projections with sorted
@@ -267,11 +272,11 @@ trusted producer/required checks/two obligations+bindings/inputs).
 | Measurement | Observed value | Notes |
 | --- | --- | --- |
 | Bundle files/size | 4 files, **10,368 bytes** | `bundle-manifest.json` 5,675 B; `artifacts/packet.json` 2,585 B; `receipts/receipt-review-001.json` 1,164 B; `store-manifest.json` 944 B |
-| Export construction cost | median **93.062 ms** (5 samples: 70.767, 83.996, 93.898, 93.062, 101.055 ms) | in-process `exportEvidenceBundle` including validation/staging/fsync/publication/cleanup; $0 / 0 tokens |
-| Inspection latency | median **0.782 ms** (7 samples: 2.631, 0.956, 0.741, 0.668, 0.782, 1.002, 0.733 ms) | in-process `inspectEvidenceBundle` with current facts |
-| Review-ready latency | median **1.522 ms** (7 samples: 4.948, 1.688, 1.382, 1.522, 1.383, 1.652, 1.394 ms) | in-process `reviewReadyEvidenceBundle` (read-only inspect + detailed facts + pure projection) |
-| Full `evidence context` query latency | median **2.155 ms** (7 samples: 6.481, 2.466, 1.797, 2.155, 2.251, 1.926, 1.835 ms) | existing `queryEvidence({verb:"context", json:true})` with the same current facts; comparison only |
-| Output sizes | inspect CLI JSON **6,331 bytes**; review-ready JSON **12,769 bytes** / Markdown **8,725 bytes**; context JSON **3,736 bytes** | review-ready carries criteria/obligations/dependency/trust/artifact/unknown/invalidation facts; for this small fixture it is larger than full context — not a compression claim |
+| Export construction cost | median **77.857 ms** (5 samples: 77.857, 69.884, 74.155, 82.059, 85.979 ms) | in-process `exportEvidenceBundle` including validation/staging/fsync/publication/cleanup; $0 / 0 tokens |
+| Inspection latency | median **0.641 ms** (7 samples: 1.948, 0.753, 0.745, 0.582, 0.641, 0.569, 0.512 ms) | in-process `inspectEvidenceBundle` with current facts |
+| Review-ready latency | median **1.256 ms** (7 samples: 3.372, 1.341, 1.271, 1.256, 1.202, 1.044, 1.112 ms) | in-process `reviewReadyEvidenceBundle` (read-only inspect + detailed facts + pure projection) |
+| Full `evidence context` query latency | median **1.636 ms** (7 samples: 5.026, 1.878, 1.558, 1.636, 1.690, 1.460, 1.476 ms) | existing `queryEvidence({verb:"context", json:true})` with the same current facts; comparison only |
+| Output sizes | inspect CLI JSON **6,331 bytes**; review-ready JSON **12,761 characters (12,769 UTF-8 bytes)** / Markdown **8,715 characters (8,725 UTF-8 bytes)**; context JSON **3,736 bytes** | review-ready carries criteria/obligations/dependency/trust/artifact/unknown/invalidation facts; for this small fixture it is larger than full context — not a compression claim |
 
 Measurement reproduction (model-free inline Node harness; temp workspace
 removed):
@@ -384,3 +389,23 @@ edit):
   and unauthenticated; `#119` EV3 remains open until delivered, verified and
   human-merged, with separate closure bookkeeping for `docs/README.md` and
   milestone status.
+
+
+### Review remediation (fix commit)
+
+Review findings fixed in the follow-up fix commit:
+- Detailed facts now populate recorded receipt-input comparison entries
+  (`state: "unknown"`, recorded digest retained, current digest null) and
+  manifest/receipt producer arrays even when current facts are absent; only
+  current-state comparison and trust logic stays gated on supplied current
+  facts. Golden fixture and healthy absent-current tests assert recorded inputs
+  and producer arrays are present.
+- Required-unknown classification was restricted to the exact closed predicate
+  (projected obligation stable refs, obligation predicates, required packet
+  check IDs and emitted `required-check:<id>` refs); over-broad
+  `predicate:<id>` and bare caller-only check IDs remain informational and are
+  tested.
+- Measurements were re-run on the fixed tree and updated above/spec Results
+  (golden JSON 13,189 chars / 13,197 UTF-8 bytes, Markdown 9,032 chars / 9,042
+  UTF-8 bytes; healthy JSON 12,761 chars / 12,769 UTF-8 bytes, Markdown 8,715
+  chars / 8,725 UTF-8 bytes; latest latency samples recorded in the table).

@@ -805,7 +805,6 @@ export function buildReviewReadyProjection(facts: DetailedBundleFacts): ReviewRe
     requiredRefs.add(`obligation:${item.definition.id}`)
     if (item.predicate !== null) {
       requiredRefs.add(item.predicate)
-      requiredRefs.add(`predicate:${item.predicate}`)
     }
   }
   for (const check of packet?.checks ?? []) {
@@ -815,7 +814,6 @@ export function buildReviewReadyProjection(facts: DetailedBundleFacts): ReviewRe
     }
   }
   for (const id of current.required_checks ?? []) {
-    requiredRefs.add(id)
     requiredRefs.add(`required-check:${id}`)
   }
 

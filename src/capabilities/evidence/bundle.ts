@@ -3218,10 +3218,99 @@ export function inspectBundleFactsDetailed(
     tool_version: "unknown",
   }
   let inputComparison: DetailedInputComparison[] = []
-  const receiptProducers: string[] = []
-  const manifestProducers: string[] = []
+  const receiptProducers = [
+    ...new Set(
+      validReceipts.flatMap((receipt) =>
+        receipt.producer === null ? [] : [producerKey(receipt.producer)],
+      ),
+    ),
+  ].sort(compareText)
+  const manifestProducers =
+    manifest === null
+      ? []
+      : [
+          ...new Set(
+            manifest.original_provenance.original_producers.filter(
+              (producer) => isNonEmptyString(producer.name) && isNonEmptyString(producer.version),
+            ).map((producer) => `${producer.name}@${producer.version}`),
+          ),
+        ].sort(compareText)
   let untrustedProducers: string[] = []
-  let toolManifestMismatch = false
+  const toolManifestMismatch =
+    manifest !== null &&
+    manifestProducers.length > 0 &&
+    (receiptProducers.length !== manifestProducers.length ||
+      receiptProducers.some((entry, index) => entry !== manifestProducers[index]))
+
+  if (!currentSupplied || current.inputs === null) {
+    inputComparison = recordedInputs.map((entry) => ({
+      ref: entry.ref,
+      recorded_digest: entry.digest,
+      current_digest: null,
+      state: "unknown" as const,
+    }))
+  } else if (manifest === null) {
+    const suppliedInputs = new Map<string, string>()
+    for (const item of current.inputs) suppliedInputs.set(item.ref, item.digest)
+    inputComparison = [...suppliedInputs.entries()]
+      .map(([ref, currentDigest]) => ({
+        ref,
+        recorded_digest: null,
+        current_digest: currentDigest,
+        state: "unrelated" as const,
+      }))
+      .sort((left, right) => compareText(left.ref, right.ref))
+  } else {
+    const suppliedInputs = new Map<string, string>()
+    for (const item of current.inputs) suppliedInputs.set(item.ref, item.digest)
+    let anyInputProblem = false
+    for (const entry of recordedInputs) {
+      const supplied = suppliedInputs.get(entry.ref)
+      if (supplied === undefined) {
+        anyInputProblem = true
+        inputComparison.push({
+          ref: entry.ref,
+          recorded_digest: entry.digest,
+          current_digest: null,
+          state: "missing",
+        })
+      } else if (supplied === entry.digest) {
+        inputComparison.push({
+          ref: entry.ref,
+          recorded_digest: entry.digest,
+          current_digest: supplied,
+          state: "match",
+        })
+      } else {
+        anyInputProblem = true
+        inputComparison.push({
+          ref: entry.ref,
+          recorded_digest: entry.digest,
+          current_digest: supplied,
+          state: "mismatch",
+        })
+      }
+    }
+    for (const [ref, digest] of suppliedInputs) {
+      if (recordedInputMap.has(ref)) continue
+      anyInputProblem = true
+      inputComparison.push({
+        ref,
+        recorded_digest: null,
+        current_digest: digest,
+        state: "unrelated",
+      })
+    }
+    inputComparison.sort(
+      (left, right) =>
+        compareText(left.ref, right.ref) ||
+        compareText(left.recorded_digest ?? "", right.recorded_digest ?? "") ||
+        compareText(left.current_digest ?? "", right.current_digest ?? "") ||
+        compareText(left.state, right.state),
+    )
+    states.inputs = anyInputProblem ? "mismatch" : "match"
+  }
+
   if (currentSupplied && manifest !== null) {
     if (current.subject !== null) {
       const s = current.subject
@@ -3261,99 +3350,11 @@ export function inspectBundleFactsDetailed(
         states.spec = "match"
       }
     }
-    if (current.inputs === null) {
-      inputComparison = recordedInputs.map((entry) => ({
-        ref: entry.ref,
-        recorded_digest: entry.digest,
-        current_digest: null,
-        state: "unknown" as const,
-      }))
-    } else {
-      const suppliedInputs = new Map<string, string>()
-      for (const item of current.inputs) suppliedInputs.set(item.ref, item.digest)
-      let anyInputProblem = false
-      for (const entry of recordedInputs) {
-        const supplied = suppliedInputs.get(entry.ref)
-        if (supplied === undefined) {
-          anyInputProblem = true
-          inputComparison.push({
-            ref: entry.ref,
-            recorded_digest: entry.digest,
-            current_digest: null,
-            state: "missing",
-          })
-        } else if (supplied === entry.digest) {
-          inputComparison.push({
-            ref: entry.ref,
-            recorded_digest: entry.digest,
-            current_digest: supplied,
-            state: "match",
-          })
-        } else {
-          anyInputProblem = true
-          inputComparison.push({
-            ref: entry.ref,
-            recorded_digest: entry.digest,
-            current_digest: supplied,
-            state: "mismatch",
-          })
-        }
-      }
-      for (const [ref, digest] of suppliedInputs) {
-        if (recordedInputMap.has(ref)) continue
-        anyInputProblem = true
-        inputComparison.push({
-          ref,
-          recorded_digest: null,
-          current_digest: digest,
-          state: "unrelated",
-        })
-      }
-      inputComparison.sort(
-        (left, right) =>
-          compareText(left.ref, right.ref) ||
-          compareText(left.recorded_digest ?? "", right.recorded_digest ?? "") ||
-          compareText(left.current_digest ?? "", right.current_digest ?? "") ||
-          compareText(left.state, right.state),
-      )
-      states.inputs = anyInputProblem ? "mismatch" : "match"
-    }
-    for (const receipt of validReceipts) {
-      if (receipt.producer !== null) receiptProducers.push(producerKey(receipt.producer))
-    }
-    for (const producer of manifest.original_provenance.original_producers) {
-      if (isNonEmptyString(producer.name) && isNonEmptyString(producer.version)) {
-        manifestProducers.push(`${producer.name}@${producer.version}`)
-      }
-    }
-    const uniqueReceiptProducers = [...new Set(receiptProducers)].sort(compareText)
-    receiptProducers.length = 0
-    receiptProducers.push(...uniqueReceiptProducers)
-    const uniqueManifestProducers = [...new Set(manifestProducers)].sort(compareText)
-    manifestProducers.length = 0
-    manifestProducers.push(...uniqueManifestProducers)
     if (current.trustedProducers !== null) {
       const trusted = new Set(current.trustedProducers)
       untrustedProducers = receiptProducers.filter((entry) => !trusted.has(entry))
-      toolManifestMismatch =
-        manifestProducers.length > 0 &&
-        (receiptProducers.length !== manifestProducers.length ||
-          receiptProducers.some((entry, index) => entry !== manifestProducers[index]))
       if (untrustedProducers.length > 0 || toolManifestMismatch) states.tool_version = "mismatch"
       else states.tool_version = receiptProducers.length > 0 ? "match" : "unknown"
-    }
-  } else if (currentSupplied && manifest === null) {
-    if (current.inputs !== null) {
-      const suppliedInputs = new Map<string, string>()
-      for (const item of current.inputs) suppliedInputs.set(item.ref, item.digest)
-      inputComparison = [...suppliedInputs.entries()]
-        .map(([ref, currentDigest]) => ({
-          ref,
-          recorded_digest: null,
-          current_digest: currentDigest,
-          state: "unrelated" as const,
-        }))
-        .sort((left, right) => compareText(left.ref, right.ref))
     }
   }
 

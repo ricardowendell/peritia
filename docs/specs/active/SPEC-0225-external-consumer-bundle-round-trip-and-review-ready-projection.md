@@ -692,7 +692,8 @@ history rewrite, no `docs/README.md` or milestone edit, no paid/model draw):
 - Frozen synthetic golden fixture
   `contracts/evidence/fixtures/review-ready-cross-repo.json` (23,967 bytes;
   reconstructed bundle verified exact projection facts and JSON/canonical
-  digests) and full model-free matrices in
+  digests; golden projection 13,189 characters / 13,197 UTF-8 bytes JSON and
+  9,032 characters / 9,042 UTF-8 bytes Markdown) and full model-free matrices in
   `scripts/lib/evidence-review-ready.test.mjs` (11 tests) and
   `scripts/lib/evidence-bundle.test.mjs` (16 tests), including producer/trust
   failure, all outcomes/dispositions/results, claim mismatch, changed
@@ -704,11 +705,20 @@ history rewrite, no `docs/README.md` or milestone edit, no paid/model draw):
   mechanical baseline test updates, and `docs/evals/evidence-review-ready.md`
   with exact model-free commands/results, measured sizes/costs/latency vs full
   `evidence context` JSON (healthy bundle 4 files/10,368 bytes; inspect CLI
-  JSON 6,331 B; review-ready JSON 12,769 B/Markdown 8,725 B; context JSON
-  3,736 B; export median 93.062 ms; inspect median 0.782 ms; review-ready
-  median 1.522 ms; context median 2.155 ms; #116-style host/versions/
-  repetitions/single-run limits; observed-vs-unobserved and residual trust
-  boundary).
+  JSON 6,331 B; review-ready JSON 12,761 characters / 12,769 UTF-8 bytes,
+  Markdown 8,715 characters / 8,725 UTF-8 bytes; context JSON 3,736 B; export
+  median 77.857 ms; inspect median 0.641 ms; review-ready median 1.256 ms;
+  context median 1.636 ms; #116-style host/versions/repetitions/single-run
+  limits; observed-vs-unobserved and residual trust boundary).
+
+Review remediation (fix commit): recorded-input comparison entries
+(`state: "unknown"`, recorded digest retained) and manifest/receipt producer
+arrays are now populated even when current facts are absent (golden/healthy
+absent-current tests added); required-unknown classification is restricted to
+the exact closed predicate (projected obligation refs, obligation predicates,
+required packet check IDs, emitted `required-check:<id>` refs) with
+`predicate:<id>`/bare caller-only ids proven informational; measurements were
+re-run on the fixed tree and updated above.
 
 Verification run from the worktree root (model-free, `$0`, 0 tokens):
 
