@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "0f1c54e0-af45-487a-8c91-093da7fb6420",
+  "started_at": "2026-12-22T19:36:12.197Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.12.0"
+  },
+  "base_commit": "8685e3ffb3a80d144816aa93c9f78a363ceb5e75",
+  "head_commit": "d5b03ba4c42c4a939655e45aa566af99035b851a",
+  "task": "TASK-251",
+  "spec_sha": "194fc8f1bf11ccb3f4bf7a3b909d18886c337de379cfb3e855e60bb676e3c515",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0225-external-consumer-bundle-round-trip-and-review-ready-projection.json",
+      "sha256": "6bd6e21d9056c89c60179fa134835760f56bfa608c20520e7f5d4ae8604175b4"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0225-external-consumer-bundle-round-trip-and-review-ready-projection.json",
+      "sha256": "05289f2899d89c13db8f0ff996b20c30f881a9526d8bed4ab95a290cb34e686a"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "3cefc2b866bfef12fd868303dc782fdb2f8015f5b0047772f7549978faf1001e"
+    }
+  ],
+  "attempts": 1,
+  "duration": 4002,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "d5b03ba4c42c4a939655e45aa566af99035b851a"
+}
