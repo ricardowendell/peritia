@@ -14,8 +14,8 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 Current state: the repository ships 18 skills and the delivered V2 slices
 through `V2.31.0` (closed 2026-12-21). `V2.32.0` is active for **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
-`TASK-249`; follow-ups `TASK-250`/`TASK-251`; capabilities `pipeline`,
-`evidence`, `evals`). `V2.31.0` was **Quality enforcement and
+`TASK-249`, delivered; `SPEC-0224`, `TASK-250`, delivered; follow-up
+`TASK-251`; capabilities `pipeline`, `evidence`, `evals`). `V2.31.0` was **Quality enforcement and
 preview publication preparation** (`SPEC-0212`–`SPEC-0216`, `SPEC-0218`,
 `SPEC-0219`; `TASK-238`–`TASK-242`, `TASK-244`–`TASK-245`): accepted exact
 dev-only Oxlint adoption with explicit reassessed baseline and mandatory
@@ -43,7 +43,10 @@ separately authorized one-draw-per-arm live screening under #102 is recorded in
 authorized five-valid-draw-per-arm confirmatory cell is recorded in
 [external consumer confirmatory evidence](evals/external-consumer-confirmatory.md)
 (E4 bounded evidence only: baseline accepted 1/5 vs hybrid 0/5 under the 600s
-ceiling; no rate or superiority claim). The latest closed prior
+ceiling; no rate or superiority claim). Deterministic assurance projection and
+CI publishing exemplar evidence is in
+[evidence assurance verification](evals/evidence-assurance.md); external
+consumer and Radar V35 review-ready coverage (`TASK-251`) remain queued. The latest closed prior
 horizon is `V2.30.0`
 (2026-12-20): **Codebase rehabilitation and engineering quality** — wired both
 previously undiscovered standalone test suites and recursive `src/**/*.test.ts`
@@ -127,7 +130,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon is `V2.32.0` (portable evidence bundles and developer-facing assurance publishing; SPEC-0223, TASK-249); `V2.31.0` is closed. The product
+plan/apply/rollback. The latest active horizon is `V2.32.0` (portable evidence bundles and developer-facing assurance publishing; SPEC-0223/SPEC-0224 delivered, TASK-251 follow-up); `V2.31.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
@@ -218,6 +221,7 @@ never fetched.
    model, D2/D3 architecture, D5 evidence lifecycle, retained blueprint) and
    accessible text ownership.
 10. [`guides/evidence-lifecycle.md`](guides/evidence-lifecycle.md) — the
-    project-local evidence store, read-only queries, pending obligations and
-    bounded handover guide (with #119 portable export/inspection/CI publishing
-    marked planned).
+    project-local evidence store, read-only queries, pending obligations,
+    bounded handover, portable export/inspection, deterministic assurance
+    projection and documented CI publishing exemplar (external consumer and
+    Radar V35 review-ready coverage remain TASK-251 queued).
