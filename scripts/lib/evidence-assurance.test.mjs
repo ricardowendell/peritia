@@ -1227,6 +1227,12 @@ test("CI exemplar has pinned actions, minimal read-only permissions, no secrets/
   assert.match(checkoutBlock, /persist-credentials:\s*false/)
   const nodeIndex = yaml.indexOf("actions/setup-node@")
   assert.match(yaml.slice(nodeIndex, nodeIndex + 500), /node-version:\s*['"]?24['"]?/)
+  const installIndex = yaml.indexOf("npm ci --ignore-scripts --no-audit --no-fund")
+  const requiredChecksIndex = yaml.indexOf("- id: required_checks")
+  assert.ok(installIndex >= 0, "exemplar must install pinned dependencies before required checks")
+  assert.ok(requiredChecksIndex >= 0, "required_checks step must exist")
+  assert.ok(installIndex < requiredChecksIndex, "dependency install must precede required_checks")
+  assert.match(yaml, /id:\s*setup_dependencies/)
 
   const requiredChecks = stepBlock(yaml, "required_checks")
   const evidencePublish = stepBlock(yaml, "evidence_publish")
@@ -1287,6 +1293,15 @@ test("CI exemplar has pinned actions, minimal read-only permissions, no secrets/
   assert.match(evidencePublish, /\[ "\$projection_exit" -eq 2 \]/)
   assert.match(evidencePublish, /\[ "\$markdown_exit" -eq 2 \]/)
   assert.doesNotMatch(evidencePublish, /evidence-assurance\.mjs[^\n]*\|\|/)
+  assert.doesNotMatch(evidencePublish, /^\s*node scripts\/evidence-assurance\.mjs/m)
+  assert.match(
+    evidencePublish,
+    /if node scripts\/evidence-assurance\.mjs[^\n]*--json[^\n]*; then\s*\n\s*projection_exit=0\s*\n\s*else\s*\n\s*projection_exit=\$\?/,
+  )
+  assert.match(
+    evidencePublish,
+    /if node scripts\/evidence-assurance\.mjs[^\n]*; then\s*\n\s*markdown_exit=0\s*\n\s*else\s*\n\s*markdown_exit=\$\?/,
+  )
   assert.match(evidencePublish, /bundle-state\.txt/)
 
   assert.match(publishSummary, /GITHUB_STEP_SUMMARY/)
@@ -1297,6 +1312,11 @@ test("CI exemplar has pinned actions, minimal read-only permissions, no secrets/
   assert.ok(publishSummary.includes('${CURRENT_FILE#/}'))
   assert.match(publishSummary, /--current "\$current_abs"/)
   assert.match(publishSummary, /\[ "\$projection_exit" -eq 2 \]/)
+  assert.doesNotMatch(publishSummary, /^\s*node scripts\/evidence-assurance\.mjs/m)
+  assert.match(
+    publishSummary,
+    /if node scripts\/evidence-assurance\.mjs[^\n]*; then\s*\n\s*projection_exit=0\s*\n\s*else\s*\n\s*projection_exit=\$\?/,
+  )
   assert.match(publishSummary, /bundle-state\.txt/)
   assert.match(publishSummary, /bundle: not-produced/)
 
@@ -1348,6 +1368,8 @@ test("CI exemplar has pinned actions, minimal read-only permissions, no secrets/
     assert.ok(lifecycle.includes(inputName), `guide documents caller input ${inputName}`)
   }
   assert.match(lifecycle, /absolute path before any `cd`/)
+  assert.match(lifecycle, /npm ci --ignore-scripts --no-audit --no-fund/)
+  assert.match(lifecycle, /guarded `if node/)
   assert.doesNotMatch(`${yaml}\n${lifecycle}`, /scripts\/check-required\.mjs/)
   assert.match(yaml, /best-effort/i)
   assert.match(yaml, /not (?:a )?DLP/i)

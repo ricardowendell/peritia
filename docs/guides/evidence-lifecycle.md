@@ -295,12 +295,17 @@ node scripts/evidence-assurance.mjs --project <dir> --current <file> [--json]
   `SPEC_PATH`, `CHECKS_FILE`, `FINDINGS_FILE`, `VERDICT_FILE` and any supplied
   `SEMANTIC_AUTHORITY_FILE` must be readable regular files before the gate is
   invoked; missing/unreadable inputs fail the required-check outcome rather
-  than calling the gate with absent arguments. The required-check step runs
-  the project's authorized required-check command and then produces a fresh
-  job-observed packet with `peritia review packet` (extracting its `packet`
-  object) and passes `--packet` plus `--findings`, `--verdict`, `--repo`,
-  `--base`, `--head`, `--spec` and `--checks` to `peritia review gate
-  --enforce`. `CURRENT_FILE` is resolved to an absolute path before any `cd`
+  than calling the gate with absent arguments. The exemplar performs authorized
+  project dependency setup before required checks with the pinned lockfile
+  command `npm ci --ignore-scripts --no-audit --no-fund` in the fresh checkout
+  (the documented repository `npm run --silent selftest` required check needs
+  those installed dev dependencies); replace or adapt setup only per project
+  policy and never use an unpinned install command. The required-check step
+  then runs the project's authorized required-check command and produces a
+  fresh job-observed packet with `peritia review packet` (extracting its
+  `packet` object) and passes `--packet` plus `--findings`, `--verdict`,
+  `--repo`, `--base`, `--head`, `--spec` and `--checks` to `peritia review
+  gate --enforce`. `CURRENT_FILE` is resolved to an absolute path before any `cd`
   (including the separate-workspace `inspect-bundle --current` call).
 - **Fresh observation and separation:** the exemplar produces a job-local
   evidence run from fresh observation through `peritia review packet
@@ -313,7 +318,10 @@ node scripts/evidence-assurance.mjs --project <dir> --current <file> [--json]
   not-produced` rather than fabricating a bundle when fresh observation/export
   cannot produce one. Projection exit `1` with emitted output is explicit
   findings/unknown data (retained in the uploaded projection/summary); only exit
-  `2` is treated as a projection failure, matching `publish_summary`. The
+  `2` is treated as a projection failure, matching `publish_summary`.
+  Nonzero projection exits are captured with guarded `if node ...; then
+  rc=0; else rc=$?; fi` invocations so the Actions bash `-e` mode cannot abort
+  before preserving files, bundle state and outcome diagnostics. The
   summary step writes only sanitized Markdown projection output, the preserved
   explicit bundle state and outcome diagnostics to `$GITHUB_STEP_SUMMARY`; the
   upload step uses explicit `retention-days` and only sanitized

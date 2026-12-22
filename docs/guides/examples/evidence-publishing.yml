@@ -49,6 +49,15 @@ jobs:
         with:
           node-version: '24'
 
+      - id: setup_dependencies
+        name: Install pinned dependencies for authorized project checks
+        shell: bash
+        run: |
+          # Authorized project setup for the fresh checkout: install only the
+          # exact lockfile-pinned development dependencies required by the
+          # documented required-check command (no arbitrary dependency change).
+          npm ci --ignore-scripts --no-audit --no-fund
+
       - id: required_checks
         name: Authorized required checks and enforced review gate
         shell: bash
@@ -149,11 +158,17 @@ jobs:
           # Exit 1 with emitted projection is explicit findings/unknown data
           # (retain output); only exit 2 is a usage/read/parse failure.
           if [ -n "$current_abs" ] && [ -f "$current_abs" ]; then
-            node scripts/evidence-assurance.mjs --project . --current "$current_abs" --json > artifacts/projection.json 2> artifacts/projection.err
-            projection_exit=$?
+            if node scripts/evidence-assurance.mjs --project . --current "$current_abs" --json > artifacts/projection.json 2> artifacts/projection.err; then
+              projection_exit=0
+            else
+              projection_exit=$?
+            fi
             if [ "$projection_exit" -eq 2 ]; then status="fail"; detail="projection failure"; fi
-            node scripts/evidence-assurance.mjs --project . --current "$current_abs" > artifacts/summary.md 2>> artifacts/projection.err
-            markdown_exit=$?
+            if node scripts/evidence-assurance.mjs --project . --current "$current_abs" > artifacts/summary.md 2>> artifacts/projection.err; then
+              markdown_exit=0
+            else
+              markdown_exit=$?
+            fi
             if [ "$markdown_exit" -eq 2 ]; then status="fail"; detail="projection failure"; fi
           else
             status="fail"
@@ -181,8 +196,11 @@ jobs:
             fi
           fi
           if [ -n "$current_abs" ] && [ -f "$current_abs" ]; then
-            node scripts/evidence-assurance.mjs --project . --current "$current_abs" > artifacts/summary.md 2> artifacts/summary.err
-            projection_exit=$?
+            if node scripts/evidence-assurance.mjs --project . --current "$current_abs" > artifacts/summary.md 2> artifacts/summary.err; then
+              projection_exit=0
+            else
+              projection_exit=$?
+            fi
             if [ "$projection_exit" -eq 2 ]; then status="fail"; fi
           else
             status="fail"

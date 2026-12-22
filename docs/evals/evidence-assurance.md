@@ -172,27 +172,32 @@ The model-free test suite covers isolated temp workspaces and observed:
   failed check into success; upload failure never masks or replaces check
   failure).
 - **CI exemplar static dogfood:** `docs/guides/examples/evidence-publishing.yml`
-  (`14447` bytes, `263` lines, 3 full-SHA pinned `uses`, 5 `if: always()`
+  (`15097` bytes, `281` lines, 3 full-SHA pinned `uses`, 5 `if: always()`
   steps) has top-level `permissions: contents: read`, checkout
-  `fetch-depth: 0`/`persist-credentials: false`, Node 24 setup, no
-  `pull_request_target`, no `secrets.` references, no write permissions, no
-  automatic PR comments, no `continue-on-error`, no model/network calls beyond
-  pinned actions/authorized checks, concrete step ids/outcomes
-  (`required_checks`, `evidence_publish`, `publish_summary`, `upload_artifacts`,
-  `upload_outcome_record`, `publish_status`), persisted outcome files,
-  `bundle: not-produced` handling, explicit `retention-days` and explicit
-  sanitized summary/projection plus leak-guarded bundle paths; docs record
-  best-effort redaction (not DLP), finite retention, job summary not a durable
-  audit store, sanitized projection versus exact-byte bundle and no merge
-  authority. `required_checks` uses a documented repository required-check
-  command, validates caller files (`SPEC_PATH`, `CHECKS_FILE`, `FINDINGS_FILE`,
-  `VERDICT_FILE`, revisions), creates a fresh job-observed packet via
-  `peritia review packet` and passes `--packet` plus all enforced-gate
-  arguments; `evidence_publish` resolves `CURRENT_FILE` to an absolute path
-  before `cd`, treats only projection exit `2` as failure (exit `1` retains
-  emitted findings/projection output), and preserves the explicit bundle state
-  in the uploaded summary; the equivalent pipeline test observes projection
-  exit `1` retained without turning the publish outcome into failure.
+  `fetch-depth: 0`/`persist-credentials: false`, Node 24 setup, a documented
+  pinned-lockfile setup step (`npm ci --ignore-scripts --no-audit --no-fund`)
+  before required checks, no `pull_request_target`, no `secrets.` references, no
+  write permissions, no automatic PR comments, no `continue-on-error`, no
+  model/network calls beyond pinned actions/authorized checks, concrete step
+  ids/outcomes (`setup_dependencies`, `required_checks`, `evidence_publish`,
+  `publish_summary`, `upload_artifacts`, `upload_outcome_record`,
+  `publish_status`), persisted outcome files, `bundle: not-produced` handling,
+  explicit `retention-days` and explicit sanitized summary/projection plus
+  leak-guarded bundle paths; docs record best-effort redaction (not DLP),
+  finite retention, job summary not a durable audit store, sanitized projection
+  versus exact-byte bundle and no merge authority. `required_checks` uses a
+  documented repository required-check command, validates caller files
+  (`SPEC_PATH`, `CHECKS_FILE`, `FINDINGS_FILE`, `VERDICT_FILE`, revisions),
+  creates a fresh job-observed packet via `peritia review packet` and passes
+  `--packet` plus all enforced-gate arguments; `evidence_publish` resolves
+  `CURRENT_FILE` to an absolute path before `cd`, captures projection
+  invocations with guarded `if node ...; then rc=0; else rc=$?; fi` forms so
+  Actions bash `-e` cannot abort before output/outcome handling, treats only
+  projection exit `2` as failure (exit `1` retains emitted findings/projection
+  output), and preserves the explicit bundle state in the uploaded summary;
+  `publish_summary` uses the same guarded invocation and preserves bundle
+  state; the equivalent pipeline test observes projection exit `1` retained
+  without turning the publish outcome into failure.
 
 ## Observed vs unobserved and residual trust boundary
 
@@ -222,14 +227,17 @@ The model-free test suite covers isolated temp workspaces and observed:
 
 ## Final verification update
 
-Review remediation (fix commit): `required_checks` now validates caller files,
-runs a real repository required-check command and passes a fresh job-observed
-`--packet` to `review gate --enforce`; `evidence_publish` treats only
-projection exit `2` as failure and resolves `CURRENT_FILE` absolutely before
-`cd`; the uploaded summary preserves the explicit bundle state; projection
-Markdown uses the mapped receipt reference (compact observation also carries
-its receipt fields); the equivalent pipeline test covers retained projection
-exit `1`. Final repository gates recorded in the implementing fix commit's
+Review remediation (fix commits): `required_checks` now validates caller files,
+runs a real repository required-check command after a pinned-lockfile setup
+install, and passes a fresh job-observed `--packet` to `review gate --enforce`;
+`evidence_publish` and `publish_summary` capture projection exits with guarded
+`if node ...; then rc=0; else rc=$?; fi` forms (Actions bash `-e` cannot abort
+before output/outcome handling), treat only projection exit `2` as failure and
+resolve `CURRENT_FILE` absolutely before `cd`; the uploaded summary preserves
+the explicit bundle state; projection Markdown uses the mapped receipt
+reference (compact observation also carries its receipt fields); the equivalent
+pipeline test covers retained projection exit `1`. Final repository gates
+recorded in the implementing fix commit's
 verification run: `node --test scripts/lib/evidence-assurance.test.mjs` passed
 12/12, `node --test scripts/lib/release-archive.test.mjs` passed 16/16, typed
 freezes passed 27/27, `npx tsc --noEmit`, `lint:code`, `boundaries`,

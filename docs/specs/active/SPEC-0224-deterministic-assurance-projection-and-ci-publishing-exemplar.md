@@ -512,13 +512,17 @@ None
 
 ## Results
 
-Review remediation (fix commit after independent REJECT): `required_checks`
-validates caller files and passes a fresh job-observed `--packet` with all
-enforced-gate arguments (documented caller inputs); `evidence_publish` treats
-only projection exit `2` as failure and resolves `CURRENT_FILE` absolutely
-before `cd`; the uploaded summary preserves the explicit bundle state;
-projection compact observations and Markdown expose the mapped receipt
-reference; the equivalent pipeline test covers retained projection exit `1`.
+Review remediation (fix commits): `required_checks` validates caller files,
+installs pinned lockfile dependencies in an explicit setup step before running
+a real repository required-check command, and passes a fresh job-observed
+`--packet` with all enforced-gate arguments (documented caller inputs);
+`evidence_publish` and `publish_summary` capture projection exits with guarded
+`if node ...; then rc=0; else rc=$?; fi` invocations so Actions `bash -e`
+cannot abort before preserving output/outcomes, treat only projection exit `2`
+as failure, and resolve `CURRENT_FILE` absolutely before `cd`; the uploaded
+summary preserves the explicit bundle state; projection compact observations
+and Markdown expose the mapped receipt reference; the equivalent pipeline test
+covers retained projection exit `1`.
 
 Implemented the complete declared SPEC-0224 slice within the declared files
 (no new `peritia` CLI verb/option/alias/help entry, no contract-version or
@@ -549,12 +553,14 @@ authority, no actual `.github/workflows` change and no model/paid draw):
   dependency; concrete `required_checks`, `evidence_publish`,
   `publish_summary`, `upload_artifacts`/`upload_outcome_record` and
   `publish_status` steps with `if: always()`, persisted job-local outcome
-  files, caller-input validation and documented configuration, fresh
-  job-observed required-check packet passed via `--packet`, fresh job-local
+  files, pinned-lockfile dependency setup before required checks, caller-input
+  validation and documented configuration, fresh job-observed required-check
+  packet passed via `--packet`, fresh job-local
   `review packet --store-publish`/`evidence export`/`inspect-bundle --current`
   with absolute resolved current facts or explicit `bundle: not-produced`,
-  sanitized projection summary preserving explicit bundle state, projection
-  exit `2`-only failure handling (exit `1` findings retained), explicit
+  sanitized projection summary preserving explicit bundle state, guarded
+  nonzero projection exit capture for Actions `bash -e`, projection exit
+  `2`-only failure handling (exit `1` findings retained), explicit
   `retention-days`, explicit sanitized/bundle upload paths and distinct
   required-check/gate versus projection/export/inspection/upload failure
   diagnostics); model-free dogfood/negative suite
@@ -565,10 +571,11 @@ authority, no actual `.github/workflows` change and no model/paid draw):
   absolute-path sanitization, read-only snapshots, usage/help/limit/
   malformed-current exits, actual public CLI gate/evidence exits,
   separate-workspace bundle export/inspect round-trip and tamper/unsupported/
-  stale failures, CI exemplar static properties (packet input, required gate
-  arguments, caller-file validation, absolute current resolution, exit-2-only
-  projection failure, preserved bundle state) and injected pipeline failure
-  separation plus retained projection exit `1` findings.
+  stale failures, CI exemplar static properties (setup install ordering, packet
+  input, required gate arguments, caller-file validation, absolute current
+  resolution, guarded projection invocation, exit-2-only projection failure,
+  preserved bundle state) and injected pipeline failure separation plus
+  retained projection exit `1` findings.
 - Archive/docs closure: release archive runtime script/library/required-file
   allowlist and rationale plus mechanical baseline test counts/hashes updated
   for the new script/module/typed file; updated
