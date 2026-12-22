@@ -1,7 +1,7 @@
 ---
 id: SPEC-0225
 title: External consumer bundle round-trip and review-ready projection
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.32.0
@@ -636,3 +636,119 @@ None
   only/sanitization/cleanup; external consumer isolated workspace no `.peritia`
   directory/public-only imports and stale/red/missing/untrusted outcomes
   non-approval; archive/boundary/type/lint/security/docs/evidence/spec gates.
+
+
+## Results
+
+Implemented the complete declared SPEC-0225 slice within the declared files (no
+new `peritia` CLI verb/option/alias/help entry/frozen fixture, no contract
+version/ADR change, no storage/schema duplicate/runtime dependency/trust uplift/
+approval/eligibility/merge authority, no committed external-repo change, no
+history rewrite, no `docs/README.md` or milestone edit, no paid/model draw):
+
+- Pure strict-TS effect-free `src/capabilities/evidence/review-ready.ts`
+  (`peritia/evidence-review-ready/1`, contract `1.0.0`) consuming only the
+  additive pure `inspectBundleFactsDetailed` helper in
+  `src/capabilities/evidence/bundle.ts` while existing `inspectBundleFacts`/
+  `peritia/evidence-bundle-result/1` output/behavior stays unchanged. Detailed
+  facts cover the normalized validated manifest, validated packet facts/
+  embedded claims, revalidated manifest-referenced receipt artifacts, preserved
+  current obligations/bindings/required checks/exceptions and per-input
+  comparison states/applicability, sorted existing findings and deterministic
+  packet-embedded-claim comparisons.
+- Packet-embedded receipts are untrusted claims; results/dependency facts come
+  only from revalidated receipt artifacts referenced by the source store
+  manifest. Any ID/result/producer/input claim disagreement or missing
+  referenced artifact emits bundle-wide sorted
+  `embedded_receipt_claim_mismatch` and makes both affected and unrelated
+  obligations `ineligible` (tested with a multi-obligation bundle).
+- Read-only adapter entry point `reviewReadyEvidenceBundle` in
+  `src/adapters/evidence/bundle-io.ts` reusing the bounded bundle inspection/
+  containment/current parsing path; read-only composition
+  `scripts/lib/evidence-review-ready.mjs` and thin
+  `scripts/evidence-review-ready.mjs` with exact
+  `--bundle <path> [--current <file>] [--json] [--help]` contract, exact
+  `0/1/2` exits (exit-2 usage/read/malformed-current with no projection vs
+  exit-1 missing/malformed manifest/invalid artifacts in an existing bundle),
+  strict read-only behavior and no store/model/network/implicit observation.
+- Deterministic JSON/Markdown with exact invalidation vocabulary/conditions,
+  required-vs-informational manifest unknown predicate, result/disposition
+  priority/mapping, conservative-rerun fact, subject/input dependency digests/
+  coverage, declared provenance/authentication none, policy/tool/config
+  identity, trust basis, sorted artifact references, unknown coverage/
+  omissions/lineage and sanitized untrusted text; no aggregate score/pass-rate/
+  green/approved/allow/decision/merge-permission field.
+- Reproducible Python 3 stdlib external-side template
+  `docs/guides/examples/evidence-external-consumer.py` (public bundle/manifest
+  + CLI JSON contracts only; no internal imports/storage coupling; only
+  `deny`/`incomplete`/`not-approved` outcomes), run on a fresh throwaway
+  `git archive` copy of the pinned `twlabs/sas-to-dbx-accelerator` snapshot
+  `3c3e68df794700385c68cf2f031aa033e9da47b9` via a temp-only `Justfile`
+  `peritia-review` recipe: clean `not-approved`, stale `incomplete`, tampered
+  `deny`; real external checkout status/HEAD/profile digest unchanged, no
+  `.peritia/evidence` store created, temp copy removed. This is a temp-only
+  read-only model-free invocation, not a committed external-repo change, not
+  live Ordito/`#105` native integration and not a paid/model run.
+- Frozen synthetic golden fixture
+  `contracts/evidence/fixtures/review-ready-cross-repo.json` (23,967 bytes;
+  reconstructed bundle verified exact projection facts and JSON/canonical
+  digests) and full model-free matrices in
+  `scripts/lib/evidence-review-ready.test.mjs` (11 tests) and
+  `scripts/lib/evidence-bundle.test.mjs` (16 tests), including producer/trust
+  failure, all outcomes/dispositions/results, claim mismatch, changed
+  unrelated/transitive/missing coverage/policy/tamper/missing receipt/
+  tool-version/unsupported/no-current/partial-current/malformed/usage/help/
+  read-only/sanitization/external-consumer/static boundary cases.
+- Docs/contract/CLI/lifecycle/release-archive/threat-model/architecture/diagram
+  /analysis current status lines, release archive allowlists/rationale and
+  mechanical baseline test updates, and `docs/evals/evidence-review-ready.md`
+  with exact model-free commands/results, measured sizes/costs/latency vs full
+  `evidence context` JSON (healthy bundle 4 files/10,368 bytes; inspect CLI
+  JSON 6,331 B; review-ready JSON 12,769 B/Markdown 8,725 B; context JSON
+  3,736 B; export median 93.062 ms; inspect median 0.782 ms; review-ready
+  median 1.522 ms; context median 2.155 ms; #116-style host/versions/
+  repetitions/single-run limits; observed-vs-unobserved and residual trust
+  boundary).
+
+Verification run from the worktree root (model-free, `$0`, 0 tokens):
+
+- `node --test scripts/lib/evidence-review-ready.test.mjs` -> exit 0, 11 tests,
+  11 pass, 0 fail.
+- `node --test scripts/lib/evidence-bundle.test.mjs` -> exit 0, 16 tests, 16
+  pass, 0 fail (detailed-facts contract + preserved existing inspection
+  output/digest).
+- `node --test scripts/lib/release-archive.test.mjs` -> exit 0, 16 tests, 16
+  pass, 0 fail.
+- `node --test scripts/lib/evidence-contract-typed.test.mjs
+  scripts/lib/assurance-domain-typed.test.mjs
+  scripts/lib/typescript-migration-rules.test.mjs` -> exit 0, 27 tests, 27 pass,
+  0 fail (frozen-hash/count mechanical baseline updates only).
+- `npx tsc --noEmit` -> exit 0 (TypeScript 7.0.2: no errors).
+- `npm run --silent lint:code` -> exit 0 (`85 findings across 54 files match 85
+  explicit baseline entries; 0 new, 0 stale`).
+- `npm run --silent boundaries` -> exit 0 (185 modules, 594 dependencies, 0
+  violations).
+- `npm run --silent security:deps` -> exit 0 (1 runtime package, 296 dev-only,
+  1 install-script entry; 0 errors).
+- `node scripts/check-docs-assurance.mjs` -> exit 0 (7 documents, 2 SVG
+  diagrams, 7 Mermaid blocks, 3 external links advisory, 0 errors/warnings).
+- `node scripts/check-catalog.mjs` -> exit 0 (20 checks, 4 profiles, 8
+  intentional differences, 0 errors/warnings).
+- `node scripts/check-evidence.mjs` -> exit 0 (6 documents, 0 errors/warnings).
+- `node scripts/validate-skills.mjs --root skills` -> exit 0 (18 SKILL.md, all
+  clear).
+- `npm run --silent selftest` -> exit 0 (full model-free suite incl. new
+  evidence-review-ready test; 90 bootstrap, 7 rust-luminary, 4 staleness, 11
+  typed tests and sensor parity 2/2 fixtures pass).
+- `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0225-external-consumer-bundle-round-trip-and-review-ready-projection.md
+  --base 8685e3ffb3a80d144816aa93c9f78a363ceb5e75` -> exit 0 (`contract holds`
+  on the committed declared-file diff; see final commit).
+
+Limits: no live Ordito/`#105` native integration, committed external-repo
+change, live CI workflow, Linux/Windows behavior, large-bundle/p95/memory,
+PKI/signature/encryption/sandbox/DLP guarantee, trust uplift, eligibility/
+approval or merge authority is claimed; bundle/current inputs remain same-user
+mutable and unauthenticated; `#119` EV3 remains open until this slice is
+delivered, verified and human-merged, and separate closure bookkeeping updates
+`docs/README.md`/milestone status.

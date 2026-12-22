@@ -13,6 +13,7 @@ Related contracts and design:
 [discovery/context evidence](../evals/evidence-context.md),
 [portable evidence bundle evidence](../evals/evidence-bundle.md),
 [assurance projection and CI exemplar evidence](../evals/evidence-assurance.md),
+[review-ready projection and external consumer evidence](../evals/evidence-review-ready.md),
 [threat model](../security/threat-model.md),
 [enforcement boundary](../analysis/evidence/enforcement-boundary.md).
 
@@ -344,6 +345,92 @@ node scripts/evidence-assurance.mjs --project <dir> --current <file> [--json]
   Actions run, retention enforcement, provider authentication, external
   consumer outcome or paid/model claim is verified here.
 
+## Review-ready projection and external-side consumer template
+
+`SPEC-0225` (`#119` EV3 final follow-up slice) adds a deterministic read-only
+review-ready projection over an existing exported bundle plus explicit current
+facts, and a reproducible external-side consumer template. It adds no
+`peritia` CLI verb/option/alias, contract version, storage, schema duplicate,
+trust uplift, approval/merge authority or model/network call.
+
+```sh
+# read-only deterministic review-ready projection (JSON or Markdown)
+node scripts/evidence-review-ready.mjs --bundle <bundle-dir> [--current <file>] [--json] [--help]
+
+# external-side template (only the public bundle/manifest + CLI JSON contracts)
+python3 docs/guides/examples/evidence-external-consumer.py \
+  <bundle-dir> <current-json> <peritia-repo>
+```
+
+- **Pure module and detailed facts:** `src/capabilities/evidence/review-ready.ts`
+  is strict TypeScript and effect-free (schema
+  `peritia/evidence-review-ready/1`, contract `1.0.0`). It consumes only the
+  additive detailed-facts helper `inspectBundleFactsDetailed` in
+  `src/capabilities/evidence/bundle.ts` (validated manifest, packet facts,
+  revalidated manifest-referenced receipt artifacts, normalized current facts
+  preserving obligations/bindings/required checks/exceptions, per-input
+  comparison states, sorted findings and deterministic packet-embedded-claim
+  comparisons). Existing `inspectBundleFacts`/`peritia/evidence-bundle-result/1`
+  output and behavior stay unchanged. Packet-embedded receipts are untrusted
+  claims; results/dependencies come only from revalidated receipt artifacts
+  referenced by the source store manifest.
+- **Bundle-wide claim mismatch:** any packet-embedded receipt ID/result/
+  producer/input disagreement (or missing referenced artifact) emits the sorted
+  bundle-wide `embedded_receipt_claim_mismatch` finding; integrity priority
+  makes every obligation in the bundle `ineligible`, not just the affected one.
+- **Projection facts:** `schema`, `contract_version`, `query_only: true`,
+  assessment-only `authorization: none`, `enforce_eligible: false`, explicit
+  assessment-vs-enforced/merge-authority boundary, bundle identity/provenance/
+  digest domains/scope, integrity state and sorted findings, recorded
+  provenance (`level: "declared"`, `authentication: "none"`), current
+  applicability/states, sorted deduplicated `invalidation_reasons` (exact
+  vocabulary including `current_facts_absent`, required/missing/mismatch tokens,
+  `producer_not_trusted`, `bundle_findings`,
+  `embedded_receipt_claim_mismatch`, dependency coverage, `lineage_unknown`,
+  `required_unknown`), policy/tool/config identity, criteria/obligations with
+  chosen confirmed binding/predicate/matching receipt results, exact result/
+  disposition mapping and reasons, subject/input dependency digests/coverage,
+  `conservative_rerun_required`, declared `trust_basis`, sorted artifact
+  references, unknown coverage/omissions/lineage and sanitized untrusted text.
+  A manifest unknown is `required` only when its ref exactly matches a projected
+  obligation stable ref, obligation predicate, required packet check ID or
+  emitted required-check ref; receipt `execution-identity-unknown` remains
+  informational data and does not by itself set conservative rerun or exit 1.
+  No aggregate score/pass-rate/green/approved/allow/decision/merge-permission
+  field exists; no recorded pass or trusted-producer config becomes current
+  eligibility or approval.
+- **Read-only adapter and exits:** the read-only adapter entry point
+  `reviewReadyEvidenceBundle` in `src/adapters/evidence/bundle-io.ts` reuses the
+  existing bounded bundle inspection/containment/current parsing path; the thin
+  `scripts/evidence-review-ready.mjs` forwards to
+  `scripts/lib/evidence-review-ready.mjs` without writing, initializing or
+  reading a store, extracting/executing, observing git/checks implicitly,
+  calling a model/network or adding a `peritia` CLI verb. Exit `0` only for a
+  zero-finding, zero-invalidation-reason, non-conservative projection whose
+  obligations are all `recorded-pass` (or none; informational manifest unknown/
+  omission metadata stays data); exit `1` whenever a projection is emitted with
+  any finding (including `embedded_receipt_claim_mismatch`), invalidation reason,
+  conservative rerun or non-pass disposition (missing/malformed manifest and
+  invalid artifacts inside an existing bundle directory are structured exit-1
+  projections); exit `2` only for usage errors, unreadable/missing bundle path,
+  unreadable/malformed/invalid `--current` or an internal read failure, with
+  stderr and no projection.
+- **External-side consumer template and honest limit:** the Python 3 stdlib
+  template `docs/guides/examples/evidence-external-consumer.py` reads only the
+  published `bundle-manifest.json` and the public `evidence inspect-bundle` and
+  `scripts/evidence-review-ready.mjs` JSON contracts, imports no internal code
+  and does not read project-local evidence stores; it is read-only and
+  model/network-free and emits only `deny` (integrity/finding/tamper/
+  unsupported/claim conflict/trust failure), `incomplete` (missing/unknown/
+  partial/stale/absent current facts) or `not-approved` (including a clean
+  recorded-pass projection) — never approval, transition or merge authority.
+  The model-free round-trip was run only as a temp-copy addition in a throwaway
+  `git archive` copy of the pinned `twlabs/sas-to-dbx-accelerator` snapshot
+  `3c3e68d` (not a committed external-repo change, not live Ordito/`#105`
+  native integration and not a paid/model run); commands, provenance, measured
+  sizes/costs/latency and residual limits are recorded in
+  [`docs/evals/evidence-review-ready.md`](../evals/evidence-review-ready.md).
+
 ## Safe migration and retention
 
 - Store records are immutable; same run id/different content is refused as a
@@ -362,11 +449,13 @@ node scripts/evidence-assurance.mjs --project <dir> --current <file> [--json]
   store artifacts and `--current` inputs; excluded/redacted defaults are not a
   guarantee that caller-authored JSON is safe.
 - **Planned / not available:** `#119` import/import authority, archive/zip/tar
-  formats and external consumer integration remain queued. Deterministic
-  assurance projection and the bounded CI publishing exemplar are implemented
-  above; portable `evidence export`/`evidence inspect-bundle` and the explicit
-  opt-in publication/consumption and explicit-approval adapter lifecycle APIs
-  are the shipped store effects.
+  formats and live external consumer/Ordito integration remain queued. The
+  deterministic review-ready projection, additive detailed-facts helper and
+  temp-only external consumer template are implemented above (`SPEC-0225`);
+  deterministic assurance projection and the bounded CI publishing exemplar
+  are implemented above (`SPEC-0224`); portable `evidence export`/`evidence
+  inspect-bundle` and the explicit opt-in publication/consumption and
+  explicit-approval adapter lifecycle APIs are the shipped store effects.
 
 ## Manual/standalone fallback and limits
 

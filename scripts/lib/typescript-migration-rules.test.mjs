@@ -44,6 +44,7 @@ const REPO = resolve(here, "..", "..")
 const TYPED_MODULES = [
   "src/capabilities/evidence/assurance-projection.ts",
   "src/capabilities/evidence/context.ts",
+  "src/capabilities/evidence/review-ready.ts",
   "src/capabilities/evidence/store.ts",
   "src/capabilities/evidence/tdd-signature.ts",
   "src/capabilities/exploration/experiment-contract.ts",
@@ -216,7 +217,7 @@ test("tsconfig retains strict Node 24 erasable flags and includes the maintained
   assert.deepEqual(tsconfig.include, ["src/**/*.ts"])
 
   const srcFiles = walkFiles(join(REPO, "src")).map((file) => `src/${file}`)
-  assert.equal(TYPED_MODULES.length, 12)
+  assert.equal(TYPED_MODULES.length, 13)
   for (const baselineModule of TYPED_MODULES) {
     assert.ok(srcFiles.includes(baselineModule), `baseline typed module ${baselineModule} must remain present`)
   }
@@ -405,7 +406,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const topScripts = flatFiles("scripts").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),
   )
-  assert.equal(topScripts.length, 52)
+  assert.equal(topScripts.length, 53)
   assert.equal(topScripts.includes("eval.mjs"), true)
   assert.equal(topScripts.includes("check-catalog.mjs"), true)
   assert.equal(topScripts.includes("check-code-lint.mjs"), true)
@@ -419,7 +420,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const libModules = flatFiles("scripts/lib").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),
   )
-  assert.equal(libModules.length, 38)
+  assert.equal(libModules.length, 39)
   const libTests = flatFiles("scripts/lib").filter((name) => name.endsWith(".test.mjs"))
   assert.equal(libTests.length >= 60, true)
   assert.equal(libTests.includes("activation-characterization.test.mjs"), true)
@@ -568,7 +569,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   assert.equal(countFiles("evals", (file) => file.includes("/fixtures/")), 493)
   assert.equal(countFiles("skills/bootstrap-project-harness/templates", () => true), 46)
   assert.equal(countFiles(".github/ISSUE_TEMPLATE", () => true), 3)
-  assert.equal(countFiles("contracts", (file) => file.includes("/fixtures/")), 23)
+  assert.equal(countFiles("contracts", (file) => file.includes("/fixtures/")), 24)
   const libFixtureFiles = flatFiles("scripts/lib/fixtures").filter((name) =>
     name.endsWith(".json"),
   )

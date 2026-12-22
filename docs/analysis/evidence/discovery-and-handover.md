@@ -1,16 +1,22 @@
 # Read-only evidence discovery, assurance queries and bounded handover context
 
 Status: accepted analysis for `SPEC-0191` (`V2.27.0`, issue `#118` EV2 P0),
-current `#119` status note (`SPEC-0224`, 2026-12-22): the deterministic
-read-only assurance projection (`src/capabilities/evidence/assurance-projection.ts`,
-`scripts/lib/evidence-assurance.mjs`, `scripts/evidence-assurance.mjs`) and the
-documented bounded CI publishing exemplar
-(`docs/guides/examples/evidence-publishing.yml`) are implemented over the
-existing `#118` queries and `SPEC-0223` bundle export/inspection; a live CI
-workflow run is not claimed. Earlier `SPEC-0223` (2026-12-21) implemented the
-bounded portable directory bundle export and read-only inspection slice (1.0.0
-manifest, explicit allowlisted export, read-only inspect); `#119`
-import/archive/external consumer remain queued. Historical observations below
+current `#119` status note (`SPEC-0225`, 2026-12-22): the deterministic
+read-only review-ready projection (`src/capabilities/evidence/review-ready.ts`,
+additive detailed-facts helper in `src/capabilities/evidence/bundle.ts`,
+read-only `scripts/lib/evidence-review-ready.mjs`/`scripts/evidence-review-ready.mjs`)
+and temp-only external-side consumer template
+(`docs/guides/examples/evidence-external-consumer.py`) are implemented over the
+existing `#118` queries, `SPEC-0223` bundle export/inspection and `SPEC-0224`
+assurance projection (`src/capabilities/evidence/assurance-projection.ts`,
+`scripts/lib/evidence-assurance.mjs`, `scripts/evidence-assurance.mjs`) plus
+the documented bounded CI publishing exemplar
+(`docs/guides/examples/evidence-publishing.yml`); a live CI workflow run,
+committed external-repo change or live native integration is not claimed.
+Earlier `SPEC-0223` (2026-12-21) implemented the bounded portable directory
+bundle export and read-only inspection slice (1.0.0 manifest, explicit
+allowlisted export, read-only inspect); `#119` import/archive and live
+external/native integration remain queued. Historical observations below
 are preserved at their recorded base. Following `ADR-0010` (project-local evidence store), `ADR-0009` (explicit review
 enforcement and provenance), the [lifecycle inventory](lifecycle-inventory.md),
 the [enforcement boundary](enforcement-boundary.md), the
@@ -52,8 +58,9 @@ mandatory runtime/MCP, hosted dashboard/daemon/network, and diagram portfolio
 expansion. Portable export and read-only inspection are implemented by the
 separate `SPEC-0223` slice (`bundle.ts`/`bundle-io.ts` + 1.0.0 manifest schema);
 deterministic assurance projection and the documented CI publishing exemplar
-are implemented by `SPEC-0224`; `#119` import/archive and external consumer
-remain planned.
+are implemented by `SPEC-0224`, and the review-ready projection plus temp-only
+external-side consumer template are implemented by `SPEC-0225`; `#119`
+import/archive and live external/native integration remain planned/unverified.
 
 ## Separation: storage vs assessment vs enforced gate
 
@@ -305,7 +312,10 @@ query model, model verdict or authority layer.
   `--current` inputs.
 - Linux/Windows behavior, real external consumer outcomes/behavioral claims,
   production/certification/superiority claims and `#119` import/archive/external
-  consumer integration remain unverified/planned. The bounded `SPEC-0223` export and
+  consumer integration remain unverified/planned (a temp-only external-side
+consumer template and deterministic review-ready projection are implemented by
+`SPEC-0225`, without a committed external-repo change or live native
+integration). The bounded `SPEC-0223` export and
   read-only inspection slice is implemented separately (see
   [`docs/guides/evidence-lifecycle.md`](../../guides/evidence-lifecycle.md) and
   [`docs/evals/evidence-bundle.md`](../../evals/evidence-bundle.md)); copying or

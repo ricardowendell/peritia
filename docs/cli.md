@@ -7,7 +7,11 @@ Status: **mixed evidence family + portable bundle slice** — `V2.32.0`
 provenance and a versioned 1.0.0 portable directory bundle manifest; `SPEC-0224`
 adds a separate read-only deterministic assurance projection runtime script
 (`scripts/evidence-assurance.mjs`, documented below) with no new `peritia`
-verb/option or contract-version change; plus the
+verb/option or contract-version change; `SPEC-0225` adds a separate read-only
+deterministic review-ready projection runtime script
+(`scripts/evidence-review-ready.mjs`, documented below) and a temp-only
+external-side Python consumer template, also with no new `peritia` CLI
+verb/option/alias or contract-version change; plus the
 **CLI4 capability slice** — read-only capability discovery/doctor and
 plan-only activation planning (`V2.16.0`, issues #89/#101) plus
 the `V2.21.0` explicit authorized **project-local activation apply/rollback**
@@ -389,9 +393,77 @@ node scripts/evidence-assurance.mjs [--project <dir>] [--current <file>] \
   unsafe/symlink paths, conflicts, incomplete/corrupt/unsupported sources and
   secret-like content are refused. Redaction/leak checks are best-effort, not
   a DLP guarantee, and no sensitive-inclusion flag exists. Import, archive/zip/
-  tar formats, signing/PKI/encryption, deterministic CI publishing and external
-  consumer integration remain queued (`#119` follow-ups); the source store and
-  bundle remain same-user mutable with no PKI/signature/sandbox claim.
+  tar formats, signing/PKI/encryption and live external consumer/Ordito
+  integration remain queued (`#119` follow-ups); the source store and bundle
+  remain same-user mutable with no PKI/signature/sandbox claim.
+
+#### Review-ready projection runtime script (V2.32.0, `SPEC-0225`)
+
+`SPEC-0225` adds a deterministic read-only review-ready projection over an
+existing exported bundle plus explicit current facts. It is a documented
+runtime script, **not** a `peritia` CLI verb/option/alias: the frozen CLI
+contracts, `peritia evidence --help`, and the existing bundle/assurance
+behavior are unchanged.
+
+```sh
+node scripts/evidence-review-ready.mjs --bundle <path> [--current <file>] [--json] [--help]
+```
+
+- **Read-only composition:** `scripts/evidence-review-ready.mjs` is the thin
+  CLI; `scripts/lib/evidence-review-ready.mjs` resolves `--bundle`/`--current`
+  from cwd, rejects unknown/duplicate options, missing values and positional
+  arguments, and calls the read-only adapter entry point
+  `reviewReadyEvidenceBundle` in `src/adapters/evidence/bundle-io.ts`, reusing
+  the existing bounded bundle inspection/containment/current parsing. The pure
+  strict-TS effect-free `src/capabilities/evidence/review-ready.ts` consumes
+  only the additive pure detailed-facts helper `inspectBundleFactsDetailed` in
+  `src/capabilities/evidence/bundle.ts`; existing `inspectBundleFacts` /
+  `peritia/evidence-bundle-result/1` output stays unchanged. No writes, store
+  initialization, extraction/execution, implicit git/collector/check
+  observation, model/network or `.peritia/evidence` read occurs.
+- **Contract:** JSON schema `peritia/evidence-review-ready/1` (contract
+  `1.0.0`) and compact stable Markdown expose `query_only: true`, assessment-
+  only `authorization: none`, `enforce_eligible: false`, explicit
+  assessment-vs-enforced/merge-authority boundary, bundle identity/producer/
+  supported versions/original provenance/digest domains/scope, integrity state
+  and sorted findings, recorded provenance (`level: "declared"`,
+  `authentication: "none"`), current applicability/states, sorted deduplicated
+  `invalidation_reasons`, policy/tool/config identity, sorted criteria,
+  obligations with chosen confirmed binding/predicate/matching receipt results
+  and exact result/disposition mapping (`pass`/`fail`/`unknown`/`error`/
+  `not_applicable`/`missing`/`conflict` → `recorded-pass`/`failed`/`unknown`/
+  `error`/`not-applicable`/`missing`/`conflict`, priority integrity/trust
+  `ineligible`, applicability `unknown`/`stale`, binding `unresolved`), reasons/
+  evidence-artifact refs, subject/input dependency digests/coverage,
+  `conservative_rerun_required`, declared `trust_basis`, sorted artifact
+  references, unknown coverage/omissions/lineage and sanitized untrusted text.
+  Packet-embedded receipts are untrusted claims; only revalidated receipt
+  artifacts referenced by the source store manifest supply results/dependency
+  facts. Drift emits a bundle-wide sorted `embedded_receipt_claim_mismatch`
+  finding that makes every obligation `ineligible`. There is no aggregate
+  score/pass-rate/green/approved/allow/decision/merge-permission field, raw
+  log/transcript/source content, secret or absolute local path.
+- **Exits:** `0` only for an emitted projection with zero findings, zero
+  invalidation reasons, `conservative_rerun_required: false` and every
+  obligation `recorded-pass` (or none); informational manifest unknown/omission
+  metadata stays data. `1` for an emitted projection with any finding
+  (including `embedded_receipt_claim_mismatch`, unsupported versions and
+  missing/malformed manifest or invalid artifacts inside an existing bundle
+  directory), any invalidation reason, conservative rerun or any non-pass
+  obligation disposition. `2` only for usage errors, unreadable/missing bundle
+  path, unreadable/malformed/invalid `--current` or an internal read failure,
+  with stderr and no projection.
+- **External-side template and limits:** the Python 3 stdlib template
+  [`guides/examples/evidence-external-consumer.py`](guides/examples/evidence-external-consumer.py)
+  reads only the published `bundle-manifest.json` plus the public
+  `evidence inspect-bundle` and `scripts/evidence-review-ready.mjs` JSON
+  contracts, imports no internal modules and emits only `deny`/`incomplete`/
+  `not-approved` (never approval/transition/merge authority). It was exercised
+  only in a throwaway `git archive` copy of the pinned external snapshot and in
+  isolated fixture workspaces; observed results/limits are in
+  [`evals/evidence-review-ready.md`](evals/evidence-review-ready.md). The local
+  store, bundle and current inputs remain same-user mutable; no PKI/encryption/
+  sandbox/DLP guarantee is claimed.
 
 ### CLI2 commands
 
@@ -831,6 +903,15 @@ is strictly read-only. `V2.32.0` (`SPEC-0224`) adds the separate read-only
 `scripts/lib/evidence-assurance.mjs`, pure
 `src/capabilities/evidence/assurance-projection.ts`) as a documented runtime
 script only, with no `peritia` CLI verb/option or frozen contract change.
+`V2.32.0` (`SPEC-0225`) also adds the separate read-only
+`scripts/evidence-review-ready.mjs` thin script (composition
+`scripts/lib/evidence-review-ready.mjs`, pure
+`src/capabilities/evidence/review-ready.ts`, additive detailed-facts helper in
+`src/capabilities/evidence/bundle.ts`) as a documented runtime script only,
+with no `peritia` CLI verb/option or frozen contract change; the
+reproducible external-side consumer template lives at
+`docs/guides/examples/evidence-external-consumer.py` (Python 3 stdlib; not a
+committed external-repo change or live native integration).
 `check-staleness.test.mjs` is the one
 top-level `*.test.mjs` and is a node:test file, not an entry point.
 Classes: **public** = reusable capability/checker for maintainers or agents;

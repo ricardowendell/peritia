@@ -158,6 +158,9 @@ test("build produces byte-identical deterministic archive, sorted manifest entri
     "scripts/lib/evidence-bundle.mjs",
     "src/capabilities/evidence/bundle.ts",
     "src/adapters/evidence/bundle-io.ts",
+    "scripts/evidence-review-ready.mjs",
+    "scripts/lib/evidence-review-ready.mjs",
+    "src/capabilities/evidence/review-ready.ts",
   ]) {
     assert.ok(paths.includes(expected), `expected runtime file ${expected}`)
   }

@@ -32,16 +32,19 @@ is [`docs/evals/evidence-lifecycle.md`](../../evals/evidence-lifecycle.md).
   below. Discovery/query/context (`#118`) is implemented by `SPEC-0191`; the
   bounded portable export/read-only inspection slice (`#119` first slice) is
   implemented by `SPEC-0223` (1.0.0 directory manifest, explicit allowlisted
-  export, read-only inspection), and deterministic assurance projection plus
-  the documented bounded CI publishing exemplar are implemented by `SPEC-0224`.
-  `#119` import/archive/external consumer follow-ups remain queued;
+  export, read-only inspection), deterministic assurance projection plus the
+  documented bounded CI publishing exemplar are implemented by `SPEC-0224`,
+  and the deterministic review-ready projection plus temp-only external-side
+  consumer template are implemented by `SPEC-0225`. `#119` import/archive/live
+  external-native integration follow-ups remain queued;
   eval-lab/historical/activation/bootstrap migrations and automatic GC remain
   unimplemented/unapproved.
 - **Related records and follow-ups:** `#118` (read-only discovery/query/bounded
   context; implemented by `SPEC-0191`), `#119` (portable bundles/export;
   bounded export/read-only inspect implemented by `SPEC-0223`, deterministic
-  assurance projection/CI exemplar implemented by `SPEC-0224`, import/archive/
-  external consumer queued), `#116` (measurement protocol),
+  assurance projection/CI exemplar implemented by `SPEC-0224`, review-ready
+  projection/temp-only external consumer template implemented by `SPEC-0225`,
+  import/archive/live external-native integration queued), `#116` (measurement protocol),
   `#112` (architecture/readiness) and `#106` (broader schema/typing inventory)
   are linked dependencies/context; `ADR-0009` and the threat-model R-09
   constraints remain the authority boundary for this inventory.
@@ -257,9 +260,11 @@ dependency, package script, database, daemon, index, CAS or network path.
   tests. `SPEC-0190` now adds the adapter, immutable publication, explicit
   planners and the selected review opt-in migration; `SPEC-0191` implements
   discovery/query/context (`#118`), `SPEC-0223` implements the bounded
-  portable export/read-only inspection slice (`#119` first slice), and
+  portable export/read-only inspection slice (`#119` first slice),
   `SPEC-0224` implements deterministic assurance projection and the documented
-  bounded CI publishing exemplar; import/archive and any other
+  bounded CI publishing exemplar, and `SPEC-0225` implements the deterministic
+  review-ready projection plus temp-only external-side consumer template;
+  import/archive/live native integration and any other
   producer/consumer migration remain
   unimplemented/unapproved.
 - Historical eval-lab runs, frozen review/evidence fixtures, specs, ADRs and

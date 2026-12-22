@@ -276,6 +276,32 @@ export type BundleInspectionResult = {
   readonly error: { readonly code: string; readonly message: string } | null
 }
 
+export type BundleCurrentObligation = {
+  readonly id: string
+  readonly kind: string
+  readonly statement: string | null
+  readonly task: string | null
+  readonly spec: string | null
+}
+
+export type BundleCurrentBinding = {
+  readonly obligation: string
+  readonly predicate: string
+  readonly confirmed: boolean | null
+  readonly confirmedBy: string | null
+  readonly scope: readonly string[] | null
+}
+
+export type BundleCurrentException = {
+  readonly predicate: string
+  readonly subjectDigest: string
+  readonly specDigest: string
+  readonly scope: readonly string[]
+  readonly reason: string
+  readonly authorizedBy: string
+  readonly expiresAt: string | null
+}
+
 export type NormalizedBundleCurrent = {
   readonly supplied: boolean
   readonly suppliedFields: readonly string[]
@@ -292,6 +318,10 @@ export type NormalizedBundleCurrent = {
     readonly scope: readonly string[] | null
   } | null
   readonly trustedProducers: readonly string[] | null
+  readonly requiredChecks: readonly string[] | null
+  readonly authorizedExceptions: readonly BundleCurrentException[] | null
+  readonly obligations: readonly BundleCurrentObligation[] | null
+  readonly bindings: readonly BundleCurrentBinding[] | null
   readonly inputs: readonly { readonly ref: string; readonly digest: string }[] | null
   readonly now: string | null
 }
@@ -1867,6 +1897,10 @@ export function emptyBundleCurrent(): NormalizedBundleCurrent {
     policyDigest: null,
     spec: null,
     trustedProducers: null,
+    requiredChecks: null,
+    authorizedExceptions: null,
+    obligations: null,
+    bindings: null,
     inputs: null,
     now: null,
   }
@@ -2682,6 +2716,713 @@ export function inspectBundleFacts(input: InspectBundleFactsInput): BundleInspec
     authorization_status: BUNDLE_AUTHORIZATION,
     findings: sortedFindings,
     error: null,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Detailed inspection facts (SPEC-0225 additive, pure)
+//
+// `inspectBundleFacts` above stays byte/behavior-compatible. This additive
+// helper exposes the normalized validated manifest/packet/receipt/current facts
+// and deterministic packet-embedded-claim comparisons that the pure
+// review-ready projection consumes without re-parsing, re-reading or
+// re-validating anything.
+
+export type DetailedReceiptResult = {
+  readonly id: string
+  readonly result: string
+}
+
+export type DetailedProducer = {
+  readonly name: string
+  readonly version: string
+}
+
+export type DetailedReceiptInput = {
+  readonly ref: string
+  readonly digest: string
+}
+
+export type DetailedBundleReceipt = {
+  readonly id: string
+  readonly bundle_path: string
+  readonly source_ref: string
+  readonly size: number
+  readonly exact_bytes_digest: string
+  readonly canonical_json_digest: string
+  readonly provenance: BundleArtifactProvenance
+  readonly status: "valid" | "invalid"
+  readonly validation_errors: readonly string[]
+  readonly schema_version: string | null
+  readonly created_at: string | null
+  readonly producer: DetailedProducer | null
+  readonly subject: {
+    readonly repo: string | null
+    readonly base: string | null
+    readonly tree: string | null
+  } | null
+  readonly policy_digest: string | null
+  readonly evidence_basis: string | null
+  readonly inputs: readonly DetailedReceiptInput[]
+  readonly results: readonly DetailedReceiptResult[]
+  readonly lineage: { readonly ok: boolean; readonly detail: string }
+}
+
+export type DetailedPacketCheck = {
+  readonly id: string
+  readonly required: boolean
+  readonly approval: boolean | null
+  readonly accepted_bases: readonly string[] | null
+}
+
+export type DetailedPacketCriterion = {
+  readonly id: string
+  readonly text_digest: string
+}
+
+export type DetailedPacketReceiptClaim = {
+  readonly claim_index: number
+  readonly id: string
+  readonly results: readonly DetailedReceiptResult[]
+  readonly producer: DetailedProducer | null
+  readonly inputs: readonly DetailedReceiptInput[]
+}
+
+export type DetailedBundlePacket = {
+  readonly artifact_path: string
+  readonly valid: true
+  readonly schema_version: string | null
+  readonly id: string | null
+  readonly created_at: string | null
+  readonly subject: {
+    readonly base: string | null
+    readonly head: string | null
+    readonly working_tree_digest: string | null
+    readonly reviewed_subject_digest: string | null
+  } | null
+  readonly spec: {
+    readonly id: string | null
+    readonly digest: string | null
+    readonly scope: readonly string[]
+  } | null
+  readonly policy_digest: string | null
+  readonly criteria: readonly DetailedPacketCriterion[]
+  readonly checks: readonly DetailedPacketCheck[]
+  readonly receipt_claims: readonly DetailedPacketReceiptClaim[]
+}
+
+export type DetailedClaimComparison = {
+  readonly receipt_id: string
+  readonly claim_index: number
+  readonly artifact_path: string | null
+  readonly artifact_status: "valid" | "invalid" | null
+  readonly status: "match" | "mismatch" | "missing_artifact"
+  readonly mismatched_fields: readonly (
+    | "artifact"
+    | "id"
+    | "results"
+    | "producer"
+    | "inputs"
+  )[]
+}
+
+export type DetailedInputComparison = {
+  readonly ref: string
+  readonly recorded_digest: string | null
+  readonly current_digest: string | null
+  readonly state: "match" | "mismatch" | "missing" | "unrelated" | "unknown"
+}
+
+export type DetailedCurrentFacts = {
+  readonly supplied: boolean
+  readonly supplied_fields: readonly string[]
+  readonly subject: NormalizedBundleCurrent["subject"]
+  readonly policy_digest: string | null
+  readonly spec: NormalizedBundleCurrent["spec"]
+  readonly trusted_producers: readonly string[] | null
+  readonly required_checks: readonly string[] | null
+  readonly authorized_exceptions: readonly BundleCurrentException[] | null
+  readonly obligations: readonly BundleCurrentObligation[]
+  readonly bindings: readonly BundleCurrentBinding[]
+  readonly inputs: readonly DetailedReceiptInput[] | null
+  readonly now: string | null
+  readonly recorded_inputs: readonly DetailedReceiptInput[]
+  readonly input_comparison: readonly DetailedInputComparison[]
+  readonly recorded_producers: readonly string[]
+  readonly receipt_producers: readonly string[]
+  readonly manifest_producers: readonly string[]
+  readonly untrusted_producers: readonly string[]
+  readonly tool_manifest_mismatch: boolean
+  readonly dependency_coverage: "complete" | "partial" | "unknown"
+  readonly applicability: {
+    readonly status: BundleInspectionResult["applicability"]["status"]
+    readonly current_supplied: boolean
+    readonly supplied_fields: readonly string[]
+    readonly states: BundleInspectionResult["applicability"]["states"]
+  }
+}
+
+export type DetailedBundleFacts = {
+  readonly inspection: BundleInspectionResult
+  readonly manifest: EvidenceBundleManifest | null
+  readonly packet: DetailedBundlePacket | null
+  readonly receipts: readonly DetailedBundleReceipt[]
+  readonly current: DetailedCurrentFacts
+  readonly findings: readonly BundleFinding[]
+  readonly claim_comparisons: readonly DetailedClaimComparison[]
+  readonly claim_findings: readonly BundleFinding[]
+}
+
+function normalizeProducer(value: unknown): DetailedProducer | null {
+  if (!isRecord(value)) return null
+  if (!isNonEmptyString(value.name) || !isNonEmptyString(value.version)) return null
+  return { name: value.name, version: value.version }
+}
+
+function normalizeInputList(value: unknown): DetailedReceiptInput[] {
+  const out: DetailedReceiptInput[] = []
+  if (!Array.isArray(value)) return out
+  for (const item of value) {
+    if (!isRecord(item)) continue
+    if (typeof item.ref !== "string" || typeof item.digest !== "string") continue
+    out.push({ ref: item.ref, digest: item.digest })
+  }
+  return out.sort((left, right) => compareText(left.ref, right.ref) || compareText(left.digest, right.digest))
+}
+
+function normalizeReceiptResults(value: unknown): DetailedReceiptResult[] {
+  const out: DetailedReceiptResult[] = []
+  if (!Array.isArray(value)) return out
+  for (const item of value) {
+    if (!isRecord(item)) continue
+    if (typeof item.id !== "string" || item.id.length === 0) continue
+    if (typeof item.result !== "string") continue
+    out.push({ id: item.id, result: item.result })
+  }
+  return out.sort((left, right) => compareText(left.id, right.id) || compareText(left.result, right.result))
+}
+
+function producerKey(value: DetailedProducer): string {
+  return `${value.name}@${value.version}`
+}
+
+type ObservedArtifactState = {
+  readonly parsed: unknown
+  readonly parsedOk: boolean
+  readonly integrityErrors: readonly string[]
+}
+
+export function inspectBundleFactsDetailed(
+  input: InspectBundleFactsInput,
+): DetailedBundleFacts {
+  const inspection = inspectBundleFacts(input)
+  let manifest: EvidenceBundleManifest | null = null
+  if (input.manifestPresent && input.manifestParseError === null) {
+    const validated = validateBundleManifest(input.manifestValue)
+    if (validated.ok && validated.manifest !== null) manifest = validated.manifest
+  }
+
+  const observedByPath = new Map<string, ObservedBundleFile>()
+  for (const file of input.files) observedByPath.set(file.path, file)
+  const artifactStates = new Map<string, ObservedArtifactState>()
+  const artifactValues = new Map<string, unknown>()
+  if (manifest !== null) {
+    for (const entry of manifest.artifacts) {
+      const errors: string[] = []
+      const observed = observedByPath.get(entry.path)
+      let bytes: Buffer | null = null
+      if (observed === undefined) {
+        errors.push("missing_artifact")
+      } else if (observed.kind !== "file") {
+        errors.push("unsafe_path")
+      } else if (observed.read_error !== null) {
+        errors.push(observed.read_error === "limit_exceeded" ? "size_exceeded" : "unreadable_artifact")
+      } else if (observed.bytes === null) {
+        errors.push("missing_artifact")
+      } else {
+        bytes = observed.bytes
+        if (bytes.length !== entry.size) errors.push("size_mismatch")
+        if (exactBytesDigestOf(bytes) !== entry.digest.value) errors.push("digest_mismatch")
+      }
+      let parsed: unknown = null
+      let parsedOk = false
+      if (bytes !== null) {
+        const text = bytes.toString("utf8")
+        try {
+          parsed = JSON.parse(text)
+          parsedOk = true
+        } catch {
+          errors.push("corrupt_artifact")
+        }
+        if (parsedOk && canonicalJsonDigestOf(parsed) !== entry.canonical_json_digest.value) {
+          errors.push("canonical_digest_mismatch")
+        }
+        if (containsSensitiveContent(text)) errors.push("sensitive_content")
+      }
+      if (parsedOk) artifactValues.set(entry.path, parsed)
+      artifactStates.set(entry.path, {
+        parsed,
+        parsedOk,
+        integrityErrors: [...new Set(errors)].sort(compareText),
+      })
+    }
+  }
+
+  const packetEntry =
+    manifest === null ? null : manifest.artifacts.find((entry) => entry.role === "packet") ?? null
+  let packet: DetailedBundlePacket | null = null
+  const packetValue = packetEntry === null ? undefined : artifactValues.get(packetEntry.path)
+  if (packetEntry !== null && packetValue !== undefined && validatePacket(packetValue).ok && isRecord(packetValue)) {
+    const packetRecord = packetValue
+    const rawSubject = isRecord(packetRecord.subject) ? packetRecord.subject : null
+    const rawSpec = isRecord(packetRecord.spec) ? packetRecord.spec : null
+    const criteria: DetailedPacketCriterion[] = []
+    if (rawSpec !== null && Array.isArray(rawSpec.criteria)) {
+      for (const item of rawSpec.criteria) {
+        if (!isRecord(item) || !isNonEmptyString(item.id) || !isNonEmptyString(item.text_digest)) continue
+        criteria.push({ id: item.id, text_digest: item.text_digest })
+      }
+    }
+    const checks: DetailedPacketCheck[] = []
+    if (Array.isArray(packetRecord.checks)) {
+      for (const item of packetRecord.checks) {
+        if (!isRecord(item) || !isNonEmptyString(item.id)) continue
+        checks.push({
+          id: item.id,
+          required: item.required === true,
+          approval: typeof item.approval === "boolean" ? item.approval : null,
+          accepted_bases:
+            Array.isArray(item.accepted_bases) && item.accepted_bases.every((basis) => typeof basis === "string")
+              ? [...item.accepted_bases].map(String).sort(compareText)
+              : null,
+        })
+      }
+    }
+    const receiptClaims: DetailedPacketReceiptClaim[] = []
+    if (Array.isArray(packetRecord.evidence)) {
+      packetRecord.evidence.forEach((raw, claimIndex) => {
+        if (!isRecord(raw)) return
+        receiptClaims.push({
+          claim_index: claimIndex,
+          id: typeof raw.id === "string" ? raw.id : "",
+          results: normalizeReceiptResults(raw.results),
+          producer: normalizeProducer(raw.producer),
+          inputs: normalizeInputList(raw.inputs),
+        })
+      })
+    }
+    packet = {
+      artifact_path: packetEntry.path,
+      valid: true,
+      schema_version: typeof packetRecord.schema_version === "string" ? packetRecord.schema_version : null,
+      id: typeof packetRecord.id === "string" ? packetRecord.id : null,
+      created_at: typeof packetRecord.created_at === "string" ? packetRecord.created_at : null,
+      subject: rawSubject === null
+        ? null
+        : {
+            base: nullableStringValue(rawSubject.base),
+            head: nullableStringValue(rawSubject.head),
+            working_tree_digest: nullableStringValue(rawSubject.working_tree_digest),
+            reviewed_subject_digest: nullableStringValue(rawSubject.reviewed_subject_digest),
+          },
+      spec: rawSpec === null
+        ? null
+        : {
+            id: nullableStringValue(rawSpec.id),
+            digest: nullableStringValue(rawSpec.digest),
+            scope: stringListValue(rawSpec.scope).sort(compareText),
+          },
+      policy_digest: nullableStringValue(packetRecord.policy_digest),
+      criteria: criteria.sort((left, right) => compareText(left.id, right.id) || compareText(left.text_digest, right.text_digest)),
+      checks: checks.sort((left, right) => compareText(left.id, right.id) || Number(right.required) - Number(left.required)),
+      receipt_claims: receiptClaims.sort((left, right) => compareText(left.id, right.id) || left.claim_index - right.claim_index),
+    }
+  }
+
+  const sourceEntry =
+    manifest === null
+      ? null
+      : manifest.artifacts.find((entry) => entry.role === "source-manifest") ?? null
+  const sourceValue = sourceEntry === null ? undefined : artifactValues.get(sourceEntry.path)
+  let sourceManifest: StoreManifest | null = null
+  if (manifest !== null && sourceValue !== undefined) {
+    const classified = classifyStoreManifest(sourceValue, manifest.original_provenance.run_id, {
+      allowIncomplete: true,
+    })
+    if (classified.ok) sourceManifest = classified.manifest
+  }
+
+  const manifestReceiptByKey = new Map<string, BundleArtifactEntry>()
+  if (manifest !== null) {
+    for (const entry of manifest.artifacts) {
+      if (entry.role === "receipt" && entry.id !== null) {
+        manifestReceiptByKey.set(entry.path, entry)
+      }
+    }
+  }
+  const manifestReceiptById = new Map<string, BundleArtifactEntry>()
+  for (const entry of manifestReceiptByKey.values()) {
+    if (entry.id !== null && !manifestReceiptById.has(entry.id)) manifestReceiptById.set(entry.id, entry)
+  }
+
+  const receipts: DetailedBundleReceipt[] = []
+  const sourceReceiptFindings: BundleFinding[] = []
+  if (manifest !== null && sourceManifest !== null) {
+    for (const ref of sourceManifest.receipts) {
+      const entry = manifestReceiptById.get(ref.id)
+      if (entry === undefined) continue
+      const state = artifactStates.get(entry.path)
+      const errors = new Set<string>()
+      if (state === undefined) errors.add("missing_artifact")
+      else for (const error of state.integrityErrors) errors.add(error)
+      const parsed = state?.parsedOk === true ? state.parsed : undefined
+      const record = isRecord(parsed) ? parsed : null
+      const schemaVersion =
+        record !== null && typeof record.schema_version === "string" ? record.schema_version : null
+      if (record !== null && schemaVersion !== EVIDENCE_SCHEMA_VERSION) errors.add("unsupported_version")
+      if (record === null) errors.add("invalid_receipt")
+      if (record !== null) {
+        const structural = validateReceiptStructure(record)
+        if (!structural.ok) {
+          errors.add("invalid_receipt")
+          for (const error of structural.errors) errors.add(error.code)
+        }
+        const lineage = classifyRecordLineage(record)
+        if (!lineage.ok) errors.add("invalid_lineage")
+        if (entry.id !== null && record.id !== entry.id) errors.add("receipt_id_mismatch")
+      }
+      const lineageResult = record === null
+        ? { ok: false, detail: "receipt artifact is missing or not a JSON object" }
+        : classifyRecordLineage(record)
+      if (ref.exact_byte_digest !== entry.digest.value) {
+        errors.add("source_digest_mismatch")
+        sourceReceiptFindings.push(
+          finding(
+            "manifest_lineage_mismatch",
+            `source store manifest exact-bytes digest for receipt ${ref.id} does not match the bundle manifest receipt artifact digest`,
+            entry.path,
+          ),
+        )
+      }
+      if (ref.canonical_json_digest !== entry.canonical_json_digest.value) {
+        errors.add("source_digest_mismatch")
+        sourceReceiptFindings.push(
+          finding(
+            "manifest_lineage_mismatch",
+            `source store manifest canonical-json digest for receipt ${ref.id} does not match the bundle manifest receipt artifact digest`,
+            entry.path,
+          ),
+        )
+      }
+      const rawSubject = record !== null && isRecord(record.subject) ? record.subject : null
+      receipts.push({
+        id: entry.id ?? ref.id,
+        bundle_path: entry.path,
+        source_ref: `receipts/${ref.ref}`,
+        size: entry.size,
+        exact_bytes_digest: entry.digest.value,
+        canonical_json_digest: entry.canonical_json_digest.value,
+        provenance: entry.provenance,
+        status: errors.size === 0 ? "valid" : "invalid",
+        validation_errors: [...errors].sort(compareText),
+        schema_version: schemaVersion,
+        created_at: record !== null && typeof record.created_at === "string" ? record.created_at : null,
+        producer: record === null ? null : normalizeProducer(record.producer),
+        subject:
+          rawSubject === null
+            ? null
+            : {
+                repo: nullableStringValue(rawSubject.repo),
+                base: nullableStringValue(rawSubject.base),
+                tree: nullableStringValue(rawSubject.tree),
+              },
+        policy_digest: record !== null ? nullableStringValue(record.policy_digest) : null,
+        evidence_basis: record !== null ? nullableStringValue(record.evidence_basis) : null,
+        inputs: record === null ? [] : normalizeInputList(record.inputs),
+        results: record === null ? [] : normalizeReceiptResults(record.results),
+        lineage: { ok: lineageResult.ok, detail: lineageResult.detail },
+      })
+    }
+  }
+  receipts.sort((left, right) => compareText(left.id, right.id) || compareText(left.bundle_path, right.bundle_path))
+
+  const claimComparisons: DetailedClaimComparison[] = []
+  const claimFindings: BundleFinding[] = []
+  if (packet !== null) {
+    const receiptById = new Map<string, DetailedBundleReceipt>()
+    for (const receipt of receipts) {
+      if (!receiptById.has(receipt.id)) receiptById.set(receipt.id, receipt)
+    }
+    for (const claim of packet.receipt_claims) {
+      const artifact = receiptById.get(claim.id) ?? null
+      const mismatchedFields: Array<"artifact" | "id" | "results" | "producer" | "inputs"> = []
+      let status: "match" | "mismatch" | "missing_artifact" = "match"
+      if (artifact === null) {
+        status = "missing_artifact"
+        mismatchedFields.push("artifact")
+      } else {
+        if (claim.id !== artifact.id) mismatchedFields.push("id")
+        if (JSON.stringify(claim.results) !== JSON.stringify(artifact.results)) mismatchedFields.push("results")
+        if (JSON.stringify(claim.producer) !== JSON.stringify(artifact.producer)) mismatchedFields.push("producer")
+        if (JSON.stringify(claim.inputs) !== JSON.stringify(artifact.inputs)) mismatchedFields.push("inputs")
+        status = mismatchedFields.length > 0 ? "mismatch" : "match"
+      }
+      claimComparisons.push({
+        receipt_id: claim.id,
+        claim_index: claim.claim_index,
+        artifact_path: artifact === null ? null : artifact.bundle_path,
+        artifact_status: artifact === null ? null : artifact.status,
+        status,
+        mismatched_fields: mismatchedFields,
+      })
+      if (status !== "match") {
+        const detail =
+          status === "missing_artifact"
+            ? `packet-embedded receipt claim ${JSON.stringify(claim.id)} (index ${claim.claim_index}) has no referenced receipt artifact in the bundle`
+            : `packet-embedded receipt claim ${JSON.stringify(claim.id)} (index ${claim.claim_index}) disagrees with the referenced receipt artifact on: ${mismatchedFields.join(", ")}; packet-embedded receipts are untrusted claims, never observed proof`
+        claimFindings.push(finding("embedded_receipt_claim_mismatch", detail, packet.artifact_path))
+      }
+    }
+  }
+  claimComparisons.sort(
+    (left, right) =>
+      compareText(left.receipt_id, right.receipt_id) || left.claim_index - right.claim_index,
+  )
+  const sortedClaimFindings = dedupeFindings(claimFindings)
+  const findings = dedupeFindings([...inspection.findings, ...sourceReceiptFindings])
+
+  const validReceipts = receipts.filter((receipt) => receipt.status === "valid")
+  const recordedInputMap = new Map<string, string>()
+  for (const receipt of validReceipts) {
+    for (const entry of receipt.inputs) {
+      if (!recordedInputMap.has(entry.ref)) recordedInputMap.set(entry.ref, entry.digest)
+    }
+  }
+  const recordedInputs: DetailedReceiptInput[] = [...recordedInputMap.entries()]
+    .map(([ref, digest]) => ({ ref, digest }))
+    .sort((left, right) => compareText(left.ref, right.ref))
+
+  const current = input.current
+  const currentSupplied = current.supplied === true
+  const states: {
+    subject: "unknown" | "match" | "mismatch" | "invalid"
+    policy: "unknown" | "match" | "mismatch" | "invalid"
+    spec: "unknown" | "match" | "mismatch" | "invalid"
+    inputs: "unknown" | "match" | "mismatch" | "invalid"
+    tool_version: "unknown" | "match" | "mismatch" | "invalid"
+  } = {
+    subject: "unknown",
+    policy: "unknown",
+    spec: "unknown",
+    inputs: "unknown",
+    tool_version: "unknown",
+  }
+  let inputComparison: DetailedInputComparison[] = []
+  const receiptProducers: string[] = []
+  const manifestProducers: string[] = []
+  let untrustedProducers: string[] = []
+  let toolManifestMismatch = false
+  if (currentSupplied && manifest !== null) {
+    if (current.subject !== null) {
+      const s = current.subject
+      const matchedFileds: string[] = []
+      const mismatchedFields: string[] = []
+      const checkField = (name: string, recorded: string | null, supplied: string | null) => {
+        if (supplied === null) return
+        if (recorded === supplied) matchedFileds.push(name)
+        else mismatchedFields.push(name)
+      }
+      checkField("reviewed_subject_digest", manifest.subject.reviewed_subject_digest, s.reviewedSubjectDigest)
+      checkField("base", manifest.subject.base, s.base)
+      checkField("head", manifest.subject.head, s.head)
+      checkField("working_tree_digest", manifest.subject.working_tree_digest, s.workingTreeDigest)
+      if (mismatchedFields.length > 0) states.subject = "mismatch"
+      else if (matchedFileds.length > 0) states.subject = "match"
+    }
+    if (current.policyDigest !== null) {
+      states.policy = current.policyDigest === manifest.policy_digest ? "match" : "mismatch"
+    }
+    if (current.spec !== null) {
+      const mismatchFields: string[] = []
+      if (current.spec.id !== null && current.spec.id !== manifest.spec.id) mismatchFields.push("id")
+      if (current.spec.digest !== null && current.spec.digest !== manifest.spec.digest) mismatchFields.push("digest")
+      if (current.spec.scope !== null) {
+        const recorded = [...manifest.spec.scope].sort(compareText)
+        const supplied = [...current.spec.scope].sort(compareText)
+        if (
+          recorded.length !== supplied.length ||
+          recorded.some((entry, index) => entry !== supplied[index])
+        ) {
+          mismatchFields.push("scope")
+        }
+      }
+      if (mismatchFields.length > 0) states.spec = "mismatch"
+      else if (current.spec.id !== null || current.spec.digest !== null || current.spec.scope !== null) {
+        states.spec = "match"
+      }
+    }
+    if (current.inputs === null) {
+      inputComparison = recordedInputs.map((entry) => ({
+        ref: entry.ref,
+        recorded_digest: entry.digest,
+        current_digest: null,
+        state: "unknown" as const,
+      }))
+    } else {
+      const suppliedInputs = new Map<string, string>()
+      for (const item of current.inputs) suppliedInputs.set(item.ref, item.digest)
+      let anyInputProblem = false
+      for (const entry of recordedInputs) {
+        const supplied = suppliedInputs.get(entry.ref)
+        if (supplied === undefined) {
+          anyInputProblem = true
+          inputComparison.push({
+            ref: entry.ref,
+            recorded_digest: entry.digest,
+            current_digest: null,
+            state: "missing",
+          })
+        } else if (supplied === entry.digest) {
+          inputComparison.push({
+            ref: entry.ref,
+            recorded_digest: entry.digest,
+            current_digest: supplied,
+            state: "match",
+          })
+        } else {
+          anyInputProblem = true
+          inputComparison.push({
+            ref: entry.ref,
+            recorded_digest: entry.digest,
+            current_digest: supplied,
+            state: "mismatch",
+          })
+        }
+      }
+      for (const [ref, digest] of suppliedInputs) {
+        if (recordedInputMap.has(ref)) continue
+        anyInputProblem = true
+        inputComparison.push({
+          ref,
+          recorded_digest: null,
+          current_digest: digest,
+          state: "unrelated",
+        })
+      }
+      inputComparison.sort(
+        (left, right) =>
+          compareText(left.ref, right.ref) ||
+          compareText(left.recorded_digest ?? "", right.recorded_digest ?? "") ||
+          compareText(left.current_digest ?? "", right.current_digest ?? "") ||
+          compareText(left.state, right.state),
+      )
+      states.inputs = anyInputProblem ? "mismatch" : "match"
+    }
+    for (const receipt of validReceipts) {
+      if (receipt.producer !== null) receiptProducers.push(producerKey(receipt.producer))
+    }
+    for (const producer of manifest.original_provenance.original_producers) {
+      if (isNonEmptyString(producer.name) && isNonEmptyString(producer.version)) {
+        manifestProducers.push(`${producer.name}@${producer.version}`)
+      }
+    }
+    const uniqueReceiptProducers = [...new Set(receiptProducers)].sort(compareText)
+    receiptProducers.length = 0
+    receiptProducers.push(...uniqueReceiptProducers)
+    const uniqueManifestProducers = [...new Set(manifestProducers)].sort(compareText)
+    manifestProducers.length = 0
+    manifestProducers.push(...uniqueManifestProducers)
+    if (current.trustedProducers !== null) {
+      const trusted = new Set(current.trustedProducers)
+      untrustedProducers = receiptProducers.filter((entry) => !trusted.has(entry))
+      toolManifestMismatch =
+        manifestProducers.length > 0 &&
+        (receiptProducers.length !== manifestProducers.length ||
+          receiptProducers.some((entry, index) => entry !== manifestProducers[index]))
+      if (untrustedProducers.length > 0 || toolManifestMismatch) states.tool_version = "mismatch"
+      else states.tool_version = receiptProducers.length > 0 ? "match" : "unknown"
+    }
+  } else if (currentSupplied && manifest === null) {
+    if (current.inputs !== null) {
+      const suppliedInputs = new Map<string, string>()
+      for (const item of current.inputs) suppliedInputs.set(item.ref, item.digest)
+      inputComparison = [...suppliedInputs.entries()]
+        .map(([ref, currentDigest]) => ({
+          ref,
+          recorded_digest: null,
+          current_digest: currentDigest,
+          state: "unrelated" as const,
+        }))
+        .sort((left, right) => compareText(left.ref, right.ref))
+    }
+  }
+
+  const lineageUnknown =
+    manifest !== null &&
+    (manifest.lineage.status === "unknown" || manifest.lineage.omissions.length > 0)
+  const dependencyCoverage: "complete" | "partial" | "unknown" =
+    !currentSupplied || current.inputs === null || manifest === null || lineageUnknown
+      ? "unknown"
+      : inputComparison.some((entry) => entry.state !== "match")
+        ? "partial"
+        : "complete"
+
+  const applicabilityStatus: BundleInspectionResult["applicability"]["status"] = !currentSupplied
+    ? "unknown"
+    : states.subject === "invalid" ||
+        states.policy === "invalid" ||
+        states.spec === "invalid" ||
+        states.inputs === "invalid" ||
+        states.tool_version === "invalid"
+      ? "invalid"
+      : states.subject === "mismatch" ||
+          states.policy === "mismatch" ||
+          states.spec === "mismatch" ||
+          states.inputs === "mismatch" ||
+          states.tool_version === "mismatch"
+        ? states.subject === "mismatch" || states.policy === "mismatch" || states.spec === "mismatch"
+          ? "stale"
+          : "mismatched"
+        : Object.values(states).some((state) => state === "unknown")
+          ? "unknown"
+          : "current"
+
+  return {
+    inspection,
+    manifest,
+    packet,
+    receipts,
+    current: {
+      supplied: currentSupplied,
+      supplied_fields: [...current.suppliedFields].sort(compareText),
+      subject: current.subject,
+      policy_digest: current.policyDigest,
+      spec: current.spec,
+      trusted_producers: current.trustedProducers,
+      required_checks: current.requiredChecks,
+      authorized_exceptions: current.authorizedExceptions,
+      obligations: current.obligations ?? [],
+      bindings: current.bindings ?? [],
+      inputs: current.inputs,
+      now: current.now,
+      recorded_inputs: recordedInputs,
+      input_comparison: inputComparison,
+      recorded_producers: [...new Set([...manifestProducers, ...receiptProducers])].sort(compareText),
+      receipt_producers: receiptProducers,
+      manifest_producers: manifestProducers,
+      untrusted_producers: untrustedProducers,
+      tool_manifest_mismatch: toolManifestMismatch,
+      dependency_coverage: dependencyCoverage,
+      applicability: {
+        status: applicabilityStatus,
+        current_supplied: currentSupplied,
+        supplied_fields: [...current.suppliedFields].sort(compareText),
+        states,
+      },
+    },
+    findings,
+    claim_comparisons: claimComparisons,
+    claim_findings: sortedClaimFindings,
   }
 }
 

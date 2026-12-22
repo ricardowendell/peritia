@@ -25,7 +25,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   BUNDLE_AUTHORIZATION,
@@ -43,6 +43,7 @@ import {
   exactBytesDigestOf,
   findSensitiveContent,
   inspectBundleFacts,
+  inspectBundleFactsDetailed,
   renderBundleResult,
   validateBundleManifest,
   verifyBundleId,
@@ -1732,4 +1733,200 @@ test("export total-byte accounting includes the bundle manifest so a near-limit 
     ),
   )
   assert.equal(existsSync(out), false)
+})
+
+test("detailed-facts helper exposes the enumerated manifest/packet/receipt/current/claim contract and preserves inspection output", (t) => {
+  const { other, env, output } = exportRun(t)
+  const files = []
+  const extraPaths = []
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      const full = join(dir, entry.name)
+      const rel = relative(output, full).split(sep).join("/")
+      if (entry.isDirectory()) walk(full)
+      else if (entry.isFile()) {
+        const bytes = readFileSync(full)
+        files.push({ path: rel, kind: "file", size: bytes.length, bytes, read_error: null })
+        if (rel !== BUNDLE_MANIFEST_FILE) extraPaths.push(rel)
+      }
+    }
+  }
+  walk(output)
+  const packet = HEALTHY.packet
+  const current = {
+    ...emptyBundleCurrent(),
+    supplied: true,
+    suppliedFields: [
+      "bindings",
+      "inputs",
+      "obligations",
+      "policy_digest",
+      "required_checks",
+      "spec",
+      "subject",
+      "trusted_producers",
+    ],
+    subject: {
+      base: packet.subject.base,
+      head: packet.subject.head,
+      workingTreeDigest: packet.subject.working_tree_digest,
+      reviewedSubjectDigest: packet.subject.reviewed_subject_digest,
+    },
+    policyDigest: packet.policy_digest,
+    spec: {
+      id: packet.spec.id,
+      digest: packet.spec.digest,
+      scope: [...packet.spec.scope],
+    },
+    trustedProducers: ["gate-runner@1.0.0"],
+    requiredChecks: ["lint", "unit-tests"],
+    authorizedExceptions: [],
+    obligations: [
+      { id: "AC-1", kind: "AC", statement: null, task: "task-1", spec: null },
+      { id: "AC-2", kind: "AC", statement: null, task: "task-2", spec: null },
+    ],
+    bindings: [
+      { obligation: "AC-1", predicate: "lint", confirmed: true, confirmedBy: "caller", scope: null },
+      { obligation: "AC-2", predicate: "unit-tests", confirmed: true, confirmedBy: "caller", scope: null },
+    ],
+    inputs: [{ ref: "diff.patch", digest: `sha256:${"7".repeat(64)}` }],
+    now: CREATED,
+  }
+  const manifestBytes = readFileSync(join(output, BUNDLE_MANIFEST_FILE))
+  const input = {
+    manifestValue: JSON.parse(manifestBytes.toString("utf8")),
+    manifestPresent: true,
+    manifestParseError: null,
+    manifestBytes,
+    files,
+    extraPaths,
+    current,
+  }
+  const inspection = inspectBundleFacts(input)
+  const detailed = inspectBundleFactsDetailed(input)
+  // Existing inspection output/behavior is unchanged (recursively equal and
+  // exact deterministic JSON digest frozen from the pre-existing contract).
+  assert.deepEqual(detailed.inspection, inspection)
+  assert.equal(inspection.exit_code, 0)
+  assert.equal(inspection.outcome, "valid")
+  assert.deepEqual(inspection.findings, [])
+  assert.equal(
+    exactBytesDigestOf(renderBundleResult(inspection, "json")),
+    "sha256:1e4834ecee490b1cc398792fc6b8807f5531af34ec50217bae7aa1f6197e6653",
+  )
+
+  // (a) validated normalized manifest summary.
+  assert.ok(detailed.manifest)
+  assert.equal(detailed.manifest.schema_version, "1.0.0")
+  assert.equal(detailed.manifest.kind, "peritia-evidence-bundle")
+  assert.equal(detailed.manifest.producer.name, "peritia-evidence-bundle")
+  assert.deepEqual(detailed.manifest.supported_versions, ["1.0.0"])
+  assert.equal(detailed.manifest.digest_algorithm, "sha256")
+  assert.deepEqual(detailed.manifest.digest_domains, ["exact-bytes", "canonical-json"])
+  assert.equal(detailed.manifest.original_provenance.run_id, "run-1")
+  assert.equal(detailed.manifest.scope.selection, "store-manifest-references-only")
+  assert.equal(detailed.manifest.lineage.status, "complete")
+  assert.ok(detailed.manifest.omissions.length >= 5)
+  assert.ok(detailed.manifest.unknowns.some((item) => item.code === "execution-identity-unknown"))
+  assert.equal(detailed.manifest.artifacts.length, 3)
+  assert.equal(detailed.manifest.artifacts.every((item) => item.provenance.run_id === "run-1"), true)
+
+  // (b) validated packet facts.
+  assert.ok(detailed.packet)
+  assert.equal(detailed.packet.valid, true)
+  assert.equal(detailed.packet.id, HEALTHY.packet.id)
+  assert.equal(detailed.packet.spec.id, HEALTHY.packet.spec.id)
+  assert.deepEqual(
+    detailed.packet.criteria.map((item) => item.id),
+    ["AC-1", "AC-2"],
+  )
+  assert.deepEqual(
+    detailed.packet.checks.map((item) => [item.id, item.required]),
+    [
+      ["lint", true],
+      ["unit-tests", true],
+    ],
+  )
+  assert.equal(detailed.packet.receipt_claims.length, 1)
+  assert.equal(detailed.packet.receipt_claims[0].id, "receipt-review-001")
+  assert.deepEqual(detailed.packet.receipt_claims[0].results, [
+    { id: "lint", result: "pass" },
+    { id: "unit-tests", result: "pass" },
+  ])
+  assert.deepEqual(detailed.packet.receipt_claims[0].producer, {
+    name: "gate-runner",
+    version: "1.0.0",
+  })
+  assert.deepEqual(detailed.packet.receipt_claims[0].inputs, [
+    { ref: "diff.patch", digest: `sha256:${"7".repeat(64)}` },
+  ])
+
+  // (c) revalidated receipt artifacts referenced by the source store manifest.
+  assert.equal(detailed.receipts.length, 1)
+  const receipt = detailed.receipts[0]
+  assert.equal(receipt.id, "receipt-review-001")
+  assert.equal(receipt.bundle_path, "receipts/receipt-review-001.json")
+  assert.equal(receipt.status, "valid")
+  assert.deepEqual(receipt.validation_errors, [])
+  assert.equal(receipt.schema_version, "1.0.0")
+  assert.deepEqual(receipt.producer, { name: "gate-runner", version: "1.0.0" })
+  assert.deepEqual(receipt.results, [
+    { id: "lint", result: "pass" },
+    { id: "unit-tests", result: "pass" },
+  ])
+  assert.deepEqual(receipt.inputs, [{ ref: "diff.patch", digest: `sha256:${"7".repeat(64)}` }])
+  assert.equal(receipt.provenance.run_id, "run-1")
+
+  // (d) normalized current facts with preserved obligations/bindings and states.
+  assert.equal(detailed.current.supplied, true)
+  assert.equal(detailed.current.obligations.length, 2)
+  assert.equal(detailed.current.obligations[0].task, "task-1")
+  assert.equal(detailed.current.bindings.length, 2)
+  assert.equal(detailed.current.bindings[0].confirmedBy, "caller")
+  assert.deepEqual(detailed.current.required_checks, ["lint", "unit-tests"])
+  assert.deepEqual(detailed.current.authorized_exceptions, [])
+  assert.deepEqual(detailed.current.applicability.states, {
+    subject: "match",
+    policy: "match",
+    spec: "match",
+    inputs: "match",
+    tool_version: "match",
+  })
+  assert.deepEqual(detailed.current.input_comparison, [
+    {
+      ref: "diff.patch",
+      recorded_digest: `sha256:${"7".repeat(64)}`,
+      current_digest: `sha256:${"7".repeat(64)}`,
+      state: "match",
+    },
+  ])
+  assert.equal(detailed.current.dependency_coverage, "complete")
+
+  // (e) sorted existing findings and (f) deterministic claim comparisons.
+  assert.deepEqual(detailed.findings, [])
+  assert.deepEqual(detailed.claim_findings, [])
+  assert.deepEqual(detailed.claim_comparisons, [
+    {
+      receipt_id: "receipt-review-001",
+      claim_index: 0,
+      artifact_path: "receipts/receipt-review-001.json",
+      artifact_status: "valid",
+      status: "match",
+      mismatched_fields: [],
+    },
+  ])
+
+  // The detailed helper composes with the read-only adapter unchanged when
+  // no current facts are supplied (inspection remains the existing result).
+  const withoutCurrent = inspectEvidenceBundle({ bundlePath: output, cwd: other })
+  assert.equal(withoutCurrent.exit_code, 0)
+  assert.equal(withoutCurrent.applicability.current_supplied, false)
+  assert.equal(existsSync(join(output, BUNDLE_MANIFEST_FILE)), true)
+  const cliAgain = runNode(CLI, ["evidence", "inspect-bundle", output, "--json"], {
+    cwd: other,
+    env,
+  })
+  assert.equal(cliAgain.status, 0)
 })

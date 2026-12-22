@@ -1,0 +1,661 @@
+{
+  "fixture": "review-ready-cross-repo",
+  "synthetic": true,
+  "description": "Synthetic cross-repo exported bundle + explicit current facts and expected deterministic review-ready projection facts/digest (no secrets, no absolute paths).",
+  "scenario": {
+    "files": {
+      "bundle-manifest.json": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:e7ad97596e5438434ee21e4e6f582f9b42f0227ac4c18ceaac86d0dd9eaf915b",
+        "created_at": "2026-12-22T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-cross-001",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:d66887e7b0342757b0412e2393674562a15e8779fda3f898d87dae20752b6308",
+            "canonical_json_digest": "sha256:7d7352c0872b6b037a227901f7daf5f6a545a111a675c51303f446183552b9dc"
+          },
+          "source_created_at": "2026-12-22T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "cross-repo-checker",
+              "version": "2.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "base-cross-001",
+          "head": "head-cross-002",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "spec": {
+          "id": "SPEC-9001",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/transform.sql",
+            "config/pipeline.yaml"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-cross-001",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/receipt-cross-001.json",
+            "store-manifest.json"
+          ]
+        },
+        "artifacts": [
+          {
+            "path": "artifacts/packet.json",
+            "role": "packet",
+            "id": null,
+            "media_type": "application/json",
+            "size": 2783,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:5f57059e2cb1748789217f2f10bdf1ccb7800d1941d50954f79de4be8ddfea34"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:e5dc95bf7691f78eea8b075fc4a65f28d3fce06e5e4bd08d0476a721be60f099"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-cross-001",
+              "source_ref": "artifacts/packet.json"
+            }
+          },
+          {
+            "path": "receipts/receipt-cross-001.json",
+            "role": "receipt",
+            "id": "receipt-cross-001",
+            "media_type": "application/json",
+            "size": 1346,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:360b401c6ad5e1afce5abaf8fa71b9ae6ab09c645badf13e0f90fd6d359a34bb"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:d4db1bc7f397e7faf4684751f57ad54b4a8713496e5f77129a62929406ce9004"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-cross-001",
+              "source_ref": "receipts/receipt-cross-001.json"
+            }
+          },
+          {
+            "path": "store-manifest.json",
+            "role": "source-manifest",
+            "id": null,
+            "media_type": "application/json",
+            "size": 950,
+            "digest": {
+              "algorithm": "sha256",
+              "domain": "exact-bytes",
+              "value": "sha256:d66887e7b0342757b0412e2393674562a15e8779fda3f898d87dae20752b6308"
+            },
+            "canonical_json_digest": {
+              "algorithm": "sha256",
+              "domain": "canonical-json",
+              "value": "sha256:7d7352c0872b6b037a227901f7daf5f6a545a111a675c51303f446183552b9dc"
+            },
+            "provenance": {
+              "source": "peritia-project-local-evidence-store",
+              "run_id": "run-cross-001",
+              "source_ref": ".peritia/evidence/runs/run-cross-001/manifest.json"
+            }
+          }
+        ],
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [
+          {
+            "code": "raw-logs-excluded",
+            "detail": "Raw logs are excluded by default; no inclusion flag is exposed in this slice.",
+            "scope": "bundle"
+          },
+          {
+            "code": "secrets-credentials-excluded",
+            "detail": "Secrets and credentials are excluded by default; redaction/leak checks are best-effort, not a guarantee or DLP claim.",
+            "scope": "bundle"
+          },
+          {
+            "code": "source-contents-excluded",
+            "detail": "Source-file contents are excluded by default; only allowlisted evidence records are copied.",
+            "scope": "bundle"
+          },
+          {
+            "code": "transcripts-excluded",
+            "detail": "Transcript contents are excluded by default; no inclusion flag is exposed in this slice.",
+            "scope": "bundle"
+          },
+          {
+            "code": "unlisted-store-files-excluded",
+            "detail": "Only store-manifest-referenced packet/receipt artifacts and the source store manifest are exported; other store files are omitted.",
+            "scope": "source-store"
+          }
+        ],
+        "unknowns": [
+          {
+            "code": "execution-identity-unknown",
+            "detail": "receipt receipt-cross-001 keeps explicit unknown execution identity fields: environment, fixtures_skills, isolation, model, prompt_context",
+            "ref": "receipt-cross-001"
+          }
+        ],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        },
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      },
+      "store-manifest.json": {
+        "layout_version": "1.0.0",
+        "kind": "review-packet",
+        "run_id": "run-cross-001",
+        "status": "completed",
+        "collection_status": "complete",
+        "created_at": "2026-12-22T00:00:00.000Z",
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "subject_reviewed_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "packet": {
+          "ref": "packet.json",
+          "exact_byte_digest": "sha256:5f57059e2cb1748789217f2f10bdf1ccb7800d1941d50954f79de4be8ddfea34",
+          "canonical_json_digest": "sha256:e5dc95bf7691f78eea8b075fc4a65f28d3fce06e5e4bd08d0476a721be60f099"
+        },
+        "receipts": [
+          {
+            "id": "receipt-cross-001",
+            "ref": "receipt-cross-001.json",
+            "exact_byte_digest": "sha256:360b401c6ad5e1afce5abaf8fa71b9ae6ab09c645badf13e0f90fd6d359a34bb",
+            "canonical_json_digest": "sha256:d4db1bc7f397e7faf4684751f57ad54b4a8713496e5f77129a62929406ce9004"
+          }
+        ]
+      },
+      "artifacts/packet.json": {
+        "schema_version": "1.0.0",
+        "id": "review-cross-repo-001",
+        "created_at": "2026-12-22T00:00:00.000Z",
+        "subject": {
+          "base": "base-cross-001",
+          "head": "head-cross-002",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-9001",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/transform.sql",
+            "config/pipeline.yaml"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/transform.sql"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          },
+          {
+            "id": "unit-tests",
+            "required": true
+          }
+        ],
+        "evidence": [
+          {
+            "schema_version": "1.0.0",
+            "id": "receipt-cross-001",
+            "created_at": "2026-12-22T00:00:00.000Z",
+            "producer": {
+              "name": "cross-repo-checker",
+              "version": "2.0.0"
+            },
+            "subject": {
+              "repo": "example/sas-to-dbx-accelerator",
+              "base": null,
+              "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+            },
+            "inputs": [
+              {
+                "ref": "src/transform.sql",
+                "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              {
+                "ref": "config/pipeline.yaml",
+                "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ],
+            "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+            "execution_identity": {
+              "model": "unknown",
+              "harness": "cross-repo-checker@2.0.0",
+              "prompt_context": "unknown",
+              "fixtures_skills": "unknown",
+              "isolation": "unknown",
+              "environment": "unknown"
+            },
+            "grading_identity": {
+              "oracle_assertions": "cross-repo-checker@2.0.0",
+              "rubric": "declared checks",
+              "judge": "unknown",
+              "scoring_policy": "cross-repo-checker@2.0.0"
+            },
+            "evidence_basis": "execution",
+            "derived_from": null,
+            "results": [
+              {
+                "id": "lint",
+                "result": "pass"
+              },
+              {
+                "id": "unit-tests",
+                "result": "pass"
+              }
+            ]
+          }
+        ],
+        "exceptions": []
+      },
+      "receipts/receipt-cross-001.json": {
+        "schema_version": "1.0.0",
+        "id": "receipt-cross-001",
+        "created_at": "2026-12-22T00:00:00.000Z",
+        "producer": {
+          "name": "cross-repo-checker",
+          "version": "2.0.0"
+        },
+        "subject": {
+          "repo": "example/sas-to-dbx-accelerator",
+          "base": null,
+          "tree": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "inputs": [
+          {
+            "ref": "src/transform.sql",
+            "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "ref": "config/pipeline.yaml",
+            "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ],
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "execution_identity": {
+          "model": "unknown",
+          "harness": "cross-repo-checker@2.0.0",
+          "prompt_context": "unknown",
+          "fixtures_skills": "unknown",
+          "isolation": "unknown",
+          "environment": "unknown"
+        },
+        "grading_identity": {
+          "oracle_assertions": "cross-repo-checker@2.0.0",
+          "rubric": "declared checks",
+          "judge": "unknown",
+          "scoring_policy": "cross-repo-checker@2.0.0"
+        },
+        "evidence_basis": "execution",
+        "derived_from": null,
+        "results": [
+          {
+            "id": "lint",
+            "result": "pass"
+          },
+          {
+            "id": "unit-tests",
+            "result": "pass"
+          }
+        ]
+      }
+    },
+    "current": {
+      "subject": {
+        "base": "base-cross-001",
+        "head": "head-cross-002",
+        "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "spec": {
+        "id": "SPEC-9001",
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "scope": [
+          "src/transform.sql",
+          "config/pipeline.yaml"
+        ]
+      },
+      "trusted_producers": [
+        "cross-repo-checker@2.0.0"
+      ],
+      "required_checks": [
+        "lint",
+        "unit-tests"
+      ],
+      "authorized_exceptions": [],
+      "now": "2026-12-22T00:00:00.000Z",
+      "obligations": [
+        {
+          "id": "AC-1",
+          "kind": "AC",
+          "task": "task-cross-1"
+        },
+        {
+          "id": "AC-2",
+          "kind": "AC",
+          "task": "task-cross-2"
+        }
+      ],
+      "bindings": [
+        {
+          "obligation": "AC-1",
+          "predicate": "lint",
+          "confirmed": true,
+          "confirmed_by": "cross-repo-caller"
+        },
+        {
+          "obligation": "AC-2",
+          "predicate": "unit-tests",
+          "confirmed": true,
+          "confirmed_by": "cross-repo-caller"
+        }
+      ],
+      "inputs": [
+        {
+          "ref": "src/transform.sql",
+          "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "ref": "config/pipeline.yaml",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "schema": "peritia/evidence-review-ready/1",
+    "contract_version": "1.0.0",
+    "exit_code": 0,
+    "bundle_id": "sha256:e7ad97596e5438434ee21e4e6f582f9b42f0227ac4c18ceaac86d0dd9eaf915b",
+    "criteria": [
+      {
+        "id": "AC-1",
+        "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      {
+        "id": "AC-2",
+        "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      }
+    ],
+    "obligations": [
+      {
+        "ref": "obligation:AC-1",
+        "id": "AC-1",
+        "predicate": "lint",
+        "result": "pass",
+        "disposition": "recorded-pass",
+        "reasons": []
+      },
+      {
+        "ref": "obligation:AC-2",
+        "id": "AC-2",
+        "predicate": "unit-tests",
+        "result": "pass",
+        "disposition": "recorded-pass",
+        "reasons": []
+      }
+    ],
+    "subject_dependency_digests": {
+      "subject": {
+        "recorded": {
+          "base": "base-cross-001",
+          "head": "head-cross-002",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "current": {
+          "base": "base-cross-001",
+          "head": "head-cross-002",
+          "reviewedSubjectDigest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "workingTreeDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "state": "match",
+        "current_supplied": true
+      },
+      "inputs": [
+        {
+          "current_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "ref": "config/pipeline.yaml",
+          "state": "match"
+        },
+        {
+          "current_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "recorded_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "ref": "src/transform.sql",
+          "state": "match"
+        }
+      ]
+    },
+    "dependency_coverage": "complete",
+    "conservative_rerun_required": false,
+    "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+    "tool_version": {
+      "recorded_producers": [
+        "cross-repo-checker@2.0.0"
+      ],
+      "receipt_producers": [
+        "cross-repo-checker@2.0.0"
+      ],
+      "manifest_producers": [
+        "cross-repo-checker@2.0.0"
+      ],
+      "trusted_producers": [
+        "cross-repo-checker@2.0.0"
+      ],
+      "untrusted_producers": [],
+      "applicability_state": "match",
+      "compatibility_only": true,
+      "authentication": "none"
+    },
+    "config_identity": {
+      "status": "known",
+      "spec": {
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "id": "SPEC-9001",
+        "scope": [
+          "config/pipeline.yaml",
+          "src/transform.sql"
+        ]
+      },
+      "packet_checks": [
+        {
+          "id": "lint",
+          "ref": "required-check:lint",
+          "required": true
+        },
+        {
+          "id": "unit-tests",
+          "ref": "required-check:unit-tests",
+          "required": true
+        }
+      ],
+      "required_check_refs": [
+        "required-check:lint",
+        "required-check:unit-tests"
+      ],
+      "digest_algorithm": "sha256",
+      "digest_domains": [
+        "exact-bytes",
+        "canonical-json"
+      ],
+      "digest_identity": {
+        "status": "known",
+        "algorithm": "sha256",
+        "domains": [
+          "exact-bytes",
+          "canonical-json"
+        ]
+      }
+    },
+    "trust_basis": {
+      "provenance_level": "declared",
+      "authentication": "none",
+      "recorded_provenance_status": "recorded",
+      "integrity": "valid",
+      "applicability": "current",
+      "trusted_producers": [
+        "cross-repo-checker@2.0.0"
+      ],
+      "untrusted_producers": [],
+      "compatibility_only": true,
+      "enforce_eligible": false,
+      "authorization": "none — assessment data only; never approval, current eligibility or an enforced gate allow",
+      "merge_authority": "none",
+      "assessment_vs_enforced": {
+        "mode": "assessment",
+        "enforced": false,
+        "authorization": "none — assessment data only; never approval, current eligibility or an enforced gate allow"
+      },
+      "boundary": "Assessment vs enforcement: this projection is read-only assessment data derived from an existing bundle's validated manifest/packet and revalidated manifest-referenced receipt artifacts plus explicit current facts; it is never approval, current eligibility, an enforced gate allow or merge authority. Receipt integrity, current applicability and actual authorization are distinct; enforced review decisions remain separate and require fresh observation plus caller authority."
+    },
+    "artifact_references": [
+      {
+        "canonical_json_digest": "sha256:e5dc95bf7691f78eea8b075fc4a65f28d3fce06e5e4bd08d0476a721be60f099",
+        "exact_bytes_digest": "sha256:5f57059e2cb1748789217f2f10bdf1ccb7800d1941d50954f79de4be8ddfea34",
+        "id": null,
+        "media_type": "application/json",
+        "path": "artifacts/packet.json",
+        "provenance": {
+          "run_id": "run-cross-001",
+          "source": "peritia-project-local-evidence-store",
+          "source_ref": "artifacts/packet.json"
+        },
+        "role": "packet",
+        "size": 2783
+      },
+      {
+        "canonical_json_digest": "sha256:d4db1bc7f397e7faf4684751f57ad54b4a8713496e5f77129a62929406ce9004",
+        "exact_bytes_digest": "sha256:360b401c6ad5e1afce5abaf8fa71b9ae6ab09c645badf13e0f90fd6d359a34bb",
+        "id": "receipt-cross-001",
+        "media_type": "application/json",
+        "path": "receipts/receipt-cross-001.json",
+        "provenance": {
+          "run_id": "run-cross-001",
+          "source": "peritia-project-local-evidence-store",
+          "source_ref": "receipts/receipt-cross-001.json"
+        },
+        "role": "receipt",
+        "size": 1346
+      },
+      {
+        "canonical_json_digest": "sha256:7d7352c0872b6b037a227901f7daf5f6a545a111a675c51303f446183552b9dc",
+        "exact_bytes_digest": "sha256:d66887e7b0342757b0412e2393674562a15e8779fda3f898d87dae20752b6308",
+        "id": null,
+        "media_type": "application/json",
+        "path": "store-manifest.json",
+        "provenance": {
+          "run_id": "run-cross-001",
+          "source": "peritia-project-local-evidence-store",
+          "source_ref": ".peritia/evidence/runs/run-cross-001/manifest.json"
+        },
+        "role": "source-manifest",
+        "size": 950
+      }
+    ],
+    "unknowns": [
+      {
+        "classification": "informational",
+        "code": "execution-identity-unknown",
+        "detail": "receipt receipt-cross-001 keeps explicit unknown execution identity fields: environment, fixtures_skills, isolation, model, prompt_context",
+        "ref": "receipt-cross-001"
+      }
+    ],
+    "unknown_coverage": {
+      "informational_count": 1,
+      "informational_refs": [
+        "receipt-cross-001"
+      ],
+      "required_count": 0,
+      "required_refs": [],
+      "total": 1
+    },
+    "omissions": [
+      {
+        "code": "raw-logs-excluded",
+        "detail": "Raw logs are excluded by default; no inclusion flag is exposed in this slice.",
+        "scope": "bundle"
+      },
+      {
+        "code": "secrets-credentials-excluded",
+        "detail": "Secrets and credentials are excluded by default; redaction/leak checks are best-effort, not a guarantee or DLP claim.",
+        "scope": "bundle"
+      },
+      {
+        "code": "source-contents-excluded",
+        "detail": "Source-file contents are excluded by default; only allowlisted evidence records are copied.",
+        "scope": "bundle"
+      },
+      {
+        "code": "transcripts-excluded",
+        "detail": "Transcript contents are excluded by default; no inclusion flag is exposed in this slice.",
+        "scope": "bundle"
+      },
+      {
+        "code": "unlisted-store-files-excluded",
+        "detail": "Only store-manifest-referenced packet/receipt artifacts and the source store manifest are exported; other store files are omitted.",
+        "scope": "source-store"
+      }
+    ],
+    "lineage": {
+      "omissions": [],
+      "parents": [],
+      "status": "complete"
+    },
+    "invalidation_reasons": [],
+    "json_digest": "sha256:2372f6f6f3db7c817b759ae8f2c6a82fdda8c3984e5772a961fd2b0e4b5caec0",
+    "canonical_digest": "sha256:c14490bcf5494ed8535462ca76386e593f3ed78d3812fb74e253724658637c09"
+  }
+}

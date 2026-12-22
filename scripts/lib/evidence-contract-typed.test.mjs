@@ -101,7 +101,7 @@ const FROZEN_ARTIFACT_HASHES = {
   "contracts/evidence/evidence.schema.json":
     "967e85544f433d246bb613819d0ec700bd2947cf8b335f52a3505a2a970a3b7c",
   "contracts/evidence/README.md":
-    "e0e52be48779184c39b50027c177008a2277e9d8ba064e3ef8629e71c9091c3c",
+    "c4659fdaaf7c699a40a2b237fac059454cda73be128a7493a1fee9ecc90f0687",
   "contracts/evidence/fixtures/schema-parity.json":
     "da1bb124a19322b0036f2b83680cbeb2f7c0d7e3d44c1629744454a08f9d347b",
   "contracts/review/fixtures/valid-reused-receipt.json":
@@ -109,7 +109,7 @@ const FROZEN_ARTIFACT_HASHES = {
   "docs/decisions/ADR-0009-explicit-review-enforcement-and-provenance.md":
     "2d19a3a37c9e5422f7f4fb6a24c9b37776539220a62455ad7fd94590903d3861",
   "docs/analysis/evidence/domain-context-map.md":
-    "7cd8041d0be8d7bba8a9d3b9d02a9c4619ea463cc010e03fd8afd102ec40f263",
+    "6e3ece1c2ad3abb08faabe539a40a5629396bebb8898ab043a51e5627e2bfbef",
 }
 
 const FROZEN_FIXTURE_CANONICAL = {

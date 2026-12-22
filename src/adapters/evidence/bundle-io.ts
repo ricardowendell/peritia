@@ -35,14 +35,23 @@ import {
   exportedBundleResult,
   findSensitiveContent,
   inspectBundleFacts,
+  inspectBundleFactsDetailed,
   type BundleArtifactEntry,
+  type BundleCurrentBinding,
+  type BundleCurrentException,
+  type BundleCurrentObligation,
   type BundleExportResult,
+  type DetailedBundleFacts,
   type BundleFinding,
   type BundleInspectionResult,
   type ExportSourceArtifact,
   type NormalizedBundleCurrent,
   type ObservedBundleFile,
 } from "../../capabilities/evidence/bundle.ts"
+import {
+  buildReviewReadyProjection,
+  type ReviewReadyProjection,
+} from "../../capabilities/evidence/review-ready.ts"
 import {
   canonical as canonicalContractJson,
   isValidReceiptTimestamp,
@@ -1481,19 +1490,46 @@ function parseCurrentFacts(input: unknown): NormalizedBundleCurrent {
   if (trustedProducers !== null) suppliedFields.push("trusted_producers")
   const requiredRaw =
     input.required_checks !== undefined ? input.required_checks : input.requiredChecks
+  let requiredChecks: readonly string[] | null = null
   if (requiredRaw !== undefined && requiredRaw !== null) {
-    currentStringArray(requiredRaw, "current.required_checks")
+    requiredChecks = currentStringArray(requiredRaw, "current.required_checks")
     suppliedFields.push("required_checks")
   }
   const exceptionsRaw =
     input.authorized_exceptions !== undefined
       ? input.authorized_exceptions
       : input.authorizedExceptions
+  let authorizedExceptions: BundleCurrentException[] | null = null
   if (exceptionsRaw !== undefined && exceptionsRaw !== null) {
     if (!Array.isArray(exceptionsRaw)) currentError("current.authorized_exceptions must be an array")
-    exceptionsRaw.forEach((entry, index) =>
-      validateCurrentExceptionEntry(entry, `current.authorized_exceptions[${index}]`),
-    )
+    authorizedExceptions = exceptionsRaw.map((entry, index) => {
+      const label = `current.authorized_exceptions[${index}]`
+      validateCurrentExceptionEntry(entry, label)
+      const record = isRecord(entry) ? entry : {}
+      return {
+        predicate: typeof record.predicate === "string" ? record.predicate : "",
+        subjectDigest:
+          typeof (record.subject_digest ?? record.subjectDigest) === "string"
+            ? String(record.subject_digest ?? record.subjectDigest)
+            : "",
+        specDigest:
+          typeof (record.spec_digest ?? record.specDigest) === "string"
+            ? String(record.spec_digest ?? record.specDigest)
+            : "",
+        scope: Array.isArray(record.scope)
+          ? record.scope.filter((item): item is string => typeof item === "string")
+          : [],
+        reason: typeof record.reason === "string" ? record.reason : "",
+        authorizedBy:
+          typeof (record.authorized_by ?? record.authorizedBy) === "string"
+            ? String(record.authorized_by ?? record.authorizedBy)
+            : "",
+        expiresAt:
+          typeof (record.expires_at ?? record.expiresAt) === "string"
+            ? String(record.expires_at ?? record.expiresAt)
+            : null,
+      }
+    })
     suppliedFields.push("authorized_exceptions")
   }
   let now: string | null = null
@@ -1503,18 +1539,44 @@ function parseCurrentFacts(input: unknown): NormalizedBundleCurrent {
     now = input.now
     suppliedFields.push("now")
   }
+  let obligations: BundleCurrentObligation[] | null = null
   if (input.obligations !== undefined && input.obligations !== null) {
     if (!Array.isArray(input.obligations)) currentError("current.obligations must be an array")
-    input.obligations.forEach((entry, index) =>
-      validateCurrentObligationEntry(entry, `current.obligations[${index}]`),
-    )
+    obligations = input.obligations.map((entry, index) => {
+      const label = `current.obligations[${index}]`
+      validateCurrentObligationEntry(entry, label)
+      const record = isRecord(entry) ? entry : {}
+      return {
+        id: typeof record.id === "string" ? record.id : "",
+        kind:
+          typeof record.kind === "string" && record.kind.length > 0
+            ? record.kind
+            : "AC",
+        statement: typeof record.statement === "string" ? record.statement : null,
+        task: typeof record.task === "string" ? record.task : null,
+        spec: typeof record.spec === "string" ? record.spec : null,
+      }
+    })
     suppliedFields.push("obligations")
   }
+  let bindings: BundleCurrentBinding[] | null = null
   if (input.bindings !== undefined && input.bindings !== null) {
     if (!Array.isArray(input.bindings)) currentError("current.bindings must be an array")
-    input.bindings.forEach((entry, index) =>
-      validateCurrentBindingEntry(entry, `current.bindings[${index}]`),
-    )
+    bindings = input.bindings.map((entry, index) => {
+      const label = `current.bindings[${index}]`
+      validateCurrentBindingEntry(entry, label)
+      const record = isRecord(entry) ? entry : {}
+      const confirmedByRaw = record.confirmed_by !== undefined ? record.confirmed_by : record.confirmedBy
+      return {
+        obligation: typeof record.obligation === "string" ? record.obligation : "",
+        predicate: typeof record.predicate === "string" ? record.predicate : "",
+        confirmed: typeof record.confirmed === "boolean" ? record.confirmed : null,
+        confirmedBy: typeof confirmedByRaw === "string" ? confirmedByRaw : null,
+        scope: Array.isArray(record.scope)
+          ? record.scope.filter((item): item is string => typeof item === "string")
+          : null,
+      }
+    })
     suppliedFields.push("bindings")
   }
   let inputs: NormalizedBundleCurrent["inputs"] = null
@@ -1537,6 +1599,10 @@ function parseCurrentFacts(input: unknown): NormalizedBundleCurrent {
     policyDigest,
     spec,
     trustedProducers,
+    requiredChecks,
+    authorizedExceptions,
+    obligations,
+    bindings,
     inputs,
     now,
   }
@@ -1570,17 +1636,19 @@ function inspectError(code: string, message: string): BundleInspectionResult {
   }
 }
 
-export function inspectEvidenceBundle({
+function collectInspectBundleInput({
   bundlePath,
   cwd = null,
   currentFile = null,
   effects = null,
-}: InspectEvidenceBundleOptions = {}): BundleInspectionResult {
+}: InspectEvidenceBundleOptions = {}):
+  | { readonly ok: true; readonly input: Parameters<typeof inspectBundleFacts>[0] }
+  | { readonly ok: false; readonly error: { readonly code: string; readonly message: string } } {
   const fx = effectsWith(effects)
   const cwdString =
     typeof cwd === "string" && cwd.length > 0 ? resolve(cwd) : resolve(process.cwd())
   if (typeof bundlePath !== "string" || bundlePath.length === 0 || bundlePath.includes("\0")) {
-    return inspectError("invalid_bundle_path", "inspect-bundle requires a non-empty bundle path")
+    return { ok: false, error: { code: "invalid_bundle_path", message: "inspect-bundle requires a non-empty bundle path" } }
   }
   const absPath = resolve(cwdString, bundlePath)
   let bundleStat: Stats
@@ -1589,74 +1657,105 @@ export function inspectEvidenceBundle({
   } catch (error) {
     const code = errorCode(error)
     if (code === "ENOENT" || code === "ENOTDIR") {
-      return inspectError("bundle_unreadable", "bundle path does not exist or is not readable")
+      return {
+        ok: false,
+        error: { code: "bundle_unreadable", message: "bundle path does not exist or is not readable" },
+      }
     }
-    return inspectError("bundle_unreadable", `bundle path could not be read: ${errorMessage(error)}`)
+    return {
+      ok: false,
+      error: {
+        code: "bundle_unreadable",
+        message: `bundle path could not be read: ${errorMessage(error)}`,
+      },
+    }
   }
   const limitFindings: BundleFinding[] = []
   if (bundleStat.isSymbolicLink()) {
     limitFindings.push(
       finding("unsafe_path", "bundle path is a symlink; inspection never follows untrusted symlinks", null),
     )
-    const result = inspectBundleFacts({
-      manifestValue: null,
-      manifestPresent: false,
-      manifestParseError: null,
-      manifestBytes: null,
-      files: [],
-      extraPaths: [],
-      current: emptyBundleCurrent(),
-      limitFindings,
-      manifestRequired: false,
-    })
-    return result
+    return {
+      ok: true,
+      input: {
+        manifestValue: null,
+        manifestPresent: false,
+        manifestParseError: null,
+        manifestBytes: null,
+        files: [],
+        extraPaths: [],
+        current: emptyBundleCurrent(),
+        limitFindings,
+        manifestRequired: false,
+      },
+    }
   }
   if (!bundleStat.isDirectory()) {
     limitFindings.push(finding("unsafe_path", "bundle path is not a directory", null))
-    const result = inspectBundleFacts({
-      manifestValue: null,
-      manifestPresent: false,
-      manifestParseError: null,
-      manifestBytes: null,
-      files: [],
-      extraPaths: [],
-      current: emptyBundleCurrent(),
-      limitFindings,
-      manifestRequired: false,
-    })
-    return result
+    return {
+      ok: true,
+      input: {
+        manifestValue: null,
+        manifestPresent: false,
+        manifestParseError: null,
+        manifestBytes: null,
+        files: [],
+        extraPaths: [],
+        current: emptyBundleCurrent(),
+        limitFindings,
+        manifestRequired: false,
+      },
+    }
   }
   let bundleReal: string
   try {
     bundleReal = fx.realpath(absPath)
   } catch (error) {
-    return inspectError("bundle_unreadable", `bundle path could not be resolved: ${errorMessage(error)}`)
+    return {
+      ok: false,
+      error: {
+        code: "bundle_unreadable",
+        message: `bundle path could not be resolved: ${errorMessage(error)}`,
+      },
+    }
   }
 
   let current = emptyBundleCurrent()
   if (currentFile !== null && currentFile !== undefined) {
     if (typeof currentFile !== "string" || currentFile.length === 0) {
-      return inspectError("invalid_current", "--current requires a file path")
+      return {
+        ok: false,
+        error: { code: "invalid_current", message: "--current requires a file path" },
+      }
     }
     const currentPath = resolve(cwdString, currentFile)
     const read = readBoundedFile(currentPath, MAX_BUNDLE_MANIFEST_BYTES, fx)
     if (!read.ok) {
-      return inspectError(
-        "invalid_current",
-        read.kind === "missing" ? "current context file does not exist" : read.detail,
-      )
+      return {
+        ok: false,
+        error: {
+          code: "invalid_current",
+          message: read.kind === "missing" ? "current context file does not exist" : read.detail,
+        },
+      }
     }
     let parsed: unknown
     try {
       parsed = JSON.parse(read.bytes.toString("utf8"))
     } catch {
-      return inspectError("invalid_current", "current context file is not valid JSON")
+      return {
+        ok: false,
+        error: { code: "invalid_current", message: "current context file is not valid JSON" },
+      }
     }
     try {
       current = parseCurrentFacts(parsed)
     } catch (error) {
       if (error instanceof CurrentInputError) {
-        return inspectError("invalid_current", error.message)
+        return {
+          ok: false,
+          error: { code: "invalid_current", message: error.message },
+        }
       }
       throw error
     }
@@ -1674,7 +1773,13 @@ export function inspectEvidenceBundle({
   } catch (error) {
     const code = errorCode(error)
     if (code !== "ENOENT" && code !== "ENOTDIR") {
-      return inspectError("bundle_unreadable", `bundle manifest could not be read: ${errorMessage(error)}`)
+      return {
+        ok: false,
+        error: {
+          code: "bundle_unreadable",
+          message: `bundle manifest could not be read: ${errorMessage(error)}`,
+        },
+      }
     }
   }
   if (manifestStat !== null) {
@@ -1704,10 +1809,13 @@ export function inspectEvidenceBundle({
       } else {
         const read = readBoundedFile(manifestAbs, MAX_BUNDLE_MANIFEST_BYTES, fx)
         if (!read.ok) {
-          return inspectError(
-            "bundle_unreadable",
-            `bundle manifest could not be read: ${read.kind === "missing" ? "missing" : read.detail}`,
-          )
+          return {
+            ok: false,
+            error: {
+              code: "bundle_unreadable",
+              message: `bundle manifest could not be read: ${read.kind === "missing" ? "missing" : read.detail}`,
+            },
+          }
         }
         manifestBytes = read.bytes
         try {
@@ -1753,7 +1861,13 @@ export function inspectEvidenceBundle({
     } catch (error) {
       const code = errorCode(error)
       if (code === "ENOENT") continue
-      return inspectError("bundle_unreadable", `bundle directory could not be read: ${errorMessage(error)}`)
+      return {
+        ok: false,
+        error: {
+          code: "bundle_unreadable",
+          message: `bundle directory could not be read: ${errorMessage(error)}`,
+        },
+      }
     }
     for (const name of names) {
       visited += 1
@@ -1781,7 +1895,13 @@ export function inspectEvidenceBundle({
       try {
         stat = fx.lstat(abs)
       } catch (error) {
-        return inspectError("bundle_unreadable", `bundle entry could not be read: ${errorMessage(error)}`)
+        return {
+          ok: false,
+          error: {
+            code: "bundle_unreadable",
+            message: `bundle entry could not be read: ${errorMessage(error)}`,
+          },
+        }
       }
       if (stat.isSymbolicLink()) {
         if (files.length >= MAX_BUNDLE_ENTRIES) {
@@ -1867,16 +1987,58 @@ export function inspectEvidenceBundle({
     }
   }
 
-  return inspectBundleFacts({
-    manifestValue,
-    manifestPresent,
-    manifestParseError,
-    manifestBytes,
-    files,
-    extraPaths,
-    current,
-    limitFindings,
-  })
+  return {
+    ok: true,
+    input: {
+      manifestValue,
+      manifestPresent,
+      manifestParseError,
+      manifestBytes,
+      files,
+      extraPaths,
+      current,
+      limitFindings,
+    },
+  }
+}
+
+export function inspectEvidenceBundle(options: InspectEvidenceBundleOptions = {}): BundleInspectionResult {
+  const collected = collectInspectBundleInput(options)
+  if (!collected.ok) return inspectError(collected.error.code, collected.error.message)
+  return inspectBundleFacts(collected.input)
+}
+
+export type ReviewReadyEvidenceBundleResult =
+  | {
+      readonly ok: true
+      readonly facts: DetailedBundleFacts
+      readonly inspection: BundleInspectionResult
+      readonly projection: ReviewReadyProjection
+      readonly json: string
+      readonly markdown: string
+      readonly exit_code: 0 | 1
+    }
+  | {
+      readonly ok: false
+      readonly error: { readonly code: string; readonly message: string }
+    }
+
+export function reviewReadyEvidenceBundle(
+  options: InspectEvidenceBundleOptions = {},
+): ReviewReadyEvidenceBundleResult {
+  const collected = collectInspectBundleInput(options)
+  if (!collected.ok) return { ok: false, error: collected.error }
+  const facts = inspectBundleFactsDetailed(collected.input)
+  const built = buildReviewReadyProjection(facts)
+  return {
+    ok: true,
+    facts,
+    inspection: facts.inspection,
+    projection: built.projection,
+    json: built.json,
+    markdown: built.markdown,
+    exit_code: built.exitCode,
+  }
 }
 
 // Keep the canonical helper imported for callers that need contract parity.
