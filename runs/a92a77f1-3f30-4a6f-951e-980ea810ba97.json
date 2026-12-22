@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "a92a77f1-3f30-4a6f-951e-980ea810ba97",
+  "started_at": "2026-12-21T21:33:37.634Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.12.0"
+  },
+  "base_commit": "08e0e44ea71e2e94a89acb0b4b2067c91bb8b71d",
+  "head_commit": "c2a386f45faa6c0c07bf707269f4616338f2a0df",
+  "task": "TASK-249",
+  "spec_sha": "5eec0b0227343ee0b909a70b6822cf36d85569fd34b4539024b4ffc4c1170a4c",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0223-portable-evidence-bundle-manifest-export-inspect.json",
+      "sha256": "e2e08b2c9716ccd6d4c0e71947d16e0b4752e551b320e3aaa8c4eb7613301aaf"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0223-portable-evidence-bundle-manifest-export-inspect.json",
+      "sha256": "e9c436020850bed0f891785e564807f6028ff71c38e36f19063a061a45109c90"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "aa963a8a223e7999c916170e2c7bd31fe31e506780cc46a7cd74fdaefad8a78c"
+    }
+  ],
+  "attempts": 1,
+  "duration": 57039,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "c2a386f45faa6c0c07bf707269f4616338f2a0df"
+}
