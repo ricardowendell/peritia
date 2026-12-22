@@ -11,8 +11,11 @@ historical synthetic
 rewritten. A later separately authorized one-draw-per-arm live screening
 (2026-12-21) is recorded in
 [`external-consumer-screening.md`](external-consumer-screening.md); it is E4
-screening only and does not change this preparation record's model-free claim
-boundary.
+screening only. A separately authorized five-valid-draw-per-arm confirmatory
+cell (2026-12-22) is recorded in
+[`external-consumer-confirmatory.md`](external-consumer-confirmatory.md)
+(E4 bounded outcome evidence with infrastructure exclusions recorded; neither
+page changes this preparation record's model-free claim boundary).
 
 ## Pinned Peritia artifact and activation
 

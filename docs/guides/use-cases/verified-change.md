@@ -101,6 +101,11 @@ authorized one-draw-per-arm live screening is recorded in
 [`external-consumer-screening.md`](../../evals/external-consumer-screening.md):
 hybrid completed with the task oracle green; baseline hit the 600s ceiling with
 lint/test failures and missing required artefacts. It is E4 screening only — not
-a rate claim, promotion evidence or aggregate superiority claim; confirmatory
-live draws remain budget-gated. The Radar V35 refinement (discovery/UX scenario
-and reference-excerpt comparison) is a separate follow-up.
+a rate claim, promotion evidence or aggregate superiority claim. A later
+separately authorized five-valid-draw-per-arm confirmatory cell is recorded in
+[`external-consumer-confirmatory.md`](../../evals/external-consumer-confirmatory.md):
+after three infrastructure-only exclusions, baseline accepted 1/5 (one exit-0
+draw in ~279s) and hybrid accepted 0/5 (all five timed out at 600s); E4 bounded
+evidence only, not a rate, separator or superiority claim. The Radar V35
+refinement (discovery/UX scenario and reference-excerpt comparison) is a
+separate follow-up.

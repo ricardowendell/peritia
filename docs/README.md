@@ -39,7 +39,11 @@ The later published prerelease is recorded in
 outcome, admin setting or paid draw is claimed for those V2.31.0 slices. A
 separately authorized one-draw-per-arm live screening under #102 is recorded in
 [external consumer screening evidence](evals/external-consumer-screening.md)
-(E4 screening only; not a rate or promotion claim). The latest closed prior
+(E4 screening only; not a rate or promotion claim). A later separately
+authorized five-valid-draw-per-arm confirmatory cell is recorded in
+[external consumer confirmatory evidence](evals/external-consumer-confirmatory.md)
+(E4 bounded evidence only: baseline accepted 1/5 vs hybrid 0/5 under the 600s
+ceiling; no rate or superiority claim). The latest closed prior
 horizon is `V2.30.0`
 (2026-12-20): **Codebase rehabilitation and engineering quality** — wired both
 previously undiscovered standalone test suites and recursive `src/**/*.test.ts`

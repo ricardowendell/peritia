@@ -45,8 +45,12 @@ use-case and skill tables ([README](../../../README.md)).
   freeze a real `sas-to-dbx-accelerator` journey against pinned
   `v1.1.0-preview.1`; a separately authorized one-draw-per-arm live screening
   is recorded in
-  [`external-consumer-screening.md`](../../evals/external-consumer-screening.md)
-  (E4 screening only; confirmatory live draws remain budget-gated).
+  [`external-consumer-screening.md`](../../evals/external-consumer-screening.md),
+  followed by a separately authorized five-valid-draw-per-arm confirmatory cell
+  in
+  [`external-consumer-confirmatory.md`](../../evals/external-consumer-confirmatory.md)
+  (E4 bounded outcome evidence only: baseline accepted 1/5 vs hybrid 0/5 under
+  the 600s ceiling; not a rate or superiority claim).
   `python-luminary` has partial recorded cases
   including a regression; the rewritten `rust-luminary` corpus is declared and
   not measured.

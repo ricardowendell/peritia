@@ -7,7 +7,10 @@ Status: separately authorized one-draw-per-arm live screening recorded
 **E4 real-task screening only**: one draw per arm, not promotion evidence, never
 a rate claim and never an aggregate superiority claim. No E3 skill-routing claim
 is made because neither arm invoked the skill tool. All results below are
-single-run local observations on one host.
+single-run local observations on one host. This screening record is preserved;
+a later separately authorized confirmatory cell (5 valid draws per arm) is
+recorded in
+[`external-consumer-confirmatory.md`](external-consumer-confirmatory.md).
 
 ## Authorization and pinned setup
 
