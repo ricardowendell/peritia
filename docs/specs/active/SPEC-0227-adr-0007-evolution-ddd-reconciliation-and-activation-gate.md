@@ -1,7 +1,7 @@
 ---
 id: SPEC-0227
 title: ADR-0007 evolution proposal, DDD reconciliation and activation gate evidence
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -194,6 +194,70 @@ None.
 ## Accepted Risks
 
 None.
+
+## Results
+
+Implemented as a read-only docs/evidence slice at pinned base
+`2fa90983b5fa5354de8c771c60b23fb42f3d5e3c` (`2fa9098`; Darwin 27.2.0 arm64,
+Node `v24.22.3`, npm `11.19.1`, Git `2.56.1`) with only the four declared files
+changed:
+
+- `docs/analysis/architecture/typescript-target-proposal.md` — proposal-only
+  strict-TypeScript target for maintained Node runtime and migration inventory
+  at `2fa9098`: 54 tracked `src/**/*.ts` (52 non-test + 2 typed tests), 117
+  legacy production `.mjs` (1 bin + 53 top-level + 39 `scripts/lib` + 24 eval
+  lab), 106 wired `.test.mjs` + 2 frozen fixture copies + 2 discovered typed
+  tests, 23 production `.mjs` direct typed references, 33 `.test.mjs` typed
+  references, 8 compatibility wrappers/facades, 185-module/594-dependency/0-
+  violation boundary graph, 13 strict dependency-cruiser rules and 4 explicit
+  debt edges. Records exact target scope/exceptions (skill-local scripts,
+  frozen/generated fixtures, isolated/frozen eval lab, historical files),
+  wrapper lifetime/retirement conditions, staged rollout and rollback, CI
+  `tsc` coordination with `#91` and `#108` no-adopt schema-tooling dependence.
+  ADR-0007 remains accepted and unedited; no flag-day/bulk conversion/build/
+  bundler/generated-code step/new runtime dependency is proposed or done.
+- `docs/analysis/architecture/ddd-ownership-interfaces-reconciliation.md` —
+  reconciles the Intent/Verification/Evidence/Assurance/supporting context map
+  with actual owners/public interfaces/pre/postconditions/authority-effect
+  boundaries at `2fa9098`, maps accepted glossary terms to actual expressions
+  without adding terms, updates quality-attribute scenarios and readiness gaps
+  with observed status (185/594/0 boundaries, typecheck clean, 1,498 local
+  selftest tests pass, docs assurance 7/2/7, catalog 20/4/8, code-lint 85/54
+  baseline), marks every item Actual or Proposed, and gives actual-vs-proposed
+  dependency/ownership views with source/spec/evidence citations. No glossary,
+  normative architecture or diagram edit.
+- `docs/evals/architecture-governance-refresh.md` — exact read-only commands,
+  observed results/counts, revisions, host/tool versions and honest limits;
+  verifies SPEC-0198/SPEC-0199 activation-gate deliverables (10 pure strict-TS
+  modules + 97-export barrel = 45 runtime + 52 types, six typed adapters behind
+  the 28-line/10-export `scripts/lib/activation-io.mjs` facade,
+  characterization 8/8, decomposition 4/4, differential parity 8/8, activation
+  48/48, purity/boundary rules and recorded evidence pages), states TASK-202's
+  scope is satisfied with residual verification limits listed, cross-references
+  Phase 1A `docs/analysis/architecture/contract-semantic-refresh.md` as a
+  non-preempting proposal with no conflicting deferral lists, and lists pending
+  human gates (ADR-0007 evolution adoption, schema/type policy, check-harness
+  retain/defer, later migration, separately groomed schema/strict-type, `#121`
+  semantic projection/closure and StyleSeed slices) without adopting or
+  implementing any.
+- This spec — Results and `status: implemented` after gates passed.
+
+Model-free gates observed in the worktree: `check-docs-assurance` exit 0
+(7 documents, 2 SVG, 7 Mermaid, 3 advisory external links, 0 errors/warnings);
+`check-evidence` exit 0 (6 documents, 0/0); `spec-contract` exit 0 (6
+criteria, 19 obligations, no findings); full `npm run --silent selftest` exit 0
+(137 eval cases: 135 runnable/2 manual/135 staged no findings; 811 lib, 575
+eval-lab, 90 bootstrap, 7 staleness, 4 rust-luminary, 11 typed tests pass;
+sensor parity 2/2); `git diff --check` exit 0; `spec-check --base HEAD~1`
+exit 0 on the committed four-file change. Additional read-only observations:
+typecheck exit 0, boundaries 185/594/0, catalog 20/4/8, code-lint 85/54
+baseline 0 new/stale, dependency baseline 0 errors. No production code,
+schema, contract, fixture, dependency, package/lockfile/CI, policy, authority,
+ADR status, glossary, diagram, historical artifact or APSD file changed; no
+model/network/paid draw or unobserved improvement claim. `node_modules` was
+provisioned locally/offline (ignored; package/lock unchanged) for selftest.
+Residual activation verification limits and all human-gated decisions are
+recorded in the evidence page.
 
 ## Prompt Notes
 
