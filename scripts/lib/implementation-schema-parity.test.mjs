@@ -866,7 +866,6 @@ test("frozen contract/receipt/review fixtures, E3 corpus, locked tests and promp
   for (const [relativePath, expected] of Object.entries(FROZEN_REVIEW_TEST_HASHES)) {
     assert.equal(sha256File(relativePath), expected, relativePath)
   }
-  assert.equal(sha256File("scripts/lib/implementation-contract-typed.test.mjs").length, 64)
   const promptFiles = listFilesRecursively("docs/prompts")
   assert.equal(promptFiles.length, PROMPT_CORPUS_COUNT)
   const aggregate = promptFiles

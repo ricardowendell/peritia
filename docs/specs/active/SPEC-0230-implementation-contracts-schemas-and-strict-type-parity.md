@@ -583,10 +583,11 @@ schema occurred.
   schema-valid/runtime-valid, **44** schema-valid/runtime-invalid, **4**
   both-invalid; boundaries **12** structural, **42** semantic, **2** path:
   `path-escape`/`directory-or-glob-scope`; both-invalid includes non-object,
-  missing root fields and `unauthorized-exception`) and 61 focused cases
-  (27 contract schema positives/negatives, 34 receipt structural, semantic,
-  path, normalization and empty-array positives plus 2 documented coercion
-  limits). `scripts/lib/implementation-schema-parity.test.mjs` (8 pass) uses a
+  missing root fields and `unauthorized-exception`) and 61 focused cases:
+  27 contract schema positives/negatives plus 34 receipt structural, semantic,
+  path, normalization and empty-array cases (including 2 documented `String()`
+  coercion-limit cases inside those 34 receipt cases).
+  `scripts/lib/implementation-schema-parity.test.mjs` (8 pass) uses a
   test-only fail-closed JSON Schema reader with no dependency, verifies schema
   metadata/ids/closed rules/enums/patterns/limits, frozen fixture/E3/review
   fixture/locked-test/prompt hashes, package dependency map/no validator
