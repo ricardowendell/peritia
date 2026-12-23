@@ -13,12 +13,13 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 
 Current state: the repository ships 18 skills and the delivered V2 slices
 through `V2.32.0` (closed 2026-12-22). `V2.33.0` is active on 2026-12-23 for
-**Contract, schema and semantic alignment**: `SPEC-0226`/`TASK-252` (Phase 1A
-read-only refreshed contract/schema/typing inventory, tiered unadopted matrix,
-nine-classification semantic delta/glossary candidates and Peritia-only APSD
-#32 handoff) delivered and merged at `852ad36`; `SPEC-0227`/`TASK-203` (Phase
-1B ADR-0007 evolution proposal/migration inventory, DDD/interface/quality
-reconciliation and activation-gate evidence) remains ready; capabilities
+**Contract, schema and semantic alignment**, and both Phase 1 read-only slices
+are delivered: `SPEC-0226`/`TASK-252` (refreshed contract/schema/typing
+inventory, tiered unadopted matrix, nine-classification semantic delta/glossary
+candidates and Peritia-only APSD #32 handoff; merged at `852ad36`) and
+`SPEC-0227`/`TASK-203`/`TASK-204` (ADR-0007 evolution proposal/migration
+inventory, DDD/interface/authority-effect/quality reconciliation and
+TASK-202 activation-gate evidence; merged at `ae77550`); capabilities
 `pipeline`, `evidence`, `evals`. Follow-up schema/strict-type,
 #121 semantic projection/closure and StyleSeed slices require separate grooming
 and applicable human gates; APSD owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
@@ -143,7 +144,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; SPEC-0226 delivered, SPEC-0227 ready); `V2.32.0` is closed. The product
+plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226 and SPEC-0227 both delivered); `V2.32.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.

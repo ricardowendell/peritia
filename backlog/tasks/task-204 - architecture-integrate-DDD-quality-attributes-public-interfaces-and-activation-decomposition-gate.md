@@ -3,9 +3,10 @@ id: TASK-204
 title: >-
   architecture: integrate DDD/quality attributes, public interfaces and
   activation decomposition gate
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T10:52:00Z'
+updated_date: '2026-12-23T15:48:00Z'
 labels:
   - v2
   - architecture
@@ -33,7 +34,7 @@ Origin: #106 updated production architecture integration requirements (2026-12-1
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Follow-up spec documents reconciled context/ownership/interfaces/authority-effect boundaries/quality scenarios/actual-vs-proposed dependencies and gates activation decomposition on characterization/recovery evidence and human approval.
+- [x] #1 Follow-up spec documents reconciled context/ownership/interfaces/authority-effect boundaries/quality scenarios/actual-vs-proposed dependencies and gates activation decomposition on characterization/recovery evidence and human approval.
 <!-- AC:END -->
 
 ## Comments
@@ -44,6 +45,14 @@ created: 2026-12-23T12:58:56.107Z
 ---
 
 V2.33.0 Phase 1B: the DDD ownership/interface/authority-effect/quality-attribute reconciliation and activation gate evidence are folded into SPEC-0227 (TASK-203); keep open until that spec delivers and record closure against the combined Results.
+
+---
+
+created: 2026-12-23T15:48:29.267Z
+
+---
+
+SPEC-0227/TASK-203 delivered the DDD ownership/interfaces/pre-postconditions/authority-effect boundaries, quality scenarios/readiness gaps, actual-vs-proposed dependency views and activation-decomposition gate verification against SPEC-0198/SPEC-0199 (TASK-202 delivered, closed Done). Merged on main at ae77550; TASK-204 closed.
 
 ---
 <!-- COMMENTS:END -->

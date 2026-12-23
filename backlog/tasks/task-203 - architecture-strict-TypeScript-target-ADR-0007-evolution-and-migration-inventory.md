@@ -3,9 +3,10 @@ id: TASK-203
 title: >-
   architecture: strict TypeScript target, ADR-0007 evolution and migration
   inventory
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T10:52:00Z'
+updated_date: '2026-12-23T15:48:00Z'
 labels:
   - v2
   - architecture
@@ -31,7 +32,7 @@ Origin: #106 updated TypeScript target/selective infrastructure requirements (20
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Follow-up spec produces ADR-0007 evolution proposal/migration inventory with human decision pending and no code/config/dependency change.
+- [x] #1 Follow-up spec produces ADR-0007 evolution proposal/migration inventory with human decision pending and no code/config/dependency change.
 <!-- AC:END -->
 
 ## Comments
@@ -50,6 +51,14 @@ created: 2026-12-23T13:10:40.998Z
 ---
 
 V2.33.0 Phase 1B grooming (SPEC-0227): ADR-0007 strict-TypeScript evolution proposal/migration inventory, DDD ownership/interface/authority-effect/quality reconciliation and activation-gate verification for TASK-202 (delivered by SPEC-0198/SPEC-0199), also covering TASK-204; proposal-only with human gates pending. Spec status ready; spec-contract readiness 0 findings (6 AC/19 obligations); independent spec review APPROVE after review-fix clarifications; pdlc groom consistent; horizon V2.33.0 active.
+
+---
+
+created: 2026-12-23T15:48:29.028Z
+
+---
+
+SPEC-0227 merged into main at ae77550 (implementation 9ca0c00, citation-fix ae77550; branch fast-forward over prompt 2fa9098). Delivered docs/analysis/architecture/typescript-target-proposal.md, docs/analysis/architecture/ddd-ownership-interfaces-reconciliation.md, docs/evals/architecture-governance-refresh.md and spec Results/status only (four declared files); ADR-0007 evolution proposal/migration inventory, DDD ownership/interfaces/authority-effect/quality reconciliation, TASK-202 activation-gate verification and pending human gates. Independent reviewer APPROVED after three citation fixes; pdlc verify passed; gates docs-assurance 7/2/7/0, evidence 6/0/0, spec-contract 6 AC/19 OB, spec-check holds, selftest exit 0 (1,498 tests + parity 2/2), typecheck/boundaries/catalog/security recorded. No code/schema/dependency/policy/authority/ADR-status/glossary/diagram/paid draw. TASK-203 closed.
 
 ---
 <!-- COMMENTS:END -->
