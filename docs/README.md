@@ -12,12 +12,17 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.32.0` (closed 2026-12-22). `V2.32.0` delivered **Portable
+through `V2.32.0` (closed 2026-12-22). `V2.33.0` is active on 2026-12-23 for
+**Contract, schema and semantic alignment** (`SPEC-0226`/`TASK-252` Phase 1A
+read-only inventory, tiered matrix, semantic delta and Peritia-only APSD #32
+handoff; `SPEC-0227`/`TASK-203` Phase 1B ADR-0007 evolution proposal/migration
+inventory, DDD/interface/quality reconciliation and activation-gate evidence;
+capabilities `pipeline`, `evidence`, `evals`). Follow-up schema/strict-type,
+#121 semantic projection/closure and StyleSeed slices require separate grooming
+and applicable human gates; APSD owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
 `TASK-249`; `SPEC-0224`, `TASK-250`; `SPEC-0225`, `TASK-251`; capabilities
-`pipeline`, `evidence`, `evals`); its manifest is closed with the active policy
-slot kept on the closed horizon, so no scope is executable until a successor
-horizon is activated by a human policy commit. `V2.31.0` was **Quality enforcement and
+`pipeline`, `evidence`, `evals`); its manifest is closed. `V2.31.0` was **Quality enforcement and
 preview publication preparation** (`SPEC-0212`–`SPEC-0216`, `SPEC-0218`,
 `SPEC-0219`; `TASK-238`–`TASK-242`, `TASK-244`–`TASK-245`): accepted exact
 dev-only Oxlint adoption with explicit reassessed baseline and mandatory
@@ -136,7 +141,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest horizon is `V2.32.0` (portable evidence bundles and developer-facing assurance publishing; SPEC-0223/SPEC-0224/SPEC-0225 delivered; closed 2026-12-22 with no scope executable until a successor policy commit); `V2.31.0` is closed. The product
+plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; SPEC-0226/SPEC-0227); `V2.32.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.

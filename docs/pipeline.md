@@ -13,7 +13,7 @@ pdlc_version: ">=1.9.0"
 milestones:
   version: 1
   directory: docs/milestones
-  active: V2.32.0
+  active: V2.33.0
   require_explicit_ready: true
 ---
 
@@ -42,9 +42,8 @@ declares `task:`, `files:`, `milestone:` and `capabilities:`.
 ## Release horizons
 
 The `milestones:` block in the frontmatter activates one horizon at a time
-(today `V2.32.0`, closed 2026-12-22; the active slot stays on the closed
-manifest so no scope is executable until a successor horizon is activated by a
-separate human policy commit); the catalog, the capabilities and the runbook are
+(today `V2.33.0`; `V2.32.0` closed 2026-12-22); the catalog, the capabilities
+and the runbook are
 in `docs/milestones/README.md`. A `ready` spec declares the `milestone:` and
 `capabilities:` of the active horizon. `plan` shows a future horizon without
 scheduling it; `dispatch`, `resume` and `verify` refuse any spec outside the
