@@ -119,7 +119,7 @@ node --input-type=module -e 'import { isAllowedRuntimePath } from "./scripts/lib
 | `contracts/review/review-packet.schema.json` | `b616b39008368d3b698aa7561e7be6465f4fbaef3e56e901deb1d959ccaed052` |
 | `contracts/review/review-findings.schema.json` | `fdb9c0d7e1ff4738a1c302752b7fd6f4c612fa009a92a1a371fa85975847933f` |
 | `contracts/review/review-verdict.schema.json` | `12db42708797e50027bdc16a6215e6fc4d4c647b1f28828db405d24a66dfa816` |
-| `contracts/review/README.md` | `a2b45a1eaf5ffd8f2b9b8f0b0a58c786c32471551a2fe3357e2fff2a372da9de` |
+| `contracts/review/README.md` | `d5e021999181db74b20512da70d23d8a33a4dd900d2bb5945d53dbc9c2929215` |
 | `scripts/lib/fixtures/review-schema-parity.json` | `376934b78572f92e420b9f938156fa63c89a76a95ca23d84321fa170afe50d2c` |
 | `scripts/lib/review-schema-parity.test.mjs` | `cb8f839e371143e8c566c0499852cebdf5eb2c954f30bc3fdce3b88a34b75043` |
 | `src/capabilities/evidence/review-contracts.test.ts` | `2eef197de17e5cf5fd1d083420ce6a54a6c5fac8d44d3cc230a06f8562fecb65` |
