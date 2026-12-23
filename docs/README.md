@@ -23,9 +23,10 @@ TASK-202 activation-gate evidence; merged at `ae77550`); `SPEC-0228`/`TASK-253`
 (first bounded strict-TypeScript migration pilot, extracting
 `scripts/lib/spec-contract.mjs` into pure `src/capabilities/spec/contract.ts`
 behind the unchanged 11-export wrapper with measured cost baseline) is
-delivered and merged at `e233091`; `SPEC-0229`/`TASK-254` (ReviewPacket,
-ReviewFindings and ReviewVerdict versioned JSON Schema + strict TS types +
-differential parity) is groomed ready; capabilities `pipeline`, `evidence`, `evals`. Follow-up schema/strict-type,
+delivered and merged at `e233091`; `SPEC-0229`/`TASK-254` (ReviewPacket, ReviewFindings and ReviewVerdict
+versioned JSON Schema + strict type-only TS types + 50-case differential parity
+against 13 frozen fixtures, 39 artifacts; merged at `f85421c`) is delivered;
+capabilities `pipeline`, `evidence`, `evals`. Follow-up schema/strict-type,
 #121 semantic projection/closure and StyleSeed slices require separate grooming
 and applicable human gates; APSD owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
@@ -149,7 +150,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228 delivered, Review schema slice SPEC-0229 ready); `V2.32.0` is closed. The product
+plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228 and Review schema slice SPEC-0229 delivered); `V2.32.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
