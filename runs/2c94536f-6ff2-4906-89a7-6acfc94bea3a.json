@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "2c94536f-6ff2-4906-89a7-6acfc94bea3a",
+  "started_at": "2026-12-23T13:56:44.285Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.12.0"
+  },
+  "base_commit": "bdccb0609c2b3360ad3b4e0fb42b8d5cf81b985b",
+  "head_commit": "852ad36a1ec82f7910d5e0a2e0b6d441bc0f3041",
+  "task": "TASK-252",
+  "spec_sha": "3bb877d6653729062fc90f5cb796361a96944ace65befc0d94690e3e2439b05c",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0226-refreshed-contract-schema-inventory-semantic-delta-and-apsd-handoff.json",
+      "sha256": "9177fdc9e7574d86050ef7586cc3e941222bec32302d389553c5a21c0eac3bba"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0226-refreshed-contract-schema-inventory-semantic-delta-and-apsd-handoff.json",
+      "sha256": "111be87de76fceb699b3f179f7513d188ba6fd9ff508a11a62ebe6796f1eb06e"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "aa5a7e5b95c1e6575d08b60094a675d7d245b45835de485d8d38460d1f9d8d50"
+    }
+  ],
+  "attempts": 1,
+  "duration": 2786,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "852ad36a1ec82f7910d5e0a2e0b6d441bc0f3041"
+}
