@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peritia.dev/contracts/implementation/1.0.0/implementation-receipt.schema.json",
+  "$ref": "#/$defs/ImplementationReceipt",
+  "$comment": "Versioned 1.0.0 structural JSON Schema for the ImplementationReceipt input artifact, derived from parseReceipt acceptance. Structural layer: closed root object rejecting unknown receipt fields, exact required root fields, schema_version/producer constants, string types/minLength 1, digest patterns matching each parser path, array bounds and optional chronology; nested receipt objects stay open where parseReceipt ignores unknown nested keys so no unenforced closed nested object is imposed. Semantic layer (runtime projectImplementationReceipt/parseReceipt own): Date.parse parseability of created_at, whitespace-only strings, duplicate normalized changed files, digest normalization/binding to spec/prompt/contract/subject and observed context, exact changed files versus write targets, read-dependency snapshots, criteria/obligation disposition, relevance and coverage rules, authorized exception/waiver authority, evidence/gate evaluation (validateReceipt/evaluateGate), observed runs/oracle/inputs, chronology/transcript claims, self-asserted success and digest mismatch rules. Contextual layer: trusted producers, caller-supplied observed subject/spec/prompt/changed files/read snapshot/runs/inputs/oracle/eligibility and protected handover; schema validity never establishes current facts or authority. Policy layer: assessment/gate decisions and approval remain runtime/caller owned; schema validity never implies projection-only labels quality_claim not_claimed or semantic_equivalence unknown, which are not input receipt fields and are rejected as unknown root fields. Embedded evidence entries are open objects only: receipt structure stays owned by contracts/evidence/evidence.schema.json and validateReceipt/evaluateGate and is not duplicated here. Receipt path fields are structural strings only with no path patterns; repository-path rules (checkRepoPath: empty/absolute/.. path-escape or malformed-receipt, trailing slash/glob directory-or-glob-scope) remain runtime-owned. Runtime String() coercions of non-string JSON values cannot be represented by type string and are explicit schema-stricter coercion limits, not full acceptance-shape parity; created_at is a structural string with no pattern/format and Date.parse parseability is runtime-owned. Projection/findings result envelopes, CanonicalImplementationReceipt and ImplementationReceiptProjection remain runtime contracts, not schemas.",
+  "$defs": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "$comment": "Raw lowercase sha256 digest shape used by parser paths spec.digest, prompt.body_digest and read_dependencies[].digest; no trimming or case normalization is applied there."
+    },
+    "ContractDigest": {
+      "type": "string",
+      "pattern": "^\\s*[0-9a-fA-F]{64}\\s*$",
+      "$comment": "Bare 64-hex digest accepting uppercase and optional surrounding whitespace because runtime normalizeDigest trims and lowercases; a sha256: prefix is rejected as the parser rejects it."
+    },
+    "SubjectDigest": {
+      "type": "string",
+      "pattern": "^\\s*[sS][hH][aA]256:[0-9a-fA-F]{64}\\s*$",
+      "$comment": "Case-insensitive sha256:<64 hex> with optional surrounding whitespace, matching runtime normalizeDigest trim/lowercase acceptance for required subject.tree and subject.base; bare hex is rejected."
+    },
+    "NonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "$comment": "Runtime nonEmpty also trims whitespace; whitespace-only strings are schema-valid and runtime-invalid semantic boundary cases."
+    },
+    "PathString": {
+      "type": "string",
+      "$comment": "Receipt path field is a structural string only. Empty, absolute, parent-traversal, trailing-slash or glob repository-path validation stays runtime-owned (checkRepoPath)."
+    },
+    "TimestampString": {
+      "type": "string",
+      "minLength": 1,
+      "$comment": "created_at is structurally a string only with no pattern or format. Runtime owns Date.parse parseability; unparseable timestamp strings are schema-valid and runtime-invalid boundary cases."
+    },
+    "Producer": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "const": "implementation-receipt"
+        },
+        "version": {
+          "const": "1.0.0"
+        }
+      },
+      "$comment": "Nested receipt object left open: parseReceipt checks the name/version constants but does not reject unknown nested producer keys."
+    },
+    "Spec": {
+      "type": "object",
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "$comment": "Nested receipt object left open where parseReceipt ignores unknown nested keys."
+    },
+    "Prompt": {
+      "type": "object",
+      "required": [
+        "path",
+        "body_digest"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "body_digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "$comment": "Nested receipt object left open where parseReceipt ignores unknown nested keys."
+    },
+    "Contract": {
+      "type": "object",
+      "required": [
+        "digest"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/ContractDigest"
+        }
+      },
+      "$comment": "Nested receipt object left open; digest normalization is runtime-owned."
+    },
+    "Subject": {
+      "type": "object",
+      "required": [
+        "base",
+        "tree"
+      ],
+      "properties": {
+        "tree": {
+          "$ref": "#/$defs/SubjectDigest"
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SubjectDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "$comment": "The base key must be present with a digest value or null; absent base is schema-invalid and runtime-invalid."
+        }
+      },
+      "$comment": "Nested receipt object left open where parseReceipt ignores unknown nested keys."
+    },
+    "ReadDependency": {
+      "type": "object",
+      "required": [
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      },
+      "$comment": "Nested receipt object left open; repository path rules remain runtime-owned."
+    },
+    "Criterion": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "evidence_refs"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "waived"
+          ],
+          "$comment": "Matches runtime CRITERION_STATUSES."
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "$comment": "Array of non-empty strings; the array allows empty arrays while string-array items are non-empty where runtime uses nonEmpty."
+        }
+      },
+      "$comment": "Nested receipt object left open where parseReceipt ignores unknown nested keys."
+    },
+    "Obligation": {
+      "type": "object",
+      "required": [
+        "id",
+        "disposition",
+        "evidence_refs"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "satisfied",
+            "violated",
+            "unknown",
+            "waived"
+          ],
+          "$comment": "Matches runtime OBLIGATION_DISPOSITIONS."
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "$comment": "Array of non-empty strings; the array allows empty arrays."
+        },
+        "reason": {
+          "$comment": "Optional reason is unconstrained because runtime String() stringifies every present value; no type or minLength is imposed."
+        }
+      },
+      "$comment": "Nested receipt object left open where parseReceipt ignores unknown nested keys."
+    },
+    "Exception": {
+      "type": "object",
+      "required": [
+        "kind",
+        "authority",
+        "approved_by",
+        "reason"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "documentation_only",
+            "spike",
+            "legacy_characterization",
+            "behavioral_refactor"
+          ],
+          "$comment": "Matches runtime EXCEPTION_KINDS."
+        },
+        "authority": {
+          "const": "human"
+        },
+        "approved_by": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "reason": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "$comment": "Optional path array; the array allows empty arrays. Repository path validation remains runtime-owned."
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NonEmptyString"
+          },
+          "$comment": "Optional AC/OB id array; the array allows empty arrays."
+        }
+      },
+      "$comment": "Nested receipt object left open where parseReceipt ignores unknown nested keys."
+    },
+    "EmbeddedEvidenceObject": {
+      "type": "object",
+      "$comment": "Open object only. Embedded evidence receipt structure is owned by contracts/evidence/evidence.schema.json and the runtime evidence contract (validateReceipt/evaluateGate); it is not duplicated in this schema."
+    },
+    "Chronology": {
+      "type": "object",
+      "properties": {
+        "test_first": {
+          "type": "boolean"
+        },
+        "red_before_implementation": {
+          "type": "boolean"
+        }
+      },
+      "$comment": "Optional chronology object: test_first and red_before_implementation are optional booleans; unknown chronology keys are left open because parseReceipt ignores them. Chronology remains evidence only, never a quality claim."
+    },
+    "ImplementationReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer",
+        "id",
+        "created_at",
+        "spec",
+        "prompt",
+        "contract",
+        "subject",
+        "changed_files",
+        "read_dependencies",
+        "criteria",
+        "obligations",
+        "exceptions",
+        "evidence"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "producer": {
+          "$ref": "#/$defs/Producer"
+        },
+        "id": {
+          "$ref": "#/$defs/NonEmptyString"
+        },
+        "created_at": {
+          "$ref": "#/$defs/TimestampString"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        },
+        "prompt": {
+          "$ref": "#/$defs/Prompt"
+        },
+        "contract": {
+          "$ref": "#/$defs/Contract"
+        },
+        "subject": {
+          "$ref": "#/$defs/Subject"
+        },
+        "changed_files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PathString"
+          },
+          "$comment": "The only receipt array requiring minItems 1; runtime checkRepoPath owns path escape, trailing-slash and glob validation."
+        },
+        "read_dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReadDependency"
+          },
+          "$comment": "Array allows empty arrays."
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "$comment": "Array allows empty arrays."
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Obligation"
+          },
+          "$comment": "Array allows empty arrays."
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Exception"
+          },
+          "$comment": "Array allows empty arrays."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EmbeddedEvidenceObject"
+          },
+          "$comment": "Array of open objects; the array allows empty arrays and does not duplicate the evidence receipt schema."
+        },
+        "chronology": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Chronology"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "$comment": "Optional object or null; omitted chronology is also valid."
+        }
+      },
+      "$comment": "Closed root rejects unknown receipt fields including projection-only labels quality_claim and semantic_equivalence, matching the runtime malformed-receipt finding."
+    }
+  }
+}

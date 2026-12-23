@@ -21,7 +21,10 @@ import type { ExpectedReceiptInput, ReceiptValidationContext } from "./eligibili
 
 export const SCHEMA_VERSION = "1.0.0"
 
-export const PRODUCER: { readonly name: string; readonly version: string } = Object.freeze({
+export const PRODUCER: {
+  readonly name: "implementation-receipt"
+  readonly version: "1.0.0"
+} = Object.freeze({
   name: "implementation-receipt",
   version: "1.0.0",
 })
@@ -59,6 +62,76 @@ export const OBLIGATION_DISPOSITIONS: ReadonlyArray<ObligationDisposition> = Obj
   "unknown",
   "waived",
 ])
+
+// Type-only ImplementationReceipt input artifact matching
+// contracts/implementation/implementation-receipt.schema.json. The runtime
+// parser also tolerates unknown keys inside open nested receipt objects; that
+// openness is not expressed in this structural type. Embedded evidence
+// entries stay open objects owned by the evidence contract.
+export type ImplementationReceiptProducer = {
+  name: "implementation-receipt"
+  version: "1.0.0"
+}
+export type ImplementationReceiptSpec = {
+  id: string
+  digest: string
+}
+export type ImplementationReceiptPrompt = {
+  path: string
+  body_digest: string
+}
+export type ImplementationReceiptContract = {
+  digest: string
+}
+export type ImplementationReceiptSubject = {
+  base: string | null
+  tree: string
+}
+export type ImplementationReceiptReadDependency = {
+  path: string
+  digest: string
+}
+export type ImplementationReceiptCriterion = {
+  id: string
+  status: CriterionStatus
+  evidence_refs: string[]
+}
+export type ImplementationReceiptObligation = {
+  id: string
+  disposition: ObligationDisposition
+  evidence_refs: string[]
+  reason?: unknown
+}
+export type ImplementationReceiptException = {
+  kind: ExceptionKind
+  authority: "human"
+  approved_by: string
+  reason: string
+  scope?: string[]
+  covers?: string[]
+}
+export type ImplementationReceiptEmbeddedEvidence = Record<string, unknown>
+export type ImplementationReceiptChronology = {
+  test_first?: boolean
+  red_before_implementation?: boolean
+}
+export type ImplementationReceipt = {
+  schema_version: typeof SCHEMA_VERSION
+  producer: ImplementationReceiptProducer
+  id: string
+  created_at: string
+  spec: ImplementationReceiptSpec
+  prompt: ImplementationReceiptPrompt
+  contract: ImplementationReceiptContract
+  subject: ImplementationReceiptSubject
+  changed_files: string[]
+  read_dependencies: ImplementationReceiptReadDependency[]
+  criteria: ImplementationReceiptCriterion[]
+  obligations: ImplementationReceiptObligation[]
+  exceptions: ImplementationReceiptException[]
+  evidence: ImplementationReceiptEmbeddedEvidence[]
+  chronology?: ImplementationReceiptChronology | null
+}
 
 export type FindingLevel = "error" | "info"
 export type ProjectionFinding = {

@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peritia.dev/contracts/implementation/1.0.0/implementation-contract.schema.json",
+  "$ref": "#/$defs/ImplementationContract",
+  "$comment": "Versioned 1.0.0 structural JSON Schema for ImplementationContract, derived from the actual projectImplementationContract projection. Structural layer: closed objects at every emitted level, exact required fields, schema_version/producer constants, MODALITIES/REASONS_SECTIONS/EXCEPTIONS enums only where the projection applies them, digest patterns and structural path-versus-constraint item discrimination. Semantic layer (runtime projectImplementationContract owns): prompt spec/spec_sha/contract_sha binding, required REASONS sections, classification/origin/modality/obligation/criterion findings, missing-obligation and missing-AC verification plus authorized documentation_only/spike exception waiver, path escape/glob/write-scope/read-snapshot rules and digest computation; schema validity never implies semantic_equivalence. Contextual layer: caller-supplied snapshot files, exceptions and spec/prompt text; no projection envelope or findings result is represented here and semantic_equivalence stays the constant unknown. Policy layer: waiver/authority decisions and trust remain runtime/caller owned; schema validity grants no authority or merge approval. Markdown/REASONS and prompt frontmatter remain authoritative. Path, free-text and origin fields are raw projected strings with no path-pattern or minLength rules; spec.id is string-or-null; all arrays allow empty arrays; no output fields or constraints the projection does not guarantee are invented.",
+  "$defs": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "$comment": "Structural SHA-256 digest shape for spec.digest, prompt.body_digest and criteria[].text_digest. Digest computation and binding remain runtime-owned."
+    },
+    "ContractSha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "$comment": "Bare lowercase 64-hex canonical implementation contract digest."
+    },
+    "Modality": {
+      "type": "string",
+      "enum": [
+        "MUST NOT",
+        "MUST",
+        "SHOULD NOT",
+        "SHOULD",
+        "MAY"
+      ],
+      "$comment": "Matches runtime MODALITIES exactly where obligations[].modality is applied."
+    },
+    "NullableModality": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Modality"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "$comment": "items[].modality is null when a constraint bullet carries no modal verb."
+    },
+    "Classification": {
+      "type": "string",
+      "enum": [
+        "required",
+        "suggested"
+      ]
+    },
+    "NullableClassification": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Classification"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "$comment": "items[].classification is null when a constraint bullet has no [required]/[suggested] marker; the missing-classification finding stays runtime-owned."
+    },
+    "ExceptionKind": {
+      "type": "string",
+      "enum": [
+        "documentation_only",
+        "spike",
+        "legacy_characterization",
+        "behavioral_refactor"
+      ],
+      "$comment": "Matches runtime EXCEPTIONS exactly where the projection emits exception kinds."
+    },
+    "ReasonSection": {
+      "type": "string",
+      "enum": [
+        "Requirements",
+        "Entities",
+        "Approach",
+        "Structure",
+        "Operations",
+        "Norms",
+        "Safeguards",
+        "Verification"
+      ],
+      "$comment": "Matches runtime REASONS_SECTIONS exactly for items[].section; emitted items come only from these eight sections."
+    },
+    "Spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "$comment": "spec.id is null when frontmatter id is missing or non-string; no minLength so emitted empty strings remain accepted."
+        },
+        "path": {
+          "type": "string",
+          "$comment": "Raw projected spec path string; no path pattern or minLength is imposed here."
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      }
+    },
+    "Prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body_digest"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "$comment": "Raw projected prompt path string; no path pattern or minLength is imposed here."
+        },
+        "body_digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      }
+    },
+    "Reasons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sections"
+      ],
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "$comment": "Arbitrary prompt heading string; for example Source Spec plus the eight REASONS sections. No enum or minLength is applied to headings, and the array allows empty arrays."
+          },
+          "$comment": "reasons.sections is the projection of every prompt heading in order and may be empty; it is intentionally not constrained to REASONS_SECTIONS."
+        }
+      }
+    },
+    "PathItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "line",
+        "type",
+        "direction",
+        "path",
+        "origin",
+        "text"
+      ],
+      "properties": {
+        "section": {
+          "$ref": "#/$defs/ReasonSection"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "$comment": "Positive integer prompt line number; positional validation stays runtime-owned."
+        },
+        "type": {
+          "const": "path"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "$comment": "Raw projected path; empty, trailing-slash, glob or escaping values can be emitted and are judged by runtime path findings, not by this schema."
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "$comment": "Nullable raw projected source text; no minLength or pattern is imposed."
+        },
+        "text": {
+          "type": "string",
+          "$comment": "Raw normalized prompt item text; no minLength is imposed."
+        }
+      }
+    },
+    "ConstraintItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "line",
+        "type",
+        "classification",
+        "text",
+        "origin",
+        "modality",
+        "obligations",
+        "criteria"
+      ],
+      "properties": {
+        "section": {
+          "$ref": "#/$defs/ReasonSection"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "const": "constraint"
+        },
+        "classification": {
+          "$ref": "#/$defs/NullableClassification"
+        },
+        "text": {
+          "type": "string",
+          "$comment": "Raw normalized constraint text; no minLength is imposed."
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "$comment": "Nullable raw projected source text; no minLength or pattern is imposed."
+        },
+        "modality": {
+          "$ref": "#/$defs/NullableModality"
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "$comment": "Referenced OB identifiers in first-seen order; the array allows empty arrays and duplicate removal is runtime-owned."
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "$comment": "Referenced AC identifiers in first-seen order; the array allows empty arrays."
+        }
+      }
+    },
+    "Item": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PathItem"
+        },
+        {
+          "$ref": "#/$defs/ConstraintItem"
+        }
+      ],
+      "$comment": "Structural path-versus-constraint discrimination through mutually exclusive type constants; both branches are closed objects."
+    },
+    "ObligationSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "section",
+        "line"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "$comment": "Raw projected spec path string; no pattern or minLength."
+        },
+        "section": {
+          "type": "string",
+          "$comment": "Arbitrary spec heading string; it is not limited to the REASONS sections or prompt reasons.sections."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Obligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "modality",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "modality": {
+          "$ref": "#/$defs/Modality"
+        },
+        "source": {
+          "$ref": "#/$defs/ObligationSource"
+        }
+      }
+    },
+    "Criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text_digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text_digest": {
+          "$ref": "#/$defs/Digest"
+        }
+      }
+    },
+    "Exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "authority",
+        "approved_by",
+        "reason"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ExceptionKind"
+        },
+        "authority": {
+          "const": "human"
+        },
+        "approved_by": {
+          "type": "string",
+          "$comment": "Normalized human approver text; authorization is a runtime-owned finding."
+        },
+        "reason": {
+          "type": "string",
+          "$comment": "Normalized exception reason text; one_line normalization is runtime-owned."
+        }
+      }
+    },
+    "ImplementationContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "producer",
+        "spec",
+        "prompt",
+        "reasons",
+        "items",
+        "obligations",
+        "criteria",
+        "read_dependencies",
+        "write_targets",
+        "exceptions",
+        "semantic_equivalence",
+        "contract_sha"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "producer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "const": "implementation-contract"
+            },
+            "version": {
+              "const": "1.0.0"
+            }
+          }
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        },
+        "prompt": {
+          "$ref": "#/$defs/Prompt"
+        },
+        "reasons": {
+          "$ref": "#/$defs/Reasons"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "$comment": "All extracted prompt items; the array allows empty arrays."
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Obligation"
+          },
+          "$comment": "Spec obligations projected in source order; the array allows empty arrays."
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "$comment": "Spec acceptance criteria projected in source order; the array allows empty arrays."
+        },
+        "read_dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "$comment": "Raw read path string; no pattern or minLength; snapshot membership stays runtime-owned."
+          },
+          "$comment": "Unique read-direction path items; the array allows empty arrays."
+        },
+        "write_targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "$comment": "Raw write path string; no pattern or minLength; spec files membership stays runtime-owned."
+          },
+          "$comment": "Unique write-direction path items; the array allows empty arrays."
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Exception"
+          },
+          "$comment": "Authorized human exceptions projected by the runtime; the array allows empty arrays."
+        },
+        "semantic_equivalence": {
+          "const": "unknown",
+          "$comment": "Always unknown: schema validity never claims semantic equivalence."
+        },
+        "contract_sha": {
+          "$ref": "#/$defs/ContractSha"
+        }
+      }
+    }
+  }
+}

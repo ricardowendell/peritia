@@ -999,7 +999,7 @@ const FROZEN_HASHES = {
   "scripts/lib/spec-contract.test.mjs":
     "84688545e6ca278b98c071b50569a584a56012f7b344e1914dc1cdec371c7091",
   "scripts/lib/implementation-contract.mjs":
-    "2bceb1ece48d11ee06e0c07f73c672fff6f748f9f5d40e0059a5b6c2d2f9d8d7",
+    "889ed010f8141b6de4f76aee84dc9695f02cb06d38c42c4bf5a2b94f494c35e8",
   "scripts/lib/decision-frontier.mjs":
     "ea5280409600e82e5d668cbd141488d43d18873c3a6cef92372198d5cc95197b",
   "scripts/spec-contract.mjs":

@@ -1,7 +1,7 @@
 ---
 id: SPEC-0230
 title: ImplementationContract and ImplementationReceipt schemas and strict-TypeScript parity
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -526,3 +526,97 @@ None.
   forbidden-token/drift checks; architecture D3/D8 count sync; focused/full
   suites, typecheck, lint:code zero new, boundaries, release:check,
   docs-assurance, catalog, evidence, validate-skills, selftest, spec-check.
+
+## Results
+
+Implemented within exactly the fifteen declared files; no runtime/CLI/validator/
+receipt projection behavior change, schema version bump, dependency/package/
+lockfile/CI/policy/authority edit, frozen fixture/E3/review-fixture/prompt
+rewrite, generated types/build step or `ReviewGateDecision`/projection-envelope
+schema occurred.
+
+- **Published schemas:** `contracts/implementation/implementation-contract.schema.json`
+  (`$id` `https://peritia.dev/contracts/implementation/1.0.0/implementation-contract.schema.json`)
+  and `implementation-receipt.schema.json` are handwritten JSON Schema 2020-12
+  with `schema_version` `const` `"1.0.0"`, exact root required fields,
+  closed contract objects, a closed receipt root with nested receipt objects
+  left open where `parseReceipt` ignores unknown keys, `MODALITIES`/
+  `REASONS_SECTIONS`/`EXCEPTIONS`/`CRITERION_STATUSES`/`OBLIGATION_DISPOSITIONS`
+  enums only where applied, raw/trimmed digest patterns matching each parser
+  path, empty-array bounds (only `changed_files` `minItems: 1`),
+  structural path/constraint item discrimination, nullable/raw contract fields,
+  structural path/`created_at` runtime-owned boundaries, documented `String()`
+  coercion limits, unconstrained obligation `reason`, open-object `evidence`
+  array without duplicated evidence receipt schema, and root `$comment`
+  structural/semantic/contextual/policy layer separation and limits.
+  `contracts/implementation/README.md` documents schemas, ids/version/unknown
+  field/nesting rules, handwritten-not-generated types and type-only imports,
+  coercion/path/timestamp/embedded-evidence limits, no prompt/stage or
+  projection/`ReviewGateDecision` schema, and release archive effect.
+- **Strict TypeScript extraction and types:** `src/capabilities/evidence/implementation-contract.ts`
+  is the pure typed owner (imports only `node:crypto`, `./contract.ts`,
+  `../spec/contract.ts`, `../../kernel/contracts/markdown.ts`) exporting
+  type-only `ImplementationContract` and nested artifact types; it preserves
+  every projection, finding, digest, rendered output, stamp and native throw
+  behind the unchanged thin nine-export
+  `scripts/lib/implementation-contract.mjs` compatibility wrapper (new wrapper
+  SHA-256 `889ed010f8141b6de4f76aee84dc9695f02cb06d38c42c4bf5a2b94f494c35e8`,
+  alias identity and export keys preserved). `src/capabilities/evidence/implementation-receipt.ts`
+  adds type-only `ImplementationReceipt` and nested artifact types with no new
+  runtime export key, import or behavior change. The one sanctioned
+  `scripts/lib/spec-contract-typed.test.mjs` frozen-hash entry changed from
+  `2bceb1ec...` to the new wrapper digest (`889ed010...`), all other entries and
+  historical `docs/evals/spec-contract-migration-pilot.md` unchanged.
+- **Typed and differential tests:** `src/capabilities/evidence/implementation-contracts.test.ts`
+  (2 pass) constructs representative typed contract/receipt artifacts with
+  `satisfies`, projects/renders the contract and validates a typed receipt
+  through the owner, with exact key-set/enum type assertions. New
+  `scripts/lib/implementation-contract-typed.test.mjs` (6 pass) compares the
+  wrapper and typed owner against the captured pre-extraction base oracle over
+  all 17 frozen contract fixture cases, 18 malformed/edge inputs and 5 native
+  throws, plus export/alias identity, allowed imports, purity, forbidden-token
+  absence, frozen hashes and drift negative control.
+- **Schema parity:** new excluded fixture
+  `scripts/lib/fixtures/implementation-schema-parity.json` records all 17
+  contract projections (17 schema-valid, 4 `ok: true`/13 `ok: false` with
+  matching runtime codes), all 56 frozen receipt cases (**8**
+  schema-valid/runtime-valid, **44** schema-valid/runtime-invalid, **4**
+  both-invalid; boundaries **12** structural, **42** semantic, **2** path:
+  `path-escape`/`directory-or-glob-scope`; both-invalid includes non-object,
+  missing root fields and `unauthorized-exception`) and 61 focused cases
+  (27 contract schema positives/negatives, 34 receipt structural, semantic,
+  path, normalization and empty-array positives plus 2 documented coercion
+  limits). `scripts/lib/implementation-schema-parity.test.mjs` (8 pass) uses a
+  test-only fail-closed JSON Schema reader with no dependency, verifies schema
+  metadata/ids/closed rules/enums/patterns/limits, frozen fixture/E3/review
+  fixture/locked-test/prompt hashes, package dependency map/no validator
+  import, mutation non-vacuity and fail-closed unsupported keyword/external
+  `$ref` behavior.
+- **Evidence and architecture sync:** `docs/evals/implementation-schema-parity.md`
+  records exact pinned inputs, host/tool versions, file/fixture hashes, wrapper
+  and sanctioned hash-update details, verified 17/56/61 classification counts,
+  commands/results, release archive effect and honest limits.
+  `docs/architecture.md` and `docs/diagrams/README.md` D3/D8 counts, typed
+  capability lists, accessible text and provenance/registry rows are synced to
+  measured `boundaries` output: **187 modules, 596 dependencies, 0 violations**
+  (178 repository modules incl. 37 capabilities + 8 built-ins + 1 `commander`);
+  existing allowlisted debt edges remain and proposed migrations stay proposed.
+
+Model-free gates observed in this worktree (Node `v24.22.3`, npm `11.19.1`, Git
+`2.56.1`, TypeScript `7.0.2`, Darwin 27.2.0 arm64; base `5b762c3`):
+`implementation-schema-parity` 8 pass, `implementation-contract-typed` 6 pass,
+typed `implementation-contracts` 2 pass, `implementation-contract` 7 pass,
+`implementation-receipt` 9 pass, `assurance-domain-typed` 7 pass,
+`spec-contract-typed` 11 pass, `cli` 33 pass, `evidence-vertical-journey` 4 pass,
+`release-archive` 16 pass, `review-schema-parity` 7 pass, typed
+`src/**/*.test.ts` 15 pass, `scripts/lib/*.test.mjs` 843 pass; `typecheck` exit
+0; `lint:code` exit 0 (85 baseline findings across 58 files, 0 new, 0 stale);
+`boundaries` exit 0 (187 modules, 596 dependencies, 0 violations);
+`release:check` exit 0 (consumer smoke checks 17); `check-docs-assurance` exit 0
+(7 docs, 2 SVG, 7 Mermaid, 3 advisory links, 0/0); `check-catalog` exit 0
+(20 checks, 4 profiles, 8 intentional differences); `check-evidence` exit 0
+(6 docs, 0/0); `validate-skills --root skills` exit 0 (18 SKILL.md, all clear);
+`selftest` exit 0 (eval check 137 cases/135 runnable/2 manual/135 staged;
+eval-lab 575; lib 843; bootstrap 90; staleness 7; rust-luminary 4; typed 15;
+sensor parity 2/2); `git diff --check` exit 0; `spec-check` against base
+`5b762c3` holds. No model/network/paid call was made.
