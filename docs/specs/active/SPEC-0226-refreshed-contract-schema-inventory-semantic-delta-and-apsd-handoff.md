@@ -1,7 +1,7 @@
 ---
 id: SPEC-0226
 title: Refreshed contract/schema inventory, tiered matrix, semantic delta and APSD #32 handoff
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -251,3 +251,44 @@ None.
   semantic classification and glossary preservation checks, APSD handoff
   source/regeneration/fixture-state checks, docs-assurance/evidence checks,
   selftest, spec-contract and spec-check.
+
+## Results
+
+Implemented as a read-only docs/evidence slice at pinned base
+`bdccb0609c2b3360ad3b4e0fb42b8d5cf81b985b` (Node `v24.22.3`, npm `11.19.1`,
+Git `2.56.1`, Darwin `27.2.0` arm64), changing only the three declared files:
+
+- `docs/analysis/architecture/contract-semantic-refresh.md` — refreshed
+  current-state inventory of the V2.22 A1–A13 families plus V2.22–V2.32
+  additions (EvidenceReceipt, bundle, review, implementation, experiment,
+  profile/activation, spec/decision/domain, controlled-language/prose,
+  bootstrap, E3/frozen, eval/pdlc, store/query/context, assurance/review-ready)
+  with exact paths, versions, owners, schema/TS status, fixtures/goldens,
+  consumers, effect/trust boundaries, compatibility constraints and gaps;
+  preserved historical V2.22 baseline; every listed family assigned to a tiered
+  unadopted schema/strict-type proposal matrix (Tier 1/2/3 with rationale and
+  revisit conditions); source/revision-linked semantic delta register with the
+  nine classifications, confirmed-vs-hypothesis labels, #121 role mappings,
+  `Evidence eligibility` vs candidate `receipt eligibility`, rejected/unresolved
+  `fact` wording under `Observation`, preserved accepted glossary terms and
+  separately listed glossary candidates; Peritia-only APSD #32 handoff with
+  pinned revision, source/test paths, fixture states and uncovered gaps,
+  model-free regeneration references, native trust differences, lossy/
+  unsupported risks and sanitization/redaction constraints. No APSD repository
+  edit, cross-project fixture manifest, interchange schema/fields or conformance
+  claim.
+- `docs/evals/contract-semantic-refresh.md` — exact read-only commands,
+  observed results/counts, host/tool versions, gate results and honest limits.
+- This spec — Results and `status: implemented` after gates passed.
+
+Model-free gates observed in the worktree: `check-docs-assurance` exit 0
+(7 docs, 2 SVG, 7 Mermaid, 0 errors/warnings); `check-evidence` exit 0
+(6 documents, 0/0); `spec-contract` exit 0 (6 criteria, 24 obligations,
+readiness no findings); `npm run --silent selftest` exit 0 (eval check 137
+cases/135 runnable/2 manual; eval-lab 575, lib 811, bootstrap 90, staleness 7,
+rust 4, typed 11 tests pass; sensor parity 2/2); `git diff --check` exit 0;
+`spec-check --base HEAD~1` exit 0 (contract holds) on the committed three-file
+change. `node_modules` was provisioned locally/offline for selftest only
+(ignored; package/lock unchanged). No model/network/paid draw, code/schema/
+contract/fixture/dependency/package/CI/policy/authority/history change or
+glossary edit was made; no tier/mapping/candidate is adopted by this slice.
