@@ -108,9 +108,9 @@ validator, not by a discriminated TypeScript shape. Model-free parity tests in
   `criterion_refs`-or-`rule_ref` `anyOf`. Empty arrays are allowed for
   `diff.files`, `checks`, `evidence`, `exceptions`, `findings.findings`,
   `criteria_coverage`, `finding_ids`, `criteria_coverage.evidence_refs` and
-  `criterion_refs`; `spec.scope`, `exception.scope` and `finding.evidence_refs`
-  require `minItems: 1`; `checks[].accepted_bases` requires `minItems: 1` when
-  present.
+  `criterion_refs`; `spec.scope`, `spec.criteria`, `exception.scope` and
+  `finding.evidence_refs` require `minItems: 1`; `checks[].accepted_bases`
+  requires `minItems: 1` when present.
 - **Semantic (runtime-owned, deliberately schema-valid boundaries):**
   `created_at`/`expires_at` are structurally `string` / `["string", "null"]`
   only — `Date.parse` parseability is owned by the runtime, so an unparseable
