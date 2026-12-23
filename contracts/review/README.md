@@ -61,6 +61,84 @@ Strict fields: `schema_version`, `packet_digest`, `findings_digest`, `semantic`
 semantic decision, not merge authority. Markdown `VERDICT:` output remains the
 skill-facing contract in the later integration slice.
 
+## Schemas and strict TypeScript types (v1.0.0)
+
+Three handwritten JSON Schema 2020-12 files publish the structural shape of the
+three artifact families (`ADR-0017` F3):
+
+- `review-packet.schema.json` — `$id`
+  `https://peritia.dev/contracts/review/1.0.0/review-packet.schema.json`
+- `review-findings.schema.json` — `$id`
+  `https://peritia.dev/contracts/review/1.0.0/review-findings.schema.json`
+- `review-verdict.schema.json` — `$id`
+  `https://peritia.dev/contracts/review/1.0.0/review-verdict.schema.json`
+
+Every schema pins `schema_version` with `const: "1.0.0"`, closes every closed
+object with `additionalProperties: false` and rejects unknown or missing fields
+structurally; the runtime validators reject the same unknown/missing fields
+with `unknown_field`/malformed codes. `packet.evidence` is intentionally only an
+array of open objects: embedded receipt structure remains owned by
+[`contracts/evidence/evidence.schema.json`](../evidence/evidence.schema.json)
+and the runtime evidence contract, and is not duplicated here.
+
+Matching strict TypeScript artifact types are exported type-only from
+`src/capabilities/evidence/review-gate.ts`: `ReviewPacket`, `ReviewFindings`,
+`ReviewVerdict` plus nested `ReviewSubject`, `ReviewCriterion`, `ReviewSpec`,
+`ReviewDiff`, `ReviewCheck`, `ReviewException`, `ReviewEmbeddedEvidence`,
+`ReviewFinding` and `ReviewCriteriaCoverage`. Import them with `import type`
+from that `.ts` owner; the compatibility wrapper `scripts/lib/review-gate.mjs`
+re-exports runtime values only and cannot re-export erased types. The types
+are handwritten, not generated, and mirror the schemas: required/optional keys
+match the closed schema properties, and enum unions match the runtime
+constants `SCHEMA_VERSION`, `SEVERITIES`, `VERDICT_STATES`,
+`COVERAGE_STATUSES` and `EVIDENCE_BASES`. `ReviewFinding` keeps both
+`criterion_refs` and `rule_ref` optional in TypeScript because the structural
+at-least-one rule is expressed by schema `anyOf` and enforced by the runtime
+validator, not by a discriminated TypeScript shape. Model-free parity tests in
+`scripts/lib/review-schema-parity.test.mjs` (fixture
+`scripts/lib/fixtures/review-schema-parity.json`) guard the schemas against the
+13 frozen fixtures and the runtime validators; evidence is recorded in
+[`docs/evals/review-schema-parity.md`](../../docs/evals/review-schema-parity.md).
+
+### Validation layers and schema limits
+
+- **Structural (schema + runtime shape):** closed objects, required fields,
+  types, `const`/enums, digest patterns, non-empty strings, array bounds
+  (`minItems` where required), and the structural
+  `criterion_refs`-or-`rule_ref` `anyOf`. Empty arrays are allowed for
+  `diff.files`, `checks`, `evidence`, `exceptions`, `findings.findings`,
+  `criteria_coverage`, `finding_ids`, `criteria_coverage.evidence_refs` and
+  `criterion_refs`; `spec.scope`, `exception.scope` and `finding.evidence_refs`
+  require `minItems: 1`; `checks[].accepted_bases` requires `minItems: 1` when
+  present.
+- **Semantic (runtime-owned, deliberately schema-valid boundaries):**
+  `created_at`/`expires_at` are structurally `string` / `["string", "null"]`
+  only — `Date.parse` parseability is owned by the runtime, so an unparseable
+  timestamp string is schema-valid and runtime-invalid. Positional AC ids
+  (`AC-1..AC-n` in order), unique check ids (`duplicate_check`), unique finding
+  ids (`duplicate_finding`), unique coverage ids (`duplicate_criterion`),
+  canonical `findings_digest` matching (`findings_digest_mismatch`) and
+  `packet_digest`/`findings_digest` bindings (`findings_packet_mismatch`,
+  `verdict_packet_mismatch`, `verdict_findings_mismatch`) are runtime-owned.
+  JSON Schema 2020-12 cannot express per-field uniqueness across array items or
+  cross-artifact digest bindings, and the schemas intentionally avoid an ISO
+  pattern that would create schema-invalid/runtime-valid divergence.
+- **Contextual (caller context):** trusted producers, authorized exceptions,
+  required-check authority, independent current time, observations and
+  protected receipt handover are never established by schema validity or by the
+  artifact fields; the pure gate treats packet/fixture claims as claims.
+- **Policy (gate decisions):** scope membership (`scope_violation`), AC
+  coverage completeness, violated-criterion blocking-finding rules, exception
+  matching/expiry, required-predicate outcomes, finding/coverage cross-checks,
+  evidence-basis acceptance and decision precedence live in
+  `evaluateReviewGate` / `evaluateEnforcedReviewBoundary`, not in these
+  schemas.
+
+`ReviewGateDecision` remains a documented strict TypeScript/runtime contract
+only — no JSON Schema is published for it in this slice, and schema validity
+never grants trust, approval or merge authority. `ImplementationContract`/
+`ImplementationReceipt` schema work is a separate later slice.
+
 ## Gate behavior
 
 `evaluateReviewGate({packet, findings, verdict, trustedProducers,

@@ -1,7 +1,7 @@
 ---
 id: SPEC-0229
 title: ReviewPacket, ReviewFindings and ReviewVerdict schemas and strict-TypeScript parity
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -282,4 +282,83 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented within exactly the ten declared files; no runtime/CLI/gate/collector
+behavior change, schema version bump, dependency/package/lockfile/CI/policy/
+authority edit, frozen review fixture/E3 rewrite, generation/build step or
+ReviewGateDecision/Implementation schema occurred.
+
+- **Published schemas:** `contracts/review/review-packet.schema.json`
+  (`$id` `https://peritia.dev/contracts/review/1.0.0/review-packet.schema.json`),
+  `review-findings.schema.json` and `review-verdict.schema.json` are JSON Schema
+  2020-12 with `schema_version` `const` `"1.0.0"`, closed objects
+  (`additionalProperties: false`) at every closed level, exact required/optional
+  keys matching the runtime key lists, digest pattern
+  `^sha256:[a-f0-9]{64}$`, enums equal to `SCHEMA_VERSION`/`SEVERITIES`/
+  `VERDICT_STATES`/`COVERAGE_STATUSES`/`EVIDENCE_BASES`, all structural bounds
+  expressible from `validatePacket`/`validateFindings`/`validateVerdict`
+  (empty-allowed arrays for `diff.files`, `checks`, `evidence`, `exceptions`,
+  `findings.findings`, `criteria_coverage`, `finding_ids`,
+  `criteria_coverage.evidence_refs`, `criterion_refs`; `minItems: 1` for
+  `spec.scope`, `exception.scope`, `finding.evidence_refs`, `spec.criteria`,
+  present `accepted_bases`; structural `criterion_refs`-or-`rule_ref` `anyOf`).
+  Timestamps are structural `type: "string"` (`created_at`) and
+  `["string", "null"]` (`expires_at`) only with `$comment` documenting runtime
+  `Date.parse` ownership. `packet.evidence` is an array of open objects only;
+  receipt structure is not duplicated and remains owned by
+  `contracts/evidence/evidence.schema.json` and the runtime evidence contract.
+  Root `$comment`s document structural versus semantic/contextual/policy limits
+  and the `ReviewGateDecision` deferral.
+- **Strict TypeScript parity:** `src/capabilities/evidence/review-gate.ts`
+  exports type-only `ReviewPacket`, `ReviewFindings`, `ReviewVerdict` and
+  nested `ReviewSubject`, `ReviewCriterion`, `ReviewSpec`, `ReviewDiff`,
+  `ReviewCheck`, `ReviewException`, `ReviewEmbeddedEvidence`, `ReviewFinding`
+  and `ReviewCriteriaCoverage`; no new runtime export key, import specifier
+  (imports remain `./contract.ts`, `./eligibility.ts`, `node:crypto`) or
+  behavior changed. New `src/capabilities/evidence/review-contracts.test.ts`
+  constructs representative typed artifacts with `satisfies`, validates them
+  through the existing owner (2 tests pass) and pins exact required/optional key
+  sets and enum unions to runtime constants with non-trivial equality type
+  assertions; no casts or forbidden tokens.
+- **Parity fixture/test:** `scripts/lib/fixtures/review-schema-parity.json`
+  (under the excluded `fixtures/` tree, outside `contracts/review/`) contains
+  50 versioned deterministic cases (19 schema-valid, 9 runtime-valid, 40
+  structural parity, 10 semantic schema-valid/runtime-invalid boundaries:
+  positional AC id, duplicate check/finding/coverage ids, digest mismatch,
+  packet/findings/verdict bindings, unparseable `created_at`/`expires_at`).
+  `scripts/lib/review-schema-parity.test.mjs` uses a model-free test-only
+  fail-closed JSON Schema reader with no dependency and proves: schema
+  metadata/closed objects/enums/boundaries; all 13 frozen fixtures x 3 = 39
+  artifacts schema-valid and runtime-valid; all 50 parity cases match expected
+  `schema_valid`/`runtime_valid`/`runtime_codes`/`boundary`; empty-allowed versus
+  `minItems` rules; non-vacuous mutation negative (weakened schema accepts the
+  mutation); fail-closed reader on unsupported keywords/external refs; frozen
+  fixture/E3/test hashes unchanged; package dependency map unchanged and no
+  schema-validator import added. 7 tests pass.
+- **Docs:** `contracts/review/README.md` documents the three schemas,
+  `$id`/version/unknown-field rules, type-only imports from the `.ts` owner
+  (the `.mjs` wrapper cannot re-export erased types), structural versus
+  semantic/contextual/policy ownership, schema limits and `ReviewGateDecision`
+  remaining runtime-contract-only. `docs/evals/review-schema-parity.md` records
+  exact model-free commands/results/counts/hashes, parity matrix, boundary
+  description, handwritten-not-generated limit, deferral, release archive
+  effect (schemas ship; parity fixture/test excluded) and honest limits.
+
+Model-free gates observed in this worktree (Node `v24.22.3`, npm `11.19.1`,
+Git `2.56.1`, Darwin 27.2.0 arm64; base `7f09781`): focused
+`review-schema-parity` 7 pass, `review-gate` 18 pass, `review-collector` 22
+pass, `assurance-domain-typed` 7 pass, `release-archive` 16 pass, typed
+`review-contracts` 2 pass, `node --test scripts/lib/*.test.mjs` 829 pass;
+`npm run --silent typecheck` exit 0; `npm run --silent lint:code` exit 0 (85
+baseline findings across 56 files, 0 new, 0 stale); `npm run --silent
+boundaries` exit 0 (186 modules, 595 dependencies, 0 violations); `npm run
+--silent release:check` exit 0 (consumer smoke checks 17); `check-docs-assurance`
+exit 0 (7 docs, 2 SVG, 7 Mermaid, 3 advisory external links, 0/0);
+`check-catalog` exit 0 (20 checks, 4 profiles, 8 intentional differences);
+`check-evidence` exit 0 (6 documents, 0/0); `validate-skills --root skills` exit
+0 (18 SKILL.md, all clear); `npm run --silent selftest` exit 0 (eval check 137
+cases/135 runnable/2 manual/135 staged; eval-lab 575; lib 829; bootstrap 90;
+staleness 7; rust-luminary 4; typed 13; sensor parity 2/2); `git diff --check`
+exit 0; `spec-check --base 7f09781` contract holds on the committed ten-file
+change. `node_modules` was provisioned locally/offline and is ignored;
+`package.json`/`package-lock.json` and all frozen fixtures/E3 remain unchanged.
+No paid/model/network draw occurred.

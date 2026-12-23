@@ -24,7 +24,7 @@ import {
   readReceiptHandover,
   validateReceipt,
 } from "./eligibility.ts"
-import type { ProvenanceLevel } from "./contract.ts"
+import type { EvidenceBasis, ProvenanceLevel } from "./contract.ts"
 import type { ReceiptHandoverView } from "./eligibility.ts"
 
 export const SCHEMA_VERSION = "1.0.0"
@@ -49,6 +49,103 @@ export const COVERAGE_STATUSES: ReadonlyArray<CoverageStatus> = Object.freeze([
   "violated",
   "unknown",
 ])
+
+// Strict TypeScript artifact types mirroring the published 1.0.0 JSON Schema
+// contracts in contracts/review/review-*.schema.json. Type-only exports:
+// erased at runtime, with no new runtime export key or behavior. Structural
+// shape only; cross-field semantics (positional AC ids, unique ids, digest
+// matching and bindings, timestamp parseability) stay in the validators, and
+// trust, authority and gate decisions stay in caller context/gate policy.
+export type ReviewSubject = {
+  base: string
+  head: string
+  working_tree_digest: string
+  reviewed_subject_digest: string
+}
+
+export type ReviewCriterion = {
+  id: string
+  text_digest: string
+}
+
+export type ReviewSpec = {
+  id: string
+  digest: string
+  scope: string[]
+  criteria: ReviewCriterion[]
+}
+
+export type ReviewDiff = {
+  files: string[]
+}
+
+export type ReviewCheck = {
+  id: string
+  required: boolean
+  approval?: boolean
+  accepted_bases?: EvidenceBasis[]
+}
+
+export type ReviewException = {
+  predicate: string
+  subject_digest: string
+  spec_digest: string
+  scope: string[]
+  reason: string
+  authorized_by: string
+  expires_at?: string | null
+}
+
+export type ReviewEmbeddedEvidence = Record<string, unknown>
+
+export type ReviewPacket = {
+  schema_version: typeof SCHEMA_VERSION
+  id: string
+  created_at: string
+  subject: ReviewSubject
+  spec: ReviewSpec
+  policy_digest: string
+  diff: ReviewDiff
+  checks: ReviewCheck[]
+  evidence: ReviewEmbeddedEvidence[]
+  exceptions: ReviewException[]
+}
+
+export type ReviewFinding = {
+  id: string
+  severity: Severity
+  criterion_refs?: string[]
+  rule_ref?: string
+  file: string
+  line: number
+  evidence_refs: string[]
+  expected: string
+  observed: string
+  action: string
+}
+
+export type ReviewCriteriaCoverage = {
+  id: string
+  status: CoverageStatus
+  finding_ids?: string[]
+  evidence_refs?: string[]
+}
+
+export type ReviewFindings = {
+  schema_version: typeof SCHEMA_VERSION
+  packet_digest: string
+  findings: ReviewFinding[]
+  criteria_coverage: ReviewCriteriaCoverage[]
+  findings_digest: string
+}
+
+export type ReviewVerdict = {
+  schema_version: typeof SCHEMA_VERSION
+  packet_digest: string
+  findings_digest: string
+  semantic: VerdictState
+  rationale?: string | null
+}
 
 const DIGEST = /^sha256:[a-f0-9]{64}$/
 const AC_ID = /^AC-[1-9]\d*$/

@@ -1,0 +1,1988 @@
+{
+  "schema": "review-schema-parity",
+  "schema_version": "1.0.0",
+  "version": 1,
+  "contracts": {
+    "packet": "contracts/review/review-packet.schema.json",
+    "findings": "contracts/review/review-findings.schema.json",
+    "verdict": "contracts/review/review-verdict.schema.json"
+  },
+  "notes": "Versioned deterministic differential fixture for ReviewPacket, ReviewFindings and ReviewVerdict 1.0.0 JSON Schema structural rules against the runtime validators. boundary \"structural\" cases agree between schema and runtime; boundary \"semantic\" cases are deliberately schema-valid and runtime-invalid for cross-field or parseability rules JSON Schema does not own (positional AC ids, duplicate ids, digest mismatches and bindings, Date.parse timestamp parseability).",
+  "cases": [
+    {
+      "id": "packet-valid-all-features",
+      "artifact": "packet",
+      "description": "valid packet exercising every field, optional check fields, open evidence objects and nullable expires_at",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true,
+            "approval": true,
+            "accepted_bases": [
+              "execution",
+              "replay"
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "receipt-claim",
+            "note": "receipt structure is owned by evidence contract"
+          }
+        ],
+        "exceptions": [
+          {
+            "predicate": "lint",
+            "subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "spec_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "src/"
+            ],
+            "reason": "documented waiver",
+            "authorized_by": "human",
+            "expires_at": null
+          }
+        ]
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-valid-empty-arrays",
+      "artifact": "packet",
+      "description": "valid packet with empty diff.files, checks, evidence and exceptions arrays allowed",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": []
+        },
+        "checks": [],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-unknown-field",
+      "artifact": "packet",
+      "description": "unknown top-level packet field rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": [],
+        "unexpected": true
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unknown_field"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-nested-unknown-field",
+      "artifact": "packet",
+      "description": "unknown subject field rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "extra": "x"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unknown_field"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-missing-policy-digest",
+      "artifact": "packet",
+      "description": "missing required policy_digest rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_policy_digest"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-wrong-schema-version",
+      "artifact": "packet",
+      "description": "schema_version must be 1.0.0",
+      "payload": {
+        "schema_version": "2.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unsupported_schema_version"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-empty-id",
+      "artifact": "packet",
+      "description": "empty packet id rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_packet"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-invalid-digest",
+      "artifact": "packet",
+      "description": "invalid sha256 digest pattern rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:not-hex",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_subject"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-empty-spec-scope",
+      "artifact": "packet",
+      "description": "spec.scope requires minItems 1",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_spec"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-empty-spec-criteria",
+      "artifact": "packet",
+      "description": "spec.criteria requires minItems 1",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": []
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_spec"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-invalid-criterion-pattern",
+      "artifact": "packet",
+      "description": "criterion id must match the AC-id pattern",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "A-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_criterion"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-empty-exception-scope",
+      "artifact": "packet",
+      "description": "exception.scope requires minItems 1",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": [
+          {
+            "predicate": "lint",
+            "subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "spec_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [],
+            "reason": "r",
+            "authorized_by": "human"
+          }
+        ]
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_exception"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-invalid-check-accepted-bases-enum",
+      "artifact": "packet",
+      "description": "check.accepted_bases must draw from evidence bases enum",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true,
+            "accepted_bases": [
+              "forged"
+            ]
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_checks"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-empty-check-accepted-bases",
+      "artifact": "packet",
+      "description": "check.accepted_bases requires minItems 1 when present",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true,
+            "accepted_bases": []
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_checks"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-invalid-check-approval-type",
+      "artifact": "packet",
+      "description": "check.approval must be boolean when present",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true,
+            "approval": "yes"
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_checks"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-non-object-evidence",
+      "artifact": "packet",
+      "description": "evidence items must be objects",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [
+          42
+        ],
+        "exceptions": []
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_evidence"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-invalid-expires-at-type",
+      "artifact": "packet",
+      "description": "expires_at must be string or null when present",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": [
+          {
+            "predicate": "lint",
+            "subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "spec_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "src/"
+            ],
+            "reason": "r",
+            "authorized_by": "human",
+            "expires_at": 42
+          }
+        ]
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_exception"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "packet-positional-ac-id",
+      "artifact": "packet",
+      "description": "out-of-order positional AC id stays schema-valid and fails runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_criterion"
+      ],
+      "boundary": "semantic"
+    },
+    {
+      "id": "packet-duplicate-check-id",
+      "artifact": "packet",
+      "description": "duplicate check ids stay schema-valid and fail runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          },
+          {
+            "id": "lint",
+            "required": false
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "duplicate_check"
+      ],
+      "boundary": "semantic"
+    },
+    {
+      "id": "packet-unparseable-created-at",
+      "artifact": "packet",
+      "description": "unparseable created_at string stays schema-valid and fails runtime Date.parse",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "not-a-timestamp",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": []
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_packet"
+      ],
+      "boundary": "semantic"
+    },
+    {
+      "id": "packet-unparseable-expires-at",
+      "artifact": "packet",
+      "description": "unparseable expires_at string stays schema-valid and fails runtime Date.parse",
+      "payload": {
+        "schema_version": "1.0.0",
+        "id": "review-parity-001",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "subject": {
+          "base": "b6bf02c",
+          "head": "c4a7617",
+          "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "spec": {
+          "id": "SPEC-0229",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "scope": [
+            "src/"
+          ],
+          "criteria": [
+            {
+              "id": "AC-1",
+              "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+            },
+            {
+              "id": "AC-2",
+              "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+            }
+          ]
+        },
+        "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "diff": {
+          "files": [
+            "src/example.ts"
+          ]
+        },
+        "checks": [
+          {
+            "id": "lint",
+            "required": true
+          }
+        ],
+        "evidence": [],
+        "exceptions": [
+          {
+            "predicate": "lint",
+            "subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "spec_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "src/"
+            ],
+            "reason": "r",
+            "authorized_by": "human",
+            "expires_at": "not-a-timestamp"
+          }
+        ]
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_exception"
+      ],
+      "boundary": "semantic"
+    },
+    {
+      "id": "findings-valid-empty",
+      "artifact": "findings",
+      "description": "valid findings with empty findings and criteria_coverage arrays and matching digest",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026"
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-valid-rule-ref-only",
+      "artifact": "findings",
+      "description": "finding with rule_ref only (no criterion_refs) is structurally and runtime valid",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "rule_ref": "rule-only",
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:009aad9eff4969dfa5f9af8ebd24e8b936495748f4c8a51659a7d9a6ef6dd76d"
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-valid-empty-criterion-refs-with-rule",
+      "artifact": "findings",
+      "description": "optional empty criterion_refs allowed when rule_ref is present",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "criterion_refs": [],
+            "rule_ref": "rule-style",
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:1bf026716352b5f25c066356f1bc7f285a26ad128a13584594afdc3863af58d5"
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-valid-empty-coverage-refs",
+      "artifact": "findings",
+      "description": "coverage finding_ids and evidence_refs optional arrays are allowed empty",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [
+          {
+            "id": "AC-1",
+            "status": "unknown",
+            "finding_ids": [],
+            "evidence_refs": []
+          }
+        ],
+        "findings_digest": "sha256:504bb7fd6771dde064928ccdb904e234d3a81496e98bdd6b10733bf532142273"
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-unknown-field",
+      "artifact": "findings",
+      "description": "unknown top-level findings field rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "unexpected": true
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unknown_field"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-wrong-schema-version",
+      "artifact": "findings",
+      "description": "findings schema_version must be 1.0.0",
+      "payload": {
+        "schema_version": "2.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unsupported_schema_version"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-missing-packet-digest",
+      "artifact": "findings",
+      "description": "missing required packet_digest rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "findings": [],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_findings"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-severity-enum",
+      "artifact": "findings",
+      "description": "severity must draw from the severity enum",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "critical",
+            "criterion_refs": [
+              "AC-1"
+            ],
+            "rule_ref": "rule-style",
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:6b770d4182594a0634e94f2a0e885e4aa18a9756f1f102b6acb9f6c6f0ec8d4e"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_severity"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-invalid-coverage-status-enum",
+      "artifact": "findings",
+      "description": "coverage status must draw from the coverage status enum",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [
+          {
+            "id": "AC-1",
+            "status": "done"
+          }
+        ],
+        "findings_digest": "sha256:c42926d740000d11cb6373a4b549433d44a36a8f169dfad48b05b3a1b1bcf652"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_coverage_status"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-missing-criterion-and-rule",
+      "artifact": "findings",
+      "description": "finding needs criterion_refs or rule_ref",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:4fed72b4f5676015bd36355a8cf6f8150c8e82f248ac9a6d9e82ec80d2ce41d9"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_findings"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-empty-criterion-refs-without-rule",
+      "artifact": "findings",
+      "description": "empty criterion_refs without rule_ref fails structural anyOf and runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "criterion_refs": [],
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:3f3fa58b3f711e89eec24ad3b669049ea132cae80d1df632ba5c1dbb997d3f06"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_findings"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-empty-evidence-refs",
+      "artifact": "findings",
+      "description": "finding.evidence_refs requires minItems 1",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "criterion_refs": [
+              "AC-1"
+            ],
+            "rule_ref": "rule-style",
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:0be67c1260888f3e51c048177ef9173544f828d863195872a7d28bce9418654b"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_findings"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-line-zero",
+      "artifact": "findings",
+      "description": "finding.line must be a positive integer",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "criterion_refs": [
+              "AC-1"
+            ],
+            "rule_ref": "rule-style",
+            "file": "src/example.ts",
+            "line": 0,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:010177480de98ae732954b0c365197037907cf5f27e66e6543ef6ab559f49088"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_findings"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-coverage-unknown-field",
+      "artifact": "findings",
+      "description": "unknown coverage entry field rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [
+          {
+            "id": "AC-1",
+            "status": "unknown",
+            "extra": true
+          }
+        ],
+        "findings_digest": "sha256:8684d1f45a56a9951af2f16aa1f41601940ff1f5a0b8764336790fbe16c65df8"
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unknown_field"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "findings-duplicate-finding-id",
+      "artifact": "findings",
+      "description": "duplicate finding ids stay schema-valid and fail runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "criterion_refs": [
+              "AC-1"
+            ],
+            "rule_ref": "rule-style",
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          },
+          {
+            "id": "F-1",
+            "severity": "should-fix",
+            "criterion_refs": [
+              "AC-1"
+            ],
+            "rule_ref": "rule-style",
+            "file": "src/example.ts",
+            "line": 1,
+            "evidence_refs": [
+              "lint"
+            ],
+            "expected": "expected text",
+            "observed": "observed text",
+            "action": "action text"
+          }
+        ],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:d96b6a1a46e90f2eecfd660b141fa70b413dd3ebcb048ce332a3a0f62a979042"
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "duplicate_finding"
+      ],
+      "boundary": "semantic"
+    },
+    {
+      "id": "findings-duplicate-coverage-id",
+      "artifact": "findings",
+      "description": "duplicate coverage ids stay schema-valid and fail runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [
+          {
+            "id": "AC-1",
+            "status": "unknown"
+          },
+          {
+            "id": "AC-1",
+            "status": "unknown"
+          }
+        ],
+        "findings_digest": "sha256:545e82b4dd9edc944d1651e092f1d3463a66c633337419239704afca744744b5"
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "duplicate_criterion"
+      ],
+      "boundary": "semantic"
+    },
+    {
+      "id": "findings-digest-mismatch",
+      "artifact": "findings",
+      "description": "findings_digest mismatch stays schema-valid and fails runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings": [],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "findings_digest_mismatch"
+      ],
+      "boundary": "semantic"
+    },
+    {
+      "id": "findings-packet-binding-mismatch",
+      "artifact": "findings",
+      "description": "findings.packet_digest binding mismatch stays schema-valid and fails runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "findings": [],
+        "criteria_coverage": [],
+        "findings_digest": "sha256:08fdd845e46e37ce26cc597f78e92e376d7f496ccd5989066ef086acd3540e5e"
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "findings_packet_mismatch"
+      ],
+      "boundary": "semantic",
+      "context": {
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-parity-001",
+          "created_at": "2026-12-23T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0229",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "src/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "src/example.ts"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            }
+          ],
+          "evidence": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "id": "verdict-valid",
+      "artifact": "verdict",
+      "description": "valid verdict with null rationale",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": null
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-valid-with-string-rationale",
+      "artifact": "verdict",
+      "description": "valid verdict with string rationale",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": "reviewed evidence"
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-valid-matching-bindings",
+      "artifact": "verdict",
+      "description": "valid verdict matching supplied packet and findings bindings",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": null
+      },
+      "schema_valid": true,
+      "runtime_valid": true,
+      "runtime_codes": [],
+      "boundary": "structural",
+      "context": {
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-parity-001",
+          "created_at": "2026-12-23T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0229",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "src/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "src/example.ts"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            }
+          ],
+          "evidence": [],
+          "exceptions": []
+        },
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+          "findings": [],
+          "criteria_coverage": [],
+          "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026"
+        }
+      }
+    },
+    {
+      "id": "verdict-unknown-field",
+      "artifact": "verdict",
+      "description": "unknown verdict field rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": null,
+        "unexpected": true
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unknown_field"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-missing-findings-digest",
+      "artifact": "verdict",
+      "description": "missing required findings_digest rejected structurally",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "semantic": "APPROVE",
+        "rationale": null
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_verdict"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-wrong-schema-version",
+      "artifact": "verdict",
+      "description": "verdict schema_version must be 1.0.0",
+      "payload": {
+        "schema_version": "2.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": null
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "unsupported_schema_version"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-semantic-enum",
+      "artifact": "verdict",
+      "description": "semantic must draw from the verdict state enum",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "MAYBE",
+        "rationale": null
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "invalid_semantic_verdict"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-invalid-rationale-type",
+      "artifact": "verdict",
+      "description": "rationale must be string or null when present",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": 42
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_verdict"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-invalid-digest-pattern",
+      "artifact": "verdict",
+      "description": "digest fields must match sha256 pattern",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:xyz",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": null
+      },
+      "schema_valid": false,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "malformed_verdict"
+      ],
+      "boundary": "structural"
+    },
+    {
+      "id": "verdict-packet-binding-mismatch",
+      "artifact": "verdict",
+      "description": "verdict.packet_digest binding mismatch stays schema-valid and fails runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026",
+        "semantic": "APPROVE",
+        "rationale": null
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "verdict_packet_mismatch"
+      ],
+      "boundary": "semantic",
+      "context": {
+        "packet": {
+          "schema_version": "1.0.0",
+          "id": "review-parity-001",
+          "created_at": "2026-12-23T00:00:00.000Z",
+          "subject": {
+            "base": "b6bf02c",
+            "head": "c4a7617",
+            "working_tree_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "reviewed_subject_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "spec": {
+            "id": "SPEC-0229",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "scope": [
+              "src/"
+            ],
+            "criteria": [
+              {
+                "id": "AC-1",
+                "text_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+              },
+              {
+                "id": "AC-2",
+                "text_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+              }
+            ]
+          },
+          "policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "diff": {
+            "files": [
+              "src/example.ts"
+            ]
+          },
+          "checks": [
+            {
+              "id": "lint",
+              "required": true
+            }
+          ],
+          "evidence": [],
+          "exceptions": []
+        }
+      }
+    },
+    {
+      "id": "verdict-findings-binding-mismatch",
+      "artifact": "verdict",
+      "description": "verdict.findings_digest binding mismatch stays schema-valid and fails runtime",
+      "payload": {
+        "schema_version": "1.0.0",
+        "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+        "findings_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "semantic": "APPROVE",
+        "rationale": null
+      },
+      "schema_valid": true,
+      "runtime_valid": false,
+      "runtime_codes": [
+        "verdict_findings_mismatch"
+      ],
+      "boundary": "semantic",
+      "context": {
+        "findings": {
+          "schema_version": "1.0.0",
+          "packet_digest": "sha256:c129e9d10a3d3e3664fc59828a1e3ae209a1d4064012e500244343115bc3914a",
+          "findings": [],
+          "criteria_coverage": [],
+          "findings_digest": "sha256:4d98553ec8cba0674308db79f9f84a7d49580042e8b1e8c01f00167e494f6026"
+        }
+      }
+    }
+  ]
+}

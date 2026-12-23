@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peritia.dev/contracts/review/1.0.0/review-verdict.schema.json",
+  "$ref": "#/$defs/ReviewVerdict",
+  "$comment": "Versioned 1.0.0 structural JSON Schema for ReviewVerdict. Structural shape only: runtime validateVerdict owns cross-field semantics (packet_digest and findings_digest binding and mismatch checks); caller context owns trust and authority; gate policy owns decision precedence. A semantic APPROVE never overrides deny or incomplete and is never merge authority. ReviewGateDecision is not part of this artifact schema and remains runtime-contract-only.",
+  "$defs": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$",
+      "$comment": "Structural SHA-256 digest shape; digest computation and binding checks are runtime-owned."
+    },
+    "VerdictState": {
+      "type": "string",
+      "enum": [
+        "APPROVE",
+        "REJECT",
+        "withheld"
+      ]
+    },
+    "ReviewVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "packet_digest",
+        "findings_digest",
+        "semantic"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "packet_digest": {
+          "$ref": "#/$defs/Digest",
+          "$comment": "Structural digest shape only. Runtime validateVerdict owns packet binding (verdict_packet_mismatch)."
+        },
+        "findings_digest": {
+          "$ref": "#/$defs/Digest",
+          "$comment": "Structural digest shape only. Runtime validateVerdict owns findings binding (verdict_findings_mismatch)."
+        },
+        "semantic": {
+          "$ref": "#/$defs/VerdictState"
+        },
+        "rationale": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "$comment": "rationale is optional; when present it is a string or null. Runtime validateVerdict rejects non-string, non-null values."
+        }
+      }
+    }
+  }
+}
