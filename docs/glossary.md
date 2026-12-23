@@ -375,3 +375,7 @@ and subject digests, exact changed files, trusted test/verification outcomes,
 chronology where recorded and any authorized exception; fabricated or unknown
 claims do not pass, and TDD chronology is evidence rather than a quality claim.
 _Avoid_: apply receipt, self-asserted success, quality score
+
+## Proposed shared delivery semantic alignment
+
+See the [semantic alignment proposal](strategy/v2/semantic-alignment.md). This is planning guidance, not a change to current contracts, accepted decisions, active policy, historical milestones or implementation status. Preserve native semantics and evaluate incremental value before remodeling or introducing dependencies.

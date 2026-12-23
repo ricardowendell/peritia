@@ -764,3 +764,7 @@ The former README delivered-horizons history ledger is preserved in the
 progression/horizon sections above with this page as the canonical owner; the
 [README](../README.md) now carries only a one-sentence roadmap pointer and no
 release promise or duplicate history.
+
+## Proposed shared delivery semantic alignment
+
+See the [semantic alignment proposal](strategy/v2/semantic-alignment.md). This is planning guidance, not a change to current contracts, accepted decisions, active policy, historical milestones or implementation status. Preserve native semantics and evaluate incremental value before remodeling or introducing dependencies.

@@ -733,3 +733,7 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 - [`docs/evals/diagrams-refresh.md`](evals/diagrams-refresh.md) — model-free
   commands, counts, registry/required-ID outcomes and limits for the scoped
   D3/D4/D5/D6/D8 refresh (`SPEC-0204`).
+
+## Proposed shared delivery semantic alignment
+
+See the [semantic alignment proposal](strategy/v2/semantic-alignment.md). This is planning guidance, not a change to current contracts, accepted decisions, active policy, historical milestones or implementation status. Preserve native semantics and evaluate incremental value before remodeling or introducing dependencies.
