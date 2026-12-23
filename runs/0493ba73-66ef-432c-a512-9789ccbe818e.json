@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "0493ba73-66ef-432c-a512-9789ccbe818e",
+  "started_at": "2026-12-23T15:01:43.773Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.12.0"
+  },
+  "base_commit": "2fa90983b5fa5354de8c771c60b23fb42f3d5e3c",
+  "head_commit": "ae775503dd63571980af11dc9c5b495b2752d304",
+  "task": "TASK-203",
+  "spec_sha": "716de2c43d3b2e5a8ef1d25e754632ffb9af2018e9ad7a1e22377dd7ab6bdbd9",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0227-adr-0007-evolution-ddd-reconciliation-and-activation-gate.json",
+      "sha256": "cd210616970f46d1333dbaadfe01f082e344fad6bc87c3cce1fa029d84742797"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0227-adr-0007-evolution-ddd-reconciliation-and-activation-gate.json",
+      "sha256": "610a9cdf3d535bb6c03bd1c89adb6917dc9f67c953438205bba009fa61760334"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "77481308b4232e2c2449f69e63c5093ea50e4a39af1448386a2be558e999d7d1"
+    }
+  ],
+  "attempts": 1,
+  "duration": 2778,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "ae775503dd63571980af11dc9c5b495b2752d304"
+}
