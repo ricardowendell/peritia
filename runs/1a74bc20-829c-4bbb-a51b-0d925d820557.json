@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "1a74bc20-829c-4bbb-a51b-0d925d820557",
+  "started_at": "2026-12-23T20:51:22.459Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.12.0"
+  },
+  "base_commit": "7f097817e607244a2083c5c55e3bd456c70c3e70",
+  "head_commit": "f85421c226553ea7aafd3bec0f61664d896bf7b7",
+  "task": "TASK-254",
+  "spec_sha": "0bd19c41353a4f7972edc75ab2811aafe83bef1191bd85ff8b0cbed1468b73f2",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0229-review-contracts-schemas-and-strict-type-parity.json",
+      "sha256": "9f88297f1f144e183ccd02886b04053f73a14174f797e31aca8cd890e868468d"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0229-review-contracts-schemas-and-strict-type-parity.json",
+      "sha256": "f1888672d149954811adae07c9cc561a6cc63f789f497a9165818ba6891bf7c2"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "c7dfaeceb76214b92fdb7454f479db4bfe2e44fae55adbe164591f188d095980"
+    }
+  ],
+  "attempts": 1,
+  "duration": 2910,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "f85421c226553ea7aafd3bec0f61664d896bf7b7"
+}
