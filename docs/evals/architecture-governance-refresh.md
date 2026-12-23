@@ -99,6 +99,10 @@ find runs -maxdepth 1 -name '*.json' | wc -l                 # 74
 find runs/metrics -name '*.json' | wc -l                     # 198; tracked runs total 273
 wc -l bin/peritia.mjs scripts/lib/activation-io.mjs src/capabilities/profiles/activation.ts
 # 942 bin/peritia.mjs, 28 activation-io.mjs, 178 activation.ts
+wc -l src/capabilities/profiles/model.ts src/capabilities/profiles/resolver.ts \
+  src/capabilities/profiles/builtins.ts src/capabilities/profiles/discovery.ts \
+  src/capabilities/profiles/first-run.ts src/capabilities/profiles/activation.ts
+# 419 model.ts, 960 resolver.ts, 36 builtins.ts, 927 discovery.ts, 603 first-run.ts, 178 activation.ts
 ls src/adapters/activation/*.ts | wc -l                      # 6
 find src/adapters/evidence -maxdepth 1 -name '*.ts' | wc -l  # 4
 find src/capabilities/profiles/activation -type f -name '*.ts' | wc -l # 10 pure modules
@@ -159,7 +163,7 @@ node scripts/spec-contract.mjs --spec docs/specs/active/SPEC-0227-adr-0007-evolu
 # initial ready state: digest sha256:716de2c43d3b2e5a8ef1d25e754632ffb9af2018e9ad7a1e22377dd7ab6bdbd9;
 # criteria 6, obligations 19, questions 0, accepted risks 0; SpecReadiness READY; no findings
 # final after Results/status update:
-# status: implemented | profile: feature | digest: sha256:cf70c90ca5353c951a822333dc8742a2e211cd9d416910c9ee8eccf6b60867d3
+# status: implemented | profile: feature | digest: sha256:db6561d88266faf6eeacf322467d1a836f17bc5fad340c59f3614a22b086df3c
 # criteria: 6 | obligations: 19 | questions: 0 | accepted risks: 0
 # SpecReadiness SPEC-0227: READY | no findings   [exit 0]
 
@@ -200,7 +204,7 @@ git diff --check
 # exit 0 — no output (before commit)
 ```
 
-Post-commit verification (single local commit on the worktree branch; no push):
+Post-commit verification (local worktree-branch commits; no push):
 
 ```sh
 git diff --name-only 2fa9098..HEAD
@@ -208,17 +212,20 @@ git diff --name-only 2fa9098..HEAD
 # docs/analysis/architecture/typescript-target-proposal.md
 # docs/evals/architecture-governance-refresh.md
 # docs/specs/active/SPEC-0227-adr-0007-evolution-ddd-reconciliation-and-activation-gate.md
-node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0227-adr-0007-evolution-ddd-reconciliation-and-activation-gate.md --base HEAD~1
+node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0227-adr-0007-evolution-ddd-reconciliation-and-activation-gate.md --base 2fa9098
 # ok /Users/wendell/code/personal/public/peritia/.lane/trees/SPEC-0227-adr-0007-evolution-ddd-reconciliation-and-activation-gate/docs/specs/active/SPEC-0227-adr-0007-evolution-ddd-reconciliation-and-activation-gate.md — contract holds
 # exit 0
 git status --short
 # (empty; only the four declared files changed)
 ```
 
-`docs/analysis/**` is outside `docs-assurance` `SCOPED_DOCS` (7 canonical docs;
-exemptions are `docs/specs/**`, `runs/**`, `docs/evals/**`), and
-`docs/evals/**` is exempt/historical; relative links in the two new analysis
-pages and this page were separately checked read-only (all resolve).
+Among the 7 canonical `SCOPED_DOCS` (`scripts/lib/docs-assurance.mjs:19-27`),
+`docs/analysis/profiles/activation.md` is one; the two new
+`docs/analysis/architecture/*.md` pages are outside docs-assurance scope and
+are not exempt (`HISTORICAL_EXEMPT` covers `docs/specs/**`, `runs/**`,
+`docs/evals/**`, lines 29-33). `docs/evals/**` is exempt/historical; relative
+links in the two new analysis pages and this page were separately checked
+read-only (all resolve).
 
 ## Activation gate verification (`SPEC-0198` / `SPEC-0199`, `TASK-202`)
 

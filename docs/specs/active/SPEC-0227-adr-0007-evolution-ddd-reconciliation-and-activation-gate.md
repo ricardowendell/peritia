@@ -249,7 +249,8 @@ criteria, 19 obligations, no findings); full `npm run --silent selftest` exit 0
 (137 eval cases: 135 runnable/2 manual/135 staged no findings; 811 lib, 575
 eval-lab, 90 bootstrap, 7 staleness, 4 rust-luminary, 11 typed tests pass;
 sensor parity 2/2); `git diff --check` exit 0; `spec-check --base HEAD~1`
-exit 0 on the committed four-file change. Additional read-only observations:
+(implementation commit) and `spec-check --base 2fa9098` (final four-file
+diff) exit 0. Additional read-only observations:
 typecheck exit 0, boundaries 185/594/0, catalog 20/4/8, code-lint 85/54
 baseline 0 new/stale, dependency baseline 0 errors. No production code,
 schema, contract, fixture, dependency, package/lockfile/CI, policy, authority,
