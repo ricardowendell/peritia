@@ -19,8 +19,9 @@ inventory, tiered unadopted matrix, nine-classification semantic delta/glossary
 candidates and Peritia-only APSD #32 handoff; merged at `852ad36`) and
 `SPEC-0227`/`TASK-203`/`TASK-204` (ADR-0007 evolution proposal/migration
 inventory, DDD/interface/authority-effect/quality reconciliation and
-TASK-202 activation-gate evidence; merged at `ae77550`); capabilities
-`pipeline`, `evidence`, `evals`. Follow-up schema/strict-type,
+TASK-202 activation-gate evidence; merged at `ae77550`); `SPEC-0228`/`TASK-253`
+(first bounded strict-TypeScript migration pilot after ADR-0016) is groomed
+ready; capabilities `pipeline`, `evidence`, `evals`. Follow-up schema/strict-type,
 #121 semantic projection/closure and StyleSeed slices require separate grooming
 and applicable human gates; APSD owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
