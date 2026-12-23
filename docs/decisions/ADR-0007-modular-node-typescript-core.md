@@ -1,6 +1,6 @@
 # ADR-0007: Modular Node/TypeScript core with incremental strict TypeScript
 
-- **Status:** Accepted
+- **Status:** superseded by ADR-0016
 - **Date:** 2026-12-17
 - **Authority:** human — user confirmed the H1 plan (SPEC-0152/SPEC-0153/SPEC-0154) on 2026-12-17
 - **Source:** docs/specs/active/SPEC-0152-architecture-core-baseline.md, issue #90, docs/evals/architecture-core.md
