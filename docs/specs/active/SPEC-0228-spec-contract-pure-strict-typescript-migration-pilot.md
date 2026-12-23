@@ -1,7 +1,7 @@
 ---
 id: SPEC-0228
 title: Spec contract pure strict-TypeScript migration pilot
-status: ready
+status: implemented
 priority: high
 profile: refactor
 milestone: V2.33.0
@@ -257,4 +257,70 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented the complete declared SPEC-0228 slice within exactly the seven
+declared files; no schema/version/field, canonical algorithm, digest,
+readiness finding, CLI contract, authority/policy, dependency/package/lockfile,
+CI, frozen fixture/test expectation, historical evidence, ADR, `docs/README.md`,
+skill or wrapper-retirement/bulk-migration change occurred.
+
+- **Pre-extraction baseline frozen first** (`006cb95acb4fedeb95597c0d7c67b576aace8da1`):
+  `scripts/lib/spec-contract.mjs` 553 lines / SHA-256
+  `9764950c9ed3c30e54b825c96fb6d55be4057b97bdad8a24b77ba51aa56f043d`, 11
+  exports; frozen fixture
+  `scripts/lib/fixtures/spec-contracts.json` SHA-256
+  `b1eefafc980f5b0497b8651e363e3f4e1827590830f034e0d5a6580cea5fafe2`;
+  existing test SHA-256
+  `84688545e6ca278b98c071b50569a584a56012f7b344e1914dc1cdec371c7091`;
+  consumer/parser hashes and pre-migration command results/timing raw samples
+  recorded in [`docs/evals/spec-contract-migration-pilot.md`](../../evals/spec-contract-migration-pilot.md).
+  A full pre-extraction oracle (serialized contract/readiness, rendered
+  Markdown, canonical/rendered digests) was captured for all 11 frozen fixture
+  cases plus 9 explicit edge inputs, 6 unversioned error inputs and one
+  minimal versioned contract before editing.
+- **Pure typed owner and thin wrapper**:
+  `src/capabilities/spec/contract.ts` is strict Node 24 native erasable
+  TypeScript with explicit types, unknown-boundary validation, no escape
+  hatches, only deterministic imports (`node:crypto`, `canonical` from
+  `src/capabilities/evidence/contract.ts`, kernel markdown parser), no
+  effects/cycles and no duplicated canonical helper;
+  `scripts/lib/spec-contract.mjs` is a 21-line re-export-only compatibility
+  wrapper preserving all 11 export names, runtime identities, values, error
+  messages, key/order, digests, readiness outcomes and rendered output.
+- **Independent tests**: `scripts/lib/spec-contract-typed.test.mjs` (10
+  model-free tests, 10 pass) covers wrapper export parity/thinness, typed owner
+  11-export surface, captured full outputs/digests for every fixture/edge/error
+  input, frozen fixture/test/consumer hashes, determinism/non-mutation,
+  deliberate drift negative control, purity/no-effect/no-cycle/escape checks,
+  CLI JSON/text parity without writes, downstream
+  implementation-contract/decision-frontier compatibility, and temp-only
+  cleanup. Existing unmodified `scripts/lib/spec-contract.test.mjs` stays
+  14/14 green.
+- **Architecture/diagram records synced**: `docs/architecture.md` D3/D8 and
+  `docs/diagrams/README.md` D3/D8 registry/provenance now truthfully describe
+  `src/capabilities/spec/contract.ts` and the thin wrapper, with measured
+  `npm run --silent boundaries` result `186 modules, 595 dependencies cruised,
+  0 violations` and 0 cycles; no new diagram, rule, layer or dependency.
+- **Model-free gates observed green in this worktree** (details and counts in
+  the evidence page): focused `spec-contract`, `spec-contract-typed`,
+  `implementation-contract`, `decision-frontier`, `release-archive` and `cli`
+  suites; `node --test scripts/lib/*.test.mjs` 821/821;
+  `npm run --silent typecheck` exit 0; `npm run --silent lint:code` (85
+  baseline findings across 55 files, 0 new, 0 stale);
+  `npm run --silent boundaries` (186 modules, 595 dependencies, 0 violations);
+  `npm run --silent release:check` exit 0; `check-docs-assurance`,
+  `check-catalog`, `check-evidence`, `validate-skills --root skills`, `npm run
+  --silent selftest` and `git diff --check` exit 0; `spec-check --base HEAD~1`
+  confirms only the seven declared files changed and the implemented spec
+  contract holds.
+- **Single-host cost baseline** (raw `n = 5`, non-statistical, no speedup or
+  threshold claim): pre old-module import `40.477–44.627 ms`, focused test
+  wall `419.0–510.2 ms`, typecheck wall `276.4–753.1 ms`; post wrapper import
+  `37.446–39.531 ms`, direct typed import `36.512–39.223 ms`, focused test
+  wall `413.3–457.6 ms`, new typed test wall `317.5–371.8 ms`, typecheck wall
+  `289.6–814.3 ms`, with all raw samples and exact commands in the evidence
+  page.
+- **Scope preserved**: only these seven files changed; ADR-0007/historical
+  ADRs, historical evidence/specs, frozen fixture/test, package/lockfile, CI,
+  docs README and skills were untouched; no wrapper retirement, bulk `.mjs`
+  conversion, tsconfig expansion, new dependency, network/model/paid draw or
+  push occurred.
