@@ -86,13 +86,17 @@ contract/render readiness with `{}` and `{"schema_version":"0.9.0"}`) and one
 minimal versioned contract (`{"schema_version":"1.0.0"}`) readiness/render
 oracle. It recorded exact compact `JSON.stringify` contract and readiness
 strings, exact rendered Markdown strings, canonical contract/readiness digests
-and rendered-text SHA-256 digests. No new fixture file was added and
-`scripts/lib/fixtures/spec-contracts.json` was not edited.
+and rendered-text SHA-256 digests. A separate 36-case malformed versioned-input
+differential oracle (evaluate/render contract/render readiness; outputs and
+native TypeError names/messages/evaluation order) was also captured from the
+base module and embedded in the typed test; objects using `Set` are encoded
+with a test-local `__set__` descriptor and revived in memory. No new fixture
+file was added and `scripts/lib/fixtures/spec-contracts.json` was not edited.
 
 ## What changed (exactly the seven declared files)
 
-- `src/capabilities/spec/contract.ts` (new, 790 lines, SHA-256
-  `f97a61c9613c764bd7241d3a585e650b77525ddbe637466f015dd700cdc7625c`):
+- `src/capabilities/spec/contract.ts` (new, 777 lines, SHA-256
+  `ccf67118fc5d55b8edbb05a12191387cc64d1397b7959ffe31ae369933592929`):
   pure strict Node 24 native erasable TypeScript single source of truth for
   the projection, readiness and rendering logic. Explicit interfaces and
   boundary helpers validate unknown input (`parseFrontmatter` plus explicit
@@ -101,16 +105,19 @@ and rendered-text SHA-256 digests. No new fixture file was added and
   `canonical` from `../evidence/contract.ts`, `asListForCorpus`/
   `parseFrontmatter` from `../../kernel/contracts/markdown.ts`); no
   filesystem/process/git/network/clock/randomness/model access; preserves
-  every key order, error message, finding order/code/level/ref, digest,
+  captured key order, error messages, native TypeError text/evaluation order
+  on malformed versioned inputs, finding order/code/level/ref, digest,
   readiness status and rendered line.
 - `scripts/lib/spec-contract.mjs` (21 lines, SHA-256
   `0a6e42bbbf18d7cd9f29316a04dc7dcf3573a0979134c7062cb32383d0b93fed`): thin
   compatibility re-export of the typed owner only; all 11 export names and
   runtime identities preserved; no implementation, effects or dependency.
-- `scripts/lib/spec-contract-typed.test.mjs` (new, 814 lines, SHA-256
-  `146152e0a77c90617674c3d9bf547d40f420663030df897f11b11b13c62a99ee`): 10
+- `scripts/lib/spec-contract-typed.test.mjs` (new, 1482 lines, SHA-256
+  `d71ffd118a98f09e5f930fa17d55d0155eadc0f557b6dd118f2e81cf2f7cd80a`): 11
   model-free tests embedding the captured pre-extraction oracle, export
-  parity/thinness, frozen hashes, edge/error oracles, determinism/non-mutation,
+  parity/thinness, frozen hashes, edge/error oracles, captured malformed
+  versioned-input differential outputs/errors (36 cases covering evaluate,
+  render contract and render readiness boundaries), determinism/non-mutation,
   deliberate drift negative control, purity/no-effect/no-cycle/escape-hatch
   source checks, CLI JSON/text parity without writes and
   implementation-contract/decision-frontier consumer compatibility.
@@ -154,15 +161,18 @@ history were not rewritten.
 | Rendered Markdown contract/readiness | Captured full strings | Identical strings; trailing newline and blank/unicode em dash preserved | Embedded oracle; typed tests 3 and 4. |
 | Canonical and rendered digests | Captured canonical contract/readiness and rendered-text SHA-256 | Identical digests for every case | Embedded oracle; typed tests 3 and 4; drift control test 7. |
 | Thrown errors | `missing YAML frontmatter`, invalid profile (scalar/array), unversioned contract/readiness messages | Exact same messages and functions | Typed tests 3, 4 and 5. |
+| Malformed versioned inputs (evaluate) | Captured base outputs/errors: `accepted_risks` string/Set (`(contract.accepted_risks ?? []).map is not a function`), number/null member, `questions` Set/string/number/null/non-array, `criteria` null/empty text, risk missing fields, null profile | Same body and native TypeError message/order in every captured case; Set/string dependents and non-array questions keep original iteration/map semantics | Typed test 6; 13 evaluate malformed oracle cases. |
+| Malformed versioned inputs (render contract) | Captured base text/errors: missing arrays (`reading 'length'`), `criteria` string/object-length/null member, obligation null/applicability null, question missing/null/string/Set `depends_on`, risk null/missing fields, accepted-risks string, profile missing name | Same rendered text or native TypeError text/order in every captured case; no added shape guards (`contract.criteria is not iterable`, `question.depends_on.join is not a function`, etc.) | Typed test 6; 14 render-contract malformed oracle cases. |
+| Malformed versioned inputs (render readiness) | Captured base text/errors: numeric/null status, missing/object/string findings, null finding, missing spec, missing profile, empty findings | Same rendered text or native TypeError text/order in every captured case (`report.status.toUpperCase is not a function`, `report.findings is not iterable`, etc.) | Typed test 6; 9 render-readiness malformed oracle cases. |
 | Question cycles/unknown deps | Self and three-node cycles, fixture cycle, unknown dependency findings | Same cycle messages/order and blocked findings | Fixture + edge oracle; typed tests 3 and 4. |
 | CRLF/fences | CRLF frontmatter/body and fenced pseudo-sections ignored | Same criteria count, obligation quote/fence behavior, question and digest | Edge oracle `crlf-fences`; typed test 4. |
-| CLI JSON/text | Pre-extraction output captured for fixture case | CLI JSON equals oracle contract/readiness and wrapper; text equals oracle rendered concatenation; read-only temp dir unchanged | Typed test 9. |
-| Implementation-contract consumer | Frozen fixture valid case passed | Still `ok: true`, spec digest equals wrapper projection digest | Typed test 10. |
-| Decision-frontier consumer | Readiness report shape accepted | `applyFrontierToReadiness` succeeds with digest, no mutation, `authorization: false` | Typed test 10. |
+| CLI JSON/text | Pre-extraction output captured for fixture case | CLI JSON equals oracle contract/readiness and wrapper; text equals oracle rendered concatenation; read-only temp dir unchanged | Typed test 10. |
+| Implementation-contract consumer | Frozen fixture valid case passed | Still `ok: true`, spec digest equals wrapper projection digest | Typed test 11. |
+| Decision-frontier consumer | Readiness report shape accepted | `applyFrontierToReadiness` succeeds with digest, no mutation, `authorization: false` | Typed test 11. |
 | Unmodified existing test | 14 tests passed | 14 tests pass, unchanged hash | Post command result below. |
-| Determinism / non-mutation | Repeated projection deep-equal; input string unchanged | Wrapper/typed repeated output deep-equal and input unchanged | Typed test 6. |
-| Purity / no effects / no cycle | Legacy imported evidence facade/kernel/crypto only | Typed imports exactly the three deterministic modules; reachable local graph exactly three files acyclic; source scan rejects effects/escape hatches | Typed test 8; boundaries 0 violations. |
-| Drift negative control | Pre-extraction oracle | Mutating each output/digest field throws `oracle drift for ready-feature: ...` | Typed test 7 (non-vacuous failure control). |
+| Determinism / non-mutation | Repeated projection deep-equal; input string unchanged | Wrapper/typed repeated output deep-equal and input unchanged | Typed test 7. |
+| Purity / no effects / no cycle | Legacy imported evidence facade/kernel/crypto only | Typed imports exactly the three deterministic modules; reachable local graph exactly three files acyclic; source scan rejects effects/escape hatches | Typed test 9; boundaries 0 violations. |
+| Drift negative control | Pre-extraction oracle | Mutating each output/digest field throws `oracle drift for ready-feature: ...` | Typed test 8 (non-vacuous failure control). |
 
 ## Post-migration model-free commands and observed results
 
@@ -171,13 +181,13 @@ Run from this worktree root with `LC_ALL=C TZ=UTC` after the changes above
 
 | Command | Observed result |
 | --- | --- |
-| `node --test scripts/lib/spec-contract.test.mjs` | exit 0 — `tests 14`, `pass 14`, `fail 0`, `duration_ms 404.979583` |
-| `node --test scripts/lib/spec-contract-typed.test.mjs` | exit 0 — `tests 10`, `pass 10`, `fail 0`, `duration_ms 245.845958` |
-| `node --test scripts/lib/implementation-contract.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0`, `duration_ms 417.714583` |
-| `node --test scripts/lib/decision-frontier.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms 657.475459` |
-| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 16`, `pass 16`, `fail 0`, `duration_ms 17019.520417` |
-| `node --test scripts/lib/cli.test.mjs` | exit 0 — `tests 33`, `pass 33`, `fail 0`, `duration_ms 66903.950333` |
-| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 821`, `pass 821`, `fail 0`, `duration_ms 99448.639084` |
+| `node --test scripts/lib/spec-contract.test.mjs` | exit 0 — `tests 14`, `pass 14`, `fail 0`, `duration_ms 415.40325` |
+| `node --test scripts/lib/spec-contract-typed.test.mjs` | exit 0 — `tests 11`, `pass 11`, `fail 0`, `duration_ms 275.536208` |
+| `node --test scripts/lib/implementation-contract.test.mjs` | exit 0 — `tests 7`, `pass 7`, `fail 0`, `duration_ms 488.51725` |
+| `node --test scripts/lib/decision-frontier.test.mjs` | exit 0 — `tests 5`, `pass 5`, `fail 0`, `duration_ms 724.374625` |
+| `node --test scripts/lib/release-archive.test.mjs` | exit 0 — `tests 16`, `pass 16`, `fail 0`, `duration_ms 20512.759166` |
+| `node --test scripts/lib/cli.test.mjs` | exit 0 — `tests 33`, `pass 33`, `fail 0`, `duration_ms 68961.709875` |
+| `node --test scripts/lib/*.test.mjs` | exit 0 — `tests 822`, `pass 822`, `fail 0`, `duration_ms 227766.218041` |
 | `npm run --silent typecheck` | exit 0 — empty stdout/stderr (TypeScript `7.0.2`) |
 | `npm run --silent lint:code` | exit 0 — `85 findings across 55 files match 85 explicit baseline entries; 0 new, 0 stale` (new typed file adds 0 findings) |
 | `npm run --silent boundaries` | exit 0 — `no dependency violations found (186 modules, 595 dependencies cruised)` |
@@ -186,7 +196,7 @@ Run from this worktree root with `LC_ALL=C TZ=UTC` after the changes above
 | `node scripts/check-catalog.mjs` | exit 0 — `20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings` |
 | `node scripts/check-evidence.mjs` | exit 0 — `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b` |
 | `node scripts/validate-skills.mjs --root skills` | exit 0 — `Scanned 18 SKILL.md across 1 roots.` / `All clear.` |
-| `npm run --silent selftest` | exit 0 — chained eval `check` (`Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.`), eval-lab tests 575, lib tests 821, bootstrap tests 90, staleness tests 7, rust-luminary tests 4, typed tests 11, sensor parity `2/2 fixtures in parity` |
+| `npm run --silent selftest` | exit 0 — chained eval `check` (`Parsed 137 case(s): 135 runnable, 2 manual; 135 fixture(s) staged.`), eval-lab tests 575, lib tests 822, bootstrap tests 90, staleness tests 7, rust-luminary tests 4, typed tests 11, sensor parity `2/2 fixtures in parity` |
 | `git diff --check` | exit 0 — no output |
 | `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0228-spec-contract-pure-strict-typescript-migration-pilot.md --base HEAD~1` | exit 0 after the local commit — contract holds (only the seven declared files changed; status `implemented` Results present) |
 
@@ -258,14 +268,17 @@ Raw samples:
 
 | Measurement | n | Raw samples (ms) | Status |
 | --- | ---: | --- | --- |
-| Wrapper dynamic import (`scripts/lib/spec-contract.mjs`) | 5 | `39.531, 38.248, 37.465, 37.446, 38.050` | all import OK |
-| Direct typed dynamic import (`src/capabilities/spec/contract.ts`) | 5 | `36.512, 37.721, 36.818, 39.223, 37.069` | all import OK |
-| Focused test wall (`scripts/lib/spec-contract.test.mjs`) | 5 | `428.2, 413.3, 419.1, 416.5, 457.6` (runner-reported `duration_ms`: `384.904, 383.089541, 385.712083, 385.269125, 426.852208`) | all exit 0 |
-| Typed test wall (`scripts/lib/spec-contract-typed.test.mjs`) | 5 | `371.8, 325.7, 331.9, 317.5, 319.7` (runner-reported `duration_ms`: `311.436041, 285.313542, 285.979875, 278.645375, 280.867875`) | all exit 0 |
-| Typecheck wall (`npm run --silent typecheck`) | 5 | `814.3, 378.2, 289.6, 301.0, 292.5` | all exit 0 |
+| Wrapper dynamic import (`scripts/lib/spec-contract.mjs`) | 5 | `79.880, 53.794, 48.257, 56.838, 64.404` | all import OK |
+| Direct typed dynamic import (`src/capabilities/spec/contract.ts`) | 5 | `75.490, 58.473, 50.053, 50.148, 54.903` | all import OK |
+| Focused test wall (`scripts/lib/spec-contract.test.mjs`) | 5 | `660.7, 566.2, 584.1, 591.8, 624.4` (runner-reported `duration_ms`: `597.498625, 527.4255, 540.242708, 551.386958, 581.916917`) | all exit 0 |
+| Typed test wall (`scripts/lib/spec-contract-typed.test.mjs`) | 5 | `476.1, 360.6, 353.1, 353.1, 337.4` (runner-reported `duration_ms`: `408.191416, 320.318333, 315.007875, 308.273792, 304.459917`) | all exit 0 |
+| Typecheck wall (`npm run --silent typecheck`) | 5 | `938.1, 407.4, 493.1, 432.2, 383.7` | all exit 0 |
 
 These samples are reported as observations only; no threshold, ratio, speedup,
-variance, significance or general performance claim is made.
+variance, significance or general performance claim is made. The post-fix
+samples were re-measured after the malformed-input parity correction; host
+load varied between the pre and post batches (and between batches), reinforcing
+that these are non-statistical single-host observations, not a comparison.
 
 ## Honest limits and non-goals
 
@@ -274,9 +287,12 @@ variance, significance or general performance claim is made.
   included in wall rows, Node startup is not included in the dynamic-import
   rows, and no statistical inference or speedup claim is supported.
 - The parity oracle covers the 11 frozen fixture cases, 9 explicit edge inputs,
-  6 unversioned error inputs and the minimal versioned contract; it is
-  behavioral equality for those captured inputs and the existing consumers, not
-  a formal proof over arbitrary malformed JavaScript values.
+  6 unversioned error inputs, the minimal versioned contract and 36 captured
+  malformed versioned-input differential cases (evaluate/render contract/render
+  readiness, including native TypeError message text and evaluation order). It
+  is behavioral equality for those captured inputs and the existing consumers,
+  not a formal proof over arbitrary malformed JavaScript values (for example
+  getters/proxies or other engines).
 - The wrapper remains in place; retirement and further `.mjs` migrations are
   out of scope. `src/capabilities/spec/contract.ts` is the only new typed module;
   no tsconfig, package, lockfile, CI, schema, CLI, policy, authority, docs

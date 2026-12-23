@@ -48,24 +48,6 @@ function isRecord(value: unknown): value is RecordLike {
   return typeof value === "object" && value !== null
 }
 
-function readOptional(value: unknown, key: string): unknown {
-  return isRecord(value) ? value[key] : undefined
-}
-
-function readRequired(value: unknown, key: string): unknown {
-  if (value === null || value === undefined) {
-    throw new TypeError(`Cannot read properties of ${String(value)} (reading '${key}')`)
-  }
-  return isRecord(value) ? value[key] : undefined
-}
-
-function listValues(value: unknown): unknown[] {
-  if (value === null || value === undefined) return []
-  if (Array.isArray(value)) return value
-  if (typeof value === "string") return [...value]
-  throw new TypeError("value is not iterable")
-}
-
 type SourceLine = { text: string; number: number; fence: boolean }
 
 type Section = { name: string; level: number; line: number; lines: SourceLine[] }
@@ -153,6 +135,68 @@ type SpecReadinessReport = {
   open_questions: { id: unknown; blocking: unknown; depends_on: unknown[] }[]
   accepted_risks: { id: unknown; owner: unknown; scope: unknown }[]
   authorization: false
+}
+
+// Malformed versioned inputs intentionally flow through the same JavaScript
+// operations as the pre-extraction module: object property access, `?? []`,
+// for-of iteration, `.map`, `.length` and `.join` must behave (including native
+// TypeError text/order) exactly as before. These structural views model the
+// operations without `any`/`as` escape hatches; versioned inputs remain an
+// explicit schema-version boundary, not a full field validator.
+type DynamicSequence<T> = Iterable<T> & {
+  readonly length: number
+  map<R>(callback: (value: T, index: number, array: T[]) => R): R[]
+  join(separator?: string): string
+}
+
+type SpecView = { id: unknown; title: unknown; status: unknown; digest: unknown; path: unknown }
+type OutcomeView = { present: unknown; text: unknown }
+type ScopeView = { present: unknown; text: unknown }
+type DataView = { present: unknown; text: unknown }
+type ProfileView = { name: unknown }
+type CriterionView = { id: unknown; text: unknown }
+type ObligationView = {
+  id: unknown
+  modality: unknown
+  quote: unknown
+  applicability: { condition: unknown }
+}
+type QuestionView = {
+  id: unknown
+  blocking: unknown
+  text: unknown
+  depends_on: DynamicSequence<unknown>
+}
+type RiskView = { id: unknown; owner: unknown; scope: unknown }
+type FindingView = { level: unknown; code: unknown; message: unknown; ref: unknown }
+
+type VersionedContract = {
+  schema_version: string
+  spec: SpecView
+  outcome: OutcomeView
+  scope: ScopeView
+  data: DataView
+  profile: ProfileView
+  criteria: DynamicSequence<CriterionView>
+  obligations: DynamicSequence<ObligationView>
+  questions: DynamicSequence<QuestionView>
+  accepted_risks: DynamicSequence<RiskView>
+}
+
+type VersionedReadiness = {
+  schema_version: string
+  spec: SpecView
+  profile: unknown
+  status: string
+  findings: DynamicSequence<FindingView>
+}
+
+function isCriterionArray(value: unknown): value is readonly CriterionView[] {
+  return Array.isArray(value)
+}
+
+function isQuestionArray(value: unknown): value is readonly QuestionView[] {
+  return Array.isArray(value)
 }
 
 function bodyLines(text: unknown): { lines: string[]; start: number } {
@@ -481,15 +525,16 @@ function parseAcceptedRisks(section: Section | null | undefined): AcceptedRisk[]
   return risks
 }
 
-function findQuestionCycle(questions: unknown[]): unknown[] | null {
-  const byId = new Map<unknown, unknown>()
-  for (const question of questions) byId.set(readRequired(question, "id"), question)
+function findQuestionCycle(questions: readonly QuestionView[]): unknown[] | null {
+  const byId = new Map(
+    questions.map((question): [unknown, QuestionView] => [question.id, question]),
+  )
   const color = new Map<unknown, "gray" | "black">()
   const stack: unknown[] = []
   const visit = (id: unknown): unknown[] | null => {
     color.set(id, "gray")
     stack.push(id)
-    for (const dep of listValues(readRequired(byId.get(id), "depends_on"))) {
+    for (const dep of byId.get(id)?.depends_on ?? []) {
       if (!byId.has(dep)) continue
       if (color.get(dep) === "gray") {
         const start = stack.indexOf(dep)
@@ -505,9 +550,8 @@ function findQuestionCycle(questions: unknown[]): unknown[] | null {
     return null
   }
   for (const question of questions) {
-    const id = readRequired(question, "id")
-    if (!color.has(id)) {
-      const cycle = visit(id)
+    if (!color.has(question.id)) {
+      const cycle = visit(question.id)
       if (cycle) return cycle
     }
   }
@@ -580,92 +624,74 @@ export function projectSpecContract(
   }
 }
 
-function requireVersionedContract(contract: unknown): RecordLike {
+function assertContract(contract: unknown): asserts contract is VersionedContract {
   if (!isRecord(contract) || contract.schema_version !== SPEC_CONTRACT_SCHEMA_VERSION) {
     throw new Error("spec readiness requires a versioned spec contract")
   }
-  return contract
 }
 
 /**
  * Evaluate proportional spec readiness. Never writes or changes status.
  */
 export function evaluateSpecReadiness(contract: unknown): SpecReadinessReport {
-  const view = requireVersionedContract(contract)
+  assertContract(contract)
   const findings: Finding[] = []
   const add = (level: FindingLevel, code: string, message: string, ref: unknown = null): void => {
     findings.push({ level, code, message, ...(ref ? { ref } : {}) })
   }
 
-  const specView = readOptional(view, "spec")
-  if (!normalize(readOptional(specView, "id"))) add("incomplete", "spec-id-missing", "spec id is missing")
-  const outcomeView = readOptional(view, "outcome")
-  if (!readOptional(outcomeView, "present") || !normalize(readOptional(outcomeView, "text"))) {
+  if (!normalize(contract.spec?.id)) add("incomplete", "spec-id-missing", "spec id is missing")
+  if (!contract.outcome?.present || !normalize(contract.outcome.text)) {
     add("incomplete", "outcome-missing", "User Outcome or Purpose is missing or empty")
   }
-  const scopeView = readOptional(view, "scope")
-  if (!readOptional(scopeView, "present") || !normalize(readOptional(scopeView, "text"))) {
+  if (!contract.scope?.present || !normalize(contract.scope.text)) {
     add("incomplete", "scope-missing", "Scope is missing or empty")
   }
-  const criteriaValue = readOptional(view, "criteria")
-  if (!Array.isArray(criteriaValue) || criteriaValue.length === 0) {
+  if (!isCriterionArray(contract.criteria) || contract.criteria.length === 0) {
     add("incomplete", "criteria-missing", "Acceptance Criteria has no verifiable item")
   } else {
-    for (const criterion of criteriaValue) {
-      if (!normalize(readRequired(criterion, "text"))) {
-        const criterionId = readRequired(criterion, "id")
-        add("incomplete", "criterion-empty", `${criterionId ?? "AC"} has no text`, criterionId ?? null)
+    for (const criterion of contract.criteria) {
+      if (!normalize(criterion.text)) {
+        add("incomplete", "criterion-empty", `${criterion.id ?? "AC"} has no text`, criterion.id ?? null)
       }
     }
   }
 
-  const questionsValue = readOptional(view, "questions")
-  const questions: unknown[] = Array.isArray(questionsValue) ? questionsValue : []
-  const byId = new Map<unknown, unknown>()
-  for (const question of questions) byId.set(readRequired(question, "id"), question)
+  const questions: readonly QuestionView[] = isQuestionArray(contract.questions) ? contract.questions : []
+  const byId = new Map(
+    questions.map((question): [unknown, QuestionView] => [question.id, question]),
+  )
   for (const question of questions) {
-    const questionId = readRequired(question, "id")
-    if (readRequired(question, "blocking")) {
-      add("blocked", "blocking-question", `${questionId} is an unresolved blocking question`, questionId)
+    if (question.blocking) {
+      add("blocked", "blocking-question", `${question.id} is an unresolved blocking question`, question.id)
     } else {
-      add("info", "non-blocking-question", `${questionId} is open and non-blocking`, questionId)
+      add("info", "non-blocking-question", `${question.id} is open and non-blocking`, question.id)
     }
-    for (const dep of listValues(readRequired(question, "depends_on"))) {
+    for (const dep of question.depends_on ?? []) {
       if (!byId.has(dep)) {
-        add("blocked", "question-dependency-unknown", `${questionId} depends on unknown question ${dep}`, questionId)
+        add("blocked", "question-dependency-unknown", `${question.id} depends on unknown question ${dep}`, question.id)
       }
     }
   }
   const cycle = findQuestionCycle(questions)
   if (cycle) add("blocked", "question-cycle", `question dependency cycle: ${cycle.join(" -> ")}`)
 
-  const risksRaw = readOptional(view, "accepted_risks")
-  const risks = listValues(risksRaw)
-  for (const risk of risks) {
-    const riskId = readRequired(risk, "id")
-    if (!normalize(readRequired(risk, "owner"))) {
-      add("blocked", "risk-missing-owner", `${riskId} has no accepted-risk owner`, riskId)
-    }
-    if (!normalize(readRequired(risk, "scope"))) {
-      add("blocked", "risk-missing-scope", `${riskId} has no accepted-risk scope`, riskId)
-    }
+  for (const risk of contract.accepted_risks ?? []) {
+    if (!normalize(risk.owner)) add("blocked", "risk-missing-owner", `${risk.id} has no accepted-risk owner`, risk.id)
+    if (!normalize(risk.scope)) add("blocked", "risk-missing-scope", `${risk.id} has no accepted-risk scope`, risk.id)
   }
 
-  const profile = readOptional(readOptional(view, "profile"), "name") ?? DEFAULT_PROFILE
+  const profile = contract.profile?.name ?? DEFAULT_PROFILE
   if (profile === "spike" && questions.length === 0) {
     add("incomplete", "spike-question-missing", "spike profile needs at least one recorded question")
   }
-  const dataView = readOptional(view, "data")
-  if (
-    profile === "data-migration" &&
-    (!readOptional(dataView, "present") || !normalize(readOptional(dataView, "text")))
-  ) {
+  if (profile === "data-migration" && (!contract.data?.present || !normalize(contract.data.text))) {
     add("incomplete", "data-section-missing", "data-migration profile needs a non-empty Data section")
   }
 
   const hasBlockingFinding = (): boolean =>
     findings.some((finding) => finding.level === "blocked" || finding.level === "incomplete")
-  if (readOptional(specView, "status") === "ready" && hasBlockingFinding()) {
+  if (contract.spec?.status === "ready" && hasBlockingFinding()) {
     add("blocked", "status-ready-unmet", "spec claims status: ready but readiness is not ready")
   }
 
@@ -680,111 +706,72 @@ export function evaluateSpecReadiness(contract: unknown): SpecReadinessReport {
     producer: { ...READINESS_PRODUCER },
     contract_digest: digestOf(contract),
     spec: {
-      id: readOptional(specView, "id") ?? null,
-      status: readOptional(specView, "status") ?? null,
-      digest: readOptional(specView, "digest") ?? null,
-      path: readOptional(specView, "path") ?? null,
+      id: contract.spec?.id ?? null,
+      status: contract.spec?.status ?? null,
+      digest: contract.spec?.digest ?? null,
+      path: contract.spec?.path ?? null,
     },
     profile,
     status,
     findings,
     blocking_questions: questions
-      .filter((question) => readRequired(question, "blocking"))
-      .map((question) => readRequired(question, "id")),
+      .filter((question) => question.blocking)
+      .map((question) => question.id),
     open_questions: questions.map((question) => ({
-      id: readRequired(question, "id"),
-      blocking: readRequired(question, "blocking"),
-      depends_on: [...listValues(readRequired(question, "depends_on"))],
+      id: question.id,
+      blocking: question.blocking,
+      depends_on: [...(question.depends_on ?? [])],
     })),
-    accepted_risks: risks.map((risk) => ({
-      id: readRequired(risk, "id"),
-      owner: readRequired(risk, "owner"),
-      scope: readRequired(risk, "scope"),
+    accepted_risks: (contract.accepted_risks ?? []).map((risk) => ({
+      id: risk.id,
+      owner: risk.owner,
+      scope: risk.scope,
     })),
     authorization: false,
   }
 }
 
-function requireVersionedReadiness(report: unknown): RecordLike {
+function assertReadiness(report: unknown): asserts report is VersionedReadiness {
   if (!isRecord(report) || report.schema_version !== READINESS_SCHEMA_VERSION) {
     throw new Error("renderSpecReadiness requires a versioned readiness report")
   }
-  return report
 }
 
 export function renderSpecContract(contract: unknown): string {
-  const view = requireVersionedContract(contract)
-  const spec = readRequired(view, "spec")
-  const specId = readRequired(spec, "id")
-  const specTitle = readRequired(spec, "title")
-  const specStatus = readRequired(spec, "status")
-  const specDigest = readRequired(spec, "digest")
-  const profile = readRequired(view, "profile")
-  const profileName = readRequired(profile, "name")
-  const criteria = readRequired(view, "criteria")
-  const obligations = readRequired(view, "obligations")
-  const questions = readRequired(view, "questions")
-  const risks = readRequired(view, "accepted_risks")
-  if (
-    !Array.isArray(criteria) ||
-    !Array.isArray(obligations) ||
-    !Array.isArray(questions) ||
-    !Array.isArray(risks)
-  ) {
-    throw new TypeError("spec contract sections must be arrays")
-  }
+  assertContract(contract)
   const lines = [
-    `SpecContract ${specId ?? "(no id)"} — ${specTitle ?? ""}`.trim(),
-    `status: ${specStatus ?? "unknown"} | profile: ${profileName} | digest: ${specDigest}`,
-    `criteria: ${criteria.length} | obligations: ${obligations.length} | questions: ${questions.length} | accepted risks: ${risks.length}`,
+    `SpecContract ${contract.spec.id ?? "(no id)"} — ${contract.spec.title ?? ""}`.trim(),
+    `status: ${contract.spec.status ?? "unknown"} | profile: ${contract.profile.name} | digest: ${contract.spec.digest}`,
+    `criteria: ${contract.criteria.length} | obligations: ${contract.obligations.length} | questions: ${contract.questions.length} | accepted risks: ${contract.accepted_risks.length}`,
   ]
-  for (const criterion of criteria) {
-    lines.push(`${readRequired(criterion, "id")}: ${readRequired(criterion, "text")}`)
+  for (const criterion of contract.criteria) {
+    lines.push(`${criterion.id}: ${criterion.text}`)
   }
-  for (const obligation of obligations) {
-    const applicability = readRequired(obligation, "applicability")
-    const conditionValue = readRequired(applicability, "condition")
-    const condition = conditionValue ? ` when ${conditionValue}` : ""
-    lines.push(
-      `${readRequired(obligation, "id")} [${readRequired(obligation, "modality")}]${condition}: ${readRequired(obligation, "quote")}`,
-    )
+  for (const obligation of contract.obligations) {
+    const condition = obligation.applicability.condition ? ` when ${obligation.applicability.condition}` : ""
+    lines.push(`${obligation.id} [${obligation.modality}]${condition}: ${obligation.quote}`)
   }
-  for (const question of questions) {
-    const marker = readRequired(question, "blocking") ? "blocking" : "non-blocking"
-    const dependsOn = readRequired(question, "depends_on")
-    if (!Array.isArray(dependsOn)) throw new TypeError("question depends_on must be an array")
-    const deps = dependsOn.length ? ` depends on ${dependsOn.join(", ")}` : ""
-    lines.push(`${readRequired(question, "id")} [${marker}]${deps}: ${readRequired(question, "text")}`)
+  for (const question of contract.questions) {
+    const marker = question.blocking ? "blocking" : "non-blocking"
+    const deps = question.depends_on.length ? ` depends on ${question.depends_on.join(", ")}` : ""
+    lines.push(`${question.id} [${marker}]${deps}: ${question.text}`)
   }
-  for (const risk of risks) {
-    lines.push(
-      `${readRequired(risk, "id")} accepted risk: owner ${readRequired(risk, "owner") ?? "(missing)"} scope ${readRequired(risk, "scope") ?? "(missing)"}`,
-    )
+  for (const risk of contract.accepted_risks) {
+    lines.push(`${risk.id} accepted risk: owner ${risk.owner ?? "(missing)"} scope ${risk.scope ?? "(missing)"}`)
   }
   return `${lines.join("\n")}\n`
 }
 
 export function renderSpecReadiness(report: unknown): string {
-  const view = requireVersionedReadiness(report)
-  const spec = readRequired(view, "spec")
-  const specId = readRequired(spec, "id")
-  const statusValue = readRequired(view, "status")
-  if (typeof statusValue !== "string") throw new TypeError("readiness status must be a string")
-  const profile = readRequired(view, "profile")
-  const specDigest = readRequired(spec, "digest")
-  const findings = readRequired(view, "findings")
-  if (!Array.isArray(findings)) throw new TypeError("readiness findings must be an array")
+  assertReadiness(report)
   const lines = [
-    `SpecReadiness ${specId ?? "(no id)"}: ${statusValue.toUpperCase()}`,
-    `profile: ${profile} | digest: ${specDigest ?? "unknown"} | authorization: false`,
+    `SpecReadiness ${report.spec.id ?? "(no id)"}: ${report.status.toUpperCase()}`,
+    `profile: ${report.profile} | digest: ${report.spec.digest ?? "unknown"} | authorization: false`,
   ]
-  for (const finding of findings) {
-    const refValue = readRequired(finding, "ref")
-    const ref = refValue ? ` (${refValue})` : ""
-    lines.push(
-      `[${readRequired(finding, "level")}] ${readRequired(finding, "code")}${ref} — ${readRequired(finding, "message")}`,
-    )
+  for (const finding of report.findings) {
+    const ref = finding.ref ? ` (${finding.ref})` : ""
+    lines.push(`[${finding.level}] ${finding.code}${ref} — ${finding.message}`)
   }
-  if (findings.length === 0) lines.push("no findings")
+  if (report.findings.length === 0) lines.push("no findings")
   return `${lines.join("\n")}\n`
 }

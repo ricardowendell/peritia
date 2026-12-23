@@ -26,6 +26,613 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, "..", "..")
 const cli = join(repo, "scripts", "spec-contract.mjs")
 
+const MALFORMED_ORACLE = [
+  {
+    "name": "evaluate-accepted-risks-string",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "accepted_risks": "ab"
+    },
+    "expected": {
+      "throws": "TypeError: (contract.accepted_risks ?? []).map is not a function"
+    }
+  },
+  {
+    "name": "evaluate-accepted-risks-set",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "accepted_risks": {
+        "__set__": [
+          {
+            "id": "R-1",
+            "owner": "a",
+            "scope": "b"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "throws": "TypeError: (contract.accepted_risks ?? []).map is not a function"
+    }
+  },
+  {
+    "name": "evaluate-accepted-risks-number",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "accepted_risks": 5
+    },
+    "expected": {
+      "throws": "TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))"
+    }
+  },
+  {
+    "name": "evaluate-accepted-risks-null-member",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "accepted_risks": [
+        null
+      ]
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'owner')"
+    }
+  },
+  {
+    "name": "evaluate-questions-set-depends",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "questions": [
+        {
+          "id": "Q-1",
+          "blocking": false,
+          "depends_on": {
+            "__set__": [
+              "Q-2"
+            ]
+          }
+        }
+      ]
+    },
+    "expected": {
+      "json": "{\"schema_version\":\"1.0.0\",\"producer\":{\"name\":\"spec-readiness\",\"version\":\"1.0.0\"},\"contract_digest\":\"sha256:611f838691a4127388064a3bcd28e8151d109a6f953340a62b0c5b7522093657\",\"spec\":{\"id\":null,\"status\":null,\"digest\":null,\"path\":null},\"profile\":\"standard\",\"status\":\"blocked\",\"findings\":[{\"level\":\"incomplete\",\"code\":\"spec-id-missing\",\"message\":\"spec id is missing\"},{\"level\":\"incomplete\",\"code\":\"outcome-missing\",\"message\":\"User Outcome or Purpose is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"scope-missing\",\"message\":\"Scope is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"criteria-missing\",\"message\":\"Acceptance Criteria has no verifiable item\"},{\"level\":\"info\",\"code\":\"non-blocking-question\",\"message\":\"Q-1 is open and non-blocking\",\"ref\":\"Q-1\"},{\"level\":\"blocked\",\"code\":\"question-dependency-unknown\",\"message\":\"Q-1 depends on unknown question Q-2\",\"ref\":\"Q-1\"}],\"blocking_questions\":[],\"open_questions\":[{\"id\":\"Q-1\",\"blocking\":false,\"depends_on\":[\"Q-2\"]}],\"accepted_risks\":[],\"authorization\":false}"
+    }
+  },
+  {
+    "name": "evaluate-questions-string-depends",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "questions": [
+        {
+          "id": "Q-1",
+          "blocking": false,
+          "depends_on": "Q-2"
+        }
+      ]
+    },
+    "expected": {
+      "json": "{\"schema_version\":\"1.0.0\",\"producer\":{\"name\":\"spec-readiness\",\"version\":\"1.0.0\"},\"contract_digest\":\"sha256:f207809cf6bcc1c699857e53d68605aaef7aaaad3f0cf740db30fe5938e1d285\",\"spec\":{\"id\":null,\"status\":null,\"digest\":null,\"path\":null},\"profile\":\"standard\",\"status\":\"blocked\",\"findings\":[{\"level\":\"incomplete\",\"code\":\"spec-id-missing\",\"message\":\"spec id is missing\"},{\"level\":\"incomplete\",\"code\":\"outcome-missing\",\"message\":\"User Outcome or Purpose is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"scope-missing\",\"message\":\"Scope is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"criteria-missing\",\"message\":\"Acceptance Criteria has no verifiable item\"},{\"level\":\"info\",\"code\":\"non-blocking-question\",\"message\":\"Q-1 is open and non-blocking\",\"ref\":\"Q-1\"},{\"level\":\"blocked\",\"code\":\"question-dependency-unknown\",\"message\":\"Q-1 depends on unknown question Q\",\"ref\":\"Q-1\"},{\"level\":\"blocked\",\"code\":\"question-dependency-unknown\",\"message\":\"Q-1 depends on unknown question -\",\"ref\":\"Q-1\"},{\"level\":\"blocked\",\"code\":\"question-dependency-unknown\",\"message\":\"Q-1 depends on unknown question 2\",\"ref\":\"Q-1\"}],\"blocking_questions\":[],\"open_questions\":[{\"id\":\"Q-1\",\"blocking\":false,\"depends_on\":[\"Q\",\"-\",\"2\"]}],\"accepted_risks\":[],\"authorization\":false}"
+    }
+  },
+  {
+    "name": "evaluate-questions-number-depends",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "questions": [
+        {
+          "id": "Q-1",
+          "blocking": false,
+          "depends_on": 5
+        }
+      ]
+    },
+    "expected": {
+      "throws": "TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))"
+    }
+  },
+  {
+    "name": "evaluate-questions-null-member",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "questions": [
+        null
+      ]
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'id')"
+    }
+  },
+  {
+    "name": "evaluate-questions-nonarray",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "questions": "ab"
+    },
+    "expected": {
+      "json": "{\"schema_version\":\"1.0.0\",\"producer\":{\"name\":\"spec-readiness\",\"version\":\"1.0.0\"},\"contract_digest\":\"sha256:533a98b08394ae8191a2b7a28984cc6e044be7bbeb5edda5afae04f9d8b97975\",\"spec\":{\"id\":null,\"status\":null,\"digest\":null,\"path\":null},\"profile\":\"standard\",\"status\":\"incomplete\",\"findings\":[{\"level\":\"incomplete\",\"code\":\"spec-id-missing\",\"message\":\"spec id is missing\"},{\"level\":\"incomplete\",\"code\":\"outcome-missing\",\"message\":\"User Outcome or Purpose is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"scope-missing\",\"message\":\"Scope is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"criteria-missing\",\"message\":\"Acceptance Criteria has no verifiable item\"}],\"blocking_questions\":[],\"open_questions\":[],\"accepted_risks\":[],\"authorization\":false}"
+    }
+  },
+  {
+    "name": "evaluate-criteria-null-member",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "criteria": [
+        null
+      ]
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'text')"
+    }
+  },
+  {
+    "name": "evaluate-criteria-empty-text",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "criteria": [
+        {
+          "id": "X",
+          "text": ""
+        }
+      ]
+    },
+    "expected": {
+      "json": "{\"schema_version\":\"1.0.0\",\"producer\":{\"name\":\"spec-readiness\",\"version\":\"1.0.0\"},\"contract_digest\":\"sha256:38e495a36373901c39b6ee3246a398db7f5b1ed608d20108cd079b6dff7bff3b\",\"spec\":{\"id\":null,\"status\":null,\"digest\":null,\"path\":null},\"profile\":\"standard\",\"status\":\"incomplete\",\"findings\":[{\"level\":\"incomplete\",\"code\":\"spec-id-missing\",\"message\":\"spec id is missing\"},{\"level\":\"incomplete\",\"code\":\"outcome-missing\",\"message\":\"User Outcome or Purpose is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"scope-missing\",\"message\":\"Scope is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"criterion-empty\",\"message\":\"X has no text\",\"ref\":\"X\"}],\"blocking_questions\":[],\"open_questions\":[],\"accepted_risks\":[],\"authorization\":false}"
+    }
+  },
+  {
+    "name": "evaluate-risk-missing-fields",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "accepted_risks": [
+        {}
+      ]
+    },
+    "expected": {
+      "json": "{\"schema_version\":\"1.0.0\",\"producer\":{\"name\":\"spec-readiness\",\"version\":\"1.0.0\"},\"contract_digest\":\"sha256:355278690dff073446a4ea3bc91379c947bec538279a97d39e3d451299f26003\",\"spec\":{\"id\":null,\"status\":null,\"digest\":null,\"path\":null},\"profile\":\"standard\",\"status\":\"blocked\",\"findings\":[{\"level\":\"incomplete\",\"code\":\"spec-id-missing\",\"message\":\"spec id is missing\"},{\"level\":\"incomplete\",\"code\":\"outcome-missing\",\"message\":\"User Outcome or Purpose is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"scope-missing\",\"message\":\"Scope is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"criteria-missing\",\"message\":\"Acceptance Criteria has no verifiable item\"},{\"level\":\"blocked\",\"code\":\"risk-missing-owner\",\"message\":\"undefined has no accepted-risk owner\"},{\"level\":\"blocked\",\"code\":\"risk-missing-scope\",\"message\":\"undefined has no accepted-risk scope\"}],\"blocking_questions\":[],\"open_questions\":[],\"accepted_risks\":[{}],\"authorization\":false}"
+    }
+  },
+  {
+    "name": "evaluate-profile-null",
+    "fn": "evaluate",
+    "input": {
+      "schema_version": "1.0.0",
+      "profile": null
+    },
+    "expected": {
+      "json": "{\"schema_version\":\"1.0.0\",\"producer\":{\"name\":\"spec-readiness\",\"version\":\"1.0.0\"},\"contract_digest\":\"sha256:fc976c85971f791f6f65c84216b716e4d1993b815855a1c91ef30bf34896bee1\",\"spec\":{\"id\":null,\"status\":null,\"digest\":null,\"path\":null},\"profile\":\"standard\",\"status\":\"incomplete\",\"findings\":[{\"level\":\"incomplete\",\"code\":\"spec-id-missing\",\"message\":\"spec id is missing\"},{\"level\":\"incomplete\",\"code\":\"outcome-missing\",\"message\":\"User Outcome or Purpose is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"scope-missing\",\"message\":\"Scope is missing or empty\"},{\"level\":\"incomplete\",\"code\":\"criteria-missing\",\"message\":\"Acceptance Criteria has no verifiable item\"}],\"blocking_questions\":[],\"open_questions\":[],\"accepted_risks\":[],\"authorization\":false}"
+    }
+  },
+  {
+    "name": "render-contract-missing-arrays",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      }
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'length')"
+    }
+  },
+  {
+    "name": "render-contract-criteria-string",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": "ab",
+      "obligations": [],
+      "questions": [],
+      "accepted_risks": []
+    },
+    "expected": {
+      "text": "SpecContract (no id) —\nstatus: unknown | profile: x | digest: undefined\ncriteria: 2 | obligations: 0 | questions: 0 | accepted risks: 0\nundefined: undefined\nundefined: undefined\n"
+    }
+  },
+  {
+    "name": "render-contract-criteria-object-length",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": {
+        "length": 0
+      },
+      "obligations": [],
+      "questions": [],
+      "accepted_risks": []
+    },
+    "expected": {
+      "throws": "TypeError: contract.criteria is not iterable"
+    }
+  },
+  {
+    "name": "render-contract-criteria-null-member",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [
+        null
+      ],
+      "obligations": [],
+      "questions": [],
+      "accepted_risks": []
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'id')"
+    }
+  },
+  {
+    "name": "render-contract-obligation-null",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [
+        null
+      ],
+      "questions": [],
+      "accepted_risks": []
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'applicability')"
+    }
+  },
+  {
+    "name": "render-contract-obligation-applicability-null",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [
+        {
+          "applicability": null
+        }
+      ],
+      "questions": [],
+      "accepted_risks": []
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'condition')"
+    }
+  },
+  {
+    "name": "render-contract-question-missing-depends",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [],
+      "questions": [
+        {
+          "id": "Q-1",
+          "blocking": false,
+          "text": "q"
+        }
+      ],
+      "accepted_risks": []
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'length')"
+    }
+  },
+  {
+    "name": "render-contract-question-null-depends",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [],
+      "questions": [
+        {
+          "id": "Q-1",
+          "blocking": false,
+          "depends_on": null,
+          "text": "q"
+        }
+      ],
+      "accepted_risks": []
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'length')"
+    }
+  },
+  {
+    "name": "render-contract-question-string-depends",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [],
+      "questions": [
+        {
+          "id": "Q-1",
+          "blocking": false,
+          "depends_on": "Q-2",
+          "text": "q"
+        }
+      ],
+      "accepted_risks": []
+    },
+    "expected": {
+      "throws": "TypeError: question.depends_on.join is not a function"
+    }
+  },
+  {
+    "name": "render-contract-question-set-depends",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [],
+      "questions": [
+        {
+          "id": "Q-1",
+          "blocking": false,
+          "depends_on": {
+            "__set__": [
+              "Q-2"
+            ]
+          },
+          "text": "q"
+        }
+      ],
+      "accepted_risks": []
+    },
+    "expected": {
+      "text": "SpecContract (no id) —\nstatus: unknown | profile: x | digest: undefined\ncriteria: 0 | obligations: 0 | questions: 1 | accepted risks: 0\nQ-1 [non-blocking]: q\n"
+    }
+  },
+  {
+    "name": "render-contract-risk-null",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [],
+      "questions": [],
+      "accepted_risks": [
+        null
+      ]
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'id')"
+    }
+  },
+  {
+    "name": "render-contract-risk-missing-fields",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [],
+      "questions": [],
+      "accepted_risks": [
+        {
+          "id": "R-1"
+        }
+      ]
+    },
+    "expected": {
+      "text": "SpecContract (no id) —\nstatus: unknown | profile: x | digest: undefined\ncriteria: 0 | obligations: 0 | questions: 0 | accepted risks: 1\nR-1 accepted risk: owner (missing) scope (missing)\n"
+    }
+  },
+  {
+    "name": "render-contract-accepted-risks-string",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {
+        "name": "x"
+      },
+      "criteria": [],
+      "obligations": [],
+      "questions": [],
+      "accepted_risks": "ab"
+    },
+    "expected": {
+      "text": "SpecContract (no id) —\nstatus: unknown | profile: x | digest: undefined\ncriteria: 0 | obligations: 0 | questions: 0 | accepted risks: 2\nundefined accepted risk: owner (missing) scope (missing)\nundefined accepted risk: owner (missing) scope (missing)\n"
+    }
+  },
+  {
+    "name": "render-contract-profile-missing-name",
+    "fn": "renderContract",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": {},
+      "criteria": [],
+      "obligations": [],
+      "questions": [],
+      "accepted_risks": []
+    },
+    "expected": {
+      "text": "SpecContract (no id) —\nstatus: unknown | profile: undefined | digest: undefined\ncriteria: 0 | obligations: 0 | questions: 0 | accepted risks: 0\n"
+    }
+  },
+  {
+    "name": "render-readiness-numeric-status",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": "x",
+      "status": 5,
+      "findings": []
+    },
+    "expected": {
+      "throws": "TypeError: report.status.toUpperCase is not a function"
+    }
+  },
+  {
+    "name": "render-readiness-null-status",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": "x",
+      "status": null,
+      "findings": []
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'toUpperCase')"
+    }
+  },
+  {
+    "name": "render-readiness-missing-findings",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": "x",
+      "status": "ready"
+    },
+    "expected": {
+      "throws": "TypeError: report.findings is not iterable"
+    }
+  },
+  {
+    "name": "render-readiness-object-findings",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": "x",
+      "status": "ready",
+      "findings": {}
+    },
+    "expected": {
+      "throws": "TypeError: report.findings is not iterable"
+    }
+  },
+  {
+    "name": "render-readiness-string-findings",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": "x",
+      "status": "ready",
+      "findings": "ab"
+    },
+    "expected": {
+      "text": "SpecReadiness (no id): READY\nprofile: x | digest: unknown | authorization: false\n[undefined] undefined — undefined\n[undefined] undefined — undefined\n"
+    }
+  },
+  {
+    "name": "render-readiness-null-finding",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": "x",
+      "status": "ready",
+      "findings": [
+        null
+      ]
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of null (reading 'ref')"
+    }
+  },
+  {
+    "name": "render-readiness-missing-spec",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "profile": "x",
+      "status": "ready",
+      "findings": []
+    },
+    "expected": {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'id')"
+    }
+  },
+  {
+    "name": "render-readiness-empty-findings",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "profile": "x",
+      "status": "ready",
+      "findings": []
+    },
+    "expected": {
+      "text": "SpecReadiness (no id): READY\nprofile: x | digest: unknown | authorization: false\nno findings\n"
+    }
+  },
+  {
+    "name": "render-readiness-missing-profile",
+    "fn": "renderReadiness",
+    "input": {
+      "schema_version": "1.0.0",
+      "spec": {},
+      "status": "ready",
+      "findings": []
+    },
+    "expected": {
+      "text": "SpecReadiness (no id): READY\nprofile: undefined | digest: unknown | authorization: false\nno findings\n"
+    }
+  }
+]
+
 const ORACLE = {
   "captured_from": "006cb95acb4fedeb95597c0d7c67b576aace8da1",
   "constants": {
@@ -468,6 +1075,19 @@ function fixture() {
   return JSON.parse(readFileSync(join(repo, "scripts/lib/fixtures/spec-contracts.json"), "utf8"))
 }
 
+function revive(value) {
+  if (Array.isArray(value)) return value.map(revive)
+  if (value !== null && typeof value === "object") {
+    if (Object.prototype.hasOwnProperty.call(value, "__set__")) {
+      return new Set(revive(value.__set__))
+    }
+    const out = {}
+    for (const [key, item] of Object.entries(value)) out[key] = revive(item)
+    return out
+  }
+  return value
+}
+
 test("wrapper is a thin compatibility re-export preserving all 11 exports and runtime identity", () => {
   assert.deepEqual(Object.keys(wrapper).sort(), [...EXPORT_NAMES].sort())
   assert.deepEqual(Object.keys(typed).sort(), [...EXPORT_NAMES].sort())
@@ -618,6 +1238,54 @@ test("unversioned contract/readiness inputs throw the captured messages from eve
   assert.equal(wrapper.renderSpecReadiness(report), minimal.render_readiness)
   assert.equal(digestOf(report), minimal.digests.readiness_canonical)
   assert.equal(sha256Text(wrapper.renderSpecReadiness(report)), minimal.digests.render_readiness)
+})
+
+test("malformed versioned inputs preserve captured base outputs, native TypeError text and evaluation order", () => {
+  const functions = {
+    evaluate: wrapper.evaluateSpecReadiness,
+    renderContract: wrapper.renderSpecContract,
+    renderReadiness: wrapper.renderSpecReadiness,
+  }
+  assert.ok(MALFORMED_ORACLE.length >= 30)
+  for (const required of [
+    "evaluate-accepted-risks-string",
+    "evaluate-accepted-risks-set",
+    "evaluate-questions-set-depends",
+    "evaluate-questions-number-depends",
+    "evaluate-accepted-risks-null-member",
+    "render-contract-missing-arrays",
+    "render-contract-criteria-string",
+    "render-contract-criteria-object-length",
+    "render-contract-question-missing-depends",
+    "render-contract-question-null-depends",
+    "render-contract-question-string-depends",
+    "render-contract-risk-null",
+    "render-readiness-numeric-status",
+    "render-readiness-missing-findings",
+    "render-readiness-object-findings",
+    "render-readiness-null-finding",
+  ]) {
+    assert.ok(MALFORMED_ORACLE.some((item) => item.name === required), `malformed oracle ${required}`)
+  }
+  for (const item of MALFORMED_ORACLE) {
+    const fn = functions[item.fn]
+    assert.ok(fn, item.fn)
+    const input = revive(item.input)
+    if (item.expected.throws !== undefined) {
+      assert.equal(messageOf(() => fn(input)), item.expected.throws.replace(/^TypeError: /, ""), item.name)
+      let thrown = null
+      try {
+        fn(revive(item.input))
+      } catch (error) {
+        thrown = error
+      }
+      assert.equal(thrown?.name, "TypeError", item.name)
+    } else if (item.expected.json !== undefined) {
+      assert.equal(JSON.stringify(fn(input)), item.expected.json, item.name)
+    } else {
+      assert.equal(fn(input), item.expected.text, item.name)
+    }
+  }
 })
 
 test("typed owner and wrapper are deterministic and non-mutating with identical outputs", () => {

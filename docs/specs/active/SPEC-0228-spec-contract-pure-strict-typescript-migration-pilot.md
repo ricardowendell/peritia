@@ -284,14 +284,18 @@ skill or wrapper-retirement/bulk-migration change occurred.
   `src/capabilities/evidence/contract.ts`, kernel markdown parser), no
   effects/cycles and no duplicated canonical helper;
   `scripts/lib/spec-contract.mjs` is a 21-line re-export-only compatibility
-  wrapper preserving all 11 export names, runtime identities, values, error
-  messages, key/order, digests, readiness outcomes and rendered output.
-- **Independent tests**: `scripts/lib/spec-contract-typed.test.mjs` (10
-  model-free tests, 10 pass) covers wrapper export parity/thinness, typed owner
+  wrapper preserving all 11 export names, runtime identities, values,
+  key/order, digests, readiness outcomes, rendered output and captured
+  error/native TypeError text and evaluation order (including 36 malformed
+  versioned-input differential cases against the base module).
+- **Independent tests**: `scripts/lib/spec-contract-typed.test.mjs` (11
+  model-free tests, 11 pass) covers wrapper export parity/thinness, typed owner
   11-export surface, captured full outputs/digests for every fixture/edge/error
-  input, frozen fixture/test/consumer hashes, determinism/non-mutation,
-  deliberate drift negative control, purity/no-effect/no-cycle/escape checks,
-  CLI JSON/text parity without writes, downstream
+  input, captured malformed versioned-input outputs and native TypeError
+  messages/order across evaluate/render contract/render readiness boundaries,
+  frozen fixture/test/consumer hashes, determinism/non-mutation, deliberate
+  drift negative control, purity/no-effect/no-cycle/escape checks, CLI
+  JSON/text parity without writes, downstream
   implementation-contract/decision-frontier compatibility, and temp-only
   cleanup. Existing unmodified `scripts/lib/spec-contract.test.mjs` stays
   14/14 green.
@@ -303,7 +307,7 @@ skill or wrapper-retirement/bulk-migration change occurred.
 - **Model-free gates observed green in this worktree** (details and counts in
   the evidence page): focused `spec-contract`, `spec-contract-typed`,
   `implementation-contract`, `decision-frontier`, `release-archive` and `cli`
-  suites; `node --test scripts/lib/*.test.mjs` 821/821;
+  suites; `node --test scripts/lib/*.test.mjs` 822/822;
   `npm run --silent typecheck` exit 0; `npm run --silent lint:code` (85
   baseline findings across 55 files, 0 new, 0 stale);
   `npm run --silent boundaries` (186 modules, 595 dependencies, 0 violations);
@@ -315,9 +319,9 @@ skill or wrapper-retirement/bulk-migration change occurred.
 - **Single-host cost baseline** (raw `n = 5`, non-statistical, no speedup or
   threshold claim): pre old-module import `40.477–44.627 ms`, focused test
   wall `419.0–510.2 ms`, typecheck wall `276.4–753.1 ms`; post wrapper import
-  `37.446–39.531 ms`, direct typed import `36.512–39.223 ms`, focused test
-  wall `413.3–457.6 ms`, new typed test wall `317.5–371.8 ms`, typecheck wall
-  `289.6–814.3 ms`, with all raw samples and exact commands in the evidence
+  `48.257–79.880 ms`, direct typed import `50.053–75.490 ms`, focused test
+  wall `566.2–660.7 ms`, new typed test wall `337.4–476.1 ms`, typecheck wall
+  `383.7–938.1 ms`, with all raw samples and exact commands in the evidence
   page.
 - **Scope preserved**: only these seven files changed; ADR-0007/historical
   ADRs, historical evidence/specs, frozen fixture/test, package/lockfile, CI,
