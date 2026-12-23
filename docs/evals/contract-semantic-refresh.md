@@ -112,7 +112,7 @@ node -e 'const d=require("./contracts/evidence/fixtures/schema-parity.json"); co
 # { cases: 16, golden_vectors: 17, regrade_cases: 2 }
 
 node -e 'const d=require("./contracts/evidence/fixtures/bundle-schema-parity.json"); console.log({cases:d.cases.length,schema:d.schema,schema_version:d.schema_version,contract:d.contract,runtime:d.runtime})'
-# { cases: 32, schema: 'evidence-bundle-schema-parity', schema_version: '1.0.0', contract: 'src/capabilities/evidence/bundle.ts#validateBundleManifest', runtime: 'contracts/evidence/bundle.schema.json' }
+# { cases: 32, schema: 'evidence-bundle-schema-parity', schema_version: '1.0.0', contract: 'contracts/evidence/bundle.schema.json', runtime: 'src/capabilities/evidence/bundle.ts#validateBundleManifest' }
 
 node -e 'const fs=require("fs"); const files=fs.readdirSync("contracts/review/fixtures").filter(f=>f.endsWith(".json")); console.log(files.length, files.map(f=>JSON.parse(fs.readFileSync("contracts/review/fixtures/"+f)).expected.decision).sort())'
 # 13 [ "allow", "allow", "allow", "deny", "deny", "deny", "deny", "deny", "deny", "deny", "deny", "incomplete", "requires_approval" ]
@@ -143,8 +143,8 @@ Corpora and repository-document counts:
 | `grep -c '^\*\*.*\*\*:$' docs/glossary.md` | 58 accepted term entries (unchanged; not edited) |
 | `find docs/analysis -type f \| wc -l` | 480 |
 | `git ls-files runs \| wc -l` / top-level / top-level JSON / metrics | 271 / 74 / 73 / 197 |
-| `find docs/analysis/semantic-decisions -type f \| wc -l` (cases / contexts / extension / replay) | 202 (80 / 80 / 31 / 8) |
-| `find docs/analysis/correction-learning -type f \| wc -l` / top-level corpus JSON | 9 / 7 |
+| `find docs/analysis/semantic-decisions -type f \| wc -l` | 202 = `README.md` + `cases.md` (2) + corpus/cases 80 + corpus/contexts 80 + corpus/`manifest.json` 1 + extension 31 + replay 8 (replay = 1 manifest + 7 payload files; its manifest declares 8 payload entries because `quota` is inline; extension = 12 cases + 12 contexts + manifest + replay manifest + 5 payload files) |
+| `find docs/analysis/correction-learning -type f \| wc -l` | 9 = `README.md` + `cases.md` + corpus/ (`manifest.json` + 6 class JSON files totaling 60 cases) |
 | `find docs/analysis/controlled-language/arms -name '*.json' \| wc -l` | 12 |
 | `find docs/analysis/prose-corpus/fixtures -mindepth 1 -maxdepth 1 -type d \| wc -l` / files | 25 / 125 |
 | `find docs/analysis/discovery -maxdepth 1 -type f \| wc -l` / scenarios | 6 / 13 |
@@ -193,23 +193,30 @@ node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0226-refreshed-contrac
 
 ## Final verification (committed three-file change)
 
-After committing the three declared files on the worktree branch (no push):
+The initial implementation commit (`96d42a9`) is the parent of the review-fix
+commit on the worktree branch (no push). Because the fix is a second local
+commit, the three-file dispatch-base diff is confirmed against the dispatch
+base `bdccb06`:
 
 ```sh
-git diff --name-only HEAD~1
+git diff --name-only bdccb06..HEAD
 # docs/analysis/architecture/contract-semantic-refresh.md
 # docs/evals/contract-semantic-refresh.md
 # docs/specs/active/SPEC-0226-refreshed-contract-schema-inventory-semantic-delta-and-apsd-handoff.md
 
-node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0226-refreshed-contract-schema-inventory-semantic-delta-and-apsd-handoff.md --base HEAD~1
+node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0226-refreshed-contract-schema-inventory-semantic-delta-and-apsd-handoff.md --base bdccb06
 # ok docs/specs/active/SPEC-0226-refreshed-contract-schema-inventory-semantic-delta-and-apsd-handoff.md — contract holds
 # exit 0
+
+node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0226-refreshed-contract-schema-inventory-semantic-delta-and-apsd-handoff.md --base HEAD~1
+# exit 0 (only the expected files-declared-untouched warning for this spec file, because the
+# review-fix commit changes the analysis and evidence pages, not this spec)
 ```
 
 No production code, schema, contract, fixture, dependency, package/lockfile/CI/
 policy, authority, frozen artifact or APSD file was changed; `git status
---short` after commit is expected to be empty and the diff is exactly the
-three declared files above.
+--short` after commit is expected to be empty and the diff against `bdccb06`
+is exactly the three declared files above.
 
 ## Honest limits and unobserved facts
 

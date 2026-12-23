@@ -127,11 +127,11 @@ glossary term entries; 271 tracked `runs/` files (74 top-level including
   `scripts/lib/evidence-contract.mjs`. `ADR-0002` owns the shared boundary
   vocabulary; `ADR-0008` owns the narrow-kernel direction.
 - **Schema/TypeScript status:** the only published receipt schema (JSON Schema
-  2020-12 with `$defs` for `Digest`, `Observation`, `PredicateResult`,
-  `ExecutionIdentity`, `GradingIdentity`, `EvidenceReceipt`); strict TypeScript
-  structural/contextual split was extracted under `SPEC-0200` (#121 slice B)
-  with container-typed exports; no runtime schema-validation dependency; the
-  test uses a small test-only schema reader.
+  2020-12 with 7 `$defs`: `Digest`, `Observation`, `PredicateResult`,
+  `IdentityValue`, `ExecutionIdentity`, `GradingIdentity`, `EvidenceReceipt`);
+  strict TypeScript structural/contextual split was extracted under `SPEC-0200`
+  (#121 slice B) with container-typed exports; no runtime schema-validation
+  dependency; the test uses a small test-only schema reader.
 - **Fixtures/golden vectors:** 8 receipt fixtures (`valid-receipt.json`,
   `stale-subject.json`, `mismatched-policy.json`,
   `forged-untrusted-producer.json`, `malformed-missing-producer.json`,
@@ -196,9 +196,13 @@ glossary term entries; 271 tracked `runs/` files (74 top-level including
   `src/adapters/evidence/bundle-io.ts`; CLI composition
   `scripts/lib/evidence-bundle.mjs`; `ADR-0015` owns the additive CLI verbs.
 - **Schema/TypeScript status:** second published JSON Schema 2020-12
-  (20 `$defs`, top-level `EvidenceBundleManifest` reference); strict TypeScript
-  pure contract/validation/projection/rendering and strict TS effect adapter; no
-  runtime schema dependency.
+  (19 `$defs`: `DigestValue`, `NullableDigest`, `Digest`, `CanonicalDigest`,
+  `Producer`, `Timestamp`, `OriginalProvenance`, `Subject`, `Spec`,
+  `ArtifactProvenance`, `ArtifactEntry`, `LineageParent`, `LineageOmission`,
+  `Lineage`, `Omission`, `Unknown`, `AssessmentVsEnforced`, `Scope`,
+  `EvidenceBundleManifest`; top-level reference to `EvidenceBundleManifest`);
+  strict TypeScript pure contract/validation/projection/rendering and strict TS
+  effect adapter; no runtime schema dependency.
 - **Fixtures/golden vectors:** `bundle-schema-parity.json` has 32 differential
   cases (`valid` plus missing/unknown fields, absent/malformed/unknown/newer
   versions, unsupported-versions unknown, duplicate/conflicting receipt IDs,
@@ -475,9 +479,12 @@ glossary term entries; 271 tracked `runs/` files (74 top-level including
   `scripts/lib/activation-adapter-parity.test.mjs`,
   `scripts/lib/cli.test.mjs`; fixture
   `scripts/lib/fixtures/activation-characterization.json`; docs
-  `docs/analysis/activation/README.md`, `characterization.md`,
-  `docs/analysis/profiles/activation.md`, `activation-recovery.md`,
-  `docs/evals/activation-*.md`, `docs/decisions/ADR-0010-...md`.
+  `docs/analysis/architecture/activation-characterization.md`,
+  `docs/evals/activation-characterization.md`,
+  `docs/analysis/profiles/activation.md`,
+  `docs/analysis/profiles/activation-recovery.md`,
+  `docs/analysis/activation/README.md`, `docs/evals/activation-*.md`,
+  `docs/decisions/ADR-0010-...md`.
 - **Versioning:** activation schema `1.0.0` shared by backup, receipt, journal
   and lock; wire artifacts carry `kind` (`activation-backup`,
   `activation-receipt`, `activation-journal`, `activation-lock`) plus
@@ -666,10 +673,12 @@ glossary term entries; 271 tracked `runs/` files (74 top-level including
   `CONTRACT_VERSION = "1.0.0"`, `validateProposal`, `validateProposals`,
   `proposeFor`, `analyze`), `scripts/lib/decision-replay.mjs` (223 lines;
   `REPLAY_ENABLED = false`, `replay`, `answerFrom`, `transportReason`);
-  frozen corpora `docs/analysis/semantic-decisions/` (202 files: 80 cases + 80
-  contexts + 31 extension files + 8 replay files + manifests),
-  `docs/analysis/correction-learning/` (9 files: 60 cases across 6 class
-  files + 7 corpus files); checkers `scripts/check-decision-corpus.mjs`,
+  frozen corpora `docs/analysis/semantic-decisions/` (202 files =
+  `README.md` + `cases.md` + corpus/cases 80 + corpus/contexts 80 +
+  corpus/manifest.json 1 + extension 31 + replay 8),
+  `docs/analysis/correction-learning/` (9 files = `README.md` + `cases.md` +
+  corpus/ with `manifest.json` + 6 class JSON files totaling 60 cases);
+  checkers `scripts/check-decision-corpus.mjs`,
   `scripts/check-decision-replay.mjs`, `scripts/check-correction-corpus.mjs`;
   tests `scripts/lib/decision-contract.test.mjs`,
   `scripts/lib/decision-replay.test.mjs`,
@@ -686,10 +695,15 @@ glossary term entries; 271 tracked `runs/` files (74 top-level including
 - **Schema/TypeScript status:** no JSON Schema, no TypeScript types; frozen
   JSON/Markdown corpora plus JS validators; shapes specified in README/evidence
   prose.
-- **Fixtures/golden vectors:** frozen corpus counts above (80/80, extension 12
-  cases/31 files, replay 8 payload files, extension replay 6 files, correction
-  60 cases/7 corpus files); corpus tree hashes cited in V2.22 evidence; model-free
-  rules baselines and replay tests; no paid draws; no re-run here.
+- **Fixtures/golden vectors:** frozen corpus counts above (80 cases/80
+  contexts; extension 12 cases/12 contexts/31 files; replay 8 files = 1
+  manifest + 7 payload files, while its manifest declares 8 payload entries
+  because `quota` is inline; extension replay 6 files = 1 manifest + 5 payload
+  files, while its manifest declares 6 payload entries because `quota` is
+  inline; correction 60 cases in 6 class files + `manifest.json`, plus
+  `README.md`/`cases.md` = 9 files); corpus tree hashes cited in V2.22
+  evidence; model-free rules baselines and replay tests; no paid draws; no
+  re-run here.
 - **Consumers:** `scripts/check-decision-corpus.mjs`,
   `scripts/check-decision-replay.mjs`, `scripts/check-correction-corpus.mjs`,
   `bin/peritia.mjs`, decision/correction docs/tests.
@@ -845,10 +859,12 @@ glossary term entries; 271 tracked `runs/` files (74 top-level including
   state.
 - **Versioning:** local eval store manifests/results have no `schema_version`;
   they carry run/label/arm/model/agent/level/repoSha/params/isolation/counts/
-  skill hashes/detectorVersion and per-case result fields; `runs/*.json` and
-  `runs/metrics/*.json` use external pdlc `schema_version: 1`;
-  `eval-economics.mjs` uses `SCHEMA_VERSION = 1`; evidence citations are
-  run-directory tokens.
+  skill hashes/detectorVersion and per-case result fields; `runs/*.json` has
+  72/73 top-level JSON files with external pdlc `schema_version: 1`, while the
+  legacy `runs/2026-11-28T12-42-56-858Z-cycle.json` has no `schema_version`
+  (keys `cycle`, `ts`, `tasks`, `patterns`, `learn`); all 197
+  `runs/metrics/*.json` files carry `schema_version: 1`; `eval-economics.mjs`
+  uses `SCHEMA_VERSION = 1`; evidence citations are run-directory tokens.
 - **Owner:** evaluation lab (frozen mechanism per `docs/pipeline.md`/SPEC-0081);
   pdlc run records/metrics are external pdlc provenance; evidence citation
   rules in `scripts/lib/evals/evidence.mjs`; capability claims in
@@ -1422,9 +1438,9 @@ a claim of exhaustive schema coverage.
 
 | State | Existing fixtures / tests (path → observed expectation) |
 | --- | --- |
-| **Passing** | `contracts/evidence/fixtures/valid-receipt.json` (structurally/contextually valid, gate pass); `regraded-same-execution.json` (compatible derived grading); `changed-execution-input.json` (context valid except changed input); `schema-parity.json` 5 valid structural cases + `execution-with-null-derived-from`; bundle parity `valid`; review `healthy-diff.json` (`allow`), `optional-check-failing.json` (`allow` with `optional_predicate_fail` disclosure), `valid-reused-receipt.json` (`allow`); `authorized-exception.json` (`requires_approval`, valid authorized decision); `review-ready-cross-repo.json` (synthetic golden expected projection/exit); `scripts/lib/fixtures/{implementation-contracts,implementation-receipts,spec-contracts,decision-frontiers,decision-integrity,domain-projections,experiment-contract}.json` positive cases; bootstrap `*-baseline.json` positive cases |
-| **Failing** | Evidence `malformed-missing-producer.json` (structural `missing_producer`), `forged-untrusted-producer.json` (context `untrusted_producer`), `mismatched-policy.json` (`policy_mismatch`), `changed-execution-input.json` (`changed_input`/input binding), `stale-subject.json` (`stale_subject`); `schema-parity.json` 10 structural dual-invalid cases (absent base, invalid timestamp/month/day, derived-from conditionals, unknown receipt/subject/identity fields); bundle parity 31 non-`valid` cases (missing/unknown fields, versions, paths, digests, timestamps, authorization, lineage, scope, media type); review `blocking-finding-approve.json`, `red-required-model-approve.json` (`required_predicate_failed`), `scope-violation.json`, `forged-untrusted-receipt.json`, `unauthorized-exception.json`, `semantic-reject-green.json` (all `deny`); `missing-ac-coverage.json` (`incomplete`); implementation/spec/decision/domain/experiment negative fixture cases |
-| **Stale** | Evidence `stale-subject.json` (`stale_subject`), `changed-execution-input.json` (changed input/stale binding), `schema-parity.json` regrade lineage context-not-match cases; review `stale-output.json` and `changed-required-subject.json` (`deny`, `stale_subject`); E3 `stale-output`/`changed-required-subject` cases; vertical journey test post-green edit (`pending` obligations `stale`, enforced gate `deny` `stale_subject`, old implementation receipt `stale-subject`); review-ready tests synthetic `subject_mismatch`/`policy_mismatch`/stale dependency invalidation; `controlled-language` surface hash mismatch is `surface_stale` in that instrument (separate family) |
+| **Passing** | `contracts/evidence/fixtures/valid-receipt.json` (structurally/contextually valid, gate pass); `regraded-same-execution.json` (compatible derived grading); `changed-execution-input.json` (valid receipt — passes structural and contextual `validateReceipt` with `ok: true` and no codes; compared with the valid original it is only regrade-incompatible with `execution_identity_changed`); `schema-parity.json` 5 valid structural cases (including `execution-with-null-derived-from`); bundle parity `valid`; review `healthy-diff.json` (`allow`), `optional-check-failing.json` (`allow` with `optional_predicate_fail` disclosure), `valid-reused-receipt.json` (`allow`); `authorized-exception.json` (`requires_approval`, valid authorized decision); `review-ready-cross-repo.json` (synthetic golden expected projection/exit); `scripts/lib/fixtures/{implementation-contracts,implementation-receipts,spec-contracts,decision-frontiers,decision-integrity,domain-projections,experiment-contract}.json` positive cases; bootstrap `*-baseline.json` positive cases |
+| **Failing** | Evidence `malformed-missing-producer.json` (structural `missing_producer`), `forged-untrusted-producer.json` (context `untrusted_producer`), `mismatched-policy.json` (`policy_mismatch`), `stale-subject.json` (`stale_subject`); `schema-parity.json` 10 structural dual-invalid cases (absent base, invalid timestamp/month/day, derived-from conditionals, unknown receipt/subject/identity fields); bundle parity 31 non-`valid` cases (missing/unknown fields, versions, paths, digests, timestamps, authorization, lineage, scope, media type); review `blocking-finding-approve.json`, `red-required-model-approve.json` (`required_predicate_failed`), `scope-violation.json`, `forged-untrusted-receipt.json`, `unauthorized-exception.json`, `semantic-reject-green.json` (all `deny`); `missing-ac-coverage.json` (`incomplete`); implementation/spec/decision/domain/experiment negative fixture cases |
+| **Stale** | Evidence `stale-subject.json` (`stale_subject`), `schema-parity.json` regrade lineage context-not-match cases; review `stale-output.json` and `changed-required-subject.json` (`deny`, `stale_subject`); E3 `stale-output`/`changed-required-subject` cases; vertical journey test post-green edit (`pending` obligations `stale`, enforced gate `deny` `stale_subject`, old implementation receipt `stale-subject`); review-ready tests synthetic `subject_mismatch`/`policy_mismatch`/stale dependency invalidation; `controlled-language` surface hash mismatch is `surface_stale` in that instrument (separate family) |
 | **Unknown** | Evidence `unknown-required-predicate.json` (unknown required predicate/gate incomplete, never pass); `schema-parity.json` `unknown-execution-identity-regrade` (`incompatible`, `eligible: false`, `unknown_execution_identity` with unknown fields); bundle parity `unknown-version`, `newer-version`, `absent-version`, `malformed-version`, `supported-versions-unknown`, `unknown-lineage-without-omission`; review optional/non-required missing outcomes disclosed; review-ready tests cover informational vs required manifest unknowns, `result_unknown`, `unknown_coverage`, partial current facts (`current_facts_absent`, missing expectations); eval runcheck treats missing telemetry/unfinished/empty runs as explicit unknown/explicit findings |
 | **Contradictory / conflicting** | Evidence `schema-parity.json` `duplicate-predicate-id` documented semantic boundary (schema valid / runtime `duplicate_predicate`); review `semantic-reject-green.json` (green receipts vs semantic `REJECT` deny), `forged-untrusted-receipt.json` (claim vs trust), `unauthorized-exception.json` (claim vs authority), `blocking-finding-approve.json` (approve vs blocking finding), `red-required-model-approve.json`; bundle parity `duplicate-receipt-id`, `conflicting-receipt-id`, `orphan-lineage-parent-missing-receipt`, `scope-paths-mismatch`; review-ready tests synthetic `conflict`/`conflicting_results`, bundle-wide `embedded_receipt_claim_mismatch`, duplicate/omitted/truncated artifacts; store-io tests tampered/missing/corrupt/truncated/conflicting/unsupported records; `assurance` tests no-green aggregation and explicit state findings |
 
