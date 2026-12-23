@@ -20,8 +20,10 @@ candidates and Peritia-only APSD #32 handoff; merged at `852ad36`) and
 `SPEC-0227`/`TASK-203`/`TASK-204` (ADR-0007 evolution proposal/migration
 inventory, DDD/interface/authority-effect/quality reconciliation and
 TASK-202 activation-gate evidence; merged at `ae77550`); `SPEC-0228`/`TASK-253`
-(first bounded strict-TypeScript migration pilot after ADR-0016) is groomed
-ready; capabilities `pipeline`, `evidence`, `evals`. Follow-up schema/strict-type,
+(first bounded strict-TypeScript migration pilot, extracting
+`scripts/lib/spec-contract.mjs` into pure `src/capabilities/spec/contract.ts`
+behind the unchanged 11-export wrapper with measured cost baseline) is
+delivered and merged at `e233091`; capabilities `pipeline`, `evidence`, `evals`. Follow-up schema/strict-type,
 #121 semantic projection/closure and StyleSeed slices require separate grooming
 and applicable human gates; APSD owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
@@ -145,7 +147,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226 and SPEC-0227 both delivered); `V2.32.0` is closed. The product
+plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227 and TypeScript pilot SPEC-0228 delivered); `V2.32.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
