@@ -3,9 +3,10 @@ id: TASK-263
 title: >-
   architecture: cross-family canonical and digest parity vectors with
   validation-layer evidence
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-24T14:45:00Z'
+updated_date: '2026-12-24T18:43:00Z'
 labels:
   - v2
   - architecture
@@ -43,7 +44,7 @@ V2.33.0 Tier 2 gap slice S5 (SPEC-0233) under ADR-0017: add frozen cross-family 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A groomed ready SPEC-0238 delivers the cross-family canonical/digest parity fixture/test, four-layer ownership analysis and evidence across five declared files with pinned vector/hash/determinism checks and no production/helper/schema/dependency/behavior/authority/paid-draw change.
+- [x] #1 A groomed ready SPEC-0238 delivers the cross-family canonical/digest parity fixture/test, four-layer ownership analysis and evidence across five declared files with pinned vector/hash/determinism checks and no production/helper/schema/dependency/behavior/authority/paid-draw change.
 <!-- AC:END -->
 
 ## Comments
@@ -54,6 +55,14 @@ created: 2026-12-24T17:37:17.839Z
 ---
 
 SPEC-0238 grooming approved after 4 spec-review rounds: S5 cross-family canonical/digest parity fixture+test over existing family helpers with exact framing/no-per-family-domain-tag, non-vacuous drift negative/input deep-compare, expanded owner inventory docs, four-layer ownership/non-extraction aligned ADR-0008; five declared files, no production/helper/schema/dependency/behavior/authority change.
+
+---
+
+created: 2026-12-24T18:43:42.174Z
+
+---
+
+SPEC-0238 merged on main at fffcf6d (base d5060a6; independent reviewer APPROVE no findings; pdlc review APPROVE verify passed). Delivered S5 cross-family canonical/digest parity fixture (16 cases SHA b46e7e9f...), model-free parity/drift/self-scan test, validation-layer ownership/framing analysis (explicit no per-family domain tag, ADR-0008 non-extraction boundary) and evidence across 5 files; no production/helper/schema/fixture/dependency/authority change; 973 lib/selftest green; TASK Done/AC checked.
 
 ---
 <!-- COMMENTS:END -->

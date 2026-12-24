@@ -12,7 +12,7 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 `bin/`, `src/` and the templates.
 
 Current state: the repository ships 18 skills and the delivered V2 slices
-through `V2.32.0` (closed 2026-12-22). `V2.33.0` is active on 2026-12-23 for
+through `V2.32.0` (closed 2026-12-22). `V2.33.0` is closed on 2026-12-24 (activated 2026-12-23) after
 **Contract, schema and semantic alignment**, and both Phase 1 read-only slices
 are delivered: `SPEC-0226`/`TASK-252` (refreshed contract/schema/typing
 inventory, tiered unadopted matrix, nine-classification semantic delta/glossary
@@ -37,7 +37,7 @@ delivered; `SPEC-0231`/`TASK-256` (pure read-only `#121` semantic projection ove
 assurance comparison, coverage matrix and single missing check-method-change
 regression under `#121`; 7-row coverage table, 1 new regression, 188 modules/600
 deps/0 violations; merged at `80c4ba6`) is delivered; capabilities
-`pipeline`, `evidence`, `evals`. `SPEC-0233`/`TASK-258` (read-only Tier 2 strict-TypeScript contract and parity audit under `#106`; 11 Tier 2 families + F3 runtime-only ReviewGateDecision audited, 3 satisfied/8 gap, S1–S9 bounded queue; merged at `35e9853`) is delivered; remaining bounded Tier 2 strict-TypeScript/parity slices follow the audit queue; APSD
+`pipeline`, `evidence`, `evals`. `SPEC-0233`/`TASK-258` (read-only Tier 2 strict-TypeScript contract and parity audit under `#106`; 11 Tier 2 families + F3 runtime-only ReviewGateDecision audited, 3 satisfied/8 gap, S1–S9 bounded queue; merged at `35e9853`) is delivered; all S1–S9 follow-up slices are delivered: `SPEC-0234`/TASK-259 DecisionFrontier strict-TS migration (`b089f9f`), `SPEC-0235`/TASK-260 DomainProjection + glossary helper (`5f38876`), `SPEC-0236`/TASK-261 DecisionContract/CorrectionProposal/replay (`147b05e`, checker path normalization `343d415`), `SPEC-0237`/TASK-262 SpecContract exported types + tdd-signature contract/evidence (`f3b1a97`), `SPEC-0238`/TASK-263 canonical/digest parity vectors + layer evidence (`fffcf6d`), `SPEC-0239`/TASK-264 frozen golden vectors for profile/store-query/assurance (`5660d0f`); #106 and #121 are closed, V2.33.0 is closed, generic check-harness is deferred to #135, live #105 native integration remains unverified, and APSD
 owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
 `TASK-249`; `SPEC-0224`, `TASK-250`; `SPEC-0225`, `TASK-251`; capabilities
@@ -160,8 +160,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228, Review/Implementation schema slices SPEC-0229/SPEC-0230, #121 semantic projection/closure SPEC-0231 delivered `SPEC-0233`/`TASK-258` (read-only Tier 2 strict-TypeScript contract and parity
-audit under `#106`) delivered); `V2.32.0` is closed. The product
+plan/apply/rollback. The latest horizon `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228, Review/Implementation schema slices SPEC-0229/SPEC-0230, #121 semantic projection/closure SPEC-0231, StyleSeed comparison SPEC-0232, Tier 2 audit SPEC-0233 and follow-up slices SPEC-0234–SPEC-0239 delivered) is closed on 2026-12-24; `V2.32.0` is closed; no successor horizon is active, #106/#121 are closed with #135 deferred and live #105 unverified. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.

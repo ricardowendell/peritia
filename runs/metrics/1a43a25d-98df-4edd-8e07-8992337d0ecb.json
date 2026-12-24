@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "1a43a25d-98df-4edd-8e07-8992337d0ecb",
+  "slug": "SPEC-0239-frozen-golden-parity-vectors-profile-store-query-assurance-projections",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T18:10:13.848Z",
+      "ended_at": "2026-12-24T18:10:19.181Z",
+      "duration_ms": 5333,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "2835c803149ecbbf1a76a50bd0cc58b5501eaa47f7f99af6d1021f036ae72120",
+        "head_sha": "843e64d58742346fab981aa47182860b04979910",
+        "policy_hash": "9f12146300e43647c7ed03848ef2ed90d1f67b3d8a8fca901e6f4c1c15e3291c"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-24T18:34:44.897Z",
+      "ended_at": "2026-12-24T18:34:45.133Z",
+      "duration_ms": 236,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "2835c803149ecbbf1a76a50bd0cc58b5501eaa47f7f99af6d1021f036ae72120",
+        "head_sha": "5660d0f164a8bd58e15a999494892a03194cc71b",
+        "policy_hash": "9f12146300e43647c7ed03848ef2ed90d1f67b3d8a8fca901e6f4c1c15e3291c"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T18:34:45.846Z",
+      "ended_at": "2026-12-24T18:34:50.934Z",
+      "duration_ms": 5088,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "2835c803149ecbbf1a76a50bd0cc58b5501eaa47f7f99af6d1021f036ae72120",
+        "head_sha": "5660d0f164a8bd58e15a999494892a03194cc71b",
+        "policy_hash": "9f12146300e43647c7ed03848ef2ed90d1f67b3d8a8fca901e6f4c1c15e3291c"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T18:34:50.942Z",
+      "ended_at": "2026-12-24T18:37:50.540Z",
+      "duration_ms": 179598,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "2835c803149ecbbf1a76a50bd0cc58b5501eaa47f7f99af6d1021f036ae72120",
+        "head_sha": "5660d0f164a8bd58e15a999494892a03194cc71b",
+        "policy_hash": "9f12146300e43647c7ed03848ef2ed90d1f67b3d8a8fca901e6f4c1c15e3291c"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T18:34:45.622Z",
+      "ended_at": "2026-12-24T18:37:51.070Z",
+      "duration_ms": 185448,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "2835c803149ecbbf1a76a50bd0cc58b5501eaa47f7f99af6d1021f036ae72120",
+        "head_sha": "5660d0f164a8bd58e15a999494892a03194cc71b",
+        "policy_hash": "9f12146300e43647c7ed03848ef2ed90d1f67b3d8a8fca901e6f4c1c15e3291c"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T18:37:53.246Z",
+      "ended_at": "2026-12-24T18:37:57.013Z",
+      "duration_ms": 3767,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "2835c803149ecbbf1a76a50bd0cc58b5501eaa47f7f99af6d1021f036ae72120",
+        "head_sha": "5660d0f164a8bd58e15a999494892a03194cc71b",
+        "policy_hash": "9f12146300e43647c7ed03848ef2ed90d1f67b3d8a8fca901e6f4c1c15e3291c"
+      }
+    }
+  ]
+}
