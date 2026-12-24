@@ -779,6 +779,59 @@ closed values the implementation, README, fixture and tests must share.
    spec-check holds and this spec carries updated Results and
    `status: implemented`.
 
+## Results
+
+Implementation of the ten declared files is present and verified model-free on
+macOS arm64 (Node `v24.22.3`, TypeScript `7.0.2`, `dependency-cruiser@18.9.1`,
+`@swc/core@1.16.31`), except for one baseline-test conflict reported below.
+Status remains `ready` because not every declared gate is green.
+
+- `node --test scripts/lib/evidence-semantic-projection.test.mjs` -> exit 0
+  (67 tests, 67 pass, 0 fail; 57 fixture cases plus constants/role/source/
+  golden/determinism/sanitization/malformed/regression tests).
+- `node --test src/capabilities/evidence/semantic-projection.test.ts` -> exit 0
+  (5 tests, 5 pass, 0 fail).
+- `node --test scripts/lib/evidence-contract-typed.test.mjs` -> exit 0 (12
+  tests, 12 pass, only README hash entry changed).
+- `node --test scripts/lib/evidence-review-ready.test.mjs` -> exit 0 (11/11).
+- `node --test scripts/lib/evidence-bundle.test.mjs` -> exit 0 (16/16).
+- `node --test scripts/lib/evidence-context.test.mjs` -> exit 0 (20/20).
+- `node --test scripts/lib/evidence-contract.test.mjs` -> exit 0 (13/13).
+- `node --test scripts/lib/evidence-vertical-journey.test.mjs` -> exit 0
+  (4/4).
+- `node --test scripts/lib/property-invariants.test.mjs` -> exit 0 (12/12;
+  existing #123 invariants unchanged).
+- `node --test scripts/lib/release-archive.test.mjs` -> exit 0 (16/16).
+- `node --test scripts/lib/review-schema-parity.test.mjs` -> exit 0 (7/7).
+- `node --test "src/**/*.test.ts"` -> exit 0 (20/20).
+- `npm run --silent typecheck` -> exit 0.
+- `npm run --silent lint:code` -> exit 0 (`85 findings across 60 files match 85
+  explicit baseline entries; 0 new, 0 stale`).
+- `npm run --silent boundaries` -> exit 0 (`188 modules, 600 dependencies
+  cruised, 0 violations`; D3/D8/D5 synced to measured counts).
+- `npm run --silent release:check` -> exit 0 (`consumer smoke ... checks 17;
+  isolated HOME unchanged; workspace cleaned`).
+- `node scripts/check-docs-assurance.mjs` -> exit 0 (7 documents, 2 SVG, 7
+  Mermaid blocks, 3 advisory external links, 0 errors/warnings).
+- `node scripts/check-catalog.mjs` -> exit 0 (20 checks, 4 profiles, 8
+  intentional differences, 0 errors/warnings).
+- `node scripts/check-evidence.mjs` -> exit 0 (6 documents, 0 errors/warnings).
+- `node scripts/validate-skills.mjs --root skills` -> exit 0 (18 SKILL.md, all
+  clear).
+- `git diff --check` -> exit 0.
+- `node --test scripts/lib/*.test.mjs` -> **exit 1**: one failing existing
+  baseline test, `scripts/lib/typescript-migration-rules.test.mjs`
+  ("legacy inventory, wrappers and dependency-cruiser exceptions match the
+  baseline files"), asserts `contracts/**/fixtures` file count 24 while the
+  Contract-mandated new fixture `contracts/evidence/fixtures/semantic-projection.json`
+  makes it 25. That test is not in this spec's declared `files:` and the
+  worker constraint forbids editing any other tracked file/existing test; editing
+  it would also fail spec-check and AC-5. `npm run --silent selftest` fails via
+  the same assertion (910 tests, 909 pass, 1 fail). This is a reported
+  spec/scope blocker, not bypassed; see
+  `docs/evals/evidence-semantic-projection.md`. Status stays `ready` until a
+  human/spec decision adds the baseline-count update to scope.
+
 ## Open Questions
 
 None.

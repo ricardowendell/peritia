@@ -1,0 +1,3585 @@
+{
+  "fixture": "semantic-projection",
+  "schema": "peritia/evidence-semantic-projection/1",
+  "contract_version": "1.0.0",
+  "synthetic": true,
+  "description": "Portable synthetic DetailedBundleFacts and expected deterministic semantic projection/closure cases for SPEC-0231 (no secrets, no absolute paths).",
+  "golden": {
+    "healthy_json_chars": 23572,
+    "healthy_json_bytes": 23576,
+    "healthy_json_sha256": "247fb32962c1d619004773ffe336305c0cedf27e09d400bc3090d2f25a6318a4",
+    "healthy_projection_object_sha256": "c550b917270fac41e9d2c8f645fef0abbadcb45f990e9467e062723f2316a36c"
+  },
+  "base_facts": {
+    "inspection": {
+      "schema": "peritia/evidence-bundle-result/1",
+      "contract_version": "1.0.0",
+      "verb": "inspect-bundle",
+      "outcome": "valid",
+      "exit_code": 0,
+      "query_only": true,
+      "authorization": "none — assessment data only; never approval or an enforced gate allow",
+      "enforce_eligible": false,
+      "bundle": {
+        "schema_version": "1.0.0",
+        "kind": "peritia-evidence-bundle",
+        "bundle_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "producer": {
+          "name": "peritia-evidence-bundle",
+          "version": "1.0.0"
+        },
+        "supported_versions": [
+          "1.0.0"
+        ],
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-semantic-001",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "canonical_json_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          "source_created_at": "2026-12-23T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "checker",
+              "version": "2.0.0"
+            }
+          ]
+        },
+        "subject": {
+          "base": "base-001",
+          "head": "head-002",
+          "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reviewed_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "spec": {
+          "id": "SPEC-0231",
+          "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "scope": [
+            "docs/evals/evidence-semantic-projection.md",
+            "src/capabilities/evidence/semantic-projection.ts"
+          ]
+        },
+        "digest_algorithm": "sha256",
+        "digest_domains": [
+          "exact-bytes",
+          "canonical-json"
+        ],
+        "scope": {
+          "kind": "single-run-evidence",
+          "run_id": "run-semantic-001",
+          "selection": "store-manifest-references-only",
+          "paths": [
+            "artifacts/packet.json",
+            "receipts/receipt-main-001.json",
+            "receipts/receipt-main-002.json",
+            "store-manifest.json"
+          ]
+        },
+        "lineage": {
+          "status": "complete",
+          "parents": [],
+          "omissions": []
+        },
+        "omissions": [
+          {
+            "code": "raw-logs-excluded",
+            "detail": "Raw logs are excluded by default; no inclusion flag is exposed in this slice.",
+            "scope": "bundle"
+          },
+          {
+            "code": "secrets-credentials-excluded",
+            "detail": "Secrets and credentials are excluded by default; redaction/leak checks are best-effort, not a guarantee or DLP claim.",
+            "scope": "bundle"
+          },
+          {
+            "code": "source-contents-excluded",
+            "detail": "Source-file contents are excluded by default; only allowlisted evidence records are copied.",
+            "scope": "bundle"
+          },
+          {
+            "code": "transcripts-excluded",
+            "detail": "Transcript contents are excluded by default; no inclusion flag is exposed in this slice.",
+            "scope": "bundle"
+          },
+          {
+            "code": "unlisted-store-files-excluded",
+            "detail": "Only store-manifest-referenced packet/receipt artifacts and the source store manifest are exported; other store files are omitted.",
+            "scope": "source-store"
+          }
+        ],
+        "unknowns": [
+          {
+            "code": "execution-identity-unknown",
+            "detail": "receipt receipt-main-001 keeps explicit unknown execution identity fields: environment, fixtures_skills, isolation, model, prompt_context",
+            "ref": "receipt-main-001"
+          }
+        ],
+        "assessment_vs_enforced": {
+          "mode": "assessment",
+          "enforced": false,
+          "authorization": "none — assessment data only; never approval or an enforced gate allow"
+        }
+      },
+      "artifacts": [],
+      "integrity": "valid",
+      "recorded_provenance": {
+        "status": "recorded",
+        "level": "declared",
+        "authorization": "none — assessment data only; never approval or an enforced gate allow",
+        "original_provenance": {
+          "source_kind": "peritia-project-local-evidence-store",
+          "store_layout_version": "1.0.0",
+          "run_id": "run-semantic-001",
+          "source_manifest": {
+            "path": "store-manifest.json",
+            "exact_bytes_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "canonical_json_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          },
+          "source_created_at": "2026-12-23T00:00:00.000Z",
+          "original_producers": [
+            {
+              "name": "checker",
+              "version": "2.0.0"
+            }
+          ]
+        }
+      },
+      "applicability": {
+        "status": "current",
+        "current_supplied": true,
+        "supplied_fields": [
+          "bindings",
+          "inputs",
+          "obligations",
+          "policy_digest",
+          "required_checks",
+          "spec",
+          "subject",
+          "trusted_producers"
+        ],
+        "states": {
+          "subject": "match",
+          "policy": "match",
+          "spec": "match",
+          "inputs": "match",
+          "tool_version": "match"
+        }
+      },
+      "authorization_status": "none — assessment data only; never approval or an enforced gate allow",
+      "findings": [],
+      "error": null
+    },
+    "manifest": {
+      "schema_version": "1.0.0",
+      "kind": "peritia-evidence-bundle",
+      "bundle_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "created_at": "2026-12-23T00:00:00.000Z",
+      "producer": {
+        "name": "peritia-evidence-bundle",
+        "version": "1.0.0"
+      },
+      "supported_versions": [
+        "1.0.0"
+      ],
+      "original_provenance": {
+        "source_kind": "peritia-project-local-evidence-store",
+        "store_layout_version": "1.0.0",
+        "run_id": "run-semantic-001",
+        "source_manifest": {
+          "path": "store-manifest.json",
+          "exact_bytes_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "canonical_json_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "source_created_at": "2026-12-23T00:00:00.000Z",
+        "original_producers": [
+          {
+            "name": "checker",
+            "version": "2.0.0"
+          }
+        ]
+      },
+      "subject": {
+        "base": "base-001",
+        "head": "head-002",
+        "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "reviewed_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "spec": {
+        "id": "SPEC-0231",
+        "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "scope": [
+          "docs/evals/evidence-semantic-projection.md",
+          "src/capabilities/evidence/semantic-projection.ts"
+        ]
+      },
+      "digest_algorithm": "sha256",
+      "digest_domains": [
+        "exact-bytes",
+        "canonical-json"
+      ],
+      "scope": {
+        "kind": "single-run-evidence",
+        "run_id": "run-semantic-001",
+        "selection": "store-manifest-references-only",
+        "paths": [
+          "artifacts/packet.json",
+          "receipts/receipt-main-001.json",
+          "receipts/receipt-main-002.json",
+          "store-manifest.json"
+        ]
+      },
+      "artifacts": [],
+      "lineage": {
+        "status": "complete",
+        "parents": [],
+        "omissions": []
+      },
+      "omissions": [
+        {
+          "code": "raw-logs-excluded",
+          "detail": "Raw logs are excluded by default; no inclusion flag is exposed in this slice.",
+          "scope": "bundle"
+        },
+        {
+          "code": "secrets-credentials-excluded",
+          "detail": "Secrets and credentials are excluded by default; redaction/leak checks are best-effort, not a guarantee or DLP claim.",
+          "scope": "bundle"
+        },
+        {
+          "code": "source-contents-excluded",
+          "detail": "Source-file contents are excluded by default; only allowlisted evidence records are copied.",
+          "scope": "bundle"
+        },
+        {
+          "code": "transcripts-excluded",
+          "detail": "Transcript contents are excluded by default; no inclusion flag is exposed in this slice.",
+          "scope": "bundle"
+        },
+        {
+          "code": "unlisted-store-files-excluded",
+          "detail": "Only store-manifest-referenced packet/receipt artifacts and the source store manifest are exported; other store files are omitted.",
+          "scope": "source-store"
+        }
+      ],
+      "unknowns": [
+        {
+          "code": "execution-identity-unknown",
+          "detail": "receipt receipt-main-001 keeps explicit unknown execution identity fields: environment, fixtures_skills, isolation, model, prompt_context",
+          "ref": "receipt-main-001"
+        }
+      ],
+      "assessment_vs_enforced": {
+        "mode": "assessment",
+        "enforced": false,
+        "authorization": "none — assessment data only; never approval or an enforced gate allow"
+      },
+      "authorization": "none — assessment data only; never approval or an enforced gate allow"
+    },
+    "packet": {
+      "artifact_path": "artifacts/packet.json",
+      "valid": true,
+      "schema_version": "1.0.0",
+      "id": "packet-semantic-001",
+      "created_at": "2026-12-23T00:00:00.000Z",
+      "subject": {
+        "base": "base-001",
+        "head": "head-002",
+        "working_tree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "reviewed_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "spec": {
+        "id": "SPEC-0231",
+        "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "scope": [
+          "docs/evals/evidence-semantic-projection.md",
+          "src/capabilities/evidence/semantic-projection.ts"
+        ]
+      },
+      "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "criteria": [
+        {
+          "id": "AC-1",
+          "text_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+        },
+        {
+          "id": "AC-2",
+          "text_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+        }
+      ],
+      "checks": [
+        {
+          "id": "lint",
+          "required": true,
+          "approval": null,
+          "accepted_bases": [
+            "execution"
+          ]
+        },
+        {
+          "id": "unit-tests",
+          "required": true,
+          "approval": null,
+          "accepted_bases": [
+            "execution"
+          ]
+        }
+      ],
+      "receipt_claims": []
+    },
+    "receipts": [
+      {
+        "id": "receipt-main-001",
+        "bundle_path": "receipts/receipt-main-001.json",
+        "source_ref": "receipts/receipt-main-001.json",
+        "size": 1200,
+        "exact_bytes_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "canonical_json_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "provenance": {
+          "source": "peritia-project-local-evidence-store",
+          "run_id": "run-semantic-001",
+          "source_ref": "receipts/receipt-main-001.json"
+        },
+        "status": "valid",
+        "validation_errors": [],
+        "schema_version": "1.0.0",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "producer": {
+          "name": "checker",
+          "version": "2.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "base-001",
+          "tree": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "evidence_basis": "execution",
+        "inputs": [
+          {
+            "ref": "src/capabilities/evidence/semantic-projection.ts",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          {
+            "ref": "config/semantic-projection.json",
+            "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "ref": "tests/semantic-projection.test.ts",
+            "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+          },
+          {
+            "ref": "tools/checker/bin",
+            "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+          },
+          {
+            "ref": "policies/evidence.json",
+            "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+          },
+          {
+            "ref": "subject/diff.json",
+            "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+          },
+          {
+            "ref": "specs/SPEC-0231.md",
+            "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          {
+            "ref": "declared/upstream-manifest.json",
+            "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        ],
+        "results": [
+          {
+            "id": "lint",
+            "result": "pass"
+          },
+          {
+            "id": "unit-tests",
+            "result": "pass"
+          }
+        ],
+        "lineage": {
+          "ok": true,
+          "detail": "lineage complete"
+        }
+      },
+      {
+        "id": "receipt-main-002",
+        "bundle_path": "receipts/receipt-main-002.json",
+        "source_ref": "receipts/receipt-main-002.json",
+        "size": 900,
+        "exact_bytes_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "canonical_json_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "provenance": {
+          "source": "peritia-project-local-evidence-store",
+          "run_id": "run-semantic-001",
+          "source_ref": "receipts/receipt-main-002.json"
+        },
+        "status": "valid",
+        "validation_errors": [],
+        "schema_version": "1.0.0",
+        "created_at": "2026-12-23T00:00:00.000Z",
+        "producer": {
+          "name": "checker",
+          "version": "2.0.0"
+        },
+        "subject": {
+          "repo": "ricardowendell/peritia",
+          "base": "base-001",
+          "tree": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "evidence_basis": "execution",
+        "inputs": [
+          {
+            "ref": "src/capabilities/evidence/semantic-projection.ts",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        ],
+        "results": [
+          {
+            "id": "typecheck",
+            "result": "pass"
+          }
+        ],
+        "lineage": {
+          "ok": true,
+          "detail": "lineage complete"
+        }
+      }
+    ],
+    "current": {
+      "supplied": true,
+      "supplied_fields": [
+        "bindings",
+        "inputs",
+        "obligations",
+        "policy_digest",
+        "required_checks",
+        "spec",
+        "subject",
+        "trusted_producers"
+      ],
+      "subject": {
+        "base": "base-001",
+        "head": "head-002",
+        "workingTreeDigest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "reviewedSubjectDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "spec": {
+        "id": "SPEC-0231",
+        "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "scope": [
+          "docs/evals/evidence-semantic-projection.md",
+          "src/capabilities/evidence/semantic-projection.ts"
+        ]
+      },
+      "trusted_producers": [
+        "checker@2.0.0"
+      ],
+      "required_checks": [
+        "lint",
+        "unit-tests"
+      ],
+      "authorized_exceptions": [],
+      "obligations": [
+        {
+          "id": "OB-1",
+          "kind": "OB",
+          "statement": "Ship semantic projection",
+          "task": "TASK-256",
+          "spec": "SPEC-0231"
+        },
+        {
+          "id": "OB-2",
+          "kind": "OB",
+          "statement": "Keep closure conservative",
+          "task": "TASK-256",
+          "spec": "SPEC-0231"
+        }
+      ],
+      "bindings": [
+        {
+          "obligation": "OB-1",
+          "predicate": "lint",
+          "confirmed": true,
+          "confirmedBy": "caller",
+          "scope": [
+            "src/capabilities/evidence/semantic-projection.ts"
+          ]
+        },
+        {
+          "obligation": "OB-2",
+          "predicate": "unit-tests",
+          "confirmed": true,
+          "confirmedBy": "caller",
+          "scope": null
+        }
+      ],
+      "inputs": [
+        {
+          "ref": "src/capabilities/evidence/semantic-projection.ts",
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "ref": "config/semantic-projection.json",
+          "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "ref": "tests/semantic-projection.test.ts",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "ref": "tools/checker/bin",
+          "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "ref": "policies/evidence.json",
+          "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "ref": "subject/diff.json",
+          "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+        },
+        {
+          "ref": "specs/SPEC-0231.md",
+          "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+        },
+        {
+          "ref": "declared/upstream-manifest.json",
+          "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+        }
+      ],
+      "now": "2026-12-23T00:00:00.000Z",
+      "recorded_inputs": [
+        {
+          "ref": "src/capabilities/evidence/semantic-projection.ts",
+          "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "ref": "config/semantic-projection.json",
+          "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "ref": "tests/semantic-projection.test.ts",
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "ref": "tools/checker/bin",
+          "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "ref": "policies/evidence.json",
+          "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "ref": "subject/diff.json",
+          "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+        },
+        {
+          "ref": "specs/SPEC-0231.md",
+          "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+        },
+        {
+          "ref": "declared/upstream-manifest.json",
+          "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+        }
+      ],
+      "input_comparison": [
+        {
+          "ref": "src/capabilities/evidence/semantic-projection.ts",
+          "recorded_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "current_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state": "match"
+        },
+        {
+          "ref": "config/semantic-projection.json",
+          "recorded_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "current_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "state": "match"
+        },
+        {
+          "ref": "tests/semantic-projection.test.ts",
+          "recorded_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "current_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "state": "match"
+        },
+        {
+          "ref": "tools/checker/bin",
+          "recorded_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "current_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "state": "match"
+        },
+        {
+          "ref": "policies/evidence.json",
+          "recorded_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "current_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "state": "match"
+        },
+        {
+          "ref": "subject/diff.json",
+          "recorded_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "current_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "state": "match"
+        },
+        {
+          "ref": "specs/SPEC-0231.md",
+          "recorded_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+          "current_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+          "state": "match"
+        },
+        {
+          "ref": "declared/upstream-manifest.json",
+          "recorded_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+          "current_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+          "state": "match"
+        }
+      ],
+      "recorded_producers": [
+        "checker@2.0.0"
+      ],
+      "receipt_producers": [
+        "checker@2.0.0"
+      ],
+      "manifest_producers": [
+        "checker@2.0.0"
+      ],
+      "untrusted_producers": [],
+      "tool_manifest_mismatch": false,
+      "dependency_coverage": "complete",
+      "applicability": {
+        "status": "current",
+        "current_supplied": true,
+        "supplied_fields": [
+          "bindings",
+          "inputs",
+          "obligations",
+          "policy_digest",
+          "required_checks",
+          "spec",
+          "subject",
+          "trusted_producers"
+        ],
+        "states": {
+          "subject": "match",
+          "policy": "match",
+          "spec": "match",
+          "inputs": "match",
+          "tool_version": "match"
+        }
+      }
+    },
+    "findings": [],
+    "claim_comparisons": [],
+    "claim_findings": []
+  },
+  "base_options": {
+    "dependency_scope": "complete",
+    "dependencies": [
+      {
+        "id": "dep-source",
+        "kind": "source",
+        "ref": "src/capabilities/evidence/semantic-projection.ts",
+        "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "id": "dep-config",
+        "kind": "config",
+        "ref": "config/semantic-projection.json",
+        "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      {
+        "id": "dep-test",
+        "kind": "test",
+        "ref": "tests/semantic-projection.test.ts",
+        "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      {
+        "id": "dep-tool",
+        "kind": "tool",
+        "ref": "tools/checker/bin",
+        "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      {
+        "id": "dep-policy",
+        "kind": "policy",
+        "ref": "policies/evidence.json",
+        "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      {
+        "id": "dep-subject",
+        "kind": "subject",
+        "ref": "subject/diff.json",
+        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      {
+        "id": "dep-spec",
+        "kind": "spec",
+        "ref": "specs/SPEC-0231.md",
+        "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+      },
+      {
+        "id": "dep-declared-dependency",
+        "kind": "declared_dependency",
+        "ref": "declared/upstream-manifest.json",
+        "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+      }
+    ],
+    "support": {
+      "lint": "deterministic",
+      "unit-tests": "deterministic",
+      "typecheck": "deterministic"
+    }
+  },
+  "cases": [
+    {
+      "id": "healthy-complete",
+      "description": "All known dependency kinds declared one-to-one over observed inputs with default five manifest omissions and informational unknown stays complete/preserved and not rerun-required.",
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": false
+        },
+        "closure_reason_codes": [],
+        "obligations_count": 2,
+        "criteria_count": 2,
+        "observations_count": 8,
+        "predicate_results_count": 3,
+        "receipts_count": 2,
+        "findings_count": 0,
+        "unknowns_count": 1,
+        "omissions_count": 5,
+        "claim_comparisons_count": 0,
+        "conflicts_count": 0,
+        "dependencies_count": 12,
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "source": "caller-supplied",
+            "disposition": "recorded-pass",
+            "result": "pass",
+            "support_kind": "deterministic",
+            "semantic_only": false,
+            "reason_codes": []
+          },
+          {
+            "id": "OB-2",
+            "source": "caller-supplied",
+            "disposition": "recorded-pass",
+            "result": "pass",
+            "support_kind": "deterministic",
+            "semantic_only": false,
+            "reason_codes": []
+          }
+        ],
+        "unknowns_include": [
+          {
+            "code": "execution-identity-unknown",
+            "ref": "receipt-main-001",
+            "source": "manifest",
+            "classification": "informational"
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "outcome": "pass",
+            "state": "observed",
+            "support_kind": "deterministic",
+            "semantic_only": false
+          }
+        ],
+        "receipts_include": [
+          {
+            "id": "receipt:receipt-main-001",
+            "structural_validity": "valid",
+            "provenance_trust": "trusted",
+            "gate_assessment": "not_projected",
+            "evidence_eligibility": "not_supplied",
+            "consumer_authorization": "none",
+            "enforce_eligible": false,
+            "reason_codes": []
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "subject:reviewed",
+            "kind": "subject",
+            "state": "match",
+            "source": "fixed",
+            "reason_codes": []
+          },
+          {
+            "id": "tool:checker@2.0.0",
+            "kind": "tool",
+            "state": "match",
+            "source": "fixed",
+            "reason_codes": []
+          },
+          {
+            "id": "dep-source",
+            "kind": "source",
+            "state": "match",
+            "source": "declared",
+            "reason_codes": []
+          },
+          {
+            "id": "dep-declared-dependency",
+            "kind": "declared_dependency",
+            "state": "match",
+            "source": "declared",
+            "reason_codes": []
+          }
+        ],
+        "source": {
+          "bundle_present": true,
+          "bundle_id": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "subject_state": "match",
+          "policy_state": "match",
+          "spec_state": "match",
+          "applicability_status": "current",
+          "current_supplied": true
+        },
+        "json_sha256": "247fb32962c1d619004773ffe336305c0cedf27e09d400bc3090d2f25a6318a4",
+        "json_bytes": 23576,
+        "json_chars": 23572
+      }
+    },
+    {
+      "id": "default-options-unknown-scope",
+      "description": "Omitted options default to dependency_scope unknown and no declarations; closure stays unknown and conservative.",
+      "omit_options": true,
+      "expected": {
+        "closure": {
+          "scope": "unknown",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_kind_unknown",
+          "dependency_scope_unknown"
+        ],
+        "conflicts_count": 0,
+        "dependencies_count": 12,
+        "observations_count": 8,
+        "observations_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "kind": "unknown",
+            "reason_codes": [
+              "dependency_kind_unknown"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "kind": "unknown",
+            "state": "match",
+            "source": "observed",
+            "reason_codes": [
+              "dependency_kind_unknown"
+            ]
+          }
+        ],
+        "json_sha256": "0cb12e65e11cb0892251b2ab135a01b85dff48fa644f0a7a894b0e7583dfe9e0",
+        "json_bytes": 24667,
+        "json_chars": 24663
+      }
+    },
+    {
+      "id": "partial-scope",
+      "description": "Explicit partial dependency scope yields partial/not_preserved with dependency_scope_partial.",
+      "options_patches": [
+        {
+          "path": "dependency_scope",
+          "value": "partial"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "partial",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_scope_partial"
+        ],
+        "conflicts_count": 0,
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass"
+          }
+        ],
+        "json_sha256": "bee10386ccb2b67738a7d5705d4fe923381e59c15e90465b80e4c2f96ead8897",
+        "json_bytes": 23615,
+        "json_chars": 23611
+      }
+    },
+    {
+      "id": "unknown-scope-with-declarations",
+      "description": "Explicit unknown scope stays unknown even when every declaration matches.",
+      "options_patches": [
+        {
+          "path": "dependency_scope",
+          "value": "unknown"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "unknown",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_scope_unknown"
+        ],
+        "dependencies_include": [
+          {
+            "id": "dep-source",
+            "state": "match",
+            "reason_codes": []
+          }
+        ],
+        "json_sha256": "74f4a33ec06b6f2f769681c26159639356c7ef2c45bcd8ebbb9ae52367526880",
+        "json_bytes": 23609,
+        "json_chars": 23605
+      }
+    },
+    {
+      "id": "required-unknown-blocks",
+      "description": "A manifest unknown referencing a required obligation predicate blocks closure with required_unknown.",
+      "facts_patches": [
+        {
+          "path": "manifest.unknowns",
+          "op": "push",
+          "value": {
+            "code": "required-predicate-unknown",
+            "detail": "required predicate lint unknown",
+            "ref": "lint"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "required_unknown"
+        ],
+        "closure_reason_exclude": [
+          "bundle_findings",
+          "confidence"
+        ],
+        "unknowns_count": 2,
+        "unknowns_include": [
+          {
+            "code": "required-predicate-unknown",
+            "ref": "lint",
+            "classification": "required"
+          }
+        ],
+        "json_sha256": "98b4ec17aa6a6161b6eb3b01ab1610b4a2f15a106d34e018ee50bf9800c6ace1",
+        "json_bytes": 23800,
+        "json_chars": 23796
+      }
+    },
+    {
+      "id": "stale-subject",
+      "description": "Mismatched current subject state marks the fixed subject node stale and blocks closure.",
+      "facts_patches": [
+        {
+          "path": "current.applicability.states.subject",
+          "value": "mismatch"
+        },
+        {
+          "path": "current.subject.reviewedSubjectDigest",
+          "value": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "subject_mismatch"
+        ],
+        "closure_reason_exclude": [
+          "subject_missing"
+        ],
+        "dependencies_include": [
+          {
+            "id": "subject:reviewed",
+            "state": "mismatch",
+            "reason_codes": [
+              "subject_mismatch"
+            ],
+            "current_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "stale",
+            "reason_codes": [
+              "subject_mismatch"
+            ]
+          }
+        ],
+        "source": {
+          "subject_state": "mismatch"
+        },
+        "json_sha256": "88950e071e9c547ba52f7312b10603248519bd56bfbe63aea9dbb414f972d203",
+        "json_bytes": 23713,
+        "json_chars": 23709
+      }
+    },
+    {
+      "id": "policy-mismatch",
+      "description": "Mismatched policy state marks policy:reviewed mismatch and blocks closure.",
+      "facts_patches": [
+        {
+          "path": "current.applicability.states.policy",
+          "value": "mismatch"
+        },
+        {
+          "path": "current.policy_digest",
+          "value": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "policy_mismatch"
+        ],
+        "dependencies_include": [
+          {
+            "id": "policy:reviewed",
+            "state": "mismatch",
+            "reason_codes": [
+              "policy_mismatch"
+            ],
+            "current_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "stale",
+            "reason_codes": [
+              "policy_mismatch"
+            ]
+          }
+        ],
+        "json_sha256": "9a94e8890b79dab29f11c21d009f403f01138315d1bd6c4bfa3c3b236b5dea9b",
+        "json_bytes": 23709,
+        "json_chars": 23705
+      }
+    },
+    {
+      "id": "input-mismatch",
+      "description": "Mismatched observed input digest produces input_mismatch without a declaration digest mismatch.",
+      "facts_patches": [
+        {
+          "path": "current.inputs.0.digest",
+          "value": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "current.input_comparison.0.current_digest",
+          "value": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "current.input_comparison.0.state",
+          "value": "mismatch"
+        },
+        {
+          "path": "current.applicability.states.inputs",
+          "value": "mismatch"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "input_mismatch"
+        ],
+        "closure_reason_exclude": [
+          "dependency_digest_mismatch"
+        ],
+        "observations_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "state": "mismatch",
+            "reason_codes": [
+              "input_mismatch"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "dep-source",
+            "state": "mismatch",
+            "reason_codes": [
+              "input_mismatch"
+            ]
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "stale",
+            "reason_codes": [
+              "inputs_mismatch"
+            ]
+          }
+        ],
+        "json_sha256": "54028abeffbbb2753d94c15095a43e7a9991f6799526cf827118f0cff338b7f1",
+        "json_bytes": 23739,
+        "json_chars": 23735
+      }
+    },
+    {
+      "id": "input-missing",
+      "description": "Missing current input keeps recorded comparison and blocks closure with input_missing.",
+      "facts_patches": [
+        {
+          "path": "current.inputs",
+          "op": "remove-where",
+          "key": "ref",
+          "value": "tests/semantic-projection.test.ts"
+        },
+        {
+          "path": "current.input_comparison.2.current_digest",
+          "value": null
+        },
+        {
+          "path": "current.input_comparison.2.state",
+          "value": "missing"
+        },
+        {
+          "path": "current.applicability.states.inputs",
+          "value": "mismatch"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "input_missing"
+        ],
+        "observations_include": [
+          {
+            "id": "input:tests/semantic-projection.test.ts",
+            "state": "missing",
+            "source": "recorded",
+            "reason_codes": [
+              "input_missing"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "dep-test",
+            "state": "missing",
+            "reason_codes": [
+              "input_missing"
+            ]
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "stale",
+            "reason_codes": [
+              "inputs_mismatch"
+            ]
+          }
+        ],
+        "json_sha256": "4ad1a9f7ab692e26d8d50c37b3ea0da51b2467b696b71ed66e48e64070ae3265",
+        "json_bytes": 23596,
+        "json_chars": 23592
+      }
+    },
+    {
+      "id": "input-unrelated",
+      "description": "Extra current-only unrelated input is unknown-kind observed and blocks closure with input_unrelated.",
+      "facts_patches": [
+        {
+          "path": "current.inputs",
+          "op": "push",
+          "value": {
+            "ref": "src/unrelated-extra.ts",
+            "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        },
+        {
+          "path": "current.input_comparison",
+          "op": "push",
+          "value": {
+            "ref": "src/unrelated-extra.ts",
+            "recorded_digest": null,
+            "current_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+            "state": "unrelated"
+          }
+        },
+        {
+          "path": "current.applicability.states.inputs",
+          "value": "mismatch"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "input_unrelated",
+          "dependency_kind_unknown"
+        ],
+        "observations_include": [
+          {
+            "id": "input:src/unrelated-extra.ts",
+            "kind": "unknown",
+            "state": "unrelated",
+            "source": "current_only",
+            "recorded_in": [],
+            "reason_codes": [
+              "dependency_kind_unknown",
+              "input_unrelated"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "input:src/unrelated-extra.ts",
+            "kind": "unknown",
+            "state": "unrelated",
+            "source": "observed",
+            "reason_codes": [
+              "dependency_kind_unknown",
+              "input_unrelated"
+            ]
+          }
+        ],
+        "json_sha256": "7de8ee92677964aaccaacf07153b3ad91f81d1ec8d9b4bc978f5ce36041572e7",
+        "json_bytes": 24566,
+        "json_chars": 24562
+      }
+    },
+    {
+      "id": "declaration-digest-mismatch",
+      "description": "Declaration digest different from recorded digest overrides the dependency node to mismatch with dependency_digest_mismatch.",
+      "options_patches": [
+        {
+          "path": "dependencies.0.digest",
+          "value": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_digest_mismatch"
+        ],
+        "observations_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "kind": "source",
+            "state": "match",
+            "reason_codes": []
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "dep-source",
+            "kind": "source",
+            "state": "mismatch",
+            "reason_codes": [
+              "dependency_digest_mismatch"
+            ]
+          }
+        ],
+        "json_sha256": "8838dcda157bf5f7ad81100accaf9d45b6f1e83b5a01d36b88abd6e927dbb616",
+        "json_bytes": 23669,
+        "json_chars": 23665
+      }
+    },
+    {
+      "id": "declaration-digest-null-recorded",
+      "description": "Declaration digest with null recorded digest overrides the node to missing with dependency_declared_unmatched.",
+      "facts_patches": [
+        {
+          "path": "current.input_comparison.0.recorded_digest",
+          "value": null
+        },
+        {
+          "path": "current.input_comparison.0.state",
+          "value": "unrelated"
+        },
+        {
+          "path": "current.applicability.states.inputs",
+          "value": "mismatch"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_declared_unmatched",
+          "input_unrelated"
+        ],
+        "observations_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "kind": "source",
+            "state": "unrelated",
+            "source": "current_only",
+            "reason_codes": [
+              "input_unrelated"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "dep-source",
+            "state": "missing",
+            "reason_codes": [
+              "dependency_declared_unmatched",
+              "input_unrelated"
+            ]
+          }
+        ],
+        "json_sha256": "532f084f0f1bbbd41a3c9cbe52be2746aa6233fab58efe69724c2f3d2cb6fdae",
+        "json_bytes": 23690,
+        "json_chars": 23686
+      }
+    },
+    {
+      "id": "declaration-unmatched",
+      "description": "Declaration not matching any observed input emits an unmatched missing node.",
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "dep-unmatched",
+            "kind": "source",
+            "ref": "src/missing.ts",
+            "digest": null
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_declared_unmatched"
+        ],
+        "conflicts_count": 0,
+        "dependencies_count": 13,
+        "dependencies_include": [
+          {
+            "id": "dep-unmatched",
+            "kind": "source",
+            "state": "missing",
+            "recorded_digest": null,
+            "current_digest": null,
+            "source": "declared",
+            "reason_codes": [
+              "dependency_declared_unmatched"
+            ]
+          }
+        ],
+        "json_sha256": "8bcd47df1cfa4d845445ab793fa26cdabd31e501b143e4e85a332b4b1ef70436",
+        "json_bytes": 23896,
+        "json_chars": 23892
+      }
+    },
+    {
+      "id": "declaration-ref-null-multiple",
+      "description": "Multiple ref:null declarations stay distinct unmatched declarations without a duplicate-ref conflict.",
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "dep-null-a",
+            "kind": "declared_dependency",
+            "ref": null,
+            "digest": null
+          }
+        },
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "dep-null-b",
+            "kind": "config",
+            "ref": null,
+            "digest": null
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_declared_unmatched"
+        ],
+        "conflicts_count": 0,
+        "conflicts_absent_ids": [
+          "input:null"
+        ],
+        "dependencies_count": 14,
+        "dependencies_include": [
+          {
+            "id": "dep-null-a",
+            "state": "missing",
+            "source": "declared",
+            "reason_codes": [
+              "dependency_declared_unmatched"
+            ]
+          },
+          {
+            "id": "dep-null-b",
+            "state": "missing",
+            "source": "declared",
+            "reason_codes": [
+              "dependency_declared_unmatched"
+            ]
+          }
+        ],
+        "json_sha256": "80d91b119c4a1c14ae854ec0b0d7061cceed368d6e43a727fd6eabe19ef14ead",
+        "json_bytes": 24178,
+        "json_chars": 24174
+      }
+    },
+    {
+      "id": "declaration-duplicate-id",
+      "description": "Duplicate declaration id emits a dependency_duplicate_id conflict and keeps every declaration node.",
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "dep-source",
+            "kind": "source",
+            "ref": null,
+            "digest": null
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_duplicate_id",
+          "dependency_declared_unmatched"
+        ],
+        "conflicts_count": 1,
+        "conflicts_include": [
+          {
+            "kind": "dependency",
+            "id": "dep-source",
+            "ref": "dep-source",
+            "reason_codes": [
+              "dependency_duplicate_id"
+            ]
+          }
+        ],
+        "dependencies_count": 13,
+        "dependencies_include": [
+          {
+            "id": "dep-source",
+            "kind": "source",
+            "state": "match",
+            "source": "declared"
+          },
+          {
+            "id": "dep-source",
+            "kind": "source",
+            "state": "missing",
+            "source": "declared",
+            "reason_codes": [
+              "dependency_declared_unmatched"
+            ]
+          }
+        ],
+        "json_sha256": "aba3354c66a707657fac829bb63f67a3d4510f37d5160b896efccf70ea27a228",
+        "json_bytes": 24088,
+        "json_chars": 24084
+      }
+    },
+    {
+      "id": "declaration-duplicate-ref",
+      "description": "Two valid declarations binding one observed ref emit a duplicate-ref conflict and unknown-kind observation.",
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "dep-source-extra",
+            "kind": "config",
+            "ref": "src/capabilities/evidence/semantic-projection.ts",
+            "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_duplicate_id",
+          "dependency_kind_unknown"
+        ],
+        "conflicts_count": 1,
+        "conflicts_include": [
+          {
+            "kind": "dependency",
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "ref": "input:src/capabilities/evidence/semantic-projection.ts",
+            "reason_codes": [
+              "dependency_duplicate_id"
+            ]
+          }
+        ],
+        "observations_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "kind": "unknown",
+            "reason_codes": [
+              "dependency_duplicate_id",
+              "dependency_kind_unknown"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "kind": "unknown",
+            "state": "match",
+            "source": "observed",
+            "reason_codes": [
+              "dependency_kind_unknown"
+            ]
+          },
+          {
+            "id": "dep-source",
+            "kind": "source",
+            "state": "match",
+            "source": "declared"
+          },
+          {
+            "id": "dep-source-extra",
+            "kind": "config",
+            "state": "match",
+            "source": "declared"
+          }
+        ],
+        "dependencies_count": 14,
+        "json_sha256": "3d8944397a1a48eecc051ce07ae5338199ef5221f9db0ec33835c45aa17c095d",
+        "json_bytes": 24785,
+        "json_chars": 24781
+      }
+    },
+    {
+      "id": "declaration-fixed-id",
+      "description": "Declaration bound to a fixed node id emits no node and a dependency conflict instead of replacing the fixed node.",
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "dep-fixed",
+            "kind": "subject",
+            "ref": "subject:reviewed",
+            "digest": null
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_declared_unmatched",
+          "dependency_duplicate_id"
+        ],
+        "conflicts_count": 1,
+        "dependencies_count": 12,
+        "conflicts_include": [
+          {
+            "kind": "dependency",
+            "id": "dep-fixed",
+            "ref": "dep-fixed",
+            "reason_codes": [
+              "dependency_declared_unmatched",
+              "dependency_duplicate_id"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "subject:reviewed",
+            "kind": "subject",
+            "state": "match",
+            "source": "fixed",
+            "reason_codes": []
+          }
+        ],
+        "json_sha256": "85537f4afc6cd43b7319863af5116610b1dfbd068909f9730e44db124a96b8e5",
+        "json_bytes": 23855,
+        "json_chars": 23851
+      }
+    },
+    {
+      "id": "declaration-fixed-id-invalid-kind",
+      "description": "Fixed-id declaration with an invalid kind conflicts with dependency_kind_unknown and no node.",
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "dep-fixed",
+            "kind": "bogus",
+            "ref": "subject:reviewed",
+            "digest": null
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_declared_unmatched",
+          "dependency_duplicate_id",
+          "dependency_kind_unknown"
+        ],
+        "conflicts_count": 1,
+        "conflicts_include": [
+          {
+            "kind": "dependency",
+            "id": "dep-fixed",
+            "ref": "dep-fixed",
+            "reason_codes": [
+              "dependency_declared_unmatched",
+              "dependency_duplicate_id",
+              "dependency_kind_unknown"
+            ]
+          }
+        ],
+        "dependencies_count": 12,
+        "json_sha256": "bb3096141adedeb6112fb554324095d26200d2001dfd77c10d5faed9c2ae8237",
+        "json_bytes": 23923,
+        "json_chars": 23919
+      }
+    },
+    {
+      "id": "invalid-declarations",
+      "description": "Malformed declaration elements and values normalize to dependency:invalid conflicts with no nodes and no throw.",
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": 5
+        },
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "",
+            "kind": "source",
+            "ref": null,
+            "digest": null
+          }
+        },
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "bad-kind",
+            "kind": "bogus",
+            "ref": null,
+            "digest": null
+          }
+        },
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "bad-ref",
+            "kind": "source",
+            "ref": 42,
+            "digest": null
+          }
+        },
+        {
+          "path": "dependencies",
+          "op": "push",
+          "value": {
+            "id": "bad-digest",
+            "kind": "source",
+            "ref": null,
+            "digest": false
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "dependency_invalid_declaration",
+          "dependency_kind_unknown"
+        ],
+        "conflicts_count": 1,
+        "conflicts_include": [
+          {
+            "kind": "dependency",
+            "id": "dependency:invalid",
+            "ref": null,
+            "reason_codes": [
+              "dependency_invalid_declaration",
+              "dependency_kind_unknown"
+            ]
+          }
+        ],
+        "dependencies_count": 12,
+        "json_sha256": "5d1c8af20d51f28301da8b395743feb023688f1673e9349581f4399f00d1f87f",
+        "json_bytes": 23859,
+        "json_chars": 23855
+      }
+    },
+    {
+      "id": "malformed-options-null",
+      "description": "Null options normalize to safe defaults without a conflict.",
+      "raw_options": null,
+      "expected": {
+        "closure": {
+          "scope": "unknown",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_kind_unknown",
+          "dependency_scope_unknown"
+        ],
+        "conflicts_count": 0,
+        "dependencies_count": 12,
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass",
+            "support_kind": "unknown",
+            "semantic_only": false,
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "state": "observed",
+            "outcome": "pass",
+            "support_kind": "unknown",
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          }
+        ],
+        "json_sha256": "0cb12e65e11cb0892251b2ab135a01b85dff48fa644f0a7a894b0e7583dfe9e0",
+        "json_bytes": 24667,
+        "json_chars": 24663
+      }
+    },
+    {
+      "id": "malformed-options-array",
+      "description": "Array options normalize to safe defaults without a conflict.",
+      "raw_options": [],
+      "expected": {
+        "closure": {
+          "scope": "unknown",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_kind_unknown",
+          "dependency_scope_unknown"
+        ],
+        "conflicts_count": 0,
+        "json_sha256": "0cb12e65e11cb0892251b2ab135a01b85dff48fa644f0a7a894b0e7583dfe9e0",
+        "json_bytes": 24667,
+        "json_chars": 24663
+      }
+    },
+    {
+      "id": "malformed-options-scalar",
+      "description": "Scalar options normalize to safe defaults without a conflict.",
+      "raw_options": "not-an-object",
+      "expected": {
+        "closure": {
+          "scope": "unknown",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_kind_unknown",
+          "dependency_scope_unknown"
+        ],
+        "conflicts_count": 0,
+        "json_sha256": "0cb12e65e11cb0892251b2ab135a01b85dff48fa644f0a7a894b0e7583dfe9e0",
+        "json_bytes": 24667,
+        "json_chars": 24663
+      }
+    },
+    {
+      "id": "malformed-option-containers",
+      "description": "Non-array dependencies and non-object support normalize to safe defaults without a conflict.",
+      "raw_options": {
+        "dependency_scope": "complete",
+        "dependencies": "not-an-array",
+        "support": [
+          "not-an-object"
+        ]
+      },
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_kind_unknown"
+        ],
+        "conflicts_count": 0,
+        "dependencies_count": 12,
+        "json_sha256": "0a95672cf9a5094232ad517a8708dae684e219a0a7b29554f0aea129acfffd56",
+        "json_bytes": 24640,
+        "json_chars": 24636
+      }
+    },
+    {
+      "id": "malformed-dependency-scope",
+      "description": "Invalid dependency_scope normalizes to unknown with dependency_scope_unknown and no conflict.",
+      "options_patches": [
+        {
+          "path": "dependency_scope",
+          "value": "bogus"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "unknown",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "dependency_scope_unknown"
+        ],
+        "conflicts_count": 0,
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass",
+            "support_kind": "deterministic"
+          }
+        ],
+        "json_sha256": "74f4a33ec06b6f2f769681c26159639356c7ef2c45bcd8ebbb9ae52367526880",
+        "json_bytes": 23609,
+        "json_chars": 23605
+      }
+    },
+    {
+      "id": "malformed-support-values",
+      "description": "Invalid support annotation values become unknown with support_kind_unknown and do not change closure.",
+      "options_patches": [
+        {
+          "path": "support",
+          "value": {
+            "lint": "bogus",
+            "unit-tests": "none",
+            "typecheck": null,
+            "extra": "semantic"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": false
+        },
+        "closure_reason_codes": [],
+        "conflicts_count": 0,
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass",
+            "support_kind": "unknown",
+            "semantic_only": false,
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          },
+          {
+            "id": "OB-2",
+            "disposition": "recorded-pass",
+            "support_kind": "unknown",
+            "semantic_only": false,
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "support_kind": "unknown",
+            "semantic_only": false,
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          }
+        ],
+        "json_sha256": "18b931eab7d02d83e067b1d7888af67810029eac12415606a21542f3b7cf2e12",
+        "json_bytes": 23736,
+        "json_chars": 23732
+      }
+    },
+    {
+      "id": "support-semantic-only",
+      "description": "Semantic support on a passing result is disclosure-only semantic_only and never changes complete closure or rerun.",
+      "options_patches": [
+        {
+          "path": "support.lint",
+          "value": "semantic"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": false
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass",
+            "result": "pass",
+            "support_kind": "semantic",
+            "semantic_only": true,
+            "reason_codes": [
+              "semantic_support_only"
+            ]
+          },
+          {
+            "id": "OB-2",
+            "disposition": "recorded-pass",
+            "result": "pass",
+            "support_kind": "deterministic",
+            "semantic_only": false,
+            "reason_codes": []
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "state": "observed",
+            "outcome": "pass",
+            "support_kind": "semantic",
+            "semantic_only": true,
+            "reason_codes": [
+              "semantic_support_only"
+            ]
+          }
+        ],
+        "json_sha256": "ab22a5f8b8ca0a33e3e13065270985901cab8b4fd2a90886fd00d8e928b132d6",
+        "json_bytes": 23642,
+        "json_chars": 23638
+      }
+    },
+    {
+      "id": "support-mixed",
+      "description": "Mixed support stays mixed with no semantic_only promotion and disclosure-only closure.",
+      "options_patches": [
+        {
+          "path": "support.lint",
+          "value": "mixed"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": false
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "support_kind": "mixed",
+            "semantic_only": false,
+            "reason_codes": []
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "support_kind": "mixed",
+            "semantic_only": false,
+            "reason_codes": []
+          }
+        ],
+        "json_sha256": "92090796fdd024abe0f731c7295347ee4cd7c9249ab52d7e2f5bba0c861f36da",
+        "json_bytes": 23560,
+        "json_chars": 23556
+      }
+    },
+    {
+      "id": "support-none",
+      "description": "An obligation predicate without any associated valid result has support_kind none.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results",
+          "op": "remove-where",
+          "key": "id",
+          "value": "unit-tests"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass",
+            "result": "pass",
+            "support_kind": "deterministic",
+            "semantic_only": false
+          },
+          {
+            "id": "OB-2",
+            "disposition": "missing",
+            "result": "missing",
+            "support_kind": "none",
+            "semantic_only": false,
+            "reason_codes": [
+              "missing_result"
+            ]
+          }
+        ],
+        "predicate_results_absent_predicates": [
+          "unit-tests"
+        ],
+        "json_sha256": "e5e50c2b55971cd63ffe410385ed5cdff594185d8283054aa806e545d5ddf4fb",
+        "json_bytes": 22896,
+        "json_chars": 22892
+      }
+    },
+    {
+      "id": "support-unknown",
+      "description": "Absent support annotations are unknown with support_kind_unknown and never block closure or rerun.",
+      "options_patches": [
+        {
+          "path": "support",
+          "value": {}
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": false
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass",
+            "support_kind": "unknown",
+            "semantic_only": false,
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          },
+          {
+            "id": "OB-2",
+            "disposition": "recorded-pass",
+            "support_kind": "unknown",
+            "semantic_only": false,
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "support_kind": "unknown",
+            "semantic_only": false,
+            "reason_codes": [
+              "support_kind_unknown"
+            ]
+          }
+        ],
+        "json_sha256": "18b931eab7d02d83e067b1d7888af67810029eac12415606a21542f3b7cf2e12",
+        "json_bytes": 23736,
+        "json_chars": 23732
+      }
+    },
+    {
+      "id": "obligation-failed",
+      "description": "A failed predicate result yields failed obligation disposition and conservative rerun.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results.0.result",
+          "value": "fail"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "failed",
+            "result": "fail",
+            "support_kind": "deterministic",
+            "reason_codes": [
+              "result_failed"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "outcome": "fail",
+            "state": "observed",
+            "semantic_only": false
+          }
+        ],
+        "json_sha256": "e0c1bf27f1601e6d510d52efea2044152609ed72eb1ad5b9517ded0bfbd757ad",
+        "json_bytes": 23599,
+        "json_chars": 23595
+      }
+    },
+    {
+      "id": "obligation-unknown-result",
+      "description": "An unknown predicate result yields unknown obligation disposition distinct from failed/missing.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results.0.result",
+          "value": "unknown"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "unknown",
+            "result": "unknown",
+            "reason_codes": [
+              "result_unknown"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "outcome": "unknown",
+            "state": "observed"
+          }
+        ],
+        "json_sha256": "74500449be61866700c65e6b1b4de9d5fb75c41b2278aa9425b5d670fa69c0c1",
+        "json_bytes": 23610,
+        "json_chars": 23606
+      }
+    },
+    {
+      "id": "obligation-error",
+      "description": "An error predicate result yields error obligation disposition.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results.0.result",
+          "value": "error"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "error",
+            "result": "error",
+            "reason_codes": [
+              "result_error"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "outcome": "error",
+            "state": "observed"
+          }
+        ],
+        "json_sha256": "f5b137757247fc07f15fb32ccb07e90f8711f9fe4678333e8eb1afd15534634d",
+        "json_bytes": 23600,
+        "json_chars": 23596
+      }
+    },
+    {
+      "id": "obligation-not-applicable",
+      "description": "A not_applicable predicate result yields not-applicable obligation disposition.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results.0.result",
+          "value": "not_applicable"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "not-applicable",
+            "result": "not_applicable",
+            "reason_codes": [
+              "result_not_applicable"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "predicate": "lint",
+            "outcome": "not_applicable",
+            "state": "observed"
+          }
+        ],
+        "json_sha256": "e94d5d2a670f226d63eeb092b86b2a4bd486142d3d914705a89e318d30be0547",
+        "json_bytes": 23645,
+        "json_chars": 23641
+      }
+    },
+    {
+      "id": "obligation-missing",
+      "description": "A missing predicate result yields missing obligation disposition with support none.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results",
+          "op": "remove-where",
+          "key": "id",
+          "value": "lint"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "missing",
+            "result": "missing",
+            "support_kind": "none",
+            "reason_codes": [
+              "missing_result"
+            ]
+          }
+        ],
+        "predicate_results_absent_predicates": [
+          "lint"
+        ],
+        "json_sha256": "8432f465126fac681a7df5313fd9c5dd029e6f1cfa322c4395d556bfd7a0b815",
+        "json_bytes": 22920,
+        "json_chars": 22916
+      }
+    },
+    {
+      "id": "obligation-conflict",
+      "description": "Duplicate result ids with differing outcomes yield conflict disposition and predicate-result conflicts.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results",
+          "op": "push",
+          "value": {
+            "id": "lint",
+            "result": "fail"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "conflicting_identity",
+          "conflicting_results"
+        ],
+        "conflicts_count": 1,
+        "conflicts_include": [
+          {
+            "kind": "predicate_result",
+            "id": "predicate-result:receipt-main-001#lint",
+            "ref": "predicate:lint",
+            "reason_codes": [
+              "conflicting_identity",
+              "conflicting_results"
+            ]
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "conflict",
+            "result": "conflict",
+            "reason_codes": [
+              "conflicting_results"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "id": "predicate-result:receipt-main-001#lint",
+            "predicate": "lint",
+            "outcome": "pass",
+            "state": "conflict",
+            "reason_codes": [
+              "conflicting_identity",
+              "conflicting_results"
+            ]
+          },
+          {
+            "id": "predicate-result:receipt-main-001#lint",
+            "predicate": "lint",
+            "outcome": "fail",
+            "state": "conflict",
+            "reason_codes": [
+              "conflicting_identity",
+              "conflicting_results"
+            ]
+          }
+        ],
+        "json_sha256": "aab749fa3b2fa4c4e9fbdbc74517f5ed496fe9e32486eddd7b8ffb8ace15ac45",
+        "json_bytes": 24718,
+        "json_chars": 24714
+      }
+    },
+    {
+      "id": "obligation-unresolved",
+      "description": "Missing confirmed binding yields unresolved obligation disposition with no support.",
+      "facts_patches": [
+        {
+          "path": "current.bindings",
+          "op": "remove-where",
+          "key": "obligation",
+          "value": "OB-1"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "unresolved",
+            "result": "missing",
+            "predicate": null,
+            "support_kind": "none",
+            "reason_codes": [
+              "no_confirmed_binding"
+            ]
+          }
+        ],
+        "json_sha256": "5eb63b65d2e69a138e1a680087eb12d5fe6f0ab9063e47966af42d3f938729a4",
+        "json_bytes": 23387,
+        "json_chars": 23383
+      }
+    },
+    {
+      "id": "obligation-ineligible-untrusted",
+      "description": "Untrusted producer makes obligations ineligible while tool node state copies applicability and reason precedence selects producer_not_trusted.",
+      "facts_patches": [
+        {
+          "path": "current.trusted_producers",
+          "value": [
+            "other@1.0.0"
+          ]
+        },
+        {
+          "path": "current.untrusted_producers",
+          "value": [
+            "checker@2.0.0"
+          ]
+        },
+        {
+          "path": "current.applicability.states.tool_version",
+          "value": "mismatch"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "producer_not_trusted",
+          "trust_ineligible"
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "ineligible",
+            "support_kind": "deterministic",
+            "reason_codes": [
+              "producer_not_trusted",
+              "trust_ineligible"
+            ]
+          }
+        ],
+        "receipts_include": [
+          {
+            "id": "receipt:receipt-main-001",
+            "provenance_trust": "untrusted",
+            "reason_codes": [
+              "producer_not_trusted",
+              "trust_ineligible"
+            ]
+          }
+        ],
+        "dependencies_include": [
+          {
+            "id": "tool:checker@2.0.0",
+            "state": "mismatch",
+            "source": "fixed",
+            "reason_codes": [
+              "producer_not_trusted"
+            ]
+          }
+        ],
+        "json_sha256": "e7009fd847ab77a1e2b90bc911402d0c3a6b9bb540c9511c7a4988429d02fc52",
+        "json_bytes": 23954,
+        "json_chars": 23950
+      }
+    },
+    {
+      "id": "tool-state-copied-manifest-mismatch",
+      "description": "Tool node copies source applicability mismatch state and adds tool_version_mismatch when tool manifest mismatch is true.",
+      "facts_patches": [
+        {
+          "path": "current.tool_manifest_mismatch",
+          "value": true
+        },
+        {
+          "path": "current.applicability.states.tool_version",
+          "value": "mismatch"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "tool_version_mismatch"
+        ],
+        "dependencies_include": [
+          {
+            "id": "tool:checker@2.0.0",
+            "state": "mismatch",
+            "reason_codes": [
+              "tool_version_mismatch"
+            ]
+          }
+        ],
+        "json_sha256": "45f573a6f2989e434c49fd0ab6f7ccab68365a75097bfb4f42d5fd23f6ce6010",
+        "json_bytes": 23730,
+        "json_chars": 23726
+      }
+    },
+    {
+      "id": "tool-trusted-producers-null",
+      "description": "Null trusted producers keeps copied state and adds tool_version_missing by reason precedence.",
+      "facts_patches": [
+        {
+          "path": "current.trusted_producers",
+          "value": null
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "tool_version_missing"
+        ],
+        "dependencies_include": [
+          {
+            "id": "tool:checker@2.0.0",
+            "state": "match",
+            "reason_codes": [
+              "tool_version_missing"
+            ]
+          }
+        ],
+        "receipts_include": [
+          {
+            "id": "receipt:receipt-main-001",
+            "provenance_trust": "unknown",
+            "reason_codes": []
+          }
+        ],
+        "json_sha256": "bd61c1cc4c06f3939c862c635f49a1db73499d7f82c69262a0ab0ad2fcf0b3c7",
+        "json_bytes": 23654,
+        "json_chars": 23650
+      }
+    },
+    {
+      "id": "tool-unknown-node",
+      "description": "Empty recorded producers emit one tool:unknown node with tool_version_missing for unknown copied state.",
+      "facts_patches": [
+        {
+          "path": "current.recorded_producers",
+          "value": []
+        },
+        {
+          "path": "current.applicability.states.tool_version",
+          "value": "unknown"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "tool_version_missing"
+        ],
+        "dependencies_include": [
+          {
+            "id": "tool:unknown",
+            "kind": "tool",
+            "state": "unknown",
+            "source": "fixed",
+            "reason_codes": [
+              "tool_version_missing"
+            ]
+          }
+        ],
+        "json_sha256": "4eb875752fcf3785a4e68922fdd3ccf73599d21f47a7b72068fe8c630d08a6e4",
+        "json_bytes": 23720,
+        "json_chars": 23716
+      }
+    },
+    {
+      "id": "lineage-status-unknown",
+      "description": "Unknown manifest lineage makes closure unknown with lineage_unknown.",
+      "facts_patches": [
+        {
+          "path": "manifest.lineage.status",
+          "value": "unknown"
+        },
+        {
+          "path": "manifest.lineage.omissions",
+          "value": [
+            {
+              "code": "unresolved-derived-parent",
+              "detail": "derived parent unresolved",
+              "ref": "receipt-main-002"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "lineage_unknown"
+        ],
+        "closure_reason_exclude": [
+          "dependency_scope_unknown"
+        ],
+        "json_sha256": "1eb091310e0e95683b9863b6f9415f986baa8872884108536199a3f4416cb0fc",
+        "json_bytes": 23601,
+        "json_chars": 23597
+      }
+    },
+    {
+      "id": "lineage-omission-only",
+      "description": "Non-empty lineage omissions make closure unknown even when lineage status is complete.",
+      "facts_patches": [
+        {
+          "path": "manifest.lineage.omissions",
+          "value": [
+            {
+              "code": "unresolved-derived-parent",
+              "detail": "derived parent unresolved",
+              "ref": "receipt-main-002"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "lineage_unknown"
+        ],
+        "json_sha256": "1eb091310e0e95683b9863b6f9415f986baa8872884108536199a3f4416cb0fc",
+        "json_bytes": 23601,
+        "json_chars": 23597
+      }
+    },
+    {
+      "id": "claim-findings-block",
+      "description": "Claim findings make obligations ineligible and block closure with claim_mismatch.",
+      "facts_patches": [
+        {
+          "path": "claim_findings",
+          "op": "push",
+          "value": {
+            "code": "embedded_receipt_claim_mismatch",
+            "message": "packet claim mismatch",
+            "path": "artifacts/packet.json"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "claim_mismatch"
+        ],
+        "findings_count": 1,
+        "findings_include": [
+          {
+            "code": "embedded_receipt_claim_mismatch",
+            "source": "claim",
+            "path": "artifacts/packet.json"
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "ineligible",
+            "reason_codes": [
+              "embedded_receipt_claim_mismatch",
+              "integrity_ineligible"
+            ]
+          }
+        ],
+        "json_sha256": "7f423fe16a773afc59c9cf8c6e2c4317884f7f95b63087ccfbf2f1c9d8125810",
+        "json_bytes": 23931,
+        "json_chars": 23927
+      }
+    },
+    {
+      "id": "claim-comparison-mismatch",
+      "description": "Mismatched claim comparison blocks closure with claim_mismatch.",
+      "facts_patches": [
+        {
+          "path": "claim_comparisons",
+          "op": "push",
+          "value": {
+            "receipt_id": "receipt-main-001",
+            "claim_index": 0,
+            "artifact_path": "receipts/receipt-main-001.json",
+            "artifact_status": "valid",
+            "status": "mismatch",
+            "mismatched_fields": [
+              "results"
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "claim_mismatch"
+        ],
+        "claim_comparisons_count": 1,
+        "json_sha256": "f973b440f65867857ceccaed92cae59e9ab35ce7eb5358bf2e457dd9dcde5d2e",
+        "json_bytes": 23859,
+        "json_chars": 23855
+      }
+    },
+    {
+      "id": "claim-comparison-missing-artifact",
+      "description": "Missing claim artifact blocks closure with claim_mismatch.",
+      "facts_patches": [
+        {
+          "path": "claim_comparisons",
+          "op": "push",
+          "value": {
+            "receipt_id": "receipt-missing",
+            "claim_index": 1,
+            "artifact_path": null,
+            "artifact_status": null,
+            "status": "missing_artifact",
+            "mismatched_fields": [
+              "artifact"
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "claim_mismatch"
+        ],
+        "claim_comparisons_count": 1,
+        "json_sha256": "16f10e41ae47c1af762a83f59e910b6a7fb065733f3c58d25951edf9f0ad3468",
+        "json_bytes": 23836,
+        "json_chars": 23832
+      }
+    },
+    {
+      "id": "claim-comparison-invalid-artifact",
+      "description": "Invalid claim artifact status blocks closure with claim_mismatch.",
+      "facts_patches": [
+        {
+          "path": "claim_comparisons",
+          "op": "push",
+          "value": {
+            "receipt_id": "receipt-main-001",
+            "claim_index": 0,
+            "artifact_path": "receipts/receipt-main-001.json",
+            "artifact_status": "invalid",
+            "status": "match",
+            "mismatched_fields": []
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "claim_mismatch"
+        ],
+        "claim_comparisons_count": 1,
+        "json_sha256": "07cd14c901c76cae7d0275440de5667cb23ca1763b8de56f9951d21635bfa62a",
+        "json_bytes": 23833,
+        "json_chars": 23829
+      }
+    },
+    {
+      "id": "obligation-ineligible-invalid-receipt",
+      "description": "Invalid receipt adds integrity_ineligible, bundle finding and excludes its results from predicate_results; accepted false.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.status",
+          "value": "invalid"
+        },
+        {
+          "path": "receipts.0.validation_errors",
+          "value": [
+            "digest_mismatch"
+          ]
+        },
+        {
+          "path": "findings",
+          "op": "push",
+          "value": {
+            "code": "digest_mismatch",
+            "message": "receipt digest mismatch",
+            "path": "receipts/receipt-main-001.json"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "bundle_findings",
+          "integrity_ineligible"
+        ],
+        "findings_count": 1,
+        "findings_include": [
+          {
+            "code": "digest_mismatch",
+            "source": "bundle"
+          }
+        ],
+        "receipts_include": [
+          {
+            "id": "receipt:receipt-main-001",
+            "structural_validity": "invalid",
+            "provenance_trust": "trusted",
+            "reason_codes": [
+              "integrity_ineligible"
+            ]
+          }
+        ],
+        "predicate_results_absent_predicates": [
+          "lint",
+          "unit-tests"
+        ],
+        "predicate_results_count": 1,
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "ineligible",
+            "result": "missing",
+            "reason_codes": [
+              "bundle_findings",
+              "integrity_ineligible"
+            ]
+          }
+        ],
+        "json_sha256": "4792be9d66ab848fec680a45c9c98be7ceedf141a3be97935a3fdfe52a2571f5",
+        "json_bytes": 22841,
+        "json_chars": 22837
+      }
+    },
+    {
+      "id": "invalid-receipt-relabel-evidence-basis",
+      "description": "Tampered receipt relabeled with derived_grading remains structurally invalid, excluded from predicate results and non-eligible.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.status",
+          "value": "invalid"
+        },
+        {
+          "path": "receipts.0.validation_errors",
+          "value": [
+            "digest_mismatch"
+          ]
+        },
+        {
+          "path": "receipts.0.evidence_basis",
+          "value": "derived_grading"
+        },
+        {
+          "path": "receipts.0.producer",
+          "value": {
+            "name": "other",
+            "version": "9.9.9"
+          }
+        },
+        {
+          "path": "current.trusted_producers",
+          "op": "push",
+          "value": "other@9.9.9"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "integrity_ineligible"
+        ],
+        "receipts_include": [
+          {
+            "id": "receipt:receipt-main-001",
+            "structural_validity": "invalid",
+            "provenance_trust": "trusted",
+            "evidence_basis": "derived_grading",
+            "reason_codes": [
+              "integrity_ineligible"
+            ]
+          }
+        ],
+        "predicate_results_absent_predicates": [
+          "lint",
+          "unit-tests"
+        ],
+        "predicate_results_count": 1,
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "missing",
+            "result": "missing",
+            "reason_codes": [
+              "missing_result"
+            ]
+          }
+        ],
+        "json_sha256": "e69088213598cb4c7baa175f176253e603b9657493e655c4694714d644b5f63c",
+        "json_bytes": 22589,
+        "json_chars": 22585
+      }
+    },
+    {
+      "id": "duplicate-obligations",
+      "description": "Duplicate raw obligation ids keep every definition, conflict both entries and block promotion.",
+      "facts_patches": [
+        {
+          "path": "current.obligations",
+          "op": "push",
+          "value": {
+            "id": "OB-1",
+            "kind": "OB",
+            "statement": "Alternate statement",
+            "task": "TASK-256",
+            "spec": "SPEC-0231"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "conflicting_identity"
+        ],
+        "conflicts_count": 1,
+        "obligations_count": 3,
+        "conflicts_include": [
+          {
+            "kind": "obligation",
+            "id": "OB-1",
+            "ref": "obligation:OB-1",
+            "reason_codes": [
+              "conflicting_identity"
+            ]
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "statement_untrusted": "Ship semantic projection",
+            "disposition": "conflict",
+            "result": "pass",
+            "support_kind": "deterministic",
+            "semantic_only": false,
+            "reason_codes": [
+              "conflicting_identity"
+            ]
+          },
+          {
+            "id": "OB-1",
+            "statement_untrusted": "Alternate statement",
+            "disposition": "conflict",
+            "result": "pass",
+            "support_kind": "deterministic",
+            "semantic_only": false,
+            "reason_codes": [
+              "conflicting_identity"
+            ]
+          }
+        ],
+        "json_sha256": "c7dec99f3de43499056121579527d1e787e6ccd21c89ae08193e846bec95349b",
+        "json_bytes": 24561,
+        "json_chars": 24557
+      }
+    },
+    {
+      "id": "duplicate-criteria",
+      "description": "Duplicate raw criterion ids keep every criterion entry, conflict both and block closure.",
+      "facts_patches": [
+        {
+          "path": "packet.criteria",
+          "op": "push",
+          "value": {
+            "id": "AC-1",
+            "text_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "conflicting_identity"
+        ],
+        "conflicts_count": 1,
+        "criteria_count": 3,
+        "conflicts_include": [
+          {
+            "kind": "criterion",
+            "id": "AC-1",
+            "ref": "criterion:AC-1",
+            "reason_codes": [
+              "conflicting_identity"
+            ]
+          }
+        ],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass"
+          }
+        ],
+        "json_sha256": "668f0dd33f174de4677e60d145fb1fab26e471574b57941a990bc899489493cd",
+        "json_bytes": 24117,
+        "json_chars": 24113
+      }
+    },
+    {
+      "id": "duplicate-receipts",
+      "description": "Duplicate supplied receipt ids keep every receipt and conflict; shared producer identity alone is not a conflict.",
+      "facts_patches": [
+        {
+          "path": "receipts",
+          "op": "clone-push",
+          "from": "receipts.0",
+          "overrides": {
+            "bundle_path": "receipts/receipt-main-001-copy.json"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "conflicting_identity"
+        ],
+        "conflicts_count": 1,
+        "receipts_count": 3,
+        "conflicts_include": [
+          {
+            "kind": "receipt",
+            "id": "receipt-main-001",
+            "ref": "receipt:receipt-main-001",
+            "reason_codes": [
+              "conflicting_identity"
+            ]
+          }
+        ],
+        "json_sha256": "259959e8ca705237226689b723f037d0df1dc6beead37e2922ac69fac5cccf7c",
+        "json_bytes": 26419,
+        "json_chars": 26415
+      }
+    },
+    {
+      "id": "duplicate-predicate-results-same-outcome",
+      "description": "Duplicate result ids within one receipt with equal outcomes conflict with conflicting_identity and state conflict.",
+      "facts_patches": [
+        {
+          "path": "receipts.0.results",
+          "op": "push",
+          "value": {
+            "id": "lint",
+            "result": "pass"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "partial",
+          "unaffected_preservation": "not_preserved",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "conflicting_identity"
+        ],
+        "closure_reason_exclude": [
+          "conflicting_results"
+        ],
+        "conflicts_count": 1,
+        "conflicts_include": [
+          {
+            "kind": "predicate_result",
+            "id": "predicate-result:receipt-main-001#lint",
+            "ref": "predicate:lint",
+            "reason_codes": [
+              "conflicting_identity"
+            ]
+          }
+        ],
+        "predicate_results_include": [
+          {
+            "id": "predicate-result:receipt-main-001#lint",
+            "state": "conflict",
+            "reason_codes": [
+              "conflicting_identity"
+            ]
+          }
+        ],
+        "json_sha256": "57ec71bcbdbed2b42d52cd6aa5a228638291b8ff1770e11cce413fa6c1f1f954",
+        "json_bytes": 24560,
+        "json_chars": 24556
+      }
+    },
+    {
+      "id": "packet-criteria-not-promoted",
+      "description": "Removing caller obligations yields no obligation entries; packet criteria remain only criteria.",
+      "facts_patches": [
+        {
+          "path": "current.obligations",
+          "value": []
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": false
+        },
+        "closure_reason_codes": [],
+        "obligations_count": 0,
+        "criteria_count": 2,
+        "json_sha256": "ccc5ca2bcdb19547f15a270cbddad68df11a16cae74859d65797e884a34500b5",
+        "json_bytes": 22169,
+        "json_chars": 22165
+      }
+    },
+    {
+      "id": "missing-manifest",
+      "description": "Absent manifest makes closure unknown with manifest_missing and empty projection manifest arrays.",
+      "facts_patches": [
+        {
+          "path": "manifest",
+          "value": null
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_codes": [
+          "manifest_missing"
+        ],
+        "unknowns_count": 0,
+        "omissions_count": 0,
+        "source": {
+          "bundle_present": false,
+          "bundle_id": null
+        },
+        "dependencies_include": [
+          {
+            "id": "subject:reviewed",
+            "state": "missing",
+            "reason_codes": [
+              "manifest_missing"
+            ]
+          }
+        ],
+        "json_sha256": "e9a478dfb614ecc27d209355fb811a96a6bfc9fcb0ab30b98a0208934857e571",
+        "json_bytes": 21410,
+        "json_chars": 21406
+      }
+    },
+    {
+      "id": "current-absent",
+      "description": "Absent current facts make closure unknown with current_facts_absent and inputs_missing.",
+      "facts_patches": [
+        {
+          "path": "current.supplied",
+          "value": false
+        },
+        {
+          "path": "current.subject",
+          "value": null
+        },
+        {
+          "path": "current.policy_digest",
+          "value": null
+        },
+        {
+          "path": "current.spec",
+          "value": null
+        },
+        {
+          "path": "current.trusted_producers",
+          "value": null
+        },
+        {
+          "path": "current.inputs",
+          "value": null
+        },
+        {
+          "path": "current.dependency_coverage",
+          "value": "unknown"
+        },
+        {
+          "path": "current.input_comparison",
+          "op": "each-set",
+          "value": {
+            "state": "unknown",
+            "current_digest": null
+          }
+        },
+        {
+          "path": "current.applicability.status",
+          "value": "unknown"
+        },
+        {
+          "path": "current.applicability.current_supplied",
+          "value": false
+        },
+        {
+          "path": "current.applicability.states",
+          "value": {
+            "subject": "unknown",
+            "policy": "unknown",
+            "spec": "unknown",
+            "inputs": "unknown",
+            "tool_version": "unknown"
+          }
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "current_facts_absent",
+          "inputs_missing",
+          "dependency_coverage_unknown"
+        ],
+        "source": {
+          "bundle_present": true,
+          "subject_state": "unknown",
+          "policy_state": "unknown",
+          "spec_state": "unknown",
+          "applicability_status": "unknown",
+          "current_supplied": false
+        },
+        "dependencies_include": [
+          {
+            "id": "subject:reviewed",
+            "state": "unknown",
+            "reason_codes": [
+              "current_facts_absent"
+            ]
+          }
+        ],
+        "observations_include": [
+          {
+            "id": "input:src/capabilities/evidence/semantic-projection.ts",
+            "state": "unknown",
+            "current_digest": null,
+            "reason_codes": [
+              "current_facts_absent"
+            ]
+          }
+        ],
+        "json_sha256": "f7dc0ea92eb07bc079338e2537f94f4d11b0349fa979bdd3bc453e2eaac87929",
+        "json_bytes": 22774,
+        "json_chars": 22770
+      }
+    },
+    {
+      "id": "empty-facts",
+      "description": "Empty arrays and null manifest/packet/current collapse fail closed without throwing.",
+      "facts_patches": [
+        {
+          "path": "manifest",
+          "value": null
+        },
+        {
+          "path": "packet",
+          "value": null
+        },
+        {
+          "path": "receipts",
+          "value": []
+        },
+        {
+          "path": "current.obligations",
+          "value": []
+        },
+        {
+          "path": "current.bindings",
+          "value": []
+        },
+        {
+          "path": "current.inputs",
+          "value": null
+        },
+        {
+          "path": "current.input_comparison",
+          "value": []
+        },
+        {
+          "path": "current.recorded_producers",
+          "value": []
+        },
+        {
+          "path": "current.trusted_producers",
+          "value": null
+        },
+        {
+          "path": "current.dependency_coverage",
+          "value": "unknown"
+        },
+        {
+          "path": "current.applicability.current_supplied",
+          "value": false
+        },
+        {
+          "path": "current.applicability.status",
+          "value": "unknown"
+        },
+        {
+          "path": "current.applicability.states",
+          "value": {
+            "subject": "unknown",
+            "policy": "unknown",
+            "spec": "unknown",
+            "inputs": "unknown",
+            "tool_version": "unknown"
+          }
+        },
+        {
+          "path": "current.supplied",
+          "value": false
+        },
+        {
+          "path": "findings",
+          "value": []
+        },
+        {
+          "path": "claim_findings",
+          "value": []
+        },
+        {
+          "path": "claim_comparisons",
+          "value": []
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "unknown",
+          "unaffected_preservation": "unknown",
+          "conservative_rerun_required": true
+        },
+        "closure_reason_include": [
+          "manifest_missing",
+          "current_facts_absent",
+          "inputs_missing"
+        ],
+        "obligations_count": 0,
+        "criteria_count": 0,
+        "observations_count": 0,
+        "predicate_results_count": 0,
+        "receipts_count": 0,
+        "findings_count": 0,
+        "unknowns_count": 0,
+        "omissions_count": 0,
+        "claim_comparisons_count": 0,
+        "conflicts_count": 0,
+        "dependencies_count": 4,
+        "json_sha256": "fc4a5313dd0d8d72d8e3b3794797474592a781f887c285d69335ad3593a07b31",
+        "json_bytes": 7889,
+        "json_chars": 7885
+      },
+      "options_patches": [
+        {
+          "path": "dependencies",
+          "value": []
+        },
+        {
+          "path": "support",
+          "value": {}
+        }
+      ]
+    },
+    {
+      "id": "sanitization-untrusted-text",
+      "description": "Untrusted statement and unknown detail are bounded/redacted for paths, active URIs and secrets without changing closure.",
+      "facts_patches": [
+        {
+          "path": "current.obligations.0.statement",
+          "value": "# Heading [link](javascript:alert(1)) /Users/private/secret.txt sk-live-abcdefghijklmnopqrstuvwxyz123456 <script>alert(1)</script>"
+        },
+        {
+          "path": "manifest.unknowns.0.detail",
+          "value": "visit data:text/html;base64,PHNjcmlwdD4= at /home/alice/private/file and use token sk-abcdefghijklmnopqrstuvwxyz123456"
+        }
+      ],
+      "expected": {
+        "closure": {
+          "scope": "complete",
+          "status": "complete",
+          "unaffected_preservation": "preserved",
+          "conservative_rerun_required": false
+        },
+        "closure_reason_codes": [],
+        "obligations_include": [
+          {
+            "id": "OB-1",
+            "disposition": "recorded-pass"
+          }
+        ],
+        "json_sha256": "ce9b731031c28d44b5bc2af369ffd379968e747f658c353688b797d87d4a5434",
+        "json_bytes": 23587,
+        "json_chars": 23575
+      }
+    }
+  ]
+}

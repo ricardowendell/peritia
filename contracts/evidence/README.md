@@ -132,8 +132,13 @@ facts helper in `bundle.ts`, a read-only adapter entry point and runtime script
 `scripts/evidence-review-ready.mjs`, a synthetic golden cross-repo fixture and
 an external-side Python template (`docs/guides/examples/evidence-external-consumer.py`)
 exercised only in a throwaway snapshot copy; `#119` import/archive and live
-`#105` native integration remain planned/unverified. No PKI, signature
-authority, encryption, sandbox or merge/approval authority is claimed.
+`#105` native integration remain planned/unverified. `SPEC-0231` adds a pure
+read-only semantic projection and conservative affected-input closure over
+existing `DetailedBundleFacts` (schema
+`peritia/evidence-semantic-projection/1`, contract `1.0.0`) with the exact
+contract tables below; it adds no CLI, storage, schema family, graph engine,
+dependency, authority or behavior change. No PKI, signature authority,
+encryption, sandbox or merge/approval authority is claimed.
 
 ## Shape and identity
 
@@ -578,6 +583,254 @@ authority, model/network call or committed external-repository change.
   bundles (not DLP), conservative rerun on unknown coverage or partial/
   mismatched/absent inputs, and no live external integration or approval
   claim.
+
+## Pure semantic projection and conservative affected-input closure (actual, `SPEC-0231` / #121 semantic slice)
+
+`SPEC-0231` adds the pure effect-free strict-TypeScript module
+`src/capabilities/evidence/semantic-projection.ts` (no filesystem, process, git,
+network, clock, randomness, model or new dependency access; imports only
+existing pure capability/kernel helpers `context.ts`, `context/primitives.ts`,
+`review-ready.ts` and `bundle.ts` types). It exports the exact constants, closed
+vocabularies, types and `buildSemanticProjection(facts: DetailedBundleFacts,
+options?: SemanticProjectionOptions): SemanticProjectionResult`. It adds no
+`peritia` verb/option/wrapper, schema family, store, graph engine, exported
+mutation or authority.
+
+### Constants and boundary
+
+- `SEMANTIC_PROJECTION_SCHEMA = "peritia/evidence-semantic-projection/1"`
+- `SEMANTIC_PROJECTION_CONTRACT_VERSION = "1.0.0"`
+- `SEMANTIC_PROJECTION_AUTHORIZATION = "none — assessment data only; never approval, current eligibility, an enforced gate allow or consumer authorization"`
+- `SEMANTIC_PROJECTION_BOUNDARY = "Assessment only: this projection is read-only semantic/closure data over existing bundle facts; it is never approval, Evidence eligibility, current eligibility, authorization, an enforced gate allow or merge authority. Unresolved role labels are working labels only, not accepted glossary terms; conflicts, unknown scope, invalid or semantic-only support are never promoted."`
+- Output `query_only` is literal `true`, `enforce_eligible` literal `false`,
+  and `untrusted_data_notice` equals the existing `UNTRUSTED_DATA_NOTICE` in
+  `src/capabilities/evidence/context.ts`. No aggregate score, pass rate or
+  single eligibility/pass/approval boolean exists; `consumer_authorization` is
+  always `{ status: "none", authorization: SEMANTIC_PROJECTION_AUTHORIZATION,
+  note: "projection never grants approval, current eligibility, enforcement or
+  consumer authorization" }`.
+
+### Role sources and label statuses
+
+`SEMANTIC_ROLE_SOURCES` is a frozen ordered array of exactly seven entries
+(`{ role, accepted_terms, label_status, adjacent_terms, canonical_sources,
+note }`); label statuses are closed to `accepted_equivalent`,
+`accepted_distinct`, `unresolved_working_label` and `decomposed_unresolved`.
+The six `#121` role distinctions plus the explicit accepted
+`AcceptanceCriterion` mapping stay explicit; no working label is promoted, no
+`fact` role/alias exists, and `docs/glossary.md` is unchanged.
+
+| Role | Accepted terms | Label status | Adjacent terms | Canonical sources | Note |
+| --- | --- | --- | --- | --- | --- |
+| `obligation_definition` | `Obligation` | `accepted_equivalent` | none | `docs/glossary.md (Obligation)`, `src/capabilities/spec/contract.ts`, `src/capabilities/evidence/implementation-contract.ts` | descriptive #121 role only, not a new term |
+| `criterion` | `AcceptanceCriterion` | `accepted_distinct` | none | `docs/glossary.md (AcceptanceCriterion)`, `contracts/review/review-packet.schema.json` | explicit accepted mapping, not one of the six #121 distinctions, never promoted to Obligation |
+| `observation` | `Observation`, `Predicate result` | `accepted_equivalent` | none | `docs/glossary.md (Observation)`, `docs/glossary.md (Predicate result)`, `contracts/evidence/evidence.schema.json` | recorded value/artifact reference distinct from named outcome; candidate `fact` wording explicitly rejected with no entry/alias |
+| `applicability_decision` | none | `unresolved_working_label` | `Requirement`, `Readiness`, `SpecReadinessReport` | `docs/analysis/architecture/contract-semantic-refresh.md`, `src/capabilities/evidence/context/assess.ts` | no invented accepted term or glossary edit |
+| `check_execution` | none | `unresolved_working_label` | `Producer`, `Predicate result`, `Execution identity`, `Effect class` | `docs/analysis/architecture/contract-semantic-refresh.md`, `contracts/evidence/evidence.schema.json` | unresolved working label only |
+| `receipt_eligibility` | none | `decomposed_unresolved` | `Evidence eligibility`, `Derived grading`, `Gate`, `Enforcement boundary`, `Producer provenance` | `docs/analysis/architecture/contract-semantic-refresh.md`, `contracts/evidence/README.md`, `src/capabilities/evidence/eligibility.ts` | NOT equivalent to accepted `Evidence eligibility`; decomposed into structural/contextual/derived-grading/gate/enforcement/store validation |
+| `consumer_authorization` | none | `unresolved_working_label` | `Approval`, `Review exception`, `Enforcement boundary` | `docs/analysis/architecture/contract-semantic-refresh.md`, `src/capabilities/evidence/review-gate.ts` | decomposed onto adjacent caller authority terms; projection always `none`, no authority created |
+
+### Closed vocabularies
+
+Tests compare these frozen arrays exactly:
+
+- `SEMANTIC_DEPENDENCY_KINDS = ["source", "config", "test", "tool", "policy", "subject", "spec", "declared_dependency", "unknown"]`
+- `SEMANTIC_DEPENDENCY_STATES = ["match", "mismatch", "missing", "unrelated", "invalid", "unknown"]`
+- `SEMANTIC_SUPPORT_KINDS = ["deterministic", "semantic", "mixed", "none", "unknown"]`
+- `SEMANTIC_OBLIGATION_STATES = ["recorded-pass", "ineligible", "unknown", "stale", "unresolved", "missing", "conflict", "failed", "error", "not-applicable"]`
+- `SEMANTIC_RESULT_OUTCOMES = ["pass", "fail", "unknown", "error", "not_applicable"]`
+- `SEMANTIC_PREDICATE_RESULT_STATES = ["observed", "conflict", "unknown"]`
+- `SEMANTIC_APPLICABILITY_STATES = ["match", "mismatch", "invalid", "unknown"]`
+- `SEMANTIC_CLOSURE_SCOPES = ["complete", "partial", "unknown"]`
+- `SEMANTIC_CLOSURE_STATUSES = ["complete", "partial", "unknown"]`
+- `SEMANTIC_PRESERVATION_STATUSES = ["preserved", "not_preserved", "unknown"]`
+- `SEMANTIC_CONFLICT_KINDS = ["obligation", "criterion", "receipt", "predicate_result", "dependency"]`
+
+`SEMANTIC_REASON_CODES` is the exact frozen sorted 42-entry set:
+`bundle_findings`, `claim_mismatch`, `conflicting_identity`,
+`conflicting_results`, `current_facts_absent`, `dependency_coverage_partial`,
+`dependency_coverage_unknown`, `dependency_declared_unmatched`,
+`dependency_digest_mismatch`, `dependency_duplicate_id`,
+`dependency_invalid_declaration`, `dependency_kind_unknown`,
+`dependency_scope_partial`, `dependency_scope_unknown`,
+`embedded_receipt_claim_mismatch`, `input_mismatch`, `input_missing`,
+`input_unrelated`, `inputs_mismatch`, `inputs_missing`, `integrity_ineligible`,
+`lineage_unknown`, `manifest_missing`, `missing_result`,
+`no_confirmed_binding`, `policy_mismatch`, `policy_missing`,
+`producer_not_trusted`, `required_unknown`, `result_error`, `result_failed`,
+`result_not_applicable`, `result_unknown`, `semantic_support_only`,
+`spec_mismatch`, `spec_missing`, `subject_mismatch`, `subject_missing`,
+`support_kind_unknown`, `tool_version_mismatch`, `tool_version_missing`,
+`trust_ineligible`. `manifest_omission` and `manifest_unknown` are not reason
+codes.
+
+### Stable IDs, shapes and entity/canonical mapping
+
+Top-level key insertion order (and stable JSON content) is exact: `schema`,
+`contract_version`, `query_only`, `authorization`, `enforce_eligible`,
+`boundary`, `untrusted_data_notice`, `role_sources`, `source`, `obligations`,
+`criteria`, `observations`, `predicate_results`, `receipts`, `findings`,
+`unknowns`, `omissions`, `claim_comparisons`, `conflicts`, `closure`,
+`consumer_authorization`. Options default to `{}`, `dependencies` to `[]`,
+`dependency_scope` to `"unknown"` and `support` to `{}`; untyped malformed
+containers normalize fail-closed to those defaults without a conflict or
+closure reason; invalid `dependency_scope` becomes `"unknown"` with
+`dependency_scope_unknown`; invalid declaration elements become the
+`dependency:invalid` conflict with `dependency_invalid_declaration` (plus
+`dependency_kind_unknown` for an invalid kind); invalid support annotation
+values become `unknown` with `support_kind_unknown`.
+
+| Entity | Stable ID / ref | Canonical source | State/source mapping |
+| --- | --- | --- | --- |
+| Source bundle | `source.bundle_present`, `source.bundle_id` | recorded detail only | `manifest` null yields false/null/empty and `manifest_missing`; absent current yields null/empty and `current_facts_absent` |
+| Subject | `subject:reviewed` (fixed) | recorded/current digests from manifest/current sanitized | copied `applicability.states.subject`; `match` none, `unknown` `subject_missing`, `mismatch`/`invalid` `subject_mismatch` |
+| Policy | `policy:reviewed` (fixed) | recorded/current digests | copied `applicability.states.policy`; `policy_missing`/`policy_mismatch` |
+| Spec | `spec:reviewed` (fixed) | recorded/current id/digest/scope | copied `applicability.states.spec`; `spec_missing`/`spec_mismatch` |
+| Tool producer | `tool:<name@version>` or `tool:unknown` (fixed) | sorted unique `current.recorded_producers` | copies `applicability.states.tool_version`; reason precedence `current_facts_absent` -> `manifest_missing` -> `tool_version_missing` (null trusted) -> `producer_not_trusted` (untrusted producer) -> `tool_version_mismatch` (tool manifest mismatch) -> copied state unknown/mismatch mapping |
+| Observed input | observation `id: "input:"+ref`, `ref: "observation:"+ref`; node `input:<ref>` or bound declaration id | `current.input_comparison` recorded/current digest and state copied | match none, mismatch `input_mismatch`, missing `input_missing`, unrelated `input_unrelated`, unknown `current_facts_absent` or `input_missing`; no declaration -> `dependency_kind_unknown` |
+| Obligation | `id`, `ref: "obligation:"+id` | `Obligation` (`caller-supplied` only) | only `facts.current.obligations`; packet criteria are never promoted; review-ready disposition/reasons mapped to closed codes, duplicates conflict with `conflicting_identity` |
+| Criterion | `id`, `ref: "criterion:"+id` | `AcceptanceCriterion` | packet criteria only, duplicate ids preserved with `conflicting_identity` |
+| Observation | `input:<ref>` / `observation:<ref>` | `Observation` | `recorded` / `current_only` / `unknown` from recorded/current digest presence; `recorded_in` sorted unique `receipt:<id>` across all receipts including invalid |
+| Predicate result | `predicate-result:<receipt.id>#<result.id>`, `ref: "predicate:"+result.id` | `Predicate result` | valid receipts only; outcomes `pass|fail|unknown|error|not_applicable` (unrecognized -> `unknown` + `result_unknown`); duplicate result ids state `conflict`; invalid receipt results never appear |
+| Evidence receipt | `id` and `ref: "receipt:"+receipt.id` | `Evidence receipt` | sorted by id/artifact path; one entry per supplied receipt including invalid |
+| Findings | sorted `facts.findings` plus `facts.claim_findings` | source `bundle` or `claim` | sanitized `code`/`message`/`path` |
+| Unknowns | sorted `manifest.unknowns` | source `manifest` | classification reuses review-ready `unknown_coverage.required_refs`; null or non-required ref is informational |
+| Omissions | sorted `manifest.omissions` | source `manifest` | default documented five omissions are informational and do not block completeness |
+| Claim comparison | sorted `facts.claim_comparisons` | sanitized `{receipt_id, claim_index, artifact_path, artifact_status, status, mismatched_fields}` | status mismatch, artifact invalid or non-empty fields block with `claim_mismatch` |
+
+### Receipt eligibility decomposition
+
+Each receipt entry exposes fixed key order `{ id, ref, bundle_path,
+canonical_source, producer, evidence_basis, structural_validity,
+validation_errors, results, provenance_trust, applicability, derived_grading,
+gate_assessment, evidence_eligibility, consumer_authorization,
+enforce_eligible, reason_codes }`: structural validity from supplied
+`status`/`validation_errors`; `results[]` sorted `{ id, result_untrusted,
+accepted }` with `accepted` true only when structural validity is valid;
+`provenance_trust` from the caller-supplied trusted-producers compatibility
+allowlist (`unknown` when producer or trusted list is null, `untrusted` adds
+`producer_not_trusted`/`trust_ineligible`, compatibility only and not
+authentication); `applicability` copied from bundle-level
+`current.applicability` (never recomputed per receipt); `derived_grading`
+evidence basis plus lineage status; explicit `gate_assessment:
+"not_projected"`, `evidence_eligibility: "not_supplied"`,
+`consumer_authorization: "none"`, `enforce_eligible: false`; invalid receipts
+add `integrity_ineligible`. No single eligibility or pass boolean exists.
+
+### Support annotations (disclosure only)
+
+Caller-supplied `options.support` maps predicate id to `deterministic`,
+`semantic` or `mixed`. Absent, invalid or dangerous-keyed annotations are
+`unknown` with `support_kind_unknown` (never assumed deterministic). An
+obligation derives `support_kind` from associated valid predicate results
+(no predicate or no associated result -> `none`; any unknown -> `unknown`; all
+same annotation -> that kind; otherwise `mixed`). `semantic_only` is true only
+for an observed passing result or recorded-pass obligation with `semantic`
+support, adding `semantic_support_only`. Support fields never change closure
+or `conservative_rerun_required` and are never deterministic proof or a quality
+claim.
+
+### Dependency nodes, declarations and conflicts
+
+Dependency nodes are sorted by `id`, `kind`, `state`, `recorded_digest`,
+`current_digest`, `source`, `reason_codes` with keys `{ id, kind, state,
+recorded_digest, current_digest, source, reason_codes }` and `source` closed to
+`fixed`/`observed`/`declared`. Observed input refs bound by exactly one valid
+declaration use the declaration id/kind with source `declared` and copied
+comparison digests; zero or multiple bindings emit `input:<ref>` kind `unknown`
+source `observed`, and multiple bindings also emit each declaration node and an
+`input:<ref>` duplicate-ref conflict. A bound declaration with non-null digest
+different from a non-null recorded digest overrides state to `mismatch` adding
+`dependency_digest_mismatch`; non-null digest with null recorded digest
+overrides to `missing` adding `dependency_declared_unmatched`. Declarations not
+matching observed inputs (including multiple distinct `ref: null` entries)
+emit their own declaration id, source `declared`, state `missing`,
+`dependency_declared_unmatched`. Declarations whose `ref` equals a fixed node
+id emit no node and conflict with id/ref `declaration.id` and reason codes
+`dependency_declared_unmatched`, `dependency_duplicate_id` (plus
+`dependency_kind_unknown` for an invalid kind). Invalid declarations produce
+one merged `dependency:invalid` conflict with `ref: null`,
+`dependency_invalid_declaration` and (invalid kind) `dependency_kind_unknown`.
+Duplicate declaration ids conflict with `dependency_duplicate_id`; duplicate
+observed-ref bindings conflict with id/ref `input:<ref>`. Every valid
+declaration still emits its node (no first/last-wins drop).
+
+Conflicts are sorted entries `{ kind, id, ref, reason_codes }` with closed kinds
+`obligation`, `criterion`, `receipt`, `predicate_result`, `dependency`:
+duplicate raw `current.obligations` ids -> `obligation` conflict id raw id, ref
+`obligation:<id>`, `conflicting_identity`; duplicate raw `packet.criteria` ids
+-> `criterion` conflict ref `criterion:<id>`; duplicate supplied receipt ids ->
+`receipt` conflict ref `receipt:<id>`; duplicate result ids within one receipt
+-> `predicate_result` conflict id
+`predicate-result:<receipt_id>#<result_id>`, ref `predicate:<result_id>`,
+`conflicting_identity` plus `conflicting_results` when normalized outcomes
+differ. Multiple receipts legitimately sharing a producer identity are not a
+conflict. Duplicates already collapsed by `bundle.ts` before
+`DetailedBundleFacts` (normalized receipt-by-id maps, recorded input dedupe,
+producer set lists) are NOT recoverable and are a documented limitation, not a
+detected claim.
+
+### Closure precedence and preservation
+
+`closure` keys are `{ scope, status, reason_codes, dependencies,
+unaffected_preservation, conservative_rerun_required, enforce_eligible:
+false }`; `reason_codes` is the sorted unique closed union of dependency,
+source, receipt, findings, claim, scope and conflict reasons.
+
+1. `unknown` when current facts are absent (`current_facts_absent`), manifest
+   is null (`manifest_missing`), `current.inputs` is null (`inputs_missing`),
+   lineage status is not `complete` or lineage omissions exist
+   (`lineage_unknown`), or scope is absent/`unknown`/invalid
+   (`dependency_scope_unknown`).
+2. `partial` when scope is `partial` (`dependency_scope_partial`), any
+   dependency state is non-`match`, any dependency has unknown kind, unmatched/
+   duplicate/invalid/digest-mismatched declarations or closure conflicts exist,
+   `facts.findings` exist (`bundle_findings`), `claim_findings` or matched
+   claim comparisons are not clean (`claim_mismatch`), any receipt is
+   structurally invalid (`integrity_ineligible`), required unknown coverage
+   exists (`required_unknown`), or `current.dependency_coverage` is not
+   `complete` (`dependency_coverage_partial`/`dependency_coverage_unknown`).
+3. `complete` only when scope is `complete`, current facts/manifest/complete
+   inputs/complete lineage are present, every observed input is bound by
+   exactly one valid known-kind declaration, every declaration matches an
+   observed input, every fixed node matches, dependency coverage is `complete`,
+   no required unknown coverage exists and there are no closure reasons,
+   conflicts, findings, invalid receipts or mismatched claim comparisons.
+   Default documented bundle omissions and informational manifest unknowns do
+   not block completeness.
+
+`unaffected_preservation` is `preserved` only for `complete`, `not_preserved`
+for `partial` and `unknown` for `unknown`; it is an assessment closure label,
+never `Evidence eligibility` or authorization. Unknown scope is never inferred
+complete or preserved. `conservative_rerun_required` is computed independently
+(not copied from review-ready) and is true unless closure status is `complete`,
+`conflicts` is empty, every obligation disposition is `recorded-pass`, and no
+predicate result has outcome `fail`/`error`/`unknown` or state
+`conflict`/`unknown`; semantic-only/unknown support does not change it.
+
+### Sanitization, fixture, evidence and limits
+
+The module locally mirrors the private review-ready bounded sanitizer
+(maximum 400 characters; absolute-path redaction and
+`javascript:`/`data:`/`vbscript:` active URI redaction; dangerous keys
+`__proto__`/`constructor`/`prototype` ignored) on top of the existing
+`sanitizeUntrustedText`/`stableJson` helpers; raw logs, transcripts, source
+contents, credentials, absolute paths, active dangerous URIs and dangerous keys
+are excluded, inputs are never mutated, objects use fixed key order and arrays
+are deterministically sorted so JSON is stable under input permutations, and
+absent/partial typed facts or malformed untyped options fail closed without
+throwing. The portable synthetic fixture
+`contracts/evidence/fixtures/semantic-projection.json` and model-free/typed
+tests `scripts/lib/evidence-semantic-projection.test.mjs` and
+`src/capabilities/evidence/semantic-projection.test.ts` cover the contract
+matrix and regressions; exact commands, counts, versions, fixture/golden
+hashes and honest limits are recorded in
+[`docs/evals/evidence-semantic-projection.md`](../../docs/evals/evidence-semantic-projection.md).
+Non-claims: no authentication/PKI/encryption/sandbox/DLP, no store, database,
+graph engine or inspection/import authority, no live external consumer/CI/#98/
+#99/APSD claim, no approval/current-eligibility/enforced-gate-allow/merge
+authority, no paid/model/network draw, and no glossary/ADR/policy/history
+rewrite.
 
 ## Legacy advisory limits and relevance
 
