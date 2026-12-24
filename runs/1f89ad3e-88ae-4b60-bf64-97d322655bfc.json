@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "1f89ad3e-88ae-4b60-bf64-97d322655bfc",
+  "started_at": "2026-12-24T17:37:25.885Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "d5060a60f9d5e49b548e0129c2254e23191d643f",
+  "head_commit": "fffcf6d67f572e4ac8a2223633a24c63abeee7d2",
+  "task": "TASK-263",
+  "spec_sha": "b2e960cc6dd928a0fb2280a35a244e58af3990dbe2c22249d156825a7cec462f",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0238-cross-family-canonical-digest-parity-vectors-and-validation-layer-evidence.json",
+      "sha256": "313cc4eb24f6d7d6c1fa4131dcefc4b771b56d34030be26cb7350cf6d08ebbcf"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0238-cross-family-canonical-digest-parity-vectors-and-validation-layer-evidence.json",
+      "sha256": "7ebcbeb380d50db791de00a385e97438822b17ca029e877bcbb3beee4665a69f"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "855757ffc5110351796bb4479fc27300fd05829c3cc0c5b0a4d4a6c44f17d6e7"
+    }
+  ],
+  "attempts": 1,
+  "duration": 1943,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "fffcf6d67f572e4ac8a2223633a24c63abeee7d2"
+}

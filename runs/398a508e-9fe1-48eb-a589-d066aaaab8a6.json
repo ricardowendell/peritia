@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "398a508e-9fe1-48eb-a589-d066aaaab8a6",
+  "started_at": "2026-12-24T15:02:50.258Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "a861e84e5a306e20145ce708741d874dfbb77619",
+  "head_commit": "5f388761070c8b7957e9fbbc9ae075b8fd29038d",
+  "task": "TASK-260",
+  "spec_sha": "f4313b839b98748ba74e8a58978a2483eda27ce76f3b63a85b29d82916ec0e3a",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0235-domain-projection-pure-strict-typescript-migration.json",
+      "sha256": "200987e7241586d64a4cb39651011fcc665c5d101782a0db5534bb3e932fff4c"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0235-domain-projection-pure-strict-typescript-migration.json",
+      "sha256": "9c1be6198a3f6d8408ef76d35eb490770ccf7aa83c8e1c7bcafc66e82c33145e"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "83de09eeecb70875c01dab336111baae776370b230af41c6da8f248f0aafba51"
+    }
+  ],
+  "attempts": 1,
+  "duration": 3930,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "5f388761070c8b7957e9fbbc9ae075b8fd29038d"
+}

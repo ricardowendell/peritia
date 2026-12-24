@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "bc40b3ff-be63-46b7-8e3a-b90fafc16b42",
+  "started_at": "2026-12-24T13:55:39.957Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "974ad02faad5531d22e1ab0fe3f93f56914ff19c",
+  "head_commit": "b089f9f59a0bca44f92d31a49e3d38e4e857c429",
+  "task": "TASK-259",
+  "spec_sha": "1a35968076c299c78020558106ac4c5abdca9a60cb80ed3b0bb46d92ba983c6a",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0234-decision-frontier-pure-strict-typescript-migration.json",
+      "sha256": "049c8e0814851dc0c858715fc6ee3b42170df047aeabf2c96054a4be35b8756d"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0234-decision-frontier-pure-strict-typescript-migration.json",
+      "sha256": "27851d35109e4f54901f51aadefad61cd3591a1a47ccc1298713716002c8a5e3"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "d54b948ad682cdc62e0572b91846c87b7698b2bbc5316daf37720eb2c66755f5"
+    }
+  ],
+  "attempts": 1,
+  "duration": 3944,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "b089f9f59a0bca44f92d31a49e3d38e4e857c429"
+}

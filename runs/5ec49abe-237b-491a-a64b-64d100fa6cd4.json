@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "5ec49abe-237b-491a-a64b-64d100fa6cd4",
+  "started_at": "2026-12-24T17:02:11.463Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "28047b19804fecafdf775e74d2e8628db66ae89e",
+  "head_commit": "f3b1a9749ae8ab2d1af62c3f1c8da466c2f3fcd2",
+  "task": "TASK-262",
+  "spec_sha": "0a2dd22cb78794c8fe8297950ea5a78815491ebd95cd71cdecf85d855ad0cd6d",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0237-spec-contract-exported-types-and-tdd-signature-runtime-contract-evidence.json",
+      "sha256": "71b53f538d96d4547d61eae8826eaf1ac98bfd5fe714931aa3415177d0e0b604"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0237-spec-contract-exported-types-and-tdd-signature-runtime-contract-evidence.json",
+      "sha256": "65bed973d45f8ffe2ab7acb267d319cafc419d8ad79112114792874e43fd97f6"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "912ceeb1dbdc693e54d06a49e411edb827dda8ca1c31f410aaf5b3227e6faceb"
+    }
+  ],
+  "attempts": 1,
+  "duration": 2098,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "f3b1a9749ae8ab2d1af62c3f1c8da466c2f3fcd2"
+}

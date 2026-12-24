@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "1a43a25d-98df-4edd-8e07-8992337d0ecb",
+  "started_at": "2026-12-24T18:10:18.516Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "843e64d58742346fab981aa47182860b04979910",
+  "head_commit": "5660d0f164a8bd58e15a999494892a03194cc71b",
+  "task": "TASK-264",
+  "spec_sha": "2835c803149ecbbf1a76a50bd0cc58b5501eaa47f7f99af6d1021f036ae72120",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0239-frozen-golden-parity-vectors-profile-store-query-assurance-projections.json",
+      "sha256": "d1cb191c6ff5731b6229ab1fa8e004044ab9fcb68f0e1cf4410c33efe30f1c19"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0239-frozen-golden-parity-vectors-profile-store-query-assurance-projections.json",
+      "sha256": "a47ce2278b213f1ea32a9065bb89561bed3305177b78d45fb7ea7f035ea92f21"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "bca8f866f2a1ceed764efa0ca78626d5441bfe0e7cc98517b15c7e4009d70e11"
+    }
+  ],
+  "attempts": 1,
+  "duration": 1655,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "5660d0f164a8bd58e15a999494892a03194cc71b"
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "023883bd-2b54-4945-b934-2204e29773a3",
+  "started_at": "2026-12-24T16:08:42.995Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "1be7ccdfdd61f673479b479639e7a084413158fb",
+  "head_commit": "147b05e27df7338b92acb72651c331f5e5b46bab",
+  "task": "TASK-261",
+  "spec_sha": "8497588a2a6452509bb39747cd53a5ea2ed37158c0ce882d0344eb8ae3f2249b",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0236-decision-contract-correction-proposal-replay-strict-typescript-migration.json",
+      "sha256": "6b0b47144f6f0b1a1f7c2cf1aaa60b03a677bb29ae76e7ce4e80a338ac000290"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0236-decision-contract-correction-proposal-replay-strict-typescript-migration.json",
+      "sha256": "3155413870eed287f930c33d8f097177171eebb9ddfee04abceebcc0ca90d6b8"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "59a7b32437141bce0617fee97a4371c3492bb8ec779124e853758bb80c30965f"
+    }
+  ],
+  "attempts": 1,
+  "duration": 3190,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "147b05e27df7338b92acb72651c331f5e5b46bab"
+}
