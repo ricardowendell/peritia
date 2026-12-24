@@ -29,6 +29,7 @@ source_docs:
   - src/capabilities/evidence/review-ready.ts
   - src/capabilities/evidence/context.ts
   - scripts/lib/evidence-contract-typed.test.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
   - scripts/lib/evidence-review-ready.test.mjs
   - scripts/lib/property-invariants.test.mjs
   - docs/evals/evidence-review-ready.md
@@ -43,12 +44,14 @@ files:
   - docs/evals/evidence-semantic-projection.md
   - contracts/evidence/README.md
   - scripts/lib/evidence-contract-typed.test.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
   - docs/architecture.md
   - docs/diagrams/README.md
 tests:
   - node --test scripts/lib/evidence-semantic-projection.test.mjs
   - node --test src/capabilities/evidence/semantic-projection.test.ts
   - node --test scripts/lib/evidence-contract-typed.test.mjs
+  - node --test scripts/lib/typescript-migration-rules.test.mjs
   - node --test scripts/lib/evidence-review-ready.test.mjs
   - node --test scripts/lib/evidence-bundle.test.mjs
   - node --test scripts/lib/evidence-context.test.mjs
@@ -289,7 +292,12 @@ draw is introduced.
   sources, states/receipt decomposition/no aggregate score/closure precedence/
   conflict/support/determinism/sanitization/no-mutation/new regressions while
   existing `#123` property invariants/tests remain unchanged and green; typed
-  tests use `satisfies`/type-level assertions and no casts or forbidden tokens.
+  tests use `satisfies`/type-level assertions and no casts or forbidden tokens;
+  and update ONLY the existing contracts fixtures-count assertion in
+  `scripts/lib/typescript-migration-rules.test.mjs` from `24` to `25` (keeping
+  every other assertion/fixture baseline/hash unchanged) because the new
+  `contracts/evidence/fixtures/semantic-projection.json` increments the
+  contracts fixture count.
 - The implementation MUST update `contracts/evidence/README.md` with the exact
   semantic projection/closure contract tables mirroring this spec (schema/
   version/authorization/boundary constants, role sources/statuses, closed
@@ -759,15 +767,17 @@ closed values the implementation, README, fixture and tests must share.
    insufficiency, invalidated evidence non-eligibility, unknown scope
    conservative) and existing `#123` properties unchanged/green; docs record
    exact model-free commands/results/counts/hashes/limits and
-   `contracts/evidence/README.md` documents the exact contract/role/state/
    closure tables; only the sanctioned README-hash entry in
-   `scripts/lib/evidence-contract-typed.test.mjs` changes; D3/D5/D8 counts/lists/
-   provenance match measured boundaries.
-5. Only the ten declared files change; no runtime/CLI/behavior/schema version/
-   dependency/package/lock/CI/policy/authority/glossary/ADR/frozen fixture/E3/
-   review-fixture/prompt rewrite or paid/model/network draw occurs; all
-   declared gates pass, spec-check holds and this spec carries updated Results
-   and `status: implemented`.
+   `scripts/lib/evidence-contract-typed.test.mjs` and the single contracts
+   fixtures-count assertion (`24` -> `25`) in
+   `scripts/lib/typescript-migration-rules.test.mjs` change; D3/D5/D8 counts/
+   lists/provenance match measured boundaries.
+5. Only the eleven declared files change (including the two sanctioned baseline
+   updates above); no runtime/CLI/behavior/schema version/dependency/package/
+   lock/CI/policy/authority/glossary/ADR/frozen fixture/E3/review-fixture/
+   prompt rewrite or paid/model/network draw occurs; all declared gates pass,
+   spec-check holds and this spec carries updated Results and
+   `status: implemented`.
 
 ## Open Questions
 
@@ -820,7 +830,9 @@ None.
   `docs/evals/evidence-semantic-projection.md`,
   `contracts/evidence/README.md`,
   `scripts/lib/evidence-contract-typed.test.mjs` (only README hash entry),
-  `docs/architecture.md`, `docs/diagrams/README.md`, this spec.
+  `scripts/lib/typescript-migration-rules.test.mjs` (only contracts
+  fixtures-count assertion 24 -> 25), `docs/architecture.md`,
+  `docs/diagrams/README.md`, this spec.
 - Operations: Step 1 record baseline hashes/counts and inspect existing
   `DetailedBundleFacts`/review-ready behavior, fixture conventions, sanitizers
   and property tests. Step 2 define/implement Contract constants/types/IDs/
@@ -828,7 +840,9 @@ None.
   support annotations and sanitization. Step 3 add portable fixture and
   model-free/typed tests covering every case/state/role/closure/regression/
   determinism/sanitization/no-mutation/invalid-JS-option invariant and verify
-  existing #123 properties/tests unchanged/green. Step 4 update
+  existing #123 properties/tests unchanged/green and update only the single
+  contracts fixtures-count assertion 24 -> 25 in
+  `typescript-migration-rules.test.mjs`. Step 4 update
   `contracts/evidence/README.md` and only its frozen hash in
   `evidence-contract-typed.test.mjs`, write evidence with exact commands/
   results/hashes/limits; run `npm run --silent boundaries` and sync D3/D5/D8
@@ -840,10 +854,11 @@ None.
   sanitized with bounded local patterns, truthful counts/hashes/limits, no
   silent rehash/history rewrite, no unobserved claims, explicit unknowns never
   inferred complete.
-- Safeguards: Never edit outside the ten declared files (only sanctioned
-  README-hash entry in evidence-contract-typed test); never alter glossary/
-  ADR/policy/history/frozen fixtures/E3/review fixtures/prompts/existing tests
-  other than that entry; never add CLI/verb/wrapper/store/graph/schema/
+- Safeguards: Never edit outside the eleven declared files (only sanctioned
+  README-hash entry in evidence-contract-typed test and single contracts
+  fixtures-count assertion 24 -> 25 in typescript-migration-rules test); never
+  alter glossary/ADR/policy/history/frozen fixtures/E3/review fixtures/prompts/
+  existing tests other than those entries; never add CLI/verb/wrapper/store/graph/schema/
   interchange/dependency/package/CI/behavior/authority change; never promote
   unresolved role labels or `fact`, claim semantic support is deterministic
   proof, infer eligibility from structure/storage/export/relabel, treat
