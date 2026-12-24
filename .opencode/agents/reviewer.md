@@ -41,6 +41,19 @@ read-only and must not leave an artifact in the worktree.
 You write nothing: the orchestrator transcribes your output into `pdlc_review`
 (or `harness review <slug>`), which binds the verdict to HEAD and `spec_sha`.
 
+## Inherited operation guidance
+
+- **Tool usage/context hygiene:** prefer `read`/`grep`/`glob` for file
+  inspection and shell only for a pipeline/command; filter/summarize long output
+  in `execute` (target <8 KB); batch independent reads/searches in one turn or
+  `execute` call; stay inside the assigned worktree and verify the path before
+  inspecting. You stay read-only: never use `write` or `edit`, and do not
+  dispatch workers; if you inspect subagents, follow the `AGENTS.md`
+  background-dispatch guidance (no `subagents_wait` polling loops;
+  one-spec-per-worker, worktree isolation, review gates and human merge gates
+  stay unchanged). Gates, scope rules and verification requirements do not
+  change.
+
 ## Output format
 
 ```

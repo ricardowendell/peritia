@@ -1,7 +1,7 @@
 ---
 id: SPEC-0240
 title: Background worker/reviewer dispatch and tool-usage/context-hygiene guidance
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.34.0
@@ -263,4 +263,63 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented in the `SPEC-0240` worktree on base `e6470ac` with only the six
+declared files changed.
+
+- **`AGENTS.md`** — added compact `## Background dispatch (internal pdlc)` and
+  `## Tool usage and context hygiene` sections: `background: true` spawn
+  (including Code Mode `tools.subagent({ ..., background: true })`), end turn /
+  resume on idle notification, no `subagents_wait` polling loops, concurrent
+  eligible independent specs (one worktree per spec) with fan-in, unchanged
+  one-spec-per-worker/worktree-isolation/review/human-merge gates and
+  workflow/tooling-guidance-only framing; `read`/`grep`/`glob` over shell,
+  shell only for a pipeline/command, filtered/summarized `execute` output
+  (target `<8 KB`), batching, programmatic large writes/`edit`, in-worktree path
+  verification, gates/scope/verification unchanged.
+- **`.opencode/agents/worker.md` / `.opencode/agents/reviewer.md`** — added
+  concise inherited-operation guidance carrying the same rules (reviewer gets
+  the tool-usage rules and explicit pointer to the `AGENTS.md`
+  background-dispatch guidance, and stays read-only). Roles, permissions
+  (reviewer `edit` deny), loop/gate rules and reviewer output format unchanged.
+- **`skills/implement-from-prompt/references/dispatch-and-hygiene.md`** — new
+  compact pointer note restating the spawn/idle-notification and bounded-tool
+  patterns and pointing to the `AGENTS.md` sections. The horizon exit-evidence
+  wording (`docs/milestones/V2.34.0.md:13`, `SKILL.md` pointer) is delivered as
+  `skills/implement-from-prompt/references/dispatch-and-hygiene.md` with
+  `skills/implement-from-prompt/SKILL.md` untouched (deferred ready `SPEC-0036`
+  claim; `git diff --name-only main -- skills/implement-from-prompt/SKILL.md`
+  prints nothing).
+- **`docs/evals/harness-guidance.md`** — new model-free evidence page with
+  pinned baseline commit/host/tool versions, guidance location matrix, exact
+  read-only sessions-DB baseline query (`node:sqlite` `readOnly` +
+  `PRAGMA query_only = ON` over `~/.local/share/opencode/opencode.db`,
+  `session_v2`/`session_message`/`session_part`, cutoff
+  `2026-12-24T19:25:00Z`), observed pre-guidance values (`#136`: 316
+  `subagents_wait` execute calls, 19.37 h, p50 236 s, 133 ≥300 s timeouts, 355
+  direct + 23 nested `background` unset spawns, max 2 concurrent; `#137`:
+  14,957 shell calls, 3,189 file-read calls / 21.3%, 2,619 search/list calls /
+  17.5%, 81.44 MB output, 3,499 >8 KB outputs, 690 `write` calls / 10.37 MB over
+  116 specs), descriptive limits, guidance-presence check commands/results, the
+  `SPEC-0241` + `SPEC-0242` dogfood route (issue closure comments + `V2.34.0`
+  exit evidence, not a new test), and limits (no model/paid/network draw, no
+  live dogfood run).
+- **Presence checks** — required statements present in `AGENTS.md`, worker and
+  reference note; reviewer keeps `action: edit` + `effect: deny`, read-only
+  wording and `VERDICT/SPEC/TESTS/FINDINGS` output format.
+- **Gates** (all run in the worktree after `npm ci --ignore-scripts
+  --no-audit --no-fund`): `node scripts/eval.mjs check --root skills` — 137
+  cases, 135 runnable, 2 manual, no findings; `node
+  scripts/validate-skills.mjs --root skills` — 18 skills, all clear; `node
+  scripts/check-docs-assurance.mjs` — 7 docs / 2 SVG / 7 Mermaid / 0 errors /
+  0 warnings; `node scripts/check-catalog.mjs` — 20 checks / 4 profiles / 8
+  differences, 0 errors; `node scripts/check-evidence.mjs` — 6 documents, 0
+  errors, 0 warnings; `npm run --silent selftest` — pass (575 + 988 + 90 + 7 +
+  4 + 33 tests, 0 fail, parity 2/2); `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0240-delivery-harness-background-dispatch-and-tool-hygiene.md
+  --base main` — ok, contract holds. `git diff --name-only main...HEAD` shows
+  only the six declared paths and `docs/milestones/V2.34.0.md` is untouched.
+- **Left out:** no policy/gate/authority/runtime/CLI/test/schema/fixture/
+  dependency/package/CI/global-config/glossary/ADR/history/E3/prompt change; the
+  live dogfood measurement is deferred to the `SPEC-0241` + `SPEC-0242`
+  concurrent wave and recorded in `#136`/`#137` closure comments and `V2.34.0`
+  exit evidence.

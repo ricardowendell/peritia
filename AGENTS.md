@@ -91,6 +91,29 @@ and it grants no approval, merge or policy authority.
 - Behavioural evals are not a CI gate: they cost money and stay local; the
   evidence is the run dir, cited in `docs/evals/`.
 
+## Background dispatch (internal pdlc)
+
+- Spawn independent subagents with `background: true` (including
+  `tools.subagent({ ..., background: true })` in Code Mode). End the
+  orchestrator turn after dispatch and resume from the subagent idle
+  notification; do not run `subagents_wait` polling loops around active workers.
+- Dispatch eligible independent specs concurrently (one worktree per spec) and
+  fan in after the idle notifications. One-spec-per-worker, worktree isolation,
+  review gates and human merge gates stay unchanged; this is workflow/tooling
+  guidance, not a policy change.
+
+## Tool usage and context hygiene
+
+- Prefer `read`/`grep`/`glob` for file inspection; use shell only when a
+  pipeline or command is needed. Pipe/filter long command output and summarize
+  in `execute` before returning, keeping tool results bounded (target <8 KB).
+- Batch independent reads/searches in one assistant turn or one `execute` call.
+- Generate large docs/audit files programmatically in `execute` instead of
+  streaming full content through `write`; use `edit` for incremental changes.
+- Stay inside the assigned worktree and verify the path before writing to avoid
+  external-directory permission asks. Gates, scope rules and verification
+  requirements do not change.
+
 ## Before reporting
 
 Run `pdlc preflight` and the policy gates (`lint`, `selftest`), with the commands

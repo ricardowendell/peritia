@@ -36,6 +36,23 @@ you were started. You do not know (and should not care) about the other specs.
    - test result (pass/fail)
    - anything left out, if anything
 
+## Inherited operation guidance
+
+- **Background dispatch:** if you spawn independent subagents, use
+  `background: true` (including `tools.subagent({ ..., background: true })` in
+  Code Mode), end your turn after dispatch and resume on the idle notification;
+  never run `subagents_wait` polling loops around active workers. Dispatch
+  eligible independent work concurrently and fan in after notifications. This is
+  workflow/tooling guidance; the one-spec-per-worker, worktree isolation, review
+  and human merge gates stay unchanged.
+- **Tool usage/context hygiene:** prefer `read`/`grep`/`glob` for file
+  inspection and shell only for a pipeline/command; filter/summarize long output
+  in `execute` (target <8 KB); batch independent reads/searches in one turn or
+  `execute` call; generate large files programmatically in `execute` instead of
+  streaming through `write`, and use `edit` for incremental changes. Stay inside
+  the assigned worktree and verify the path before writing. Gates, scope rules
+  and verification requirements do not change.
+
 ## Rules
 
 - Work ONLY in the current directory. Never leave it.
