@@ -37,8 +37,10 @@ delivered; `SPEC-0231`/`TASK-256` (pure read-only `#121` semantic projection ove
 assurance comparison, coverage matrix and single missing check-method-change
 regression under `#121`; 7-row coverage table, 1 new regression, 188 modules/600
 deps/0 violations; merged at `80c4ba6`) is delivered; capabilities
-`pipeline`, `evidence`, `evals`. Remaining schema/strict-type slices require
-separate grooming and applicable human gates; APSD
+`pipeline`, `evidence`, `evals`. `SPEC-0233`/`TASK-258` (read-only Tier 2
+strict-TypeScript contract and parity audit under `#106`) is groomed ready,
+not yet implemented; remaining schema/strict-type slices require separate
+grooming and applicable human gates; APSD
 owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
 `TASK-249`; `SPEC-0224`, `TASK-250`; `SPEC-0225`, `TASK-251`; capabilities
@@ -161,7 +163,8 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228, Review/Implementation schema slices SPEC-0229/SPEC-0230, #121 semantic projection/closure SPEC-0231 delivered and StyleSeed comparison SPEC-0232 delivered); `V2.32.0` is closed. The product
+plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228, Review/Implementation schema slices SPEC-0229/SPEC-0230, #121 semantic projection/closure SPEC-0231 delivered `SPEC-0233`/`TASK-258` (read-only Tier 2 strict-TypeScript contract and parity
+audit under `#106`) ready); `V2.32.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
