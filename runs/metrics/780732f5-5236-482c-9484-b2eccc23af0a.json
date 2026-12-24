@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "780732f5-5236-482c-9484-b2eccc23af0a",
+  "slug": "SPEC-0232-styleseed-assurance-comparison-and-missing-regressions",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T12:01:12.335Z",
+      "ended_at": "2026-12-24T12:01:13.665Z",
+      "duration_ms": 1330,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3ab57e8276f39c7e5831b3bd54485c21788d352c732975293ae3a232f2482026",
+        "head_sha": "507ec29fed0907ea0be87740d9ca49e282759502",
+        "policy_hash": "fdc8a63c9e7987ffb57fce56a665ba17b73cff09ca045d13712b84bfa8fab36f"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-24T12:33:28.047Z",
+      "ended_at": "2026-12-24T12:33:28.195Z",
+      "duration_ms": 148,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3ab57e8276f39c7e5831b3bd54485c21788d352c732975293ae3a232f2482026",
+        "head_sha": "80c4ba67c0eff978cb2a45b13a3cf82b32e0354e",
+        "policy_hash": "fdc8a63c9e7987ffb57fce56a665ba17b73cff09ca045d13712b84bfa8fab36f"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T12:33:32.742Z",
+      "ended_at": "2026-12-24T12:33:36.546Z",
+      "duration_ms": 3804,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3ab57e8276f39c7e5831b3bd54485c21788d352c732975293ae3a232f2482026",
+        "head_sha": "80c4ba67c0eff978cb2a45b13a3cf82b32e0354e",
+        "policy_hash": "fdc8a63c9e7987ffb57fce56a665ba17b73cff09ca045d13712b84bfa8fab36f"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T12:33:36.550Z",
+      "ended_at": "2026-12-24T12:35:42.368Z",
+      "duration_ms": 125818,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3ab57e8276f39c7e5831b3bd54485c21788d352c732975293ae3a232f2482026",
+        "head_sha": "80c4ba67c0eff978cb2a45b13a3cf82b32e0354e",
+        "policy_hash": "fdc8a63c9e7987ffb57fce56a665ba17b73cff09ca045d13712b84bfa8fab36f"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T12:33:32.608Z",
+      "ended_at": "2026-12-24T12:35:42.618Z",
+      "duration_ms": 130010,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3ab57e8276f39c7e5831b3bd54485c21788d352c732975293ae3a232f2482026",
+        "head_sha": "80c4ba67c0eff978cb2a45b13a3cf82b32e0354e",
+        "policy_hash": "fdc8a63c9e7987ffb57fce56a665ba17b73cff09ca045d13712b84bfa8fab36f"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T12:35:47.786Z",
+      "ended_at": "2026-12-24T12:35:49.484Z",
+      "duration_ms": 1698,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3ab57e8276f39c7e5831b3bd54485c21788d352c732975293ae3a232f2482026",
+        "head_sha": "80c4ba67c0eff978cb2a45b13a3cf82b32e0354e",
+        "policy_hash": "fdc8a63c9e7987ffb57fce56a665ba17b73cff09ca045d13712b84bfa8fab36f"
+      }
+    }
+  ]
+}
