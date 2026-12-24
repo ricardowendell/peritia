@@ -33,9 +33,11 @@ receipt frozen cases and 61 focused parity cases; merged at `a8a42cf`) is
 delivered; `SPEC-0231`/`TASK-256` (pure read-only `#121` semantic projection over
 `DetailedBundleFacts` and conservative affected-input closure; 57-case fixture,
 69 model-free + 5 typed tests, 188 modules/600 deps/0 violations; merged at
-`a849c7c`) is delivered; capabilities `pipeline`, `evidence`, `evals`. Remaining
-schema/strict-type and StyleSeed slices require separate grooming and applicable
-human gates; APSD
+`a849c7c`) is delivered; `SPEC-0232`/`TASK-257` (pinned read-only StyleSeed
+assurance comparison, coverage matrix and missing check-method-change
+regression under `#121`) is groomed ready, not yet implemented; capabilities
+`pipeline`, `evidence`, `evals`. Remaining schema/strict-type slices require
+separate grooming and applicable human gates; APSD
 owns its PR #55 and issue #32 work. `V2.32.0` delivered **Portable
 evidence bundles and developer-facing assurance publishing** (`SPEC-0223`,
 `TASK-249`; `SPEC-0224`, `TASK-250`; `SPEC-0225`, `TASK-251`; capabilities
@@ -158,7 +160,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228, Review/Implementation schema slices SPEC-0229/SPEC-0230 and #121 semantic projection/closure SPEC-0231 delivered); `V2.32.0` is closed. The product
+plan/apply/rollback. The latest active horizon is `V2.33.0` (contract, schema and semantic alignment; Phase 1 SPEC-0226/SPEC-0227, TypeScript pilot SPEC-0228, Review/Implementation schema slices SPEC-0229/SPEC-0230, #121 semantic projection/closure SPEC-0231 delivered and StyleSeed comparison SPEC-0232 ready); `V2.32.0` is closed. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
