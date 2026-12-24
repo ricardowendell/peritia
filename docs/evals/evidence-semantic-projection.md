@@ -109,7 +109,10 @@ Related contracts and design:
   unknown/missing.
 - `contracts/evidence/README.md` updated with exact semantic projection/
   closure Contract tables; only its sanctioned frozen hash entry changed in
-  `scripts/lib/evidence-contract-typed.test.mjs`. `docs/architecture.md` and
+  `scripts/lib/evidence-contract-typed.test.mjs`, and only the sanctioned
+  contracts fixtures-count assertion `24 -> 25` changed in
+  `scripts/lib/typescript-migration-rules.test.mjs` (amended eleven-file
+  scope). `docs/architecture.md` and
   `docs/diagrams/README.md` D3/D5/D8 registry provenance/counts synced to
   measured `npm run --silent boundaries` output (188 modules, 600 dependencies,
   0 violations): D3 typed capability list now includes `review-ready.ts` and
@@ -170,6 +173,9 @@ node --test src/capabilities/evidence/semantic-projection.test.ts
 node --test scripts/lib/evidence-contract-typed.test.mjs
 # tests 12, pass 12, fail 0 (only README hash entry updated)
 
+node --test scripts/lib/typescript-migration-rules.test.mjs
+# tests 8, pass 8, fail 0 (only contracts fixtures-count assertion 24 -> 25 updated)
+
 node --test scripts/lib/evidence-review-ready.test.mjs
 # tests 11, pass 11, fail 0
 
@@ -198,9 +204,7 @@ node --test "src/**/*.test.ts"
 # tests 20, pass 20, fail 0
 
 node --test scripts/lib/*.test.mjs
-# FAIL: tests 1 fail in scripts/lib/typescript-migration-rules.test.mjs
-# legacy inventory, wrappers and dependency-cruiser exceptions match the baseline files
-# contracts fixture count actual 25 expected 24 (the new semantic-projection fixture)
+# tests 910, pass 910, fail 0
 
 npm run --silent typecheck
 # exit 0 (TypeScript 7.0.2)
@@ -227,13 +231,13 @@ node scripts/validate-skills.mjs --root skills
 # 18 SKILL.md across 1 roots, all clear
 
 npm run --silent selftest
-# FAIL: tests 910, pass 909, fail 1 (the same legacy fixture-count assertion above)
+# exit 0 (full model-free suite pass, sensor parity 2/2)
 
 git diff --check
 # exit 0
 
-node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0231-evidence-semantic-projection-and-conservative-affected-input-closure.md --base 78a1366
-# contract holds (ten declared files changed)
+node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0231-evidence-semantic-projection-and-conservative-affected-input-closure.md --base b921de1
+# contract holds (eleven declared files changed)
 ```
 
 ## D3/D5/D8 provenance, boundary and release-archive effect
@@ -255,22 +259,20 @@ node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0231-evidence-semantic
   bytes**, with the new module entry `size 81364`, `sha256
   ffb6b3354151aabd1e9db825a442409dec8f4e6d7fcc9a4d461c9a7e90bd48bc`.
   `release-archive.test.mjs` and `release:check` stayed green; no dependency,
-  fixture or dev-tooling file entered the runtime archive.
+  fixture, prompt, spec, evidence or dev-tooling file entered the runtime
+  archive.
 
-## Blocking baseline conflict (reported)
+## Scope amendment resolution
 
-The new declared fixture `contracts/evidence/fixtures/semantic-projection.json`
-makes `scripts/lib/typescript-migration-rules.test.mjs` count 25 regular files
-under `contracts/**/fixtures/` against its hardcoded baseline 24. That existing
-test is outside the ten declared `files:` and the worker instructions forbid
-modifying any other tracked file or existing test; modifying it would also fail
-`node scripts/spec-check.mjs --base 78a1366` (`files-touched-undeclared`) and
-AC-5 ("Only the ten declared files change"). The fixture path is fixed by the
-Contract, so this baseline count assertion and the exact-ten-file constraint
-are mutually exclusive. This worker did not bypass either constraint; the spec
-status remains `ready` pending a human/spec decision (typically adding
-`scripts/lib/typescript-migration-rules.test.mjs` to the spec scope and
-updating its fixture count to 25). All other declared gates are green.
+Main `b921de1` amended SPEC-0231 to declare eleven files and permitted only the
+single existing contracts fixtures-count assertion `24 -> 25` in
+`scripts/lib/typescript-migration-rules.test.mjs` (every other assertion,
+baseline, hash and fixture unchanged) because the Contract-mandated
+`contracts/evidence/fixtures/semantic-projection.json` increments the
+`contracts/**/fixtures` count to 25. The worktree integrated `b921de1`; the
+amended scope is preserved, the single baseline count update is committed, and
+all declared gates including `node --test scripts/lib/*.test.mjs`,
+`npm run --silent selftest` and spec-check against `b921de1` now pass.
 
 ## Observed vs unobserved and honest limits
 

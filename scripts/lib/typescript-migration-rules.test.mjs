@@ -569,7 +569,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   assert.equal(countFiles("evals", (file) => file.includes("/fixtures/")), 493)
   assert.equal(countFiles("skills/bootstrap-project-harness/templates", () => true), 46)
   assert.equal(countFiles(".github/ISSUE_TEMPLATE", () => true), 3)
-  assert.equal(countFiles("contracts", (file) => file.includes("/fixtures/")), 24)
+  assert.equal(countFiles("contracts", (file) => file.includes("/fixtures/")), 25)
   const libFixtureFiles = flatFiles("scripts/lib/fixtures").filter((name) =>
     name.endsWith(".json"),
   )

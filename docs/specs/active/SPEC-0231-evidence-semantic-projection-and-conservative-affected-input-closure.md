@@ -1,7 +1,7 @@
 ---
 id: SPEC-0231
 title: Pure read-only semantic projection and conservative affected-input closure
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -781,10 +781,12 @@ closed values the implementation, README, fixture and tests must share.
 
 ## Results
 
-Implementation of the ten declared files is present and verified model-free on
-macOS arm64 (Node `v24.22.3`, TypeScript `7.0.2`, `dependency-cruiser@18.9.1`,
-`@swc/core@1.16.31`), except for one baseline-test conflict reported below.
-Status remains `ready` because not every declared gate is green.
+Implemented the amended eleven declared files and verified model-free on macOS
+arm64 (Node `v24.22.3`, TypeScript `7.0.2`, `dependency-cruiser@18.9.1`,
+`@swc/core@1.16.31`) on integrated main `b921de1` (SPEC-0231 scope amendment).
+The amended scope permits only the single contracts fixtures-count assertion
+`24 -> 25` in `scripts/lib/typescript-migration-rules.test.mjs`; every other
+assertion/baseline/hash is unchanged. All declared gates pass.
 
 - `node --test scripts/lib/evidence-semantic-projection.test.mjs` -> exit 0
   (67 tests, 67 pass, 0 fail; 57 fixture cases plus constants/role/source/
@@ -792,7 +794,9 @@ Status remains `ready` because not every declared gate is green.
 - `node --test src/capabilities/evidence/semantic-projection.test.ts` -> exit 0
   (5 tests, 5 pass, 0 fail).
 - `node --test scripts/lib/evidence-contract-typed.test.mjs` -> exit 0 (12
-  tests, 12 pass, only README hash entry changed).
+  tests, 12 pass; only README hash entry changed).
+- `node --test scripts/lib/typescript-migration-rules.test.mjs` -> exit 0
+  (8 tests, 8 pass; only contracts fixtures-count assertion 24 -> 25).
 - `node --test scripts/lib/evidence-review-ready.test.mjs` -> exit 0 (11/11).
 - `node --test scripts/lib/evidence-bundle.test.mjs` -> exit 0 (16/16).
 - `node --test scripts/lib/evidence-context.test.mjs` -> exit 0 (20/20).
@@ -804,6 +808,8 @@ Status remains `ready` because not every declared gate is green.
 - `node --test scripts/lib/release-archive.test.mjs` -> exit 0 (16/16).
 - `node --test scripts/lib/review-schema-parity.test.mjs` -> exit 0 (7/7).
 - `node --test "src/**/*.test.ts"` -> exit 0 (20/20).
+- `node --test scripts/lib/*.test.mjs` -> exit 0 (910 tests, 910 pass, 0
+  fail).
 - `npm run --silent typecheck` -> exit 0.
 - `npm run --silent lint:code` -> exit 0 (`85 findings across 60 files match 85
   explicit baseline entries; 0 new, 0 stale`).
@@ -818,19 +824,11 @@ Status remains `ready` because not every declared gate is green.
 - `node scripts/check-evidence.mjs` -> exit 0 (6 documents, 0 errors/warnings).
 - `node scripts/validate-skills.mjs --root skills` -> exit 0 (18 SKILL.md, all
   clear).
+- `npm run --silent selftest` -> exit 0 (full model-free suite pass, sensor
+  parity 2/2).
 - `git diff --check` -> exit 0.
-- `node --test scripts/lib/*.test.mjs` -> **exit 1**: one failing existing
-  baseline test, `scripts/lib/typescript-migration-rules.test.mjs`
-  ("legacy inventory, wrappers and dependency-cruiser exceptions match the
-  baseline files"), asserts `contracts/**/fixtures` file count 24 while the
-  Contract-mandated new fixture `contracts/evidence/fixtures/semantic-projection.json`
-  makes it 25. That test is not in this spec's declared `files:` and the
-  worker constraint forbids editing any other tracked file/existing test; editing
-  it would also fail spec-check and AC-5. `npm run --silent selftest` fails via
-  the same assertion (910 tests, 909 pass, 1 fail). This is a reported
-  spec/scope blocker, not bypassed; see
-  `docs/evals/evidence-semantic-projection.md`. Status stays `ready` until a
-  human/spec decision adds the baseline-count update to scope.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0231-evidence-semantic-projection-and-conservative-affected-input-closure.md --base b921de1`
+  -> exit 0 (`contract holds`).
 
 ## Open Questions
 
