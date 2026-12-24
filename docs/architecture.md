@@ -20,7 +20,10 @@ conservative affected-input closure module over existing detailed bundle facts
 (no new CLI, storage, schema family, graph engine, dependency or authority), and
 by `SPEC-0234` for the pure strict-TypeScript DecisionFrontier extraction behind
 its unchanged thin compatibility wrapper with exported domain types and no new
-CLI, schema, version, dependency or authority. [`docs/pipeline.md`](pipeline.md) remains
+CLI, schema, version, dependency or authority, and by `SPEC-0235` for the pure
+strict-TypeScript DomainProjection and shared glossary-helper extraction behind
+its unchanged thin compatibility wrapper and delegation with exported domain
+types and no new CLI, schema, version, dependency or authority. [`docs/pipeline.md`](pipeline.md) remains
 the process policy; [`docs/decisions/`](decisions/README.md) remains the record
 of accepted decisions; `AGENTS.md` is the routing contract. This document says
 where code belongs, which direction dependencies may point and where purity and
@@ -96,9 +99,9 @@ Actual current component architecture and import direction at base commit
 SPEC-0223 additive portable evidence bundle/export/inspect slice, SPEC-0224
 assurance projection, SPEC-0225 review-ready projection, SPEC-0228 pure
 spec-contract extraction, SPEC-0230 pure implementation-contract extraction,
-SPEC-0231 pure semantic projection/closure and SPEC-0234 pure DecisionFrontier
-extraction, with the known legacy/debt
-exceptions from
+SPEC-0231 pure semantic projection/closure, SPEC-0234 pure DecisionFrontier
+extraction and SPEC-0235 pure DomainProjection/glossary extraction, with the
+known legacy/debt exceptions from
 [`docs/evals/architecture-core.md`](evals/architecture-core.md),
 [`ADR-0008`](decisions/ADR-0008-narrow-pure-kernel.md) and the current boundary
 config. Solid arrows are current imports or explicit dispatch used by the
@@ -112,9 +115,13 @@ deterministic `evidence/assurance-projection.ts`, the pure
 `evidence/review-ready.ts` and `evidence/semantic-projection.ts` modules, the
 pure `decisions/decision-frontier.ts` validator/projection/readiness bridge/
 renderer behind the unchanged thin `scripts/lib/decision-frontier.mjs`
-compatibility re-export, and the pure `spec/contract.ts` projection/readiness/
-rendering owner behind the unchanged thin `scripts/lib/spec-contract.mjs`
-compatibility re-export) and explicit
+compatibility re-export, the pure `decisions/domain-projection.ts` validator/
+parser/projector/renderer and shared `decisions/glossary.ts` parser/validator
+behind the unchanged thin `scripts/lib/domain-projection.mjs` compatibility
+re-export and the glossary-helper delegation in
+`scripts/lib/decision-integrity.mjs`, and the pure `spec/contract.ts`
+projection/readiness/rendering owner behind the unchanged thin
+`scripts/lib/spec-contract.mjs` compatibility re-export) and explicit
 effect adapters under `src/adapters/activation/` and `src/adapters/evidence/`
 (including the bounded `bundle-io.ts` export/inspection adapter); legacy
 `scripts/lib/*.mjs` paths remain compatibility facades or legacy modules. The
@@ -132,12 +139,12 @@ the kernel, never the reverse.
 ```mermaid
 %% diagram-id: D3
 flowchart LR
-    subgraph Current["Current baseline (SPEC-0234 layout at base 006cb95)"]
+    subgraph Current["Current baseline (SPEC-0235 layout at base 006cb95)"]
         Bin["bin/peritia.mjs thin launcher<br/>static dispatch plus lazy capability/evidence Commander families"]
         LegacyScripts["Legacy entry wrappers scripts/*.mjs<br/>CLIs and compatibility entry points"]
         TypedCli["Typed CLI registry/handlers src/cli/*.ts<br/>main, registry, errors, evidence-registry<br/>commands/{capabilities,evidence}<br/>Commander capability list|show|doctor + mixed evidence family (read-only queries/inspect-bundle; explicit export)"]
         Commander["Runtime dependency commander@15.1.0<br/>MIT; imported only by src/cli/main.ts and errors.ts"]
-        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>decisions/decision-frontier<br/>evidence/{contract,eligibility,review-gate,implementation-contract,implementation-receipt,store,context,bundle,assurance-projection,review-ready,semantic-projection,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}<br/>spec/contract"]
+        TypedCaps["Pure typed capabilities src/capabilities/**/*.ts<br/>decisions/{decision-frontier,domain-projection,glossary}<br/>evidence/{contract,eligibility,review-gate,implementation-contract,implementation-receipt,store,context,bundle,assurance-projection,review-ready,semantic-projection,tdd-signature}<br/>evidence/context/{contract,primitives,normalize,assess,analyze,projections,handover,render}<br/>exploration/experiment-contract<br/>profiles/{model,resolver,builtins,discovery,first-run,activation,activation/*}<br/>spec/contract"]
         LegacyLib["Legacy library and compatibility facades scripts/lib/*.mjs<br/>re-exports, legacy pure domain and effect composition"]
         AdaptersAct["Explicit effect adapters src/adapters/activation/*.ts<br/>executor, filesystem, lock, observation, recovery, state-store"]
         AdaptersEv["Explicit effect adapters src/adapters/evidence/*.ts<br/>git-observation (only child_process), filesystem-io, store-io, bundle-io"]
@@ -157,7 +164,6 @@ flowchart LR
     LegacyLib -->|"compatibility facades re-export"| TypedCaps
     LegacyLib -->|"facade re-exports"| AdaptersAct
     LegacyLib -->|"facade re-exports"| AdaptersEv
-    LegacyLib -->|"imports neutral primitives"| Kernel
     AdaptersAct -->|"imports pure capability model"| TypedCaps
     AdaptersEv -->|"imports pure evidence contract/gate/store"| TypedCaps
     AdaptersEv -->|"imports parser primitives"| Kernel
@@ -220,7 +226,16 @@ readiness bridge and renderer with exported type-only domain declarations
 behind the unchanged thin `scripts/lib/decision-frontier.mjs` compatibility
 re-export, preserving all eight runtime exports, values, findings, digests,
 renders and throws with no new CLI, wrapper path, storage, schema, version,
-runtime dependency, layer, authority or behavior change. `src/cli/` holds the two Commander-owned families (`capability` and
+runtime dependency, layer, authority or behavior change. `SPEC-0235` adds the
+pure `src/capabilities/decisions/domain-projection.ts` validator/parser/
+projector/renderer and shared `src/capabilities/decisions/glossary.ts`
+parser/validator with exported type-only domain declarations behind the
+unchanged thin `scripts/lib/domain-projection.mjs` compatibility re-export,
+and makes `scripts/lib/decision-integrity.mjs` delegate only
+`parseGlossary`/`validateGlossaryDocument` to the typed glossary helper while
+preserving every other F9 export, behavior and CLI output, with no new CLI,
+wrapper path, storage, schema, version, runtime dependency, layer, authority,
+behavior or full F9 migration change. `src/cli/` holds the two Commander-owned families (`capability` and
 the mixed read-only/explicit-write `evidence` family) under shared
 `main.ts`/`errors.ts` wiring; no other family uses Commander.
 
@@ -349,14 +364,15 @@ base commit `006cb95` with the SPEC-0209 evidence CLI Commander migration, the
 SPEC-0223 portable evidence bundle export/inspect slice, SPEC-0224 assurance
 projection, SPEC-0225 review-ready projection, SPEC-0228 spec-contract
 extraction, SPEC-0230 implementation-contract extraction, SPEC-0231 semantic
-projection/closure and SPEC-0234 DecisionFrontier extraction, using
-`dependency-cruiser@18.9.1` (parser
+projection/closure, SPEC-0234 DecisionFrontier extraction and SPEC-0235
+DomainProjection/glossary extraction, using `dependency-cruiser@18.9.1`
+(parser
 `@swc/core@1.16.31`, config `.dependency-cruiser.mjs`, `tsconfig.json`; Node
 `v24.22.3`). This is a hand-maintained collapsed view, not generated output:
 the reproducible command `npm run --silent boundaries` (`depcruise --config
-.dependency-cruiser.mjs src scripts bin skills/*/scripts`) reported **189
-modules, 601 dependencies cruised, 0 violations** and the `no-circular` rule
-passed. Those 189 modules are 180 repository modules (1 kernel, 39
+.dependency-cruiser.mjs src scripts bin skills/*/scripts`) reported **191
+modules, 604 dependencies cruised, 0 violations** and the `no-circular` rule
+passed. Those 191 modules are 182 repository modules (1 kernel, 41
 capabilities, 10 adapters, 6 CLI, 1 `bin`, 53 top-level scripts, 39
 `scripts/lib`, 24 eval-lab, 7 skill `.mjs`) plus 8 Node built-ins and 1
 `commander` module. The SPEC-0223 slice adds the pure
@@ -396,7 +412,17 @@ or boundary violation; the SPEC-0234 slice adds the pure
 typed owner imports only `node:crypto` and `canonical` from
 `src/capabilities/evidence/contract.ts`), adding one repository module and one
 import-graph dependency (188/600 to 189/601) with no new runtime dependency,
-layer, cycle or boundary violation. Solid
+layer, cycle or boundary violation; the SPEC-0235 slice adds the pure
+`src/capabilities/decisions/domain-projection.ts` and
+`src/capabilities/decisions/glossary.ts` and turns
+`scripts/lib/domain-projection.mjs` into a thin compatibility re-export while
+making `scripts/lib/decision-integrity.mjs` delegate its two glossary helpers
+(the typed owner imports only `node:crypto`, the kernel markdown parser and
+`./glossary.ts`; the glossary helper imports nothing; the wrapper also keeps
+the pure legacy `scripts/lib/decision-integrity.mjs` module in the public CLI
+import closure), adding two repository modules and three import-graph
+dependencies (189/601 to 191/604) with no new runtime dependency, layer, cycle
+or boundary violation. Solid
 arrows are observed import/dispatch direction; dashed arrows are the four
 allowlisted debt edges or the proposed remaining-migration direction.
 Regeneration/update rule: when the import graph
@@ -407,11 +433,11 @@ registry row, and update the collapsed nodes/edges in the same bounded change.
 ```mermaid
 %% diagram-id: D8
 flowchart LR
-    subgraph Observed["Observed current baseline at base 006cb95 with SPEC-0209 + SPEC-0223 + SPEC-0224 + SPEC-0225 + SPEC-0228 + SPEC-0230 + SPEC-0231 + SPEC-0234<br/>189 modules, 601 dependencies cruised, 0 violations, 0 cycles"]
+    subgraph Observed["Observed current baseline at base 006cb95 with SPEC-0209 + SPEC-0223 + SPEC-0224 + SPEC-0225 + SPEC-0228 + SPEC-0230 + SPEC-0231 + SPEC-0234 + SPEC-0235<br/>191 modules, 604 dependencies cruised, 0 violations, 0 cycles"]
         D8Bin["bin/peritia.mjs (1)"]
         D8Cli["src/cli/** (6 TS)<br/>commander confined here"]
         D8Kernel["src/kernel/** (1 TS)<br/>imports no internal module"]
-        D8Caps["src/capabilities/** (39 TS)<br/>decisions/decision-frontier, evidence (incl. implementation-contract, context/*, bundle, assurance-projection, review-ready, semantic-projection), exploration, profiles, spec; node:crypto only"]
+        D8Caps["src/capabilities/** (41 TS)<br/>decisions/{decision-frontier,domain-projection,glossary}, evidence (incl. implementation-contract, context/*, bundle, assurance-projection, review-ready, semantic-projection), exploration, profiles, spec; node:crypto only"]
         D8Adapters["src/adapters/** (10 TS)<br/>activation/* and evidence/* (incl. bundle-io)"]
         D8Scripts["scripts/*.mjs (53 entry CLIs/wrappers)"]
         D8Lib["scripts/lib/*.mjs (39)<br/>legacy pure modules and compatibility facades"]
@@ -430,11 +456,10 @@ flowchart LR
     D8Scripts -->|"11 imports"| D8Caps
     D8Scripts -->|"27 imports"| D8Lab
     D8Lib -->|"8 facade re-exports"| D8Adapters
-    D8Lib -->|"13 imports"| D8Caps
-    D8Lib -->|"1 import"| D8Kernel
+    D8Lib -->|"15 imports"| D8Caps
     D8Adapters -->|"24 imports"| D8Caps
     D8Adapters -->|"1 import"| D8Kernel
-    D8Caps -->|"3 imports"| D8Kernel
+    D8Caps -->|"4 imports"| D8Kernel
     D8Lab -->|"1 import"| D8Kernel
     D8Lib -.->|"3 allowlisted debt edges"| D8Debt
     D8Debt -.->|"eval-lab dependency debt"| D8Lab
@@ -442,16 +467,16 @@ flowchart LR
     D8Lib -.->|"proposed bounded migration only"| D8Proposed
 ```
 
-Accessible text equivalent: the observed baseline has 189 modules and 601
+Accessible text equivalent: the observed baseline has 191 modules and 604
 dependencies with no violations or cycles: `bin/peritia.mjs` lazily imports
 `src/cli/**` (one edge) and statically spawns `scripts/*.mjs` entry wrappers
 (dispatch, not an import); `src/cli/**` imports `commander@15.1.0` twice and is
 the only layer allowed to; top-level `scripts/*.mjs` import `scripts/lib/*.mjs`
 (54), typed capabilities (11) and the eval lab (27); `scripts/lib/*.mjs`
-re-export typed adapters (8), import typed capabilities (13) and the kernel (1);
-the explicit adapter groups import pure capabilities (24), adapters (16) and the
-kernel parser (1); `src/capabilities/**` imports the kernel parser (3), sibling
-capabilities and only `node:crypto` as a built-in; the kernel imports no
+re-export typed adapters (8), import typed capabilities (15) and no direct
+kernel module; the explicit adapter groups import pure capabilities (24),
+adapters (16) and the kernel parser (1); `src/capabilities/**` imports the
+kernel parser (4), sibling capabilities and only `node:crypto` as a built-in; the kernel imports no
 internal module; the eval lab imports the kernel parser (1) and never the
 reverse. The SPEC-0209 migration left six `src/cli` modules, the SPEC-0223
 slice adds `src/capabilities/evidence/bundle.ts`,
@@ -469,7 +494,11 @@ SPEC-0231 slice adds the pure
 `src/capabilities/evidence/semantic-projection.ts` with only sibling capability
 imports, and the SPEC-0234 slice adds the pure
 `src/capabilities/decisions/decision-frontier.ts` behind the thin
-`scripts/lib/decision-frontier.mjs` compatibility re-export, all with no new
+`scripts/lib/decision-frontier.mjs` compatibility re-export, and the
+SPEC-0235 slice adds the pure `src/capabilities/decisions/domain-projection.ts`
+and `src/capabilities/decisions/glossary.ts` behind the thin
+`scripts/lib/domain-projection.mjs` compatibility re-export and the glossary
+helper delegation in `scripts/lib/decision-integrity.mjs`, all with no new
 runtime dependency, cross-layer exception or cycle. Known allowlisted debt is exactly four edges:
 `scripts/lib/eval-economics.mjs` -> `evals/cache.mjs` and `evals/runcheck.mjs`,
 `scripts/lib/review-enforcement-e3.mjs` -> `evals/verdict.mjs`, and
@@ -738,7 +767,7 @@ boundary gate introduced from ADR-0008; this document itself creates no gate.
 | CLI library confinement | Only `src/cli/**` imports `commander`; kernel/capabilities/adapters/scripts/bin/skills do not | Enforced by the strict `cli-library-confinement` dependency-cruiser rule with positive/negative fixtures |
 | Strict TypeScript baseline stays enforceable | `src/**/*.ts` stays strict/NodeNext/erasable/`noEmit` under `tsconfig.json`; new shared code defaults to strict TypeScript and exceptions are explicit | `npm run typecheck` is required in the catalog fast/full/ci profiles and CI; the migration guardrail test verifies config, gates and bounded fixtures; migration/escape discipline is review-checked |
 | Boundary and exception debt stays explicit | New effect/eval-lab/cycle/skill boundary edges fail the boundary gate; existing debt edges are per-edge allowlists with removal notes | 13 `severity: error` rules in `.dependency-cruiser.mjs`: 10 general boundary/purity/confinement/cycle/skill rules (including `capability-purity`, `adapter-purity`, `evidence-git-observation-effects` and `cli-library-confinement`) plus 3 per-edge debt-exception rules covering 4 explicit baseline debt edges; the guardrail/adapter/pilot fixtures prove valid imports pass and forbidden shapes fail |
-| No dependency cycles | Relative-import graph has no cycles | Holds: 0 cycles in the current boundary graph (189 modules, 601 dependencies at base `006cb95` with SPEC-0228, SPEC-0230, SPEC-0231 and SPEC-0234); the baseline SPEC-0152 scan recorded 0 cycles across 96 non-test modules; the boundary gate enforces no cycles over the current production graph |
+| No dependency cycles | Relative-import graph has no cycles | Holds: 0 cycles in the current boundary graph (191 modules, 604 dependencies at base `006cb95` with SPEC-0228, SPEC-0230, SPEC-0231, SPEC-0234 and SPEC-0235); the baseline SPEC-0152 scan recorded 0 cycles across 96 non-test modules; the boundary gate enforces no cycles over the current production graph |
 
 ## Change checklist
 

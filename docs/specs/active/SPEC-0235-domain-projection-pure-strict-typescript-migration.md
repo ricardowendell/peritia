@@ -1,7 +1,7 @@
 ---
 id: SPEC-0235
 title: DomainProjection pure strict-TypeScript migration with glossary helper
-status: ready
+status: implemented
 priority: high
 profile: refactor
 milestone: V2.33.0
@@ -268,3 +268,77 @@ None.
    counts/debt removal/proposal claims.
 5. Only the ten declared files change; all declared gates pass, spec-check
    holds, and this spec carries updated Results and `status: implemented`.
+
+## Results
+
+Implemented the F11 DomainProjection plus shared glossary-helper pure
+strict-TypeScript migration across the ten declared files. No schema, version,
+behavior, CLI, fixture, dependency, package/lockfile, CI, authority, policy,
+glossary, ADR or historical artifact changed; no sanctioned hash edit was
+required; no push, paid draw, network or model call occurred.
+
+- **Typed owners, wrapper and delegation:** `src/capabilities/decisions/domain-projection.ts`
+  (517 lines, SHA-256 `9144b50d…`) and `src/capabilities/decisions/glossary.ts`
+  (154 lines, `ca5906a9…`) are strict Node 24 native erasable TypeScript pure
+  owners. The DomainProjection owner imports only `node:crypto`, kernel
+  `parseFrontmatter` and `./glossary.ts`; the glossary owner imports nothing;
+  no `scripts/lib/` import, cycle, cast, `any`, non-null or TypeScript-ignore
+  token exists. DomainProjection exports the exact 8 runtime names/values
+  (`SCHEMA_VERSION`, `PRODUCER`, `ITEM_TYPES`, `validateDomainItem`,
+  `parseDomainMarkdown`, `validateDomainMarkdown`, `projectGlossaryTerms`,
+  `renderDomainProjection`) plus type-only domain declarations covering items,
+  documents, options, findings, projections and renders; the glossary owner
+  exports `parseGlossary` and `validateGlossaryDocument` plus type-only
+  glossary declarations. Behavior, findings codes/paths/messages/order,
+  digests, key order, renderer text/JSON, throws and non-mutation match the
+  pre-extraction modules and captured oracles.
+  `scripts/lib/domain-projection.mjs` (24 lines, `4e54fd0a…`) remains the thin
+  compatibility re-export of the typed owner with the same exports; its
+  side-effect import of the pure legacy `decision-integrity.mjs` keeps that
+  module in the public CLI runtime closure/release-archive allowlist without
+  archive policy change. `scripts/lib/decision-integrity.mjs` (311 lines,
+  `14c0c32e…`) delegates/re-exports only `parseGlossary` and
+  `validateGlossaryDocument` from the typed glossary owner while preserving
+  every other F9 export/value/behavior and source purity (no full F9
+  migration). `scripts/domain-projection.mjs` CLI is unchanged.
+- **Tests and evidence:** `src/capabilities/decisions/domain-projection.test.ts`
+  (4 tests) uses `satisfies`/type-level assertions and runtime smoke checks;
+  `scripts/lib/domain-projection-typed.test.mjs` (10 tests) embeds the captured
+  pre-extraction oracle over all 11 item / 17 domain / 5 glossary frozen cases,
+  7 decision glossary document fixtures, the 58-term accepted glossary and 131
+  captured malformed/edge/throw/renderer cases, plus wrapper/legacy identity
+  and parity, determinism/non-mutation, drift negative control,
+  purity/import/no-cycle/forbidden-token checks, decision-integrity delegation
+  boundary and read-only CLI JSON/text parity. `docs/evals/domain-projection-migration.md`
+  records the pinned pre-extraction baseline/hashes/oracles, exact measurement
+  commands, raw single-host n=5 pre/post typecheck/import/focused-test samples
+  with honest limits, parity matrix, test counts, purity/boundary observations
+  and gates.
+- **Frozen surfaces:** `scripts/lib/fixtures/domain-projections.json` (11/17/5,
+  `969cb0c1…`), `scripts/lib/fixtures/decision-integrity.json` (20/9/7,
+  `60f8f5a4…`), `scripts/lib/domain-projection.test.mjs` (5 tests,
+  `e090eb68…`), `scripts/lib/decision-integrity.test.mjs` (8 tests,
+  `ab8779fa…`), `scripts/domain-projection.mjs` (`38bdc596…`),
+  `src/kernel/contracts/markdown.ts` (`517e46d1…`) and the 58-term
+  `docs/glossary.md` (`2105f895…`) stay byte-identical; existing tests remain
+  green.
+- **D3/D8 sync:** `docs/architecture.md` and `docs/diagrams/README.md` reflect
+  the measured `npm run --silent boundaries` output (`191 modules, 604
+  dependencies cruised, 0 violations, 0 cycles`; 182 repository modules,
+  capabilities 39 -> 41; scripts/lib -> typed capabilities imports 13 -> 15,
+  capabilities -> kernel parser 3 -> 4, scripts/lib -> kernel 1 -> 0), add
+  `SPEC-0235` and the evidence provenance, type-only module lists and
+  regeneration text, preserve the exact four allowlisted debt edges and keep
+  remaining migrations proposed (not shipped). No counts, debt removal or
+  shipped claims were invented.
+- **Gates observed green:** existing domain-projection 5, decision-integrity 8,
+  decision-frontier 5, spec-contract 14, release-archive 16, cli 33; new typed
+  differential 10 and typed source 4; typed `src/**/*.test.ts` 27; full
+  `scripts/lib/*.test.mjs` 933/933; `npm run --silent selftest` exit 0;
+  `npm run --silent typecheck` exit 0; `npm run --silent lint:code` 85 baseline
+  findings across 65 files, 0 new/stale; `npm run --silent boundaries`
+  191/604/0; `npm run --silent release:check` 17 checks; docs-assurance 7
+  documents, 2 SVG, 7 Mermaid, 0 errors/warnings; catalog 20/4/8;
+  check-evidence 6/0/0; validate-skills 18; `git diff --check` clean;
+  `spec-check --base a861e84` holds with the diff touching exactly the ten
+  declared files.

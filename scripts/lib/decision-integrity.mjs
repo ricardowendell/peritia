@@ -8,6 +8,8 @@
 //
 // No filesystem, network, clock, model or writes.
 
+export { parseGlossary, validateGlossaryDocument } from "../../src/capabilities/decisions/glossary.ts"
+
 export const SCHEMA_VERSION = "1.0.0"
 export const PRODUCER = Object.freeze({ name: "decision-integrity", version: "1.0.0" })
 export const ACCEPTED_STATUS = "accepted"
@@ -154,76 +156,6 @@ export function validateGlossaryTerm(entry) {
     ...(entry.avoids !== undefined ? { avoids: normalize(entry.avoids) } : {}),
   }
   return { ok: !findings.some((item) => item.level === "error"), findings, term: normalized }
-}
-
-/** Parse the accepted glossary Markdown form: `**Term**: meaning` blocks. */
-export function parseGlossary(markdown) {
-  const lines = String(markdown ?? "").split(/\r?\n/)
-  const terms = []
-  let current = null
-  const flush = () => {
-    if (!current) return
-    const meaningLines = current.body.filter(
-      (line) => line.trim() && !/^_Avoid_:/i.test(line.trim()) && !/^_Status_:/i.test(line.trim()) && !/^_Provenance_:/i.test(line.trim()),
-    )
-    const avoidsLine = current.body.find((line) => /^_Avoid_:/i.test(line.trim())) ?? ""
-    const statusLine = current.body.find((line) => /^_Status_:/i.test(line.trim())) ?? ""
-    const provenanceLine = current.body.find((line) => /^_Provenance_:/i.test(line.trim())) ?? ""
-    let status = (statusLine.replace(/^_Status_:\s*/i, "").trim() || "accepted").toLowerCase()
-    if (status === "proposed" || status === "unconfirmed") status = "candidate"
-    terms.push({
-      term: current.term,
-      meaning: normalize(meaningLines.join(" ")),
-      avoids: normalize(avoidsLine.replace(/^_Avoid_:\s*/i, "")),
-      status,
-      provenance: normalize(provenanceLine.replace(/^_Provenance_:\s*/i, "")),
-      line: current.line,
-    })
-    current = null
-  }
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index]
-    const match = line.match(/^\*\*(.+?)\*\*:\s*(.*)$/)
-    if (match) {
-      flush()
-      current = { term: normalize(match[1]), body: [match[2]], line: index + 1 }
-      continue
-    }
-    if (/^#{1,6}\s/.test(line.trim())) {
-      flush()
-      continue
-    }
-    if (current) {
-      if (!line.trim()) flush()
-      else current.body.push(line)
-    }
-  }
-  flush()
-  return terms
-}
-
-/** Validate an accepted glossary document: accepted-only, meaningful, unique. */
-export function validateGlossaryDocument(markdown) {
-  const findings = []
-  const parsed = parseGlossary(markdown)
-  if (parsed.length === 0) error(findings, "missing-glossary-terms", "glossary", "glossary has no accepted terms")
-  const seen = new Map()
-  const terms = []
-  for (const entry of parsed) {
-    const path = `terms.${entry.term}`
-    if (entry.status === "candidate") error(findings, "candidate-not-accepted", path, `${entry.term} is a candidate term`)
-    else if (entry.status === "hypothesis") error(findings, "hypothesis-not-accepted", path, `${entry.term} is a hypothesis`)
-    else if (!GLOSSARY_STATUSES.includes(entry.status)) error(findings, "unaccepted-glossary-term", path, `${entry.term} has status ${entry.status}`)
-    if (!entry.meaning) error(findings, "missing-glossary-meaning", path, `${entry.term} has no meaning`)
-    if (entry.provenance && !/^human\b/i.test(entry.provenance)) {
-      error(findings, "missing-glossary-provenance", path, `${entry.term} provenance must name human confirmation`)
-    }
-    const key = entry.term.toLowerCase()
-    if (seen.has(key)) error(findings, "duplicate-glossary-term", path, `${entry.term} appears more than once`)
-    seen.set(key, (seen.get(key) ?? 0) + 1)
-    terms.push({ term: entry.term, status: entry.status, line: entry.line })
-  }
-  return { ok: !findings.some((item) => item.level === "error"), findings, terms }
 }
 
 /** Next ADR number from existing filenames (`ADR-NNNN-*.md`), or 1. */
