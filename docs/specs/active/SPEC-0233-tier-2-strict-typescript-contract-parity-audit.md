@@ -1,7 +1,7 @@
 ---
 id: SPEC-0233
 title: Read-only Tier 2 strict-TypeScript contract and parity audit
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -269,3 +269,73 @@ None.
    authority/history change and no paid/model/network draw occurs.
 5. This spec carries updated Results and `status: implemented`, spec-check
    holds, and `#106` remains open for separately groomed slices.
+
+## Results
+
+Implemented the read-only Tier 2 strict-TypeScript contract/parity audit in
+exactly the three declared docs/spec files; no code, test, schema, fixture,
+prompt, glossary, ADR, architecture normative doc, CI, package/lockfile,
+dependency, policy, authority or historical record changed. No network, live
+GitHub fetch, paid or model draw was run.
+
+- **Pinned baseline and evidence:** `docs/analysis/architecture/tier-2-contract-parity-audit.md`
+  pins `dd40e1234e84b667d1769042b1d7e46108118510` (branch
+  `pdlc/SPEC-0233-tier-2-strict-typescript-contract-parity-audit`) and audits
+  every ADR-0017 Tier 2 family (`F5`, `F6`, `F7`, `F8`, `F10`, `F11`, `F12`,
+  `F17`, `F18`, `F19`, `F20d`) plus the separate F3 runtime-only
+  `ReviewGateDecision` exception with owner/language form, schema/version,
+  documented contract/exported types, verified test paths/names/counts,
+  fixtures/immutability and authority/history boundaries. It records the stale
+  historical matrix corrections (2 → 7 schemas, 54 → 60 `src/**/*.ts`, F8
+  legacy `.mjs` → strict-TS owner behind 21-line wrapper, SPEC-0229/0230
+  schema additions, SPEC-0231 semantic projection/fixture, count changes), and
+  `docs/evals/tier-2-contract-parity-audit.md` records exact pinned
+  inputs/commands/results/counts, test/fixture hashes and limits.
+- **Dispositions and gaps:** `satisfied` — F5 ExperimentContract, F7 activation
+  state, and the F3 runtime-only `ReviewGateDecision` exception (no schema is
+  not a gap). `gap` with exact missing evidence — F8 (no exported TS types;
+  stale `docs/evals/spec-contracts.md` owner/test-count lines), F10/F11/F12
+  (legacy `.mjs` owners; F11 coupled to `decision-integrity.mjs` glossary
+  helpers; F12 internal replay/contract coupling + duplicate canonical/digest),
+  F6/F17/F18 (missing frozen golden vectors for profile/resolver/discovery/
+  first-run, store/query/context, and assurance projection), F19 (no
+  cross-family canonical/digest parity vector set; duplicated helpers), F20d
+  (no dedicated current runtime-contract page; optional frozen golden
+  parity-strengthening addition). Satisfied families receive no speculative
+  slice.
+- **Gap register and bounded queue:** prioritized P1–P9 gap register and slices
+  S1–S9 with scope, non-goals, dependencies, likely declared files, frozen-
+  artifact/authority constraints and verification approach; default order
+  **DecisionFrontier (F10) → DomainProjection (F11) → DecisionContract/
+  CorrectionProposal/replay (F12) is confirmed** on coupling/import evidence
+  (`decision-frontier.mjs` imports typed-evidence `canonical`; `domain-projection.mjs`
+  imports `decision-integrity.mjs` glossary helpers and kernel parser, so the
+  helper must migrate with the consumer; `decision-replay.mjs` imports
+  `decision-contract.mjs`; F12 is the largest coupled surface). Non-legacy
+  docs/parity slices S4–S9 are queued separately and implement nothing.
+- **Policy boundary reaffirmed:** ADR-0017 Tier 2 documented strict-TS/runtime
+  contracts with parity/golden vectors and exported types; no new formal JSON
+  Schema without a concrete consumer; `ReviewGateDecision` runtime-only by F3
+  exception; `#108` schema-tooling no-adopt; structural/semantic/contextual/
+  policy layers separate; v1 schemas and frozen fixtures byte-identical with no
+  silent rehash; no generated types/build/dependency/second kernel/store/graph/
+  CLI/schema family/blanket `.mjs` change. `#106` remains open for separately
+  groomed slices; no closure decision is made here.
+- **Gates observed in the worktree (all green):** `node scripts/check-docs-assurance.mjs`
+  exit 0 (7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links
+  advisory, 0 errors/0 warnings); `node scripts/check-catalog.mjs` exit 0
+  (20 checks, 4 profiles, 8 intentional differences); `node
+  scripts/check-evidence.mjs` exit 0 (6 documents, 0 errors/0 warnings,
+  detector `cf2e2e319d975a5b`); `node scripts/spec-contract.mjs --spec
+  docs/specs/active/SPEC-0233-tier-2-strict-typescript-contract-parity-audit.md`
+  exit 0 (criteria 5, obligations 20, no findings); `npm run --silent selftest`
+  exit 0 (137 cases/135 runnable/2 manual, 575 eval-lab, 913 lib, 90 bootstrap,
+  7 staleness, 4 rust, 20 typed, sensor parity 2/2); `node
+  scripts/spec-check.mjs --spec docs/specs/active/SPEC-0233-tier-2-strict-typescript-contract-parity-audit.md
+  --base dd40e12` contract holds after the local commit. Additional model-free
+  observations recorded in evidence: targeted family suites all pass (F5 11,
+  F6 48, F7 68, F8 25, F10 5, F11 5, F12 57, F17 81, F18 39, F19 group 27,
+  F20d 11, F3 25 + 2 typed, F4 14 + 2 typed); `tsc --noEmit` exit 0;
+  `npm run --silent boundaries` exit 0 (188 modules, 600 dependencies, 0
+  violations); offline `npm ci --offline` exit 0 with `package-lock.json`
+  unchanged.
