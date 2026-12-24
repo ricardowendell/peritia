@@ -1,7 +1,7 @@
 ---
 id: SPEC-0232
 title: StyleSeed assurance comparison and missing regressions
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -388,3 +388,60 @@ None.
    network is required by tests or gates and no paid/model draw occurs.
 5. This spec carries updated Results and `status: implemented`, spec-check
    holds against the base and task `TASK-257` closes with evidence.
+
+## Results
+
+Implemented the complete declared SPEC-0232 slice within exactly the four
+declared files; no runtime/CLI/validator/gate/collector/review-ready/
+assurance/semantic/contract/store behavior, schema, version, frozen fixture/E3/
+review fixture, prompt, glossary, ADR, history, policy, authority, dependency,
+package, lockfile, CI or archive change occurred. No upstream StyleSeed file
+was copied, vendored, imported, packaged or executed; all commands/tests are
+model-free and require no network or paid draw.
+
+- **Pinned reference comparison:** `docs/analysis/evidence/styleseed-assurance-comparison.md`
+  records the exact pinned commit `6f890b33f7e0515370dda30f8016634981bc7aff`
+  and observed files (`evidence-gate.mjs` 18,413 bytes/358 lines/SHA-256
+  `94d5e8df…021ff`, `gate-run.schema.json` 1,738/33/`6327078f…7181`,
+  `evidence-contract.mjs` 16,257/278/`ec432e45…4b9b`), the property matrix with
+  actual Peritia owners/symbols/test citations, the 7-row `#121` coverage table
+  with exact citations and labels, static/local cost comparison, retain/remodel/
+  defer rationale, non-adoption/authority statement and limitations. It states
+  the pinned files' actual enforcement (scoped source inventory, opaque
+  manifest-supplied hash equality/staleness, report digest/bytes attachment,
+  per-gate scenario completeness, historical integrity vs present eligibility,
+  human acceptance `evidenceHash` binding) and explicitly records that the
+  pinned gate/schema have no policy field, no observable hash preimage/tool/
+  config/context semantics and no dependency-closure/unknown-dependency fallback;
+  conservative unknown-dependency closure is Peritia-only with StyleSeed side
+  `partial`/`not-applicable`. Peritia visual/code/temporal scoring and human
+  acceptance report artifacts are recorded `not-applicable`/explicit
+  limitations rather than claimed covered.
+- **Single missing regression:** `scripts/lib/evidence-assurance-comparison.test.mjs`
+  adds only the `changed check method` scenario ("changing a check method for
+  the same id rejects receipt reuse with policy_mismatch and executes fresh"):
+  a fresh receipt for a check id, then changed command args for the same id,
+  prove `policy_mismatch` as the non-reuse reason, no `reused_receipt`, fresh
+  execution (temp counter `orig` -> `origchanged`, `executed_ids: ["lint"]`),
+  new packet/receipt policy digest distinct from the old digest, changed receipt
+  content and valid packet; temp repo removed in `finally`, existing modules
+  only, no mocks/network/model. All other six named scenarios are cited as
+  `covered-by-existing` by exact existing tests; no duplicate regression added.
+- **Evidence:** `docs/evals/styleseed-assurance-comparison.md` records pinned
+  hashes/bytes/lines, exact model-free commands/results/counts, focused suite
+  timings and static footprint, the coverage matrix and honest limits (single
+  macOS arm64 host, descriptive timing only, upstream not executed, no
+  benchmark/statistical/adoption claim, no network/model/paid draw, no runtime
+  behavior or authority change).
+- **Gates in the worktree (all green):** new comparison test 1/1; focused
+  assurance suites review-collector 22, review-gate 18, evidence-review-ready
+  11, evidence-assurance 12, evidence-contract 13, evidence-vertical-journey 4,
+  assurance-domain-typed 7, evidence-semantic-projection 69; property-invariants
+  12; release-archive 16; review-schema-parity 7; `src/**/*.test.ts` 20;
+  `scripts/lib/*.test.mjs` 913 pass/0 fail; typecheck exit 0; `lint:code`
+  85 findings across 60 files match baseline (0 new, 0 stale); boundaries 188
+  modules/600 dependencies clean; `release:check` consumer smoke checks 17 exit
+  0; docs-assurance 0 errors/0 warnings; catalog 0 errors/0 warnings; evidence
+  6 documents 0 errors/0 warnings; validate-skills 18/18 clear; `selftest` exit
+  0 (575 evals, 913 lib, 90 bootstrap, 7 staleness, 4 rust, 20 typed, sensor
+  parity 2/2); `spec-check --base HEAD~1` contract holds after local commit.
