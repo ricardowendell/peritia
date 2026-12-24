@@ -3,10 +3,10 @@ id: TASK-265
 title: >-
   harness: background worker/reviewer dispatch and tool-usage/context-hygiene
   guidance
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-24T20:45:00Z'
-updated_date: '2026-12-24T20:48:00Z'
+updated_date: '2026-12-24T21:26:00Z'
 labels:
   - v2
   - harness
@@ -32,5 +32,17 @@ V2.34.0 #136/#137 (SPEC-0240): add background worker/reviewer dispatch with idle
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Background-dispatch + idle-notification pattern and tool-usage/context-hygiene guidance are present in AGENTS.md, worker/reviewer profiles and a compact implement-from-prompt reference note (SKILL.md untouched due to deferred SPEC-0036 claim) with a dedicated evidence page; existing gates/tests remain green and policy/review/merge gates unchanged.
+- [x] #1 Background-dispatch + idle-notification pattern and tool-usage/context-hygiene guidance are present in AGENTS.md, worker/reviewer profiles and a compact implement-from-prompt reference note (SKILL.md untouched due to deferred SPEC-0036 claim) with a dedicated evidence page; existing gates/tests remain green and policy/review/merge gates unchanged.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-24T21:26:34.244Z
+
+---
+
+Closed: SPEC-0240 merged at 2fbe7e7 (verified; independent review APPROVE). Delivered background-dispatch + tool-usage/context-hygiene guidance in AGENTS.md, worker/reviewer profiles and skills/implement-from-prompt/references/dispatch-and-hygiene.md (SKILL.md untouched due to deferred SPEC-0036), plus docs/evals/harness-guidance.md with pinned read-only sessions-DB baseline and the #136/#137 dogfood route (SPEC-0241+SPEC-0242 concurrent wave). Gates: eval check, validate-skills, check-docs-assurance, check-catalog, check-evidence, full selftest, spec-check green. Reference-file path substitution recorded in spec Results for horizon closure.
+
+---
+<!-- COMMENTS:END -->
