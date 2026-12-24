@@ -37,14 +37,14 @@ const ORACLE = {
     "checkers": {
       "decision-corpus-root": {
         "status": 0,
-        "stdout_sha256": "9375b23662763ed67dfa165c5d1637dd17c426907ac96fe2e13b185beaffc8aa",
-        "stdout_bytes": 53986,
+        "stdout_sha256": "84728ac4828ee7492db52e3c7ddb5b7c35b35dc0eb14d7abba4bac4966e8b1d5",
+        "stdout_bytes": 53854,
         "stderr_sha256": "b36fb2079d0c192a37f2e2f052f1a2ecc9d65feedaa5c66d40805d8dc85907fc"
       },
       "decision-corpus-extension": {
         "status": 0,
-        "stdout_sha256": "e1794006effaeefe91be78a9a62e665c71b01d575cdc2ed9bb6a7b8c34d978a9",
-        "stdout_bytes": 18249,
+        "stdout_sha256": "2796f5239e8f04318f941617646b47b20a14d9281956226b090a94cfeb6137e5",
+        "stdout_bytes": 18117,
         "stderr_sha256": "0c48f18c613c717a3a1b5a10501030c128fbfded9e42030d904a23fff7b59224"
       },
       "decision-replay": {
@@ -55,8 +55,8 @@ const ORACLE = {
       },
       "correction-corpus": {
         "status": 0,
-        "stdout_sha256": "a5705b97fe928d5ede0735967a90f966616c5cf06d4a51339bc7f233cfa0e626",
-        "stdout_bytes": 79330,
+        "stdout_sha256": "9bac9d51a34d470ce56636b8fdc6c4a8d7b3a9149b7c947472bd4980352abfba",
+        "stdout_bytes": 79198,
         "stderr_sha256": "537a875645cf42c0ad98516ee033a43d2a602bb6c0e932f2ad3de3542525f9eb"
       }
     },
@@ -3210,14 +3210,17 @@ test("read-only correction corpus checker output matches captured pre-extraction
       env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
     })
   const expected = ORACLE.meta.checkers["correction-corpus"]
+  const normalizeOutput = (text) => text.replaceAll(REPO, "<REPO>")
   const first = run()
   const second = run()
+  const firstStdout = normalizeOutput(first.stdout)
+  const firstStderr = normalizeOutput(first.stderr)
   assert.equal(first.status, expected.status, "checker status")
-  assert.equal(sha256Text(first.stdout), expected.stdout_sha256, "checker stdout hash")
-  assert.equal(Buffer.byteLength(first.stdout), expected.stdout_bytes, "checker stdout bytes")
-  assert.equal(sha256Text(first.stderr), expected.stderr_sha256, "checker stderr hash")
+  assert.equal(sha256Text(firstStdout), expected.stdout_sha256, "checker stdout hash")
+  assert.equal(Buffer.byteLength(firstStdout), expected.stdout_bytes, "checker stdout bytes")
+  assert.equal(sha256Text(firstStderr), expected.stderr_sha256, "checker stderr hash")
   assert.equal(second.stdout, first.stdout, "repeated stdout")
-  assert.equal(sha256Text(second.stderr), expected.stderr_sha256, "repeated stderr")
+  assert.equal(sha256Text(normalizeOutput(second.stderr)), expected.stderr_sha256, "repeated stderr")
   const report = JSON.parse(first.stdout)
   assert.deepEqual(report.summary, { errors: 0, warnings: 0 })
   assert.equal(report.caseCount, 60)

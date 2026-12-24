@@ -124,10 +124,13 @@ invoked the unmodified three modules before any edit and captured:
   and stale identifiers, payload size/attempt boundaries, transport
   classification priority, retry recovery/failure and native throw
   name/message pairs);
-- checker status, exact stdout byte count, stdout SHA-256 and stderr SHA-256
-  for the semantic root corpus (`9375b236…`, 53986 bytes), extension corpus
-  (`e1794006…`, 18249 bytes), replay folder (`2d42687a…`, 5333 bytes) and
-  correction corpus (`a5705b97…`, 79330 bytes).
+- checker status, root-normalized (`REPO` -> `<REPO>`) stdout byte count,
+  stdout SHA-256 and stderr SHA-256 for the semantic root corpus (`84728ac4…`,
+  53854 bytes), extension corpus (`2796f523…`, 18117 bytes), replay folder
+  (`2d42687a…`, 5333 bytes, already path-independent) and correction corpus
+  (`9bac9d51…`, 79198 bytes). Checker tests normalize the repo root before
+  hashing so they remain valid in any checkout/worktree path; checker output
+  and pinned bytes are unchanged.
 
 The complete captured oracles are embedded in
 `scripts/lib/decision-contract-typed.test.mjs`,
@@ -206,8 +209,8 @@ pre/post oracle files were identical.
   proposal analysis/proposal/validation and replay payload/answer/transport/
   disabled-default smoke checks; no cast, `any`, non-null or
   TypeScript-ignore token even in comments, no dependency/network/model draw.
-- `scripts/lib/decision-contract-typed.test.mjs` (new, 6805 lines, SHA-256
-  `2b1640ed6650f005f3ce63eb5c030c36e14b25ff05f21433a074666a266695c1`):
+- `scripts/lib/decision-contract-typed.test.mjs` (new, 6808 lines, SHA-256
+  `4637499fcc8557a633cb32c8cf738b0dd75566e29b4cfbddd4cb389b35c7959f`):
   9 model-free tests embedding the captured pre-extraction oracle and covering
   wrapper/typed export identity and thinness, frozen hashes, all 80 + 12
   frozen cases with byte-level SHA-256 oracles, 155 edge/malformed/throw
@@ -215,8 +218,8 @@ pre/post oracle files were identical.
   purity/import/no-cycle/forbidden-token checks and read-only checker byte
   parity; no cast, `any`, non-null or TypeScript-ignore token even in
   comments, no dependency/network/model draw.
-- `scripts/lib/correction-proposal-typed.test.mjs` (new, 3225 lines, SHA-256
-  `8b263ec0aa1a4a292f7209a0816d41343086f19f378f7531fdf13ea6f55aec85`):
+- `scripts/lib/correction-proposal-typed.test.mjs` (new, 3228 lines, SHA-256
+  `b80a831480aca9e96591c303b187500d77e33657ddf9168f2bb605506b4d2fb6`):
   8 model-free tests covering wrapper/typed identity and thinness, frozen
   hashes, all 60 frozen cases and the 60-proposal batch, 87 edge/malformed/throw
   cases, determinism/non-mutation, drift negative control, purity/import/
