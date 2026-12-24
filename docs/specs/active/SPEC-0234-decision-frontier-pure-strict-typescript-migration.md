@@ -1,7 +1,7 @@
 ---
 id: SPEC-0234
 title: DecisionFrontier pure strict-TypeScript migration
-status: ready
+status: implemented
 priority: high
 profile: refactor
 milestone: V2.33.0
@@ -290,3 +290,69 @@ None.
    catalog wiring, and no invented counts/debt removal/proposal claims.
 5. Only the eleven declared files change; all declared gates pass, spec-check
    holds, and this spec carries updated Results and `status: implemented`.
+
+## Results
+
+Implemented the F10 DecisionFrontier pure strict-TypeScript migration across
+the amended eleven declared files (including the main `a17914c` scope amendment
+adding `scripts/lib/implementation-schema-parity.test.mjs` solely for the
+third sanctioned wrapper-hash-chain entry). No schema, version, behavior, CLI,
+fixture, dependency, package/lockfile, CI, authority, policy or historical
+artifact changed; no push, paid draw, network or model call occurred.
+
+- **Typed owner, wrapper and types:** `src/capabilities/decisions/decision-frontier.ts`
+  (661 lines, SHA-256 `ab2b84ae…`) is strict Node 24 native erasable TypeScript
+  importing only `node:crypto` and typed `canonical` from
+  `src/capabilities/evidence/contract.ts`, exporting the exact 8 runtime
+  names/values (`SCHEMA_VERSION`, `PRODUCER`, `DISPOSITIONS`,
+  `shouldPersistFrontier`, `validateDecisionFrontier`,
+  `projectUnresolvedQuestions`, `applyFrontierToReadiness`,
+  `renderDecisionFrontier`) plus type-only domain declarations. It preserves
+  frozen constants/arrays, signatures/defaults, validation codes/paths/messages,
+  finding order, digest algorithm/domain, key insertion order, renderer
+  text/JSON, non-mutation, throws and `authorization: false`.
+  `scripts/lib/decision-frontier.mjs` (18 lines, `83b72b77…`) is a thin
+  re-export-only compatibility wrapper; `scripts/decision-frontier.mjs` CLI is
+  unchanged.
+- **Tests and evidence:** `src/capabilities/decisions/decision-frontier.test.ts`
+  (3 tests) uses `satisfies`/type-level assertions plus runtime smoke checks;
+  `scripts/lib/decision-frontier-typed.test.mjs` (10 tests) embeds the captured
+  pre-extraction oracle over all 25 validation / 4 projection / 6 readiness
+  cases plus 107 malformed/edge/throw/renderer cases, wrapper/typed identity
+  and parity, determinism/non-mutation, drift negative control,
+  purity/import/no-cycle/forbidden-token checks and read-only CLI parity.
+  `docs/evals/decision-frontier-migration.md` records pinned pre-extraction
+  baseline, filenames/line counts/SHA-256, exact commands, raw single-host
+  n=5 pre/post typecheck/import/focused-test samples with honest limits, parity
+  matrix, test counts, purity/boundary observations, old/new hashes and gates.
+  Frozen `scripts/lib/fixtures/decision-frontiers.json` (25/4/6, `3360e5f6…`) and
+  `scripts/lib/decision-frontier.test.mjs` (5 tests, `afa23cf5…`) stay
+  byte-identical and green.
+- **Sanctioned hash chain (three entries only):**
+  `scripts/lib/spec-contract-typed.test.mjs` `FROZEN_HASHES["scripts/lib/decision-frontier.mjs"]`
+  `ea528040…` -> `83b72b77…`;
+  `scripts/lib/implementation-contract-typed.test.mjs` `SPEC_CONTRACT_TYPED_HASH`
+  `b9b59484…` -> `a3cca6e9…`;
+  `scripts/lib/implementation-schema-parity.test.mjs`
+  `FROZEN_HASHES["scripts/lib/spec-contract-typed.test.mjs"]` `b9b59484…` ->
+  `a3cca6e9…` (main's refreshed prompt-corpus digest constant preserved). Every
+  other hash, fixture oracle, consumer assertion and test is unchanged;
+  `docs/evals/spec-contract-migration-pilot.md` stays untouched.
+- **D3/D8 sync:** `docs/architecture.md` and `docs/diagrams/README.md` reflect
+  the measured `npm run --silent boundaries` result (`189 modules, 601
+  dependencies, 0 violations, 0 cycles`), typed capability list, SPEC-0234
+  provenance, unchanged four-edge debt list and proposed-vs-shipped boundary;
+  stale typed-test discovery wording corrected in place to the existing quoted
+  `node --test "src/**/*.test.ts"` package/pre-commit/CI/catalog wiring with no
+  package/CI/catalog change.
+- **Gates observed green:** decision-frontier existing 5 + typed differential 10
+  + typed source 3; typed `src/**/*.test.ts` 23; spec-contract 14; spec-contract
+  typed 11; implementation-contract typed 6; implementation-contract 7;
+  implementation-schema-parity 8; release-archive 16; cli 33; full
+  `scripts/lib/*.test.mjs` 923/923; `npm run --silent selftest` exit 0;
+  `npm run --silent typecheck` exit 0; `npm run --silent lint:code` 85 baseline
+  findings across 62 files, 0 new/stale; `npm run --silent boundaries` 189/601/0;
+  `npm run --silent release:check` 17 checks; docs-assurance 7 documents, 2 SVG,
+  7 Mermaid, 0 errors/0 warnings; catalog 20/4/8; check-evidence 6/0/0;
+  validate-skills 18; `git diff --check` clean; `spec-check --base a17914c`
+  holds with the diff touching exactly the eleven declared files.

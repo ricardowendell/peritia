@@ -123,7 +123,7 @@ const FROZEN_HASHES = {
   "scripts/lib/review-collector.test.mjs":
     "d8d0b44f064bda191fd85994c20284fec4ac8b037b1bb26e969a6fd4f6bf688b",
   "scripts/lib/spec-contract-typed.test.mjs":
-    "b9b594840f39c9af89dae7a150d7d3369f922d07d5a9ad48287cbeb44362214c",
+    "a3cca6e937e1a2f70830f70926a73c2d940c518c93787347373f8eaa12c558d3",
   "docs/evals/spec-contract-migration-pilot.md":
     "c955a4d06c6e89629577cb181286b0df99ada8b09049fd2e86d7bef6463fa8f4",
   "package.json":

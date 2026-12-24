@@ -1001,7 +1001,7 @@ const FROZEN_HASHES = {
   "scripts/lib/implementation-contract.mjs":
     "889ed010f8141b6de4f76aee84dc9695f02cb06d38c42c4bf5a2b94f494c35e8",
   "scripts/lib/decision-frontier.mjs":
-    "ea5280409600e82e5d668cbd141488d43d18873c3a6cef92372198d5cc95197b",
+    "83b72b77bf337dffb09d79fd8a7310229e535b4333709330691b7a1a4af93275",
   "scripts/spec-contract.mjs":
     "2f1c54b5dc419297c6e66aa85ae70ed6c9d25281895cc1a3db4fd229690ea82a",
   "src/kernel/contracts/markdown.ts":
