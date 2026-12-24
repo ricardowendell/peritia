@@ -38,6 +38,7 @@ files:
   - docs/diagrams/README.md
   - scripts/lib/spec-contract-typed.test.mjs
   - scripts/lib/implementation-contract-typed.test.mjs
+  - scripts/lib/implementation-schema-parity.test.mjs
 tests:
   - node --test scripts/lib/decision-frontier.test.mjs
   - node --test scripts/lib/decision-frontier-typed.test.mjs
@@ -46,6 +47,7 @@ tests:
   - node --test scripts/lib/spec-contract-typed.test.mjs
   - node --test scripts/lib/implementation-contract-typed.test.mjs
   - node --test scripts/lib/implementation-contract.test.mjs
+  - node --test scripts/lib/implementation-schema-parity.test.mjs
   - node --test scripts/lib/release-archive.test.mjs
   - node --test scripts/lib/cli.test.mjs
   - node --test "src/**/*.test.ts"
@@ -135,11 +137,15 @@ single-host cost evidence and synced D3/D8 architecture/diagram counts.
   schema version `1.0.0`, producer identity and all historical artifacts
   byte-identical; the existing 5 tests and fixture stay unchanged and green.
 - The implementation MUST update ONLY the sanctioned frozen hash entries
-  required by the changed wrapper: the `"scripts/lib/decision-frontier.mjs"`
-  entry in `scripts/lib/spec-contract-typed.test.mjs` `FROZEN_HASHES` and the
+  required by the changed wrapper chain: the `"scripts/lib/decision-frontier.mjs"`
+  entry in `scripts/lib/spec-contract-typed.test.mjs` `FROZEN_HASHES`, the
   `SPEC_CONTRACT_TYPED_HASH` constant in
-  `scripts/lib/implementation-contract-typed.test.mjs`, preserving every
-  other hash/fixture oracle/consumer assertion/test and leaving historical
+  `scripts/lib/implementation-contract-typed.test.mjs`, and the
+  `"scripts/lib/spec-contract-typed.test.mjs"` entry in
+  `scripts/lib/implementation-schema-parity.test.mjs` `FROZEN_HASHES`
+  (`b9b594840f39c9af89dae7a150d7d3369f922d07d5a9ad48287cbeb44362214c` ->
+  `a3cca6e937e1a2f70830f70926a73c2d940c518c93787347373f8eaa12c558d3`), preserving every other hash/fixture oracle/
+  consumer assertion/test and leaving historical
   `docs/evals/spec-contract-migration-pilot.md` untouched; record the exact
   old/new hashes and reason in `docs/evals/decision-frontier-migration.md`.
 - The implementation MUST create
@@ -168,7 +174,7 @@ single-host cost evidence and synced D3/D8 architecture/diagram counts.
   generic check harness, schema family, generated types/build step, unknown-
   field behavior or duplicate validation rules; no paid/model/network draw.
 - The implementation MUST update this spec's Results and `status: implemented`
-  only after all declared gates pass in the worktree; only the ten declared
+  only after all declared gates pass in the worktree; only the eleven declared
   files may change.
 
 ## Non-Goals
@@ -230,7 +236,7 @@ None.
   (re-export-only) `scripts/lib/decision-frontier.mjs`; typed +
   differential/purity tests using frozen 25/4/6 fixture and captured
   malformed/edge/throw oracles; migration evidence with measured single-host
-  cost/honest limits; D3/D8 sync measured counts; sanctioned decision-frontier.mjs hash entry + SPEC_CONTRACT_TYPED_HASH updates only; correct stale typed-test discovery wording; no behavior/schema/version/
+  cost/honest limits; D3/D8 sync measured counts; sanctioned decision-frontier.mjs/spec-contract-typed hash entries + SPEC_CONTRACT_TYPED_HASH updates only; correct stale typed-test discovery wording; no behavior/schema/version/
   CLI/fixture/dependency/authority/policy change.
 - Entities: DecisionFrontier document/nodes/options/findings, SCHEMA_VERSION/
   PRODUCER/DISPOSITIONS, shouldPersistFrontier/validateDecisionFrontier/
@@ -242,8 +248,8 @@ None.
   add typed and differential/purity tests; run gates; sync D3/D8 from measured
   boundaries; write evidence; update Results/status; commit locally.
 - Structure: spec, typed owner/test, wrapper, typed differential test,
-  migration evidence, architecture/diagrams, and the two sanctioned hash-entry
-  updates in spec-contract-typed/implementation-contract-typed tests.
+  migration evidence, architecture/diagrams, and the three sanctioned hash-entry
+  updates in spec-contract-typed/implementation-contract-typed/implementation-schema-parity tests.
 - Operations: Step 1 capture baseline hashes/fixture/oracles/exports/cost; Step
   2 implement owner + wrapper; Step 3 add typed/differential/purity tests; Step
   4 write evidence, measure boundaries and sync D3/D8; Step 5 run all gates,
@@ -251,8 +257,8 @@ None.
 - Norms: Model-free deterministic strict Node 24 erasable TS, no any/casts/
   non-null/forbidden tokens even in comments, purity/import rules, truthful
   counts/hashes/limits, no speedup claim, no fixture rewrite/history.
-- Safeguards: Never edit outside ten declared files; never alter frozen
-  fixture/existing tests other than the two sanctioned hash-entry updates/
+- Safeguards: Never edit outside eleven declared files; never alter frozen
+  fixture/existing tests other than the three sanctioned hash-entry updates/
   CLI/schema/version/behavior/authority or migrate
   F11/F12/F9/F19; stop/report blocker rather than bypass constraints.
 - Tests: decision-frontier existing + typed/differential, typed `src/**/*.test.ts`,
@@ -270,9 +276,10 @@ None.
    same path with the same exports/behavior (re-export-only implementation);
    `scripts/decision-frontier.mjs` CLI remains unchanged; frozen fixture
    (25/4/6), the existing 5 DecisionFrontier tests and all other existing
-   tests stay byte-identical/green except only the two sanctioned hash-entry
-   updates in `scripts/lib/spec-contract-typed.test.mjs` and
-   `scripts/lib/implementation-contract-typed.test.mjs`.
+   tests stay byte-identical/green except only the three sanctioned hash-entry
+   updates in `scripts/lib/spec-contract-typed.test.mjs`,
+   `scripts/lib/implementation-contract-typed.test.mjs` and
+   `scripts/lib/implementation-schema-parity.test.mjs`.
 3. `src/capabilities/decisions/decision-frontier.test.ts`,
    `scripts/lib/decision-frontier-typed.test.mjs` and
    `docs/evals/decision-frontier-migration.md` prove types, differential/edge/
@@ -281,5 +288,5 @@ None.
    boundaries counts/lists/provenance including SPEC-0234 with the typed-test
    discovery wording corrected in place to match the existing quoted glob/
    catalog wiring, and no invented counts/debt removal/proposal claims.
-5. Only the ten declared files change; all declared gates pass, spec-check
+5. Only the eleven declared files change; all declared gates pass, spec-check
    holds, and this spec carries updated Results and `status: implemented`.
