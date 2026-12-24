@@ -1229,21 +1229,43 @@ function comparePredicateResults(left: SemanticPredicateResult, right: SemanticP
   return (
     compareText(left.id, right.id) ||
     compareText(left.ref, right.ref) ||
-    compareText(left.outcome, right.outcome) ||
-    compareText(left.state, right.state) ||
+    compareText(left.predicate, right.predicate) ||
     compareText(left.receipt_ref, right.receipt_ref) ||
     compareText(left.artifact_path, right.artifact_path) ||
+    compareText(left.outcome, right.outcome) ||
+    compareText(left.state, right.state) ||
     compareText(left.support_kind, right.support_kind) ||
-    compareText(left.reason_codes.join("\u0000"), right.reason_codes.join("\u0000"))
+    Number(left.semantic_only) - Number(right.semantic_only) ||
+    compareText(left.evidence_basis ?? "", right.evidence_basis ?? "") ||
+    Number(left.lineage_ok) - Number(right.lineage_ok) ||
+    compareText(left.lineage_detail, right.lineage_detail) ||
+    compareText(left.producer ?? "", right.producer ?? "") ||
+    compareText(left.reason_codes.join("\u0000"), right.reason_codes.join("\u0000")) ||
+    compareText(left.canonical_source, right.canonical_source) ||
+    compareText(JSON.stringify(left), JSON.stringify(right))
   )
 }
 
 function compareReceipts(left: SemanticReceipt, right: SemanticReceipt): number {
   return (
     compareText(left.id, right.id) ||
+    compareText(left.ref, right.ref) ||
     compareText(left.bundle_path, right.bundle_path) ||
+    compareText(left.canonical_source, right.canonical_source) ||
+    compareText(left.producer ?? "", right.producer ?? "") ||
+    compareText(left.evidence_basis ?? "", right.evidence_basis ?? "") ||
     compareText(left.structural_validity, right.structural_validity) ||
-    compareText(left.reason_codes.join("\u0000"), right.reason_codes.join("\u0000"))
+    compareText(left.validation_errors.join("\u0000"), right.validation_errors.join("\u0000")) ||
+    compareText(JSON.stringify(left.results), JSON.stringify(right.results)) ||
+    compareText(left.provenance_trust, right.provenance_trust) ||
+    compareText(JSON.stringify(left.applicability), JSON.stringify(right.applicability)) ||
+    compareText(JSON.stringify(left.derived_grading), JSON.stringify(right.derived_grading)) ||
+    compareText(left.gate_assessment, right.gate_assessment) ||
+    compareText(left.evidence_eligibility, right.evidence_eligibility) ||
+    compareText(left.consumer_authorization, right.consumer_authorization) ||
+    Number(left.enforce_eligible) - Number(right.enforce_eligible) ||
+    compareText(left.reason_codes.join("\u0000"), right.reason_codes.join("\u0000")) ||
+    compareText(JSON.stringify(left), JSON.stringify(right))
   )
 }
 
@@ -1654,7 +1676,7 @@ export function buildSemanticProjection(
   const applicabilitySanitized: SemanticApplicability = {
     status: sanitizeText(current.applicability.status),
     current_supplied: current.applicability.current_supplied === true,
-    supplied_fields: sanitizedSortedStrings(current.applicability.supplied_fields),
+    supplied_fields: current.applicability.supplied_fields.map((field) => sanitizeText(field)),
     states: {
       subject: sanitizeText(states.subject),
       policy: sanitizeText(states.policy),

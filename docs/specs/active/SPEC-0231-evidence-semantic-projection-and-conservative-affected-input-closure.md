@@ -789,8 +789,9 @@ The amended scope permits only the single contracts fixtures-count assertion
 assertion/baseline/hash is unchanged. All declared gates pass.
 
 - `node --test scripts/lib/evidence-semantic-projection.test.mjs` -> exit 0
-  (67 tests, 67 pass, 0 fail; 57 fixture cases plus constants/role/source/
-  golden/determinism/sanitization/malformed/regression tests).
+  (69 tests, 69 pass, 0 fail; 57 fixture cases plus constants/role/source/
+  golden/determinism/sanitization/malformed/supplied-fields/unrecognized-result/
+  regression tests).
 - `node --test src/capabilities/evidence/semantic-projection.test.ts` -> exit 0
   (5 tests, 5 pass, 0 fail).
 - `node --test scripts/lib/evidence-contract-typed.test.mjs` -> exit 0 (12
@@ -808,7 +809,7 @@ assertion/baseline/hash is unchanged. All declared gates pass.
 - `node --test scripts/lib/release-archive.test.mjs` -> exit 0 (16/16).
 - `node --test scripts/lib/review-schema-parity.test.mjs` -> exit 0 (7/7).
 - `node --test "src/**/*.test.ts"` -> exit 0 (20/20).
-- `node --test scripts/lib/*.test.mjs` -> exit 0 (910 tests, 910 pass, 0
+- `node --test scripts/lib/*.test.mjs` -> exit 0 (912 tests, 912 pass, 0
   fail).
 - `npm run --silent typecheck` -> exit 0.
 - `npm run --silent lint:code` -> exit 0 (`85 findings across 60 files match 85

@@ -26,7 +26,7 @@ Related contracts and design:
 ## Pinned inputs and hashes
 
 - Pure module: `src/capabilities/evidence/semantic-projection.ts` (strict
-  Node 24 erasable TypeScript; 81,364 bytes; imports only `context.ts`,
+  Node 24 erasable TypeScript; 82,902 bytes; imports only `context.ts`,
   `context/primitives.ts`, `review-ready.ts` and `bundle.ts` types).
 - Portable synthetic fixture: `contracts/evidence/fixtures/semantic-projection.json`
   (`109,728` bytes; `schemas` `peritia/evidence-semantic-projection/1`,
@@ -148,15 +148,16 @@ The model-free fixture matrix covered:
 
 Counts observed:
 
-- `node --test scripts/lib/evidence-semantic-projection.test.mjs` -> 67 tests,
-  67 pass, 0 fail (57 fixture cases plus constants/role/export-source/golden/
-  determinism/sanitization/malformed/regression tests).
+- `node --test scripts/lib/evidence-semantic-projection.test.mjs` -> 69 tests,
+  69 pass, 0 fail (57 fixture cases plus constants/role/export-source/golden/
+  determinism/sanitization/malformed/supplied-fields/unrecognized-result/
+  regression tests).
 - `node --test src/capabilities/evidence/semantic-projection.test.ts` -> 5
   tests, 5 pass, 0 fail (strict compile/runtime with `satisfies` and
   type-level assertions, no casts, no unchecked type escapes, no forbidden
   token in comments).
 - `node --test scripts/lib/evidence-semantic-projection.test.mjs
-  src/capabilities/evidence/semantic-projection.test.ts` -> 72 tests, 72 pass,
+  src/capabilities/evidence/semantic-projection.test.ts` -> 74 tests, 74 pass,
   0 fail.
 
 ## Observed model-free commands and results
@@ -165,7 +166,7 @@ Run from the worktree root with `LC_ALL=C`, `TZ=UTC` (all model-free):
 
 ```sh
 node --test scripts/lib/evidence-semantic-projection.test.mjs
-# tests 67, pass 67, fail 0
+# tests 69, pass 69, fail 0
 
 node --test src/capabilities/evidence/semantic-projection.test.ts
 # tests 5, pass 5, fail 0
@@ -204,7 +205,7 @@ node --test "src/**/*.test.ts"
 # tests 20, pass 20, fail 0
 
 node --test scripts/lib/*.test.mjs
-# tests 910, pass 910, fail 0
+# tests 912, pass 912, fail 0
 
 npm run --silent typecheck
 # exit 0 (TypeScript 7.0.2)
@@ -255,9 +256,9 @@ node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0231-evidence-semantic
   proposed and existing debt edges are unchanged.
 - Release archive effect: `src/capabilities/evidence/semantic-projection.ts`
   is a pure `.ts` capability so the runtime allowlist (`src/**`) includes it;
-  observed archive manifest has **289 entries** and **810,036 gzip archive
-  bytes**, with the new module entry `size 81364`, `sha256
-  ffb6b3354151aabd1e9db825a442409dec8f4e6d7fcc9a4d461c9a7e90bd48bc`.
+  observed archive manifest has **289 entries** and **810,225 gzip archive
+  bytes**, with the new module entry `size 82902`, `sha256
+  f395c0b2c6e8f9fbba65fb17f830cf83730a753c5468587c201975831f17e49b`.
   `release-archive.test.mjs` and `release:check` stayed green; no dependency,
   fixture, prompt, spec, evidence or dev-tooling file entered the runtime
   archive.

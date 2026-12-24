@@ -615,6 +615,159 @@ test("determinism across input array permutations, deep freeze and no input muta
 
   const repeated = semantic.buildSemanticProjection(clone(facts), clone(options))
   assert.equal(repeated.json, expected.json)
+
+  // Duplicate receipts share id and artifact path while differing in projected
+  // tie fields (producer, evidence basis, lineage, validation errors, results);
+  // duplicate predicate results share id/ref/outcome/state/receipt/artifact/
+  // support/reason fields while differing in evidence basis, lineage and
+  // producer. Every permutation must serialize to identical stable JSON.
+  const duplicateBase = clone(FIXTURE.base_facts)
+  const firstReceipt = clone(duplicateBase.receipts[0])
+  const variantReceipt = clone(duplicateBase.receipts[0])
+  variantReceipt.producer = { name: "checker-variant", version: "3.0.0" }
+  variantReceipt.evidence_basis = "replay"
+  variantReceipt.lineage = { ok: false, detail: "variant lineage detail" }
+  variantReceipt.validation_errors = ["variant_validation_warning"]
+  variantReceipt.results = [
+    { id: "lint", result: "pass" },
+    { id: "unit-tests", result: "pass" },
+    { id: "extra-check", result: "pass" },
+  ]
+  duplicateBase.receipts = [firstReceipt, variantReceipt, ...duplicateBase.receipts.slice(1)]
+  duplicateBase.current.trusted_producers = [
+    ...duplicateBase.current.trusted_producers,
+    "checker-variant@3.0.0",
+  ]
+  const duplicateOptions = clone(FIXTURE.base_options)
+  duplicateOptions.support = { ...FIXTURE.base_options.support, "extra-check": "deterministic" }
+  const receiptOrders = [
+    [0, 1, 2],
+    [2, 1, 0],
+    [1, 2, 0],
+    [0, 2, 1],
+  ].map((indices) => indices.map((index) => clone(duplicateBase.receipts[index])))
+  const duplicateResults = receiptOrders.map((receiptOrder) => {
+    const factsForOrder = clone(duplicateBase)
+    factsForOrder.receipts = receiptOrder
+    return semantic.buildSemanticProjection(factsForOrder, clone(duplicateOptions))
+  })
+  for (const result of duplicateResults.slice(1)) {
+    assert.equal(result.json, duplicateResults[0].json)
+  }
+  const duplicateProjection = duplicateResults[0].projection
+  assert.equal(duplicateProjection.closure.status, "partial")
+  assert.ok(
+    duplicateProjection.conflicts.some(
+      (entry) =>
+        entry.kind === "receipt" &&
+        entry.id === "receipt-main-001" &&
+        entry.reason_codes.includes("conflicting_identity"),
+    ),
+  )
+  const mainReceipts = duplicateProjection.receipts.filter(
+    (entry) => entry.id === "receipt:receipt-main-001",
+  )
+  assert.equal(mainReceipts.length, 2)
+  assert.ok(
+    mainReceipts.some(
+      (entry) =>
+        entry.producer === "checker@2.0.0" &&
+        entry.evidence_basis === "execution" &&
+        entry.validation_errors.length === 0 &&
+        entry.results.length === 2 &&
+        entry.derived_grading.lineage_ok === true &&
+        entry.derived_grading.lineage_detail === "lineage complete",
+    ),
+  )
+  assert.ok(
+    mainReceipts.some(
+      (entry) =>
+        entry.producer === "checker-variant@3.0.0" &&
+        entry.evidence_basis === "replay" &&
+        entry.validation_errors.join("|") === "variant_validation_warning" &&
+        entry.results.length === 3 &&
+        entry.derived_grading.lineage_ok === false &&
+        entry.derived_grading.lineage_detail === "variant lineage detail",
+    ),
+  )
+  const lintTies = duplicateProjection.predicate_results.filter(
+    (entry) =>
+      entry.id === "predicate-result:receipt-main-001#lint" &&
+      entry.receipt_ref === "receipt:receipt-main-001",
+  )
+  assert.equal(lintTies.length, 2)
+  assert.ok(
+    lintTies.every(
+      (entry) =>
+        entry.outcome === "pass" &&
+        entry.state === "observed" &&
+        entry.support_kind === "deterministic" &&
+        entry.reason_codes.length === 0 &&
+        entry.semantic_only === false,
+    ),
+  )
+  assert.ok(
+    lintTies.some(
+      (entry) =>
+        entry.producer === "checker@2.0.0" &&
+        entry.evidence_basis === "execution" &&
+        entry.lineage_ok === true &&
+        entry.lineage_detail === "lineage complete",
+    ),
+  )
+  assert.ok(
+    lintTies.some(
+      (entry) =>
+        entry.producer === "checker-variant@3.0.0" &&
+        entry.evidence_basis === "replay" &&
+        entry.lineage_ok === false &&
+        entry.lineage_detail === "variant lineage detail",
+    ),
+  )
+})
+
+test("applicability supplied_fields preserve exact sanitized order and duplicates", () => {
+  const facts = clone(FIXTURE.base_facts)
+  facts.current.applicability.supplied_fields = ["inputs", "subject", "inputs", "policy_digest"]
+  const result = semantic.buildSemanticProjection(facts, clone(FIXTURE.base_options))
+  assert.deepEqual(
+    [...result.projection.source.applicability.supplied_fields],
+    ["inputs", "subject", "inputs", "policy_digest"],
+  )
+  for (const receipt of result.projection.receipts) {
+    assert.deepEqual(
+      [...receipt.applicability.supplied_fields],
+      ["inputs", "subject", "inputs", "policy_digest"],
+    )
+  }
+  facts.current.applicability.supplied_fields = ["subject", "/Users/private/item", "subject"]
+  const sanitized = semantic.buildSemanticProjection(facts, clone(FIXTURE.base_options))
+  assert.deepEqual(
+    [...sanitized.projection.source.applicability.supplied_fields],
+    ["subject", "[redacted-path]", "subject"],
+  )
+})
+
+test("unrecognized supplied predicate result maps to unknown outcome and state with result_unknown", () => {
+  const facts = clone(FIXTURE.base_facts)
+  facts.receipts[0].results[0].result = "unrecognized-value"
+  const result = semantic.buildSemanticProjection(facts, clone(FIXTURE.base_options))
+  const predicateResult = result.projection.predicate_results.find(
+    (entry) => entry.id === "predicate-result:receipt-main-001#lint",
+  )
+  assert.ok(predicateResult)
+  assert.equal(predicateResult.outcome, "unknown")
+  assert.equal(predicateResult.state, "unknown")
+  assert.deepEqual([...predicateResult.reason_codes], ["result_unknown"])
+  assert.equal(predicateResult.support_kind, "deterministic")
+  assert.equal(predicateResult.semantic_only, false)
+  const obligation = result.projection.obligations.find((entry) => entry.id === "OB-1")
+  assert.ok(obligation)
+  assert.equal(obligation.disposition, "unknown")
+  assert.equal(obligation.result, "unknown")
+  assert.deepEqual([...obligation.reason_codes], ["result_unknown"])
+  assert.equal(obligation.semantic_only, false)
+  assert.equal(result.projection.closure.conservative_rerun_required, true)
 })
 
 test("sanitization redacts paths, active URIs, secrets and dangerous keys", () => {
