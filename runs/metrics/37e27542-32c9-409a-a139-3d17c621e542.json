@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "external_run_id": "37e27542-32c9-409a-a139-3d17c621e542",
+  "slug": "SPEC-0233-tier-2-strict-typescript-contract-parity-audit",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T12:56:05.738Z",
+      "ended_at": "2026-12-24T12:56:07.181Z",
+      "duration_ms": 1443,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1b96782fbf32a9262bc016ecb1b8045ff60e5e0ead7c4472c855eeedf4d996d2",
+        "head_sha": "dd40e1234e84b667d1769042b1d7e46108118510",
+        "policy_hash": "55e660aa02ee7c7a2da45d91c69abb42dcdfdb0bb71a7ee6932812e2c9fe06fc"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-24T13:44:53.390Z",
+      "ended_at": "2026-12-24T13:44:53.566Z",
+      "duration_ms": 176,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1b96782fbf32a9262bc016ecb1b8045ff60e5e0ead7c4472c855eeedf4d996d2",
+        "head_sha": "35e98531b5bfefc20312517646544235a4a26ac6",
+        "policy_hash": "55e660aa02ee7c7a2da45d91c69abb42dcdfdb0bb71a7ee6932812e2c9fe06fc"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T13:44:54.391Z",
+      "ended_at": "2026-12-24T13:45:03.736Z",
+      "duration_ms": 9345,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1b96782fbf32a9262bc016ecb1b8045ff60e5e0ead7c4472c855eeedf4d996d2",
+        "head_sha": "35e98531b5bfefc20312517646544235a4a26ac6",
+        "policy_hash": "55e660aa02ee7c7a2da45d91c69abb42dcdfdb0bb71a7ee6932812e2c9fe06fc"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T13:45:03.740Z",
+      "ended_at": "2026-12-24T13:47:11.207Z",
+      "duration_ms": 127467,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1b96782fbf32a9262bc016ecb1b8045ff60e5e0ead7c4472c855eeedf4d996d2",
+        "head_sha": "35e98531b5bfefc20312517646544235a4a26ac6",
+        "policy_hash": "55e660aa02ee7c7a2da45d91c69abb42dcdfdb0bb71a7ee6932812e2c9fe06fc"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T13:44:54.216Z",
+      "ended_at": "2026-12-24T13:47:11.435Z",
+      "duration_ms": 137219,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1b96782fbf32a9262bc016ecb1b8045ff60e5e0ead7c4472c855eeedf4d996d2",
+        "head_sha": "35e98531b5bfefc20312517646544235a4a26ac6",
+        "policy_hash": "55e660aa02ee7c7a2da45d91c69abb42dcdfdb0bb71a7ee6932812e2c9fe06fc"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T13:47:11.923Z",
+      "ended_at": "2026-12-24T13:47:13.532Z",
+      "duration_ms": 1609,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1b96782fbf32a9262bc016ecb1b8045ff60e5e0ead7c4472c855eeedf4d996d2",
+        "head_sha": "35e98531b5bfefc20312517646544235a4a26ac6",
+        "policy_hash": "55e660aa02ee7c7a2da45d91c69abb42dcdfdb0bb71a7ee6932812e2c9fe06fc"
+      }
+    }
+  ]
+}

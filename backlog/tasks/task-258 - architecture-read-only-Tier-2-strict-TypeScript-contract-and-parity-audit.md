@@ -1,9 +1,10 @@
 ---
 id: TASK-258
 title: 'architecture: read-only Tier 2 strict-TypeScript contract and parity audit'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-24T12:49:00Z'
+updated_date: '2026-12-24T13:47:00Z'
 labels:
   - v2
   - architecture
@@ -30,7 +31,7 @@ V2.33.0 #106 read-only audit under ADR-0016/0017: enumerate every ADR-0017 Tier 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A groomed ready SPEC-0233 delivers a pinned read-only Tier 2 strict-TS contract/parity audit analysis and evidence page with verified per-family status/citations, gap register, bounded slice queue/order/helpers and policy boundaries across three declared docs/spec files with no code/schema/fixture/dependency/behavior/authority/paid-draw change.
+- [x] #1 A groomed ready SPEC-0233 delivers a pinned read-only Tier 2 strict-TS contract/parity audit analysis and evidence page with verified per-family status/citations, gap register, bounded slice queue/order/helpers and policy boundaries across three declared docs/spec files with no code/schema/fixture/dependency/behavior/authority/paid-draw change.
 <!-- AC:END -->
 
 ## Comments
@@ -49,6 +50,14 @@ created: 2026-12-24T12:55:45.308Z
 ---
 
 SPEC-0233 grooming finalized after independent spec review REJECT -> APPROVE (no findings): removed live GitHub #106 input (repository-recorded refs only), corrected task ADR-0016 path, included F8/all non-legacy Tier 2 in slice decision, classified ReviewGateDecision as separate F3 runtime-only exception not Tier 2/schema gap, closed dispositions satisfied/gap with unverified gap reason, added layer separation and v1/frozen fixture byte-identity/no silent rehash constraints. Spec ready 5 AC/20 obligations 0 findings; pdlc groom consistent. No implementation started.
+
+---
+
+created: 2026-12-24T13:47:38.926Z
+
+---
+
+SPEC-0233 merged into main at 35e9853 (amended review-fix; base dd40e12; independent reviewer REJECT -> two factual fixes [tsc/boundaries actually run; F20d gap basis reworded, golden optional] -> re-review APPROVE; pdlc review APPROVE and verify passed). Delivered three declared docs/spec files: Tier 2 contract/parity audit at pinned dd40e12 covering all 11 ADR-0017 Tier 2 families + separate F3 runtime-only ReviewGateDecision exception with verified owners/tests/fixture hashes/citations and closed dispositions; outcomes satisfied F5/F7/F3 runtime-only, gaps F6/F8/F10/F11/F12/F17/F18/F19/F20d; P1–P9 gap register and S1–S9 bounded slice queue confirming DecisionFrontier -> DomainProjection -> DecisionContract/replay with helper/coupling evidence (F10 typed canonical; F11 decision-integrity glossary helper; F12 replay->contract + digest parity) and non-legacy S4–S9; policy reaffirmed; evidence exact commands/results/counts/limits. Gates: docs 0/0, catalog 20/4/8, evidence 6/0/0, spec-contract READY, spec-check holds, selftest exit 0, typecheck exit 0, boundaries 188/600/0. No code/test/schema/fixture/behavior/authority change, no #106/horizon closure, no paid/model/network draw. TASK-258 Done/AC checked; follow-up S1–S9 pending.
 
 ---
 <!-- COMMENTS:END -->
