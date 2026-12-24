@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "780732f5-5236-482c-9484-b2eccc23af0a",
+  "started_at": "2026-12-24T12:01:13.470Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "507ec29fed0907ea0be87740d9ca49e282759502",
+  "head_commit": "80c4ba67c0eff978cb2a45b13a3cf82b32e0354e",
+  "task": "TASK-257",
+  "spec_sha": "3ab57e8276f39c7e5831b3bd54485c21788d352c732975293ae3a232f2482026",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0232-styleseed-assurance-comparison-and-missing-regressions.json",
+      "sha256": "211453deb142904b6e424881bc5c7d767b4581327e7bac24a1b21df2fba95513"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0232-styleseed-assurance-comparison-and-missing-regressions.json",
+      "sha256": "4aee4610add2c7c17510fc34c8a6bffe88b793e077e28a4522393ac5c2a1c0be"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "228becf7f275cb0b29a3ca49e3aaaa2e08ec2b1f0169def793a12329c9764543"
+    }
+  ],
+  "attempts": 1,
+  "duration": 2074,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "80c4ba67c0eff978cb2a45b13a3cf82b32e0354e"
+}
