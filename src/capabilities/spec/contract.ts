@@ -30,7 +30,7 @@ export const MODALITIES: ReadonlyArray<Modality> = Object.freeze([
   "MAY",
 ])
 
-type Modality = "MUST NOT" | "MUST" | "SHOULD NOT" | "SHOULD" | "MAY"
+export type Modality = "MUST NOT" | "MUST" | "SHOULD NOT" | "SHOULD" | "MAY"
 
 const VALID_PROFILES = new Set<string>([DEFAULT_PROFILE, ...PROFILES])
 const OBLIGATION_EXCLUDED = new Set<string>(["acceptance criteria", "open questions", "results", "accepted risks"])
@@ -54,14 +54,14 @@ type Section = { name: string; level: number; line: number; lines: SourceLine[] 
 
 type ListItem = { text: string; line: number }
 
-type Criterion = {
+export type Criterion = {
   id: string
   text: string
   text_digest: string
   source: { line: number }
 }
 
-type Obligation = {
+export type Obligation = {
   id: string
   modality: Modality
   quote: string
@@ -72,7 +72,7 @@ type Obligation = {
   verification: { criteria: string[] }
 }
 
-type Question = {
+export type Question = {
   id: string
   text: string
   blocking: boolean
@@ -80,7 +80,7 @@ type Question = {
   source: { line: number }
 }
 
-type AcceptedRisk = {
+export type AcceptedRisk = {
   id: string
   statement: string
   owner: string | null
@@ -88,7 +88,7 @@ type AcceptedRisk = {
   source: { line: number }
 }
 
-type SpecContract = {
+export type SpecContract = {
   schema_version: string
   producer: { name: string; version: string }
   spec: {
@@ -112,18 +112,18 @@ type SpecContract = {
   related_decisions: string[]
 }
 
-type FindingLevel = "blocked" | "incomplete" | "info"
+export type FindingLevel = "blocked" | "incomplete" | "info"
 
-type Finding = {
+export type Finding = {
   level: FindingLevel
   code: string
   message: string
   ref?: unknown
 }
 
-type ReadinessStatus = "ready" | "incomplete" | "blocked"
+export type ReadinessStatus = "ready" | "incomplete" | "blocked"
 
-type SpecReadinessReport = {
+export type SpecReadinessReport = {
   schema_version: string
   producer: { name: string; version: string }
   contract_digest: string

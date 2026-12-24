@@ -1,6 +1,7 @@
 # Spec contract and proportional readiness (SPEC-0139 / #40A)
 
-Model-free evidence for the M3 specification-readiness slice. Markdown and
+Model-free evidence for the M3 specification-readiness slice, with the owner
+and current test counts refreshed by SPEC-0237. Markdown and
 frontmatter stay authoritative (ADR-0005); the projection and readiness report
 are pure, read-only and opt-in. No `spec-check`, CI, pdlc, review-gate or frozen
 eval-harness change; no paid draws.
@@ -9,17 +10,40 @@ eval-harness change; no paid draws.
 
 | Field | Value |
 | --- | --- |
-| Projection/readiness | `scripts/lib/spec-contract.mjs` (contract/readiness schema `1.0.0`) |
+| Projection/readiness owner | `src/capabilities/spec/contract.ts` (strict TypeScript; contract/readiness schema `1.0.0`; exported type-only declarations for `Modality`, `Criterion`, `Obligation`, `Question`, `AcceptedRisk`, `SpecContract`, `FindingLevel`, `Finding`, `ReadinessStatus`, `SpecReadinessReport`; 11 runtime exports unchanged) |
+| Compatibility wrapper | `scripts/lib/spec-contract.mjs` (21-line re-export of the 11 runtime exports; no implementation or behavior change) |
 | Read-only CLI | `scripts/spec-contract.mjs --spec <path> [--json]` |
-| Frozen fixtures | `scripts/lib/fixtures/spec-contracts.json` (11 cases) |
-| Tests | `scripts/lib/spec-contract.test.mjs` (14 tests) |
+| Frozen fixtures | `scripts/lib/fixtures/spec-contracts.json` (11 cases, SHA-256 `b1eefafc980f5b0497b8651e363e3f4e1827590830f034e0d5a6580cea5fafe2`) |
+| Tests | unchanged existing `scripts/lib` suites `scripts/lib/spec-contract.test.mjs` (14 tests) + `scripts/lib/spec-contract-typed.test.mjs` (11 tests) = 25 tests, plus observed new `src/capabilities/spec/contract.test.ts` (2 tests) |
 | Skill updates | `skills/groom-backlog/SKILL.md` + `references/spec-readiness.md`; `skills/find-blind-spots/SKILL.md` + `references/question-graph.md` |
 | Staged eval cases | `evals/groom-backlog/cases.md` #8 + fixture 8; `evals/find-blind-spots/cases.md` #5 + fixture 5 |
 | Node | v24.22.3 |
 
 ## Commands and results
 
+Current observed model-free commands (SPEC-0237 worktree at base `28047b1`, Node
+v24.22.3):
+
 ```sh
+node --test scripts/lib/spec-contract.test.mjs
+# 14 tests, 14 pass, 0 fail
+
+node --test scripts/lib/spec-contract-typed.test.mjs
+# 11 tests, 11 pass, 0 fail
+
+node --test src/capabilities/spec/contract.test.ts
+# 2 tests, 2 pass, 0 fail
+
+node --test "src/**/*.test.ts"
+# 33 tests, 33 pass, 0 fail
+```
+
+Historical outputs retained as provenance from the original SPEC-0139 baseline
+(not current counts; the spec digest, status and suite-wide totals have since
+changed):
+
+```sh
+# Historical — recorded during SPEC-0139:
 node --test scripts/lib/spec-contract.test.mjs
 # 14 tests, 14 pass, 0 fail
 
@@ -52,8 +76,12 @@ node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0139-spec-contract-rea
 
 ## Contract and readiness behavior
 
-- `projectSpecContract(text, {path})` reuses `speccheck.mjs` parsing helpers and
-  returns raw spec digest (`sha256` of text), id/title/status/path, optional
+- `projectSpecContract(text, {path})` runs in the strict-TS owner
+  `src/capabilities/spec/contract.ts`, using the kernel `parseFrontmatter` and
+  `asListForCorpus` helpers (`src/kernel/contracts/markdown.ts`) and the typed
+  `canonical` helper (`src/capabilities/evidence/contract.ts`); it no longer
+  reuses `speccheck.mjs` parsing helpers. It returns raw spec digest (`sha256`
+  of text), id/title/status/path, optional
   `profile` (`trivial|bug|feature|refactor|spike|data-migration`; absent ->
   `standard`, invalid throws), outcome/purpose, scope/non-goals/data, positional
   `AC-1..n` with text digests, deterministic `OB-1..n` from closed-modality

@@ -1,0 +1,548 @@
+{
+  "fixture": "tdd-signature-golden",
+  "fixture_version": 1,
+  "owner": "src/capabilities/evidence/tdd-signature.ts",
+  "wrapper": "scripts/lib/tdd-signature.mjs",
+  "signature_version": "016465e7d7743734",
+  "signature_version_derivation": "sha256(\"tdd-signature-v1:write-content+edit-additions+test-run-exit\").slice(0, 16)",
+  "classification": [
+    {
+      "name": "source-module",
+      "path": "scripts/lib/tdd-signature.mjs",
+      "expected": "source"
+    },
+    {
+      "name": "test-directory",
+      "path": "tests/demo.test.js",
+      "expected": "test"
+    },
+    {
+      "name": "test-file-suffix",
+      "path": "src/demo.spec.ts",
+      "expected": "test"
+    },
+    {
+      "name": "underscore-tests-directory",
+      "path": "src/__tests__/demo.js",
+      "expected": "test"
+    },
+    {
+      "name": "spec-directory",
+      "path": "spec/demo.rb",
+      "expected": "test"
+    },
+    {
+      "name": "test-dir-non-code",
+      "path": "tests/readme.md",
+      "expected": "other"
+    },
+    {
+      "name": "docs-markdown",
+      "path": "docs/specs/SPEC-0001-slug.md",
+      "expected": "other"
+    },
+    {
+      "name": "package-json",
+      "path": "package.json",
+      "expected": "other"
+    },
+    {
+      "name": "no-extension",
+      "path": "README",
+      "expected": "other"
+    },
+    {
+      "name": "windows-backslash-source",
+      "path": "src\\windows\\demo.ts",
+      "expected": "source"
+    },
+    {
+      "name": "windows-backslash-test",
+      "path": "tests\\demo.test.ts",
+      "expected": "test"
+    },
+    {
+      "name": "lib-test-outside-test-dir",
+      "path": "lib/foo.test.ts",
+      "expected": "test"
+    },
+    {
+      "name": "uppercase-extension",
+      "path": "src/demo.PY",
+      "expected": "source"
+    },
+    {
+      "name": "directory-prefix-false-positive",
+      "path": "contest/demo.js",
+      "expected": "source"
+    },
+    {
+      "name": "empty-string",
+      "path": "",
+      "expected": "other"
+    }
+  ],
+  "parse_cases": [
+    {
+      "name": "fenced-transcript",
+      "input": "prose before the transcript is ignored\n{not json in prose}\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/outside-fence.js\",\"content\":\"line\\n\"}}}}\n```\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/parse.test.js\",\"content\":\"line\\n\"}}}}\nnot-json-line\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/parse.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/parse.js\",\"additions\":2}]}}}}}\n```\nprose after the transcript is ignored",
+      "expected_events": [
+        {
+          "type": "tool_use",
+          "part": {
+            "tool": "write",
+            "state": {
+              "status": "completed",
+              "input": {
+                "path": "test/parse.test.js",
+                "content": "line\n"
+              }
+            }
+          }
+        },
+        {
+          "type": "tool_use",
+          "part": {
+            "tool": "edit",
+            "state": {
+              "status": "completed",
+              "input": {
+                "path": "src/parse.js",
+                "oldString": "old",
+                "newString": "new"
+              },
+              "metadata": {
+                "metadata": {
+                  "files": [
+                    {
+                      "file": "src/parse.js",
+                      "additions": 2
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "raw-jsonl-truncated-frame",
+      "input": "leading prose\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/parse.test.js\",\"content\":\"line\\n\"}}}}\n{broken\n{\"type\":\"tool_use\"",
+      "expected_events": [
+        {
+          "type": "tool_use",
+          "part": {
+            "tool": "write",
+            "state": {
+              "status": "completed",
+              "input": {
+                "path": "test/parse.test.js",
+                "content": "line\n"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "non-string-null",
+      "input": null,
+      "expected_events": []
+    },
+    {
+      "name": "heading-without-fence",
+      "input": "## Transcript\n{\"type\":\"tool_use\"}\n",
+      "expected_events": []
+    },
+    {
+      "name": "empty-input",
+      "input": "",
+      "expected_events": []
+    }
+  ],
+  "cases": [
+    {
+      "name": "empty-transcript",
+      "transcript": "",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 0,
+        "mutations": 0,
+        "testFirst": false,
+        "redBeforeImplementation": false,
+        "testFiles": [],
+        "sourceFiles": [],
+        "firstTestWrite": null,
+        "firstSourceWrite": null,
+        "added": {
+          "test": 0,
+          "source": 0
+        },
+        "testRuns": []
+      }
+    },
+    {
+      "name": "batch-pattern",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"tests/summary.test.js\",\"content\":\"import test from \\\"node:test\\\"\\n\\ntest(\\\"summary\\\", () => {})\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/summary.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/summary.js\",\"additions\":4}]}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"npm test\"},\"output\":\"ℹ tests 1\\nℹ pass 1\\nℹ fail 0\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 3,
+        "mutations": 2,
+        "testFirst": true,
+        "redBeforeImplementation": false,
+        "testFiles": [
+          "tests/summary.test.js"
+        ],
+        "sourceFiles": [
+          "src/summary.js"
+        ],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "tests/summary.test.js"
+        },
+        "firstSourceWrite": {
+          "index": 1,
+          "path": "src/summary.js"
+        },
+        "added": {
+          "test": 3,
+          "source": 4
+        },
+        "testRuns": [
+          {
+            "index": 2,
+            "command": "npm test",
+            "exit": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "tdd-red-green",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/slug.test.js\",\"content\":\"import test from \\\"node:test\\\"\\n\\ntest(\\\"slugify\\\", () => {})\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ fail 1\\n✖ failing tests:\\n  'test failed'\\n\",\"metadata\":{\"metadata\":{\"exit\":1}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/slug.js\",\"content\":\"export function slugify(value) {\\n  return value\\n}\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ tests 1\\nℹ pass 1\\nℹ fail 0\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 4,
+        "mutations": 2,
+        "testFirst": true,
+        "redBeforeImplementation": true,
+        "testFiles": [
+          "test/slug.test.js"
+        ],
+        "sourceFiles": [
+          "src/slug.js"
+        ],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "test/slug.test.js"
+        },
+        "firstSourceWrite": {
+          "index": 2,
+          "path": "src/slug.js"
+        },
+        "added": {
+          "test": 3,
+          "source": 3
+        },
+        "testRuns": [
+          {
+            "index": 1,
+            "command": "node --test",
+            "exit": 1,
+            "failed": true
+          },
+          {
+            "index": 3,
+            "command": "node --test",
+            "exit": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "piped-fail-output",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/slug.test.js\",\"content\":\"import { slugify } from \\\"../src/slug.js\\\"\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test 2>&1 | tail -30\"},\"output\":\"ℹ tests 1\\nℹ pass 0\\nℹ fail 1\\n✖ failing tests:\\n  'test failed'\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/slug.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/slug.js\",\"additions\":4}]}}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 3,
+        "mutations": 2,
+        "testFirst": true,
+        "redBeforeImplementation": true,
+        "testFiles": [
+          "test/slug.test.js"
+        ],
+        "sourceFiles": [
+          "src/slug.js"
+        ],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "test/slug.test.js"
+        },
+        "firstSourceWrite": {
+          "index": 2,
+          "path": "src/slug.js"
+        },
+        "added": {
+          "test": 1,
+          "source": 4
+        },
+        "testRuns": [
+          {
+            "index": 1,
+            "command": "node --test 2>&1 | tail -30",
+            "exit": 0,
+            "failed": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "exit-marker-red",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/explicit.test.js\",\"content\":\"line\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test 2>&1; echo \\\"EXIT=$?\\\"\"},\"output\":\"ℹ pass 0\\nℹ fail 1\\nEXIT=1\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/explicit.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/explicit.js\",\"additions\":1}]}}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 3,
+        "mutations": 2,
+        "testFirst": true,
+        "redBeforeImplementation": true,
+        "testFiles": [
+          "test/explicit.test.js"
+        ],
+        "sourceFiles": [
+          "src/explicit.js"
+        ],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "test/explicit.test.js"
+        },
+        "firstSourceWrite": {
+          "index": 2,
+          "path": "src/explicit.js"
+        },
+        "added": {
+          "test": 1,
+          "source": 1
+        },
+        "testRuns": [
+          {
+            "index": 1,
+            "command": "node --test 2>&1; echo \"EXIT=$?\"",
+            "exit": 0,
+            "failed": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "green-piped-fail-zero",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/green.test.js\",\"content\":\"line\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test 2>&1 | tail -5\"},\"output\":\"ℹ pass 1\\nℹ fail 0\\nEXIT=0\\n\",\"metadata\":{\"metadata\":{\"exit\":0}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/green.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/green.js\",\"additions\":2}]}}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 3,
+        "mutations": 2,
+        "testFirst": true,
+        "redBeforeImplementation": false,
+        "testFiles": [
+          "test/green.test.js"
+        ],
+        "sourceFiles": [
+          "src/green.js"
+        ],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "test/green.test.js"
+        },
+        "firstSourceWrite": {
+          "index": 2,
+          "path": "src/green.js"
+        },
+        "added": {
+          "test": 1,
+          "source": 2
+        },
+        "testRuns": [
+          {
+            "index": 1,
+            "command": "node --test 2>&1 | tail -5",
+            "exit": 0,
+            "failed": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "raw-jsonl",
+      "transcript": "{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/raw.test.js\",\"content\":\"line\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/raw.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/raw.js\",\"additions\":1}]}}}}}",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 2,
+        "mutations": 2,
+        "testFirst": true,
+        "redBeforeImplementation": false,
+        "testFiles": [
+          "test/raw.test.js"
+        ],
+        "sourceFiles": [
+          "src/raw.js"
+        ],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "test/raw.test.js"
+        },
+        "firstSourceWrite": {
+          "index": 1,
+          "path": "src/raw.js"
+        },
+        "added": {
+          "test": 1,
+          "source": 1
+        },
+        "testRuns": []
+      }
+    },
+    {
+      "name": "truncated-raw-frame",
+      "transcript": "{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/truncated.test.js\",\"content\":\"line\\n\"}}}}\n{\"type\":\"tool_use\"",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 1,
+        "mutations": 1,
+        "testFirst": true,
+        "redBeforeImplementation": false,
+        "testFiles": [
+          "test/truncated.test.js"
+        ],
+        "sourceFiles": [],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "test/truncated.test.js"
+        },
+        "firstSourceWrite": null,
+        "added": {
+          "test": 1,
+          "source": 0
+        },
+        "testRuns": []
+      }
+    },
+    {
+      "name": "malformed-fenced-lines",
+      "transcript": "## Transcript\n\n```\n{bad json\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/malformed.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/malformed.js\",\"additions\":2}]}}}}}\n{\"type\":\"tool_use\",\"part\":\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 1,
+        "mutations": 1,
+        "testFirst": false,
+        "redBeforeImplementation": false,
+        "testFiles": [],
+        "sourceFiles": [
+          "src/malformed.js"
+        ],
+        "firstTestWrite": null,
+        "firstSourceWrite": {
+          "index": 0,
+          "path": "src/malformed.js"
+        },
+        "added": {
+          "test": 0,
+          "source": 2
+        },
+        "testRuns": []
+      }
+    },
+    {
+      "name": "classification-and-dedup",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"tests/alpha.test.js\",\"content\":\"line one\\nline two\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"tests/alpha.test.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"tests/alpha.test.js\",\"additions\":3}]}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/__tests__/beta.js\",\"content\":\"one line\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/__tests__/beta.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/__tests__/beta.js\",\"additions\":2}]}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"spec/gamma.rb\",\"content\":\"first\\nsecond\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/alpha.py\",\"content\":\"one\\ntwo\\nthree\\n\"}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"lib/patched.PY\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"lib/patched.PY\",\"patch\":\"@@ -1 +1,2 @@\\n-old\\n+new\\n+more\\n\"}]}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src\\\\windows\\\\tool.ts\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src\\\\windows\\\\tool.ts\",\"additions\":1}]}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"write\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"docs/specs/SPEC-0001-demo.md\",\"content\":\"status: implemented\\n\"}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 9,
+        "mutations": 9,
+        "testFirst": true,
+        "redBeforeImplementation": false,
+        "testFiles": [
+          "tests/alpha.test.js",
+          "src/__tests__/beta.js",
+          "spec/gamma.rb"
+        ],
+        "sourceFiles": [
+          "src/alpha.py",
+          "lib/patched.PY",
+          "src\\windows\\tool.ts"
+        ],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "tests/alpha.test.js"
+        },
+        "firstSourceWrite": {
+          "index": 5,
+          "path": "src/alpha.py"
+        },
+        "added": {
+          "test": 10,
+          "source": 6
+        },
+        "testRuns": []
+      }
+    },
+    {
+      "name": "pre-existing-red",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"shell\",\"state\":{\"status\":\"completed\",\"input\":{\"command\":\"node --test\"},\"output\":\"ℹ fail 1\\n✖ failing tests:\\n  'test failed'\\n\",\"metadata\":{\"metadata\":{\"exit\":1}}}}}\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"src/preexisting.js\",\"oldString\":\"old\",\"newString\":\"new\"},\"metadata\":{\"metadata\":{\"files\":[{\"file\":\"src/preexisting.js\",\"additions\":1}]}}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 2,
+        "mutations": 1,
+        "testFirst": false,
+        "redBeforeImplementation": false,
+        "testFiles": [],
+        "sourceFiles": [
+          "src/preexisting.js"
+        ],
+        "firstTestWrite": null,
+        "firstSourceWrite": {
+          "index": 1,
+          "path": "src/preexisting.js"
+        },
+        "added": {
+          "test": 0,
+          "source": 1
+        },
+        "testRuns": [
+          {
+            "index": 0,
+            "command": "node --test",
+            "exit": 1,
+            "failed": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit-newstring-fallback",
+      "transcript": "# Eval: synthetic golden case\n\n**Prompt:** deterministic synthetic transcript only\n\n## Transcript\n\n```\n{\"type\":\"tool_use\",\"part\":{\"tool\":\"edit\",\"state\":{\"status\":\"completed\",\"input\":{\"path\":\"test/fallback.test.js\",\"oldString\":\"old\",\"newString\":\"one\\ntwo\\n\"}}}}\n```\n",
+      "expected": {
+        "version": "016465e7d7743734",
+        "events": 1,
+        "mutations": 1,
+        "testFirst": true,
+        "redBeforeImplementation": false,
+        "testFiles": [
+          "test/fallback.test.js"
+        ],
+        "sourceFiles": [],
+        "firstTestWrite": {
+          "index": 0,
+          "path": "test/fallback.test.js"
+        },
+        "firstSourceWrite": null,
+        "added": {
+          "test": 2,
+          "source": 0
+        },
+        "testRuns": []
+      }
+    }
+  ]
+}

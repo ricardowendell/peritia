@@ -1,7 +1,7 @@
 ---
 id: SPEC-0237
 title: SpecContract exported types and tdd-signature runtime contract evidence
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -254,3 +254,63 @@ None.
    dependency/authority/policy/history/paid/model/network change occurs.
 5. This spec carries updated Results and `status: implemented`, spec-check
    holds, and `#106` remains open for the remaining Tier 2 slices.
+
+## Results
+
+Implemented with exactly the eight declared files changed; no runtime, behavior,
+schema, version, dependency, authority, policy, historical-evidence or paid/
+model/network change.
+
+- **F8 SpecContract/readiness:** `src/capabilities/spec/contract.ts` exports the
+  existing internal declarations verbatim as type-only exports (`Modality`,
+  `Criterion`, `Obligation`, `Question`, `AcceptedRisk`, `SpecContract`,
+  `FindingLevel`, `Finding`, `ReadinessStatus`, `SpecReadinessReport`) while
+  keeping the exact 11 runtime exports and captured oracle values unchanged;
+  frozen `scripts/lib/fixtures/spec-contracts.json` remains 11 cases, SHA-256
+  `b1eefafc980f5b0497b8651e363e3f4e1827590830f034e0d5a6580cea5fafe2`. New
+  typed `src/capabilities/spec/contract.test.ts` (2 tests) proves type-level
+  key/union/required assertions, typed projection/readiness/render smoke and
+  the 11-export runtime surface without importing the `.mjs` wrapper.
+  Unchanged existing suites stay green: `scripts/lib/spec-contract.test.mjs`
+  14 tests and `scripts/lib/spec-contract-typed.test.mjs` 11 tests (25 total).
+  `docs/evals/spec-contracts.md` now names the strict-TS owner behind the
+  21-line wrapper, the exact 25 + 2 observed counts, the kernel
+  `parseFrontmatter`/`asListForCorpus` + typed `canonical` parsing path (stale
+  `speccheck.mjs` helper claim removed), and labels retained old command
+  outputs historical.
+- **F20d tdd-signature:** new
+  `docs/analysis/architecture/tdd-signature-runtime-contract.md` documents
+  exact owner/wrapper/CLI/caller paths, exports/types,
+  `SIGNATURE_VERSION` derivation (`016465e7d7743734`), `classifyPath` rules,
+  `parseEvents`/`signature` fields, ordering, truncation/error behavior and
+  purity/authority limits with file:line citations. New frozen
+  `scripts/lib/fixtures/tdd-signature-golden.json` (21,643 bytes, SHA-256
+  `164050e9e9b076a29ecdd4817ed9e2dc6ede452528c70b7bec26d0f35df89de3`,
+  12 signature/15 classification/5 parse cases; synthetic, no secrets or
+  absolute paths) and `scripts/lib/tdd-signature-golden.test.mjs` (8 tests)
+  prove wrapper/typed deep-equal and key-order parity, determinism,
+  non-mutation, pinned fixture hash/counts, `SIGNATURE_VERSION` derivation/
+  value, unchanged wrapper/owner/test hashes, read-only CLI behavior and a
+  forbidden-token self-scan. Existing
+  `scripts/lib/tdd-signature.test.mjs` stays 11 tests green; new
+  `docs/evals/tdd-signature.md` records commands, results, counts, fixture
+  hash, parity observations, runtime-contract reference and limits.
+- **Gates run in the worktree (Node v24.22.3):**
+  `node --test src/capabilities/spec/contract.test.ts` 2/2 pass;
+  `node --test scripts/lib/spec-contract.test.mjs` 14/14;
+  `node --test scripts/lib/spec-contract-typed.test.mjs` 11/11;
+  `node --test scripts/lib/tdd-signature.test.mjs` 11/11;
+  `node --test scripts/lib/tdd-signature-golden.test.mjs` 8/8 (focused
+  combined 46/46); `node --test "src/**/*.test.ts"` 33/33; typecheck exit 0; lint:code exit 0
+  (85 baseline findings across 70 files, 0 new, 0 stale); boundaries exit 0
+  (194 modules, 607 dependencies cruised, 0 violations); release:check exit 0;
+  check-docs-assurance 7 documents/2 SVG/7 Mermaid/3 advisory links, 0 errors
+  0 warnings; check-catalog 20 checks/4 profiles/8 differences, 0 errors
+  0 warnings; check-evidence 6 documents, 0 errors 0 warnings;
+  validate-skills 18 SKILL.md all clear; diff from base touches exactly these
+  eight files; `git diff --check` exit 0; spec-check `--base 343d415` holds.
+  `npm run --silent selftest` exits 0 after rebasing onto `343d415`
+  (`fix(SPEC-0236): normalize repo paths in checker parity oracles`), which
+  fixes the earlier pre-existing path-sensitive checker-oracle failures
+  recorded before the rebase: full `scripts/lib/*.test.mjs` 966 tests,
+  966 pass, 0 fail, and all other selftest suites pass.
