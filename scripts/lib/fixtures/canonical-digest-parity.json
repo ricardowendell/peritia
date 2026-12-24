@@ -1,0 +1,519 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Frozen synthetic cross-family canonical JSON and SHA-256 parity vectors over existing family-local helpers. No production helper is extracted or changed.",
+  "domain_tag": {
+    "exists": false,
+    "note": "No per-family domain tag exists in any covered canonical/digest helper; inputs are framed raw UTF-8 text or canonical JSON over the supplied value/selected fields with no family or domain prefix."
+  },
+  "case_count": 16,
+  "canonical_vectors": [
+    {
+      "name": "key-order",
+      "framing": "canonical-json",
+      "input": {
+        "b": 1,
+        "a": 2,
+        "c": [
+          {
+            "z": 1,
+            "y": 2
+          }
+        ]
+      },
+      "expected": {
+        "canonical_json": "{\"a\":2,\"b\":1,\"c\":[{\"y\":2,\"z\":1}]}",
+        "sha256_hex": "cfc7a063542d3dd3f26e567fba07dfcb1f1b7dcaef32e1354a703c2907c3ea2d",
+        "sha256_digest": "sha256:cfc7a063542d3dd3f26e567fba07dfcb1f1b7dcaef32e1354a703c2907c3ea2d"
+      }
+    },
+    {
+      "name": "arrays-and-scalars",
+      "framing": "canonical-json",
+      "input": [
+        null,
+        true,
+        false,
+        0,
+        -1.5,
+        "text"
+      ],
+      "expected": {
+        "canonical_json": "[null,true,false,0,-1.5,\"text\"]",
+        "sha256_hex": "ba2eca07c2aa891feaa0de8787868430edb432071f2488a4c804797167507482",
+        "sha256_digest": "sha256:ba2eca07c2aa891feaa0de8787868430edb432071f2488a4c804797167507482"
+      }
+    },
+    {
+      "name": "strings-escaping-and-unicode",
+      "framing": "canonical-json",
+      "input": {
+        "escape": "line1\nline2\t\"quoted\"\\slash",
+        "unicode": "café 世界 😀",
+        "empty": ""
+      },
+      "expected": {
+        "canonical_json": "{\"empty\":\"\",\"escape\":\"line1\\nline2\\t\\\"quoted\\\"\\\\slash\",\"unicode\":\"café 世界 😀\"}",
+        "sha256_hex": "a8ccbc20e0ef035a0956e8e1ed08d1f4b2595269f8ab37446e396077e06e249f",
+        "sha256_digest": "sha256:a8ccbc20e0ef035a0956e8e1ed08d1f4b2595269f8ab37446e396077e06e249f"
+      }
+    },
+    {
+      "name": "nested-objects",
+      "framing": "canonical-json",
+      "input": {
+        "z": "last",
+        "a": [
+          true,
+          false,
+          null,
+          0,
+          -1.5,
+          "text"
+        ],
+        "nested": {
+          "b": 2,
+          "a": {
+            "y": null,
+            "x": [
+              {
+                "k": "v"
+              }
+            ]
+          }
+        },
+        "empty_object": {},
+        "empty_array": []
+      },
+      "expected": {
+        "canonical_json": "{\"a\":[true,false,null,0,-1.5,\"text\"],\"empty_array\":[],\"empty_object\":{},\"nested\":{\"a\":{\"x\":[{\"k\":\"v\"}],\"y\":null},\"b\":2},\"z\":\"last\"}",
+        "sha256_hex": "6a68e6eecf7a148b150e0879e6de6960f5863f433918409f77fb25d680225ae7",
+        "sha256_digest": "sha256:6a68e6eecf7a148b150e0879e6de6960f5863f433918409f77fb25d680225ae7"
+      }
+    },
+    {
+      "name": "combined-nested-unicode-scalars",
+      "framing": "canonical-json",
+      "input": {
+        "z-last": "last",
+        "a-first": [
+          true,
+          false,
+          null,
+          0,
+          42,
+          -3.5,
+          "text"
+        ],
+        "escaped": "line1\nline2\t\"quoted\"\\backslash",
+        "unicode": "café 世界 😀",
+        "nested": {
+          "b": 2,
+          "a": {
+            "y": null,
+            "x": [
+              {
+                "k": "v"
+              }
+            ]
+          }
+        },
+        "empty_object": {},
+        "empty_array": []
+      },
+      "expected": {
+        "canonical_json": "{\"a-first\":[true,false,null,0,42,-3.5,\"text\"],\"empty_array\":[],\"empty_object\":{},\"escaped\":\"line1\\nline2\\t\\\"quoted\\\"\\\\backslash\",\"nested\":{\"a\":{\"x\":[{\"k\":\"v\"}],\"y\":null},\"b\":2},\"unicode\":\"café 世界 😀\",\"z-last\":\"last\"}",
+        "sha256_hex": "c24065ccdc9ce64fd97b6f285302b3912f933f30b5bf2e1dd6ff034fecf3a08b",
+        "sha256_digest": "sha256:c24065ccdc9ce64fd97b6f285302b3912f933f30b5bf2e1dd6ff034fecf3a08b"
+      }
+    }
+  ],
+  "family_vectors": [
+    {
+      "family": "decision-contract",
+      "name": "digestOf",
+      "framing": "canonical-json",
+      "input": {
+        "value": {
+          "z-last": "last",
+          "a-first": [
+            true,
+            false,
+            null,
+            0,
+            42,
+            -3.5,
+            "text"
+          ],
+          "escaped": "line1\nline2\t\"quoted\"\\backslash",
+          "unicode": "café 世界 😀",
+          "nested": {
+            "b": 2,
+            "a": {
+              "y": null,
+              "x": [
+                {
+                  "k": "v"
+                }
+              ]
+            }
+          },
+          "empty_object": {},
+          "empty_array": []
+        }
+      },
+      "expected": {
+        "digest": "sha256:c24065ccdc9ce64fd97b6f285302b3912f933f30b5bf2e1dd6ff034fecf3a08b"
+      }
+    },
+    {
+      "family": "decision-contract",
+      "name": "questionFor-questionDigest",
+      "framing": "canonical-json-selected-fields",
+      "input": {
+        "caseRecord": {
+          "id": "parity-case-01",
+          "family": "diagnostic-classification",
+          "questionKind": "choice",
+          "candidates": [
+            "missing-context",
+            "environment",
+            "unknown"
+          ],
+          "context": "contexts/parity-case-01.md",
+          "contextDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "policy": {
+          "rubric": "Select the primary cause or unknown.",
+          "budget": {
+            "maxAnswers": 1,
+            "maxTokens": 256,
+            "timeoutMs": 1000
+          }
+        }
+      },
+      "expected": {
+        "question": {
+          "contractVersion": "1.0.0",
+          "functionId": "diagnostic-classification",
+          "caseId": "parity-case-01",
+          "questionKind": "choice",
+          "candidates": [
+            "missing-context",
+            "environment",
+            "unknown"
+          ],
+          "rubric": "Select the primary cause or unknown.",
+          "contextDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "contextRef": "contexts/parity-case-01.md",
+          "budget": {
+            "maxAnswers": 1,
+            "maxTokens": 256,
+            "timeoutMs": 1000
+          }
+        },
+        "question_digest": "sha256:c432ff39216ef2c205b9fa7fb644e87c9c7e099e487adcaf32238eb1b3f07828"
+      }
+    },
+    {
+      "family": "correction-proposal",
+      "name": "contextDigest-raw-text",
+      "framing": "raw-utf8-text",
+      "input": {
+        "text": "The frozen context has \"quotes\", unicode café 世界 and\nnewlines."
+      },
+      "expected": {
+        "digest": "sha256:96c60aa5b279941dd66676d78dadda112c41c1bf4cf073cefa62f16361b60df9"
+      }
+    },
+    {
+      "family": "decision-frontier",
+      "name": "applyFrontierToReadiness-frontier-digest-and-projections",
+      "framing": "canonical-json-over-supplied-frontier",
+      "input": {
+        "frontier": {
+          "schema_version": "1.0.0",
+          "id": "frontier-parity-01",
+          "persistence": {
+            "consequential_unresolved": true,
+            "needs_resume": false,
+            "justification": "Synthetic parity vector with a consequential unresolved blocking decision."
+          },
+          "nodes": [
+            {
+              "id": "Q-1",
+              "question": "Should the synthetic blocker be resolved?",
+              "options": [
+                "resolve",
+                "accept as owned risk"
+              ],
+              "blocking": true,
+              "depends_on": [],
+              "disposition": "open",
+              "spec_id": "SPEC-9100"
+            },
+            {
+              "id": "Q-2",
+              "question": "Is the synthetic minor question answered?",
+              "options": [
+                "yes",
+                "no"
+              ],
+              "blocking": false,
+              "depends_on": [
+                "Q-1"
+              ],
+              "disposition": "open"
+            }
+          ]
+        },
+        "readiness": {
+          "schema_version": "1.0.0",
+          "producer": {
+            "name": "spec-readiness",
+            "version": "1.0.0"
+          },
+          "contract_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "spec": {
+            "id": "SPEC-9100",
+            "status": "ready",
+            "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "path": "fixtures/canonical-digest-parity-spec.md"
+          },
+          "profile": "trivial",
+          "status": "ready",
+          "findings": [],
+          "blocking_questions": [],
+          "open_questions": [],
+          "accepted_risks": [],
+          "authorization": false
+        },
+        "specId": "SPEC-9100"
+      },
+      "expected": {
+        "validate_ok": true,
+        "open_questions": {
+          "blocking": [
+            "Q-1"
+          ],
+          "open": [
+            "Q-1",
+            "Q-2"
+          ],
+          "blocked": [
+            "Q-2"
+          ],
+          "deferred": [],
+          "accepted_risks": []
+        },
+        "frontier_digest": "sha256:5e3fb1bb848962883d92ab53fbcae7131752d3a6916dd516010538b01bd4b319",
+        "readiness_status": "blocked",
+        "frontier_blockers": [
+          "Q-1"
+        ],
+        "blocking_questions": [
+          "Q-1"
+        ]
+      }
+    },
+    {
+      "family": "spec-contract",
+      "name": "projectSpecContract-raw-spec-digest-and-readiness-contract-digest",
+      "framing": "raw-utf8-text + canonical-json-over-contract",
+      "input": {
+        "text": "---\nid: SPEC-9100\ntitle: Parity vector spec\nstatus: ready\nprofile: trivial\n---\n# SPEC-9100: Parity vector spec\n\n## User Outcome\nA maintainer sees a deterministic synthetic parity projection.\n\n## Scope\n- The projection MUST stay synthetic and model-free.\n\n## Acceptance Criteria\n1. The synthetic spec projects a deterministic digest.\n",
+        "path": "fixtures/canonical-digest-parity-spec.md"
+      },
+      "expected": {
+        "spec_digest": "sha256:ca38a48d58952a63c5e8e0d5c569638b162f4130f6bbe4f7fd0a960a973bd631",
+        "contract_digest": "sha256:1895cb15824cf9abab731cc4b7862139a86460bbd169f88ed7fa38e52feb47c9",
+        "readiness_status": "ready",
+        "criteria": 1
+      }
+    },
+    {
+      "family": "domain-projection",
+      "name": "validateDomainMarkdown-raw-source-digest-and-projection",
+      "framing": "raw-utf8-text",
+      "input": {
+        "markdown": "---\ndomain: parity-domain\nconsumer: parity-consumer\nstatus: confirmed\nauthority: human\nconfirmed_by: parity fixture\nsource: synthetic vector\n---\n# Domain: Parity Domain\n\n## Terms\n- [confirmed] **Parity term** — a synthetic confirmed term for raw-text digest vectors.\n\n## Invariants\n- [confirmed] **Inv-1** — the synthetic projection never invents domain items.\n\n## Examples\n- [confirmed] **Ex-1** — a deterministic example.\n\n## Bounded contexts\n- [confirmed] **Parity** — synthetic bounded context.\n"
+      },
+      "expected": {
+        "source_digest": "sha256:9dfed1916242af371934146867c8c7e35bcb86526213be667a10a228919ee703",
+        "projection": {
+          "source": "markdown",
+          "authority": "human",
+          "semantic_equivalence": "unknown",
+          "domain": "parity-domain",
+          "consumer": "parity-consumer",
+          "terms": 1,
+          "invariants": 1,
+          "examples": 1,
+          "bounded_contexts": 1
+        }
+      }
+    },
+    {
+      "family": "experiment-contract",
+      "name": "canonical-and-sha256Digest",
+      "framing": "canonical-json",
+      "input": {
+        "value": {
+          "z-last": "last",
+          "a-first": [
+            true,
+            false,
+            null,
+            0,
+            42,
+            -3.5,
+            "text"
+          ],
+          "escaped": "line1\nline2\t\"quoted\"\\backslash",
+          "unicode": "café 世界 😀",
+          "nested": {
+            "b": 2,
+            "a": {
+              "y": null,
+              "x": [
+                {
+                  "k": "v"
+                }
+              ]
+            }
+          },
+          "empty_object": {},
+          "empty_array": []
+        }
+      },
+      "expected": {
+        "canonical_json": "{\"a-first\":[true,false,null,0,42,-3.5,\"text\"],\"empty_array\":[],\"empty_object\":{},\"escaped\":\"line1\\nline2\\t\\\"quoted\\\"\\\\backslash\",\"nested\":{\"a\":{\"x\":[{\"k\":\"v\"}],\"y\":null},\"b\":2},\"unicode\":\"café 世界 😀\",\"z-last\":\"last\"}",
+        "digest": "sha256:c24065ccdc9ce64fd97b6f285302b3912f933f30b5bf2e1dd6ff034fecf3a08b"
+      }
+    },
+    {
+      "family": "evidence-adapter",
+      "name": "digestOf",
+      "framing": "canonical-json",
+      "input": {
+        "value": {
+          "z-last": "last",
+          "a-first": [
+            true,
+            false,
+            null,
+            0,
+            42,
+            -3.5,
+            "text"
+          ],
+          "escaped": "line1\nline2\t\"quoted\"\\backslash",
+          "unicode": "café 世界 😀",
+          "nested": {
+            "b": 2,
+            "a": {
+              "y": null,
+              "x": [
+                {
+                  "k": "v"
+                }
+              ]
+            }
+          },
+          "empty_object": {},
+          "empty_array": []
+        }
+      },
+      "expected": {
+        "digest": "sha256:c24065ccdc9ce64fd97b6f285302b3912f933f30b5bf2e1dd6ff034fecf3a08b"
+      }
+    },
+    {
+      "family": "evals-cache",
+      "name": "canonical",
+      "framing": "canonical-json",
+      "input": {
+        "value": {
+          "z-last": "last",
+          "a-first": [
+            true,
+            false,
+            null,
+            0,
+            42,
+            -3.5,
+            "text"
+          ],
+          "escaped": "line1\nline2\t\"quoted\"\\backslash",
+          "unicode": "café 世界 😀",
+          "nested": {
+            "b": 2,
+            "a": {
+              "y": null,
+              "x": [
+                {
+                  "k": "v"
+                }
+              ]
+            }
+          },
+          "empty_object": {},
+          "empty_array": []
+        }
+      },
+      "expected": {
+        "canonical_json": "{\"a-first\":[true,false,null,0,42,-3.5,\"text\"],\"empty_array\":[],\"empty_object\":{},\"escaped\":\"line1\\nline2\\t\\\"quoted\\\"\\\\backslash\",\"nested\":{\"a\":{\"x\":[{\"k\":\"v\"}],\"y\":null},\"b\":2},\"unicode\":\"café 世界 😀\",\"z-last\":\"last\"}"
+      }
+    },
+    {
+      "family": "profiles-resolver",
+      "name": "canonicalJson",
+      "framing": "canonical-json",
+      "input": {
+        "value": {
+          "z-last": "last",
+          "a-first": [
+            true,
+            false,
+            null,
+            0,
+            42,
+            -3.5,
+            "text"
+          ],
+          "escaped": "line1\nline2\t\"quoted\"\\backslash",
+          "unicode": "café 世界 😀",
+          "nested": {
+            "b": 2,
+            "a": {
+              "y": null,
+              "x": [
+                {
+                  "k": "v"
+                }
+              ]
+            }
+          },
+          "empty_object": {},
+          "empty_array": []
+        }
+      },
+      "expected": {
+        "canonical_json": "{\"a-first\":[true,false,null,0,42,-3.5,\"text\"],\"empty_array\":[],\"empty_object\":{},\"escaped\":\"line1\\nline2\\t\\\"quoted\\\"\\\\backslash\",\"nested\":{\"a\":{\"x\":[{\"k\":\"v\"}],\"y\":null},\"b\":2},\"unicode\":\"café 世界 😀\",\"z-last\":\"last\"}"
+      }
+    }
+  ],
+  "framing_vectors": [
+    {
+      "name": "raw-text-vs-canonical-json-same-string",
+      "framing": "raw-utf8-text vs canonical-json",
+      "input": {
+        "text": "The frozen context has \"quotes\", unicode café 世界 and\nnewlines."
+      },
+      "expected": {
+        "raw_text_digest": "sha256:96c60aa5b279941dd66676d78dadda112c41c1bf4cf073cefa62f16361b60df9",
+        "canonical_json": "\"The frozen context has \\\"quotes\\\", unicode café 世界 and\\nnewlines.\"",
+        "canonical_json_digest": "sha256:8c84b3ef88fd29db6f652ee6ae243bf07a92f5f0008e1ea5a770cb61e4879a43"
+      }
+    }
+  ]
+}

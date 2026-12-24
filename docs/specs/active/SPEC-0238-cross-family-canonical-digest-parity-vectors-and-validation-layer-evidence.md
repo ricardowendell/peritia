@@ -1,7 +1,7 @@
 ---
 id: SPEC-0238
 title: Cross-family canonical and digest parity vectors with validation-layer evidence
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -249,3 +249,61 @@ None.
 5. This spec carries updated Results and `status: implemented`, spec-check
    holds, and no action/claim closes `#106` (repository-recorded references and
    remaining slices remain open).
+
+## Results
+
+Implemented for `V2.33.0` (`TASK-263`, issue `#106`) as the `F19
+Validation-layer/canonical identity` P5/S5 docs/parity slice. Exact model-free
+commands, host/tool versions, counts, fixture SHA-256/case matrix and limits are
+in [`docs/evals/canonical-digest-parity.md`](../../evals/canonical-digest-parity.md);
+layer ownership, duplication/framing analysis and the non-extraction boundary
+are in [`docs/analysis/architecture/validation-layer-canonical-parity.md`](../../analysis/architecture/validation-layer-canonical-parity.md).
+
+- **Fixture/test (AC-1):** added frozen synthetic
+  `scripts/lib/fixtures/canonical-digest-parity.json` (`schema_version`
+  `1.0.0`, `case_count` 16, 16460 bytes, SHA-256
+  `b46e7e9f0e1d9810c893d99610916f6403e4d096a00b3411c9d75fddffa5b220`,
+  `domain_tag.exists: false`; 5 canonical, 10 family and 1 framing vectors) and
+  model-free `scripts/lib/canonical-digest-parity.test.mjs` (7/7 pass). The test
+  pins fixture schema/version/count/SHA-256, verifies wrapper/typed agreement and
+  every expected canonical JSON/SHA-256/digest output through typed and
+  compatibility paths, proves cross-family canonical agreement and raw-text vs
+  canonical-JSON framing with no per-family domain tag, asserts determinism,
+  key-order stability and input non-mutation with before/after deep compares,
+  runs a temp-only four-mutation negative control that fails parity comparison
+  independent of the file-SHA-256 freeze check without touching the repository
+  fixture, and self-scans its source/code for forbidden tokens and effect/network
+  imports. No production source/helper/wrapper/schema/existing fixture changed.
+- **Analysis (AC-2):** added
+  `docs/analysis/architecture/validation-layer-canonical-parity.md` recording
+  the actual structural, cross-field semantic, contextual/trust and
+  policy/authority ownership with file/line citations; the full inspected owner
+  inventory distinguishing fixture-covered (`evidence` canonical,
+  `decision-contract`, `correction-proposal`, `decision-frontier`,
+  `spec-contract`, `domain-projection`, `experiment-contract`,
+  `evidence-adapter`, `evals/cache`, profiles resolver) from documented-only
+  owners (`evidence` bundle, store, store-io and `review-gate` digest use);
+  each owner's canonical/digest algorithm, input selection/framing and
+  duplication; the explicit observation that no per-family domain tag exists;
+  parity vector coverage; and the explicit non-extraction boundary aligned to
+  `ADR-0008` admission criteria requiring an approved spec before any
+  extraction.
+- **Evidence (AC-3):** added `docs/evals/canonical-digest-parity.md` with pinned
+  baseline `d5060a60f9d5e49b548e0129c2254e23191d643f`, host/tool versions,
+  exact commands/results/counts, fixture path/SHA-256/case matrix,
+  cross-family parity and framing observations (no per-family domain tag),
+  focused existing-suite counts and honest limits.
+- **Gates:** new parity suite 7/7; focused suites `evidence-contract` 13,
+  `decision-contract` 19, `correction-proposal` 19, `decision-frontier` 5,
+  `domain-projection` 5, `spec-contract` 14, `experiment-contract` 11,
+  `profile-resolver` 22, `evidence-bundle` 16, `evidence-store` 24,
+  `evidence-store-io` 19 all pass; `node --test scripts/lib/*.test.mjs`
+  973/973; `npm run --silent selftest` exit 0; `typecheck` exit 0;
+  `lint:code` exit 0 (85 baseline findings, 0 new/stale); `boundaries` exit 0
+  (194 modules, 607 dependencies, 0 violations); `release:check` exit 0
+  (17 checks); `check-docs-assurance` exit 0; `check-catalog` exit 0
+  (20 checks); `check-evidence` exit 0 (6 docs, 0 errors/warnings); `validate-skills`
+  exit 0 (18 SKILL.md, all clear); `spec-check --base d5060a6` exit 0. Only
+  the five declared files changed; no dependency/authority/policy/behavior/
+  network/model change and no `#106` closure claim.
+
