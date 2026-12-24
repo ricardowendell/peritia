@@ -94,6 +94,46 @@
         "head_sha": "35e98531b5bfefc20312517646544235a4a26ac6",
         "policy_hash": "55e660aa02ee7c7a2da45d91c69abb42dcdfdb0bb71a7ee6932812e2c9fe06fc"
       }
+    },
+    {
+      "stage": "audit",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-24T13:47:50.856Z",
+      "ended_at": "2026-12-24T13:47:54.138Z",
+      "duration_ms": 3282,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "1b96782fbf32a9262bc016ecb1b8045ff60e5e0ead7c4472c855eeedf4d996d2",
+        "head_sha": "35e98531b5bfefc20312517646544235a4a26ac6",
+        "policy_hash": "9f12146300e43647c7ed03848ef2ed90d1f67b3d8a8fca901e6f4c1c15e3291c"
+      },
+      "metrics": {
+        "tokens_in": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_out": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_cache": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "calls": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "cost": {
+          "value": null,
+          "provenance": "unknown"
+        }
+      },
+      "adapter": {
+        "source": "unavailable"
+      }
     }
   ]
 }
