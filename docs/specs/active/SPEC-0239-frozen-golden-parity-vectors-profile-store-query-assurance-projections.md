@@ -1,7 +1,7 @@
 ---
 id: SPEC-0239
 title: Frozen golden parity vectors for profile, evidence-store query and assurance projections
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.33.0
@@ -271,3 +271,76 @@ None.
    network is modified and
    this spec carries updated Results and `status: implemented`, spec-check
    holds, `#106` remains open for final closure audit.
+
+## Results
+
+Implemented for `V2.33.0` (`TASK-264`, issue `#106`) as the `F6` + `F17` +
+`F18` Tier 2 frozen golden parity closure. Exact model-free commands,
+host/tool versions, counts, fixture SHA-256/case matrices, focused existing
+suite counts and limits are in
+[`docs/evals/capability-profile-parity.md`](../../evals/capability-profile-parity.md),
+[`docs/evals/evidence-store-query-parity.md`](../../evals/evidence-store-query-parity.md)
+and
+[`docs/evals/evidence-assurance-parity.md`](../../evals/evidence-assurance-parity.md).
+
+- **F6 fixture/test (AC-1):** added frozen synthetic
+  `scripts/lib/fixtures/capability-profile-parity.json` (`schema` tag
+  `peritia/capability-profile-parity/1`, `schema_version` `1.0.0`,
+  `case_count` 9, 99249 bytes, SHA-256
+  `5409d290350355f903ea0785218490e0b0e68bb31a951220fab0f601bce0cc31`; 3 profile,
+  1 resolver, 1 discovery, 3 first-run and 1 doctor vectors) and model-free
+  `scripts/lib/capability-profile-parity.test.mjs` (5/5 pass). The test pins
+  schema/count/hash, verifies exact outputs/digests/order through the strict-TS
+  model/resolver/discovery/first-run owners (no `scripts/lib` wrapper), proves
+  a blocked required gate plus verified pin/observation state,
+  `applyCapabilityPlan` idempotence, deterministic discovery views,
+  defaults/override first-run and profile-scoped filtered doctor digest, asserts
+  determinism and input non-mutation (including `ObservedState`) with
+  before/after deep compares, runs a temp-only four-mutation drift negative and
+  self-scans source/fixture.
+- **F17 fixture/test (AC-2):** added frozen synthetic
+  `scripts/lib/fixtures/evidence-store-query-parity.json` (`schema` tag
+  `peritia/evidence-store-query-parity/1`, `schema_version` `1.0.0`,
+  `case_count` 16, 79675 bytes, SHA-256
+  `b8f3cb3dd402d87ac8b3f4e65431350d7b3837d9df4caaf7c81421884df581d3`; 9 store, 1
+  publish/load and 6 query vectors) and model-free
+  `scripts/lib/evidence-store-query-parity.test.mjs` (5/5 pass). The test pins
+  schema/count/hash, verifies classification/digest and
+  `decidePublication`/`planGitignoreUpdate`/`buildCleanupPlan` vectors,
+  `publishReviewPacket` -> `loadStoredReviewPacket` round-trip and
+  `queryEvidence` status/list/show/explain/pending/context exact outputs/stdout
+  SHA-256/determinism with `query_only: true`, read-only workspace snapshots
+  and temp-only workspaces cleaned in `finally`, plus temp-only five-mutation
+  drift negative and source/fixture self-scans.
+- **F18 fixture/test (AC-3):** added frozen synthetic
+  `scripts/lib/fixtures/evidence-assurance-parity.json` (`schema` tag
+  `peritia/evidence-assurance-parity/1`, `schema_version` `1.0.0`,
+  `case_count` 4, 120524 bytes, SHA-256
+  `6424cb03a110d394ec1631e82c9b14af8396a9954a7d6e8c2a220450a8048623`) and
+  model-free `scripts/lib/evidence-assurance-parity.test.mjs` (5/5 pass). The
+  test pins exact `buildAssuranceProjection` JSON/Markdown/SHA-256/exit
+  semantics for clean exit 0/default `8192` cap, findings exit 1 dedup/order,
+  truncation with omitted refs/preserved required unknowns and tiny cap
+  `cap_exceeded_by_required_unknowns: true`, asserts `query_only: true`,
+  `enforce_eligible: false`, projection `authorization ===
+  ASSURANCE_AUTHORIZATION` while fixture facts carry no fabricated authorization,
+  direct `renderAssuranceMarkdown` parity, determinism/no input mutation,
+  temp-only five-mutation drift negative and source/fixture self-scans.
+  `review-ready.ts`, its composition/tests and
+  `contracts/evidence/fixtures/review-ready-cross-repo.json` remain unchanged
+  and are not re-covered.
+- **Evidence/gates (AC-4, AC-5):** added three evidence pages with baseline
+  `843e64d`, host/tool versions, exact commands/results/counts, fixture
+  paths/hashes/case matrices and honest limits. New parity suites 5+5+5=15
+  tests; existing focused suites `profile-resolver` 22, `capability-discovery`
+  11, `first-run` 15, `evidence-store` 24, `evidence-store-io` 19,
+  `evidence-context` 20, `evidence-assurance` 12, `evidence-review-ready` 11
+  all pass; `node --test scripts/lib/*.test.mjs` 988/988;
+  `npm run --silent selftest` exit 0; `typecheck` exit 0; `lint:code` exit 0
+  (85 baseline findings, 0 new/stale); `boundaries` exit 0 (194 modules, 607
+  dependencies, 0 violations); `release:check` exit 0 (17 checks);
+  `check-docs-assurance`/`check-catalog`/`check-evidence`/`validate-skills`
+  exit 0; `spec-check --base 843e64d` exit 0. Only the ten declared files
+  changed; no existing source/test/fixture/doc/schema/version/behavior/type/
+  dependency/authority/policy/history/paid/model/network change, no fixture
+  count change in `contracts/`, and no `#106` closure claim.

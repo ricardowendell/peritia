@@ -1,0 +1,3112 @@
+{
+  "schema": "peritia/capability-profile-parity/1",
+  "schema_version": "1.0.0",
+  "case_count": 9,
+  "profile_vectors": [
+    {
+      "name": "parse-accept-normalized",
+      "input": {
+        "version": 1,
+        "name": "  Team Profile  ",
+        "extends": [
+          "core",
+          "team"
+        ],
+        "hosts": [
+          "claude",
+          "opencode",
+          "claude"
+        ],
+        "enabled": [
+          "gamma",
+          "alpha",
+          "alpha"
+        ],
+        "disabled": [
+          "beta"
+        ],
+        "manual": [
+          "epsilon"
+        ],
+        "required": [
+          {
+            "skill": "delta",
+            "gate": "verify"
+          },
+          "beta",
+          {
+            "skill": "alpha",
+            "gate": null
+          }
+        ],
+        "capabilities": [
+          "Engineering Expertise",
+          "pipeline",
+          "Engineering Expertise"
+        ],
+        "pins": {
+          "beta": "2.0.0",
+          "alpha": "1.2.3"
+        },
+        "profiles": {
+          "team": {
+            "extends": "core",
+            "enabled": [
+              "gamma"
+            ],
+            "pins": {
+              "gamma": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+            }
+          }
+        }
+      },
+      "expected": {
+        "profile": {
+          "name": "Team Profile",
+          "extends": [
+            "core",
+            "team"
+          ],
+          "hosts": [
+            "claude",
+            "opencode"
+          ],
+          "enabled": [
+            "alpha",
+            "gamma"
+          ],
+          "disabled": [
+            "beta"
+          ],
+          "manual": [
+            "epsilon"
+          ],
+          "required": [
+            {
+              "skill": "alpha",
+              "gate": null
+            },
+            {
+              "skill": "beta",
+              "gate": null
+            },
+            {
+              "skill": "delta",
+              "gate": "verify"
+            }
+          ],
+          "capabilities": [
+            "Engineering Expertise",
+            "pipeline"
+          ],
+          "pins": {
+            "alpha": "1.2.3",
+            "beta": "2.0.0"
+          },
+          "version": 1,
+          "profiles": {
+            "team": {
+              "name": null,
+              "extends": [
+                "core"
+              ],
+              "hosts": null,
+              "enabled": [
+                "gamma"
+              ],
+              "disabled": [],
+              "manual": [],
+              "required": [],
+              "capabilities": [],
+              "pins": {
+                "gamma": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+              }
+            }
+          }
+        },
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "reject-wrong-version",
+      "input": {
+        "version": 2,
+        "enabled": [
+          "alpha"
+        ]
+      },
+      "expected": {
+        "profile": null,
+        "diagnostics": [
+          {
+            "code": "profile-version",
+            "severity": "error",
+            "message": "profile version must be 1",
+            "subject": "version"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reject-unknown-field",
+      "input": {
+        "version": 1,
+        "enabled": [
+          "alpha"
+        ],
+        "mystery": true
+      },
+      "expected": {
+        "profile": null,
+        "diagnostics": [
+          {
+            "code": "profile-unknown-field",
+            "severity": "error",
+            "message": "unknown profile field \"mystery\"",
+            "subject": "mystery"
+          }
+        ]
+      }
+    }
+  ],
+  "resolver_vectors": [
+    {
+      "name": "blocked-required-pin-observation-idempotent",
+      "input": {
+        "profile": {
+          "version": 1,
+          "name": "team",
+          "hosts": [
+            "claude",
+            "opencode"
+          ],
+          "enabled": [
+            "alpha",
+            "gamma",
+            "delta"
+          ],
+          "disabled": [
+            "beta"
+          ],
+          "manual": [
+            "epsilon"
+          ],
+          "required": [
+            {
+              "skill": "beta",
+              "gate": "verify"
+            },
+            {
+              "skill": "delta",
+              "gate": "lint"
+            }
+          ],
+          "pins": {
+            "alpha": "1.2.3",
+            "gamma": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          "profiles": {
+            "shared": {
+              "enabled": [
+                "alpha"
+              ],
+              "pins": {
+                "alpha": "1.2.3"
+              }
+            }
+          }
+        },
+        "skills": [
+          {
+            "id": "alpha",
+            "path": "skills/alpha",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "beta",
+            "path": "skills/beta",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "gamma",
+            "path": "skills/gamma",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "delta",
+            "path": "skills/delta",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "epsilon",
+            "path": "skills/epsilon",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          }
+        ],
+        "capabilities": {},
+        "identity": {
+          "alpha": {
+            "version": "1.2.3",
+            "digest": null
+          },
+          "gamma": {
+            "version": "1.0.0",
+            "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999"
+          },
+          "delta": {
+            "version": "1.0.0",
+            "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+          }
+        },
+        "observed": {
+          "targets": {
+            ".opencode/skills/alpha": {
+              "kind": "directory",
+              "skillId": "alpha",
+              "unmanaged": true
+            },
+            ".claude/skills/epsilon": {
+              "kind": "symlink",
+              "target": "../../skills/epsilon",
+              "skillId": "epsilon",
+              "managed": false,
+              "dangling": false
+            }
+          }
+        },
+        "hosts": null
+      },
+      "expected": {
+        "resolution": {
+          "version": 1,
+          "profile": {
+            "name": "team",
+            "composed": [
+              "team"
+            ]
+          },
+          "hosts": [
+            {
+              "host": "opencode",
+              "label": "OpenCode",
+              "supported": true,
+              "root": ".opencode/skills",
+              "priority": 1
+            },
+            {
+              "host": "claude",
+              "label": "Claude",
+              "supported": true,
+              "root": ".claude/skills",
+              "priority": 3
+            }
+          ],
+          "skills": [
+            {
+              "id": "alpha",
+              "installed": true,
+              "enabled": true,
+              "discoverable": true,
+              "ready": true,
+              "required": false,
+              "enforced": false,
+              "visibility": "enabled",
+              "requiredGates": [],
+              "pin": {
+                "expected": "1.2.3",
+                "status": "verified"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/alpha",
+                  "installed": true,
+                  "discoverable": true,
+                  "action": "preserve",
+                  "reason": "existing skill directory preserved (unmanaged)"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/alpha",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                }
+              ]
+            },
+            {
+              "id": "beta",
+              "installed": false,
+              "enabled": false,
+              "discoverable": false,
+              "ready": false,
+              "required": true,
+              "enforced": true,
+              "visibility": "disabled",
+              "requiredGates": [
+                "verify"
+              ],
+              "pin": {
+                "expected": null,
+                "status": "none"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/beta",
+                  "installed": false,
+                  "discoverable": false,
+                  "action": "skip",
+                  "reason": "disabled by profile; required gate remains enforced but not planned"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/beta",
+                  "installed": false,
+                  "discoverable": false,
+                  "action": "skip",
+                  "reason": "disabled by profile; required gate remains enforced but not planned"
+                }
+              ]
+            },
+            {
+              "id": "delta",
+              "installed": false,
+              "enabled": true,
+              "discoverable": true,
+              "ready": true,
+              "required": true,
+              "enforced": true,
+              "visibility": "enabled",
+              "requiredGates": [
+                "lint"
+              ],
+              "pin": {
+                "expected": null,
+                "status": "none"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/delta",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/delta",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                }
+              ]
+            },
+            {
+              "id": "epsilon",
+              "installed": true,
+              "enabled": false,
+              "discoverable": true,
+              "ready": true,
+              "required": false,
+              "enforced": false,
+              "visibility": "manual",
+              "requiredGates": [],
+              "pin": {
+                "expected": null,
+                "status": "none"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/epsilon",
+                  "installed": false,
+                  "discoverable": false,
+                  "action": "skip",
+                  "reason": "manual: user-managed skill; no operation planned"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/epsilon",
+                  "installed": true,
+                  "discoverable": true,
+                  "action": "skip",
+                  "reason": "manual: user-managed skill; no operation planned"
+                }
+              ]
+            },
+            {
+              "id": "gamma",
+              "installed": false,
+              "enabled": true,
+              "discoverable": true,
+              "ready": true,
+              "required": false,
+              "enforced": false,
+              "visibility": "enabled",
+              "requiredGates": [],
+              "pin": {
+                "expected": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+                "status": "verified"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/gamma",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/gamma",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                }
+              ]
+            }
+          ],
+          "required": [
+            {
+              "skill": "beta",
+              "gate": "verify",
+              "required": true,
+              "enforced": true,
+              "visibility": "disabled",
+              "status": "blocked",
+              "reason": "disabled by profile; requirement remains enforced"
+            },
+            {
+              "skill": "delta",
+              "gate": "lint",
+              "required": true,
+              "enforced": true,
+              "visibility": "enabled",
+              "status": "planned",
+              "reason": "install operation planned"
+            }
+          ],
+          "plan": {
+            "operations": [
+              {
+                "action": "preserve",
+                "host": "opencode",
+                "skillId": "alpha",
+                "target": ".opencode/skills/alpha",
+                "source": "skills/alpha",
+                "reason": "existing skill directory preserved (unmanaged)"
+              },
+              {
+                "action": "skip",
+                "host": "opencode",
+                "skillId": "beta",
+                "target": ".opencode/skills/beta",
+                "source": "skills/beta",
+                "reason": "disabled by profile; required gate remains enforced but not planned"
+              },
+              {
+                "action": "create-link",
+                "host": "opencode",
+                "skillId": "delta",
+                "target": ".opencode/skills/delta",
+                "source": "skills/delta",
+                "reason": "target missing; link planned"
+              },
+              {
+                "action": "skip",
+                "host": "opencode",
+                "skillId": "epsilon",
+                "target": ".opencode/skills/epsilon",
+                "source": "skills/epsilon",
+                "reason": "manual: user-managed skill; no operation planned"
+              },
+              {
+                "action": "create-link",
+                "host": "opencode",
+                "skillId": "gamma",
+                "target": ".opencode/skills/gamma",
+                "source": "skills/gamma",
+                "reason": "target missing; link planned"
+              },
+              {
+                "action": "create-link",
+                "host": "claude",
+                "skillId": "alpha",
+                "target": ".claude/skills/alpha",
+                "source": "skills/alpha",
+                "reason": "target missing; link planned"
+              },
+              {
+                "action": "skip",
+                "host": "claude",
+                "skillId": "beta",
+                "target": ".claude/skills/beta",
+                "source": "skills/beta",
+                "reason": "disabled by profile; required gate remains enforced but not planned"
+              },
+              {
+                "action": "create-link",
+                "host": "claude",
+                "skillId": "delta",
+                "target": ".claude/skills/delta",
+                "source": "skills/delta",
+                "reason": "target missing; link planned"
+              },
+              {
+                "action": "skip",
+                "host": "claude",
+                "skillId": "epsilon",
+                "target": ".claude/skills/epsilon",
+                "source": "skills/epsilon",
+                "reason": "manual: user-managed skill; no operation planned"
+              },
+              {
+                "action": "create-link",
+                "host": "claude",
+                "skillId": "gamma",
+                "target": ".claude/skills/gamma",
+                "source": "skills/gamma",
+                "reason": "target missing; link planned"
+              }
+            ],
+            "summary": {
+              "createLink": 5,
+              "replaceManaged": 0,
+              "skip": 4,
+              "preserve": 1,
+              "conflict": 0
+            }
+          },
+          "shadows": [],
+          "diagnostics": [
+            {
+              "code": "required-disabled",
+              "severity": "error",
+              "message": "required skill \"beta\" is disabled; the requirement remains enforced and is not waived",
+              "subject": "beta"
+            }
+          ],
+          "readiness": {
+            "ready": false,
+            "blocking": true,
+            "requiredSatisfied": false
+          },
+          "digest": "sha256:3431e99742d5f80ecad03c5368b071815895f6cc00b28e9b88fcf713c46fa80c"
+        },
+        "observed_after_first": {
+          "targets": {
+            ".opencode/skills/alpha": {
+              "kind": "directory",
+              "skillId": "alpha",
+              "unmanaged": true
+            },
+            ".claude/skills/epsilon": {
+              "kind": "symlink",
+              "target": "../../skills/epsilon",
+              "skillId": "epsilon",
+              "managed": false,
+              "dangling": false
+            },
+            ".opencode/skills/delta": {
+              "kind": "symlink",
+              "target": "skills/delta",
+              "skillId": "delta",
+              "managed": true,
+              "dangling": false
+            },
+            ".opencode/skills/gamma": {
+              "kind": "symlink",
+              "target": "skills/gamma",
+              "skillId": "gamma",
+              "managed": true,
+              "dangling": false
+            },
+            ".claude/skills/alpha": {
+              "kind": "symlink",
+              "target": "skills/alpha",
+              "skillId": "alpha",
+              "managed": true,
+              "dangling": false
+            },
+            ".claude/skills/delta": {
+              "kind": "symlink",
+              "target": "skills/delta",
+              "skillId": "delta",
+              "managed": true,
+              "dangling": false
+            },
+            ".claude/skills/gamma": {
+              "kind": "symlink",
+              "target": "skills/gamma",
+              "skillId": "gamma",
+              "managed": true,
+              "dangling": false
+            }
+          }
+        },
+        "repeat_digest": "sha256:7921c010970c66d80a3c45b8ba6aaed83ac312ab13a29a881fdcdaaded0573c9",
+        "repeat_plan_summary": {
+          "createLink": 0,
+          "replaceManaged": 0,
+          "skip": 9,
+          "preserve": 1,
+          "conflict": 0
+        },
+        "observed_after_repeat": {
+          "targets": {
+            ".opencode/skills/alpha": {
+              "kind": "directory",
+              "skillId": "alpha",
+              "unmanaged": true
+            },
+            ".claude/skills/epsilon": {
+              "kind": "symlink",
+              "target": "../../skills/epsilon",
+              "skillId": "epsilon",
+              "managed": false,
+              "dangling": false
+            },
+            ".opencode/skills/delta": {
+              "kind": "symlink",
+              "target": "skills/delta",
+              "skillId": "delta",
+              "managed": true,
+              "dangling": false
+            },
+            ".opencode/skills/gamma": {
+              "kind": "symlink",
+              "target": "skills/gamma",
+              "skillId": "gamma",
+              "managed": true,
+              "dangling": false
+            },
+            ".claude/skills/alpha": {
+              "kind": "symlink",
+              "target": "skills/alpha",
+              "skillId": "alpha",
+              "managed": true,
+              "dangling": false
+            },
+            ".claude/skills/delta": {
+              "kind": "symlink",
+              "target": "skills/delta",
+              "skillId": "delta",
+              "managed": true,
+              "dangling": false
+            },
+            ".claude/skills/gamma": {
+              "kind": "symlink",
+              "target": "skills/gamma",
+              "skillId": "gamma",
+              "managed": true,
+              "dangling": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "discovery_vectors": [
+    {
+      "name": "hosts-occurrences-shadows-and-views",
+      "input": {
+        "skills": [
+          {
+            "id": "alpha",
+            "path": "skills/alpha",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "beta",
+            "path": "skills/beta",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "gamma",
+            "path": "skills/gamma",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          }
+        ],
+        "hosts": [
+          {
+            "host": "opencode",
+            "available": true,
+            "version": "1.2.3"
+          },
+          {
+            "host": "copilot",
+            "available": false,
+            "version": "1.2.3"
+          },
+          {
+            "host": "claude",
+            "available": null,
+            "version": null
+          }
+        ],
+        "roots": [
+          {
+            "host": "opencode",
+            "scope": "project",
+            "root": ".opencode/skills",
+            "exists": true,
+            "entries": [
+              {
+                "name": "alpha",
+                "path": ".opencode/skills/alpha",
+                "kind": "directory",
+                "target": null,
+                "dangling": false,
+                "skillId": "alpha",
+                "managed": false,
+                "reason": null
+              },
+              {
+                "name": "gamma",
+                "path": ".opencode/skills/gamma",
+                "kind": "symlink",
+                "target": "../../skills/gamma",
+                "dangling": false,
+                "skillId": "gamma",
+                "managed": false,
+                "reason": null
+              }
+            ],
+            "error": null
+          },
+          {
+            "host": "opencode",
+            "scope": "global",
+            "root": "global/opencode/skills",
+            "exists": true,
+            "entries": [
+              {
+                "name": "alpha",
+                "path": "global/opencode/skills/alpha",
+                "kind": "symlink",
+                "target": "../../skills/alpha",
+                "dangling": false,
+                "skillId": "alpha",
+                "managed": true,
+                "reason": null,
+                "scope": "global"
+              }
+            ],
+            "error": null
+          },
+          {
+            "host": "copilot",
+            "scope": "project",
+            "root": ".github/skills",
+            "exists": false,
+            "entries": [],
+            "error": null
+          },
+          {
+            "host": "claude",
+            "scope": "project",
+            "root": ".claude/skills",
+            "exists": true,
+            "entries": [
+              {
+                "name": "beta",
+                "path": ".claude/skills/beta",
+                "kind": "directory",
+                "target": null,
+                "dangling": false,
+                "skillId": "beta",
+                "managed": false,
+                "reason": null,
+                "host": "claude"
+              }
+            ],
+            "error": null
+          }
+        ],
+        "requestedHosts": [
+          "claude",
+          "opencode",
+          "copilot",
+          "codex",
+          "mystery"
+        ]
+      },
+      "expected": {
+        "result": {
+          "version": 1,
+          "hosts": [
+            {
+              "host": "opencode",
+              "label": "OpenCode",
+              "supported": true,
+              "priority": 1,
+              "status": "available",
+              "available": true,
+              "version": "1.2.3",
+              "projectRoot": ".opencode/skills",
+              "globalRoot": "global/opencode/skills",
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "exists": true,
+                  "error": null
+                },
+                {
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": []
+            },
+            {
+              "host": "copilot",
+              "label": "GitHub Copilot CLI",
+              "supported": true,
+              "priority": 2,
+              "status": "unavailable",
+              "available": false,
+              "version": "1.2.3",
+              "projectRoot": ".github/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".github/skills",
+                  "exists": false,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host reported unavailable; verify the host installation and native roots manually"
+              ]
+            },
+            {
+              "host": "claude",
+              "label": "Claude",
+              "supported": true,
+              "priority": 3,
+              "status": "unknown",
+              "available": null,
+              "version": null,
+              "projectRoot": ".claude/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host availability/version is unknown from supplied telemetry; verify with the host CLI"
+              ]
+            },
+            {
+              "host": "codex",
+              "label": "codex",
+              "supported": false,
+              "priority": null,
+              "status": "unsupported",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            },
+            {
+              "host": "mystery",
+              "label": "mystery",
+              "supported": false,
+              "priority": null,
+              "status": "unknown-host",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            }
+          ],
+          "skills": [
+            {
+              "id": "alpha",
+              "indexed": true,
+              "source": "skills/alpha",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "mixed",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/alpha",
+                  "source": ".opencode/skills/alpha",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                },
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "path": "global/opencode/skills/alpha",
+                  "source": "../../skills/alpha",
+                  "kind": "symlink",
+                  "target": "../../skills/alpha",
+                  "ownership": "managed",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": true,
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha"
+                }
+              ],
+              "shadows": [
+                {
+                  "kind": "shadow",
+                  "skillId": "alpha",
+                  "host": "opencode",
+                  "path": "global/opencode/skills/alpha",
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha",
+                  "reason": "project root takes precedence over global root on OpenCode"
+                }
+              ],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": [
+                "resolve duplicate/shadow manually; the higher-precedence occurrence remains primary and no files change"
+              ]
+            },
+            {
+              "id": "beta",
+              "indexed": true,
+              "source": "skills/beta",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "claude"
+              ],
+              "occurrences": [
+                {
+                  "host": "claude",
+                  "hostLabel": "Claude",
+                  "priority": 3,
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "path": ".claude/skills/beta",
+                  "source": ".claude/skills/beta",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                }
+              ],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "unknown",
+                "ready": null,
+                "blocking": false
+              },
+              "recovery": [
+                "host availability/version is unknown; verify the host CLI manually"
+              ]
+            },
+            {
+              "id": "gamma",
+              "indexed": true,
+              "source": "skills/gamma",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/gamma",
+                  "source": "../../skills/gamma",
+                  "kind": "symlink",
+                  "target": "../../skills/gamma",
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                }
+              ],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": []
+            }
+          ],
+          "overlaps": [
+            {
+              "kind": "shadow",
+              "skillId": "alpha",
+              "host": "opencode",
+              "path": "global/opencode/skills/alpha",
+              "precedenceHost": "opencode",
+              "shadowedBy": ".opencode/skills/alpha",
+              "reason": "project root takes precedence over global root on OpenCode"
+            }
+          ],
+          "diagnostics": [
+            {
+              "code": "host-availability-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" availability is unknown from supplied telemetry",
+              "recovery": "verify with the host CLI or observe a native root; unknown is never treated as available"
+            },
+            {
+              "code": "host-unavailable",
+              "severity": "warning",
+              "subject": "copilot",
+              "message": "host \"copilot\" is reported unavailable; installed skills cannot be verified",
+              "recovery": "verify the host installation manually; discovery never mutates host state"
+            },
+            {
+              "code": "host-unknown",
+              "severity": "error",
+              "subject": "mystery",
+              "message": "unknown host \"mystery\"; supported hosts are opencode, copilot and claude",
+              "recovery": "use one of opencode, copilot or claude"
+            },
+            {
+              "code": "host-unsupported",
+              "severity": "error",
+              "subject": "codex",
+              "message": "host \"codex\" is known but unsupported/unclaimed in this slice",
+              "recovery": "use a supported host (opencode, copilot or claude); unsupported hosts are reported, not planned"
+            },
+            {
+              "code": "host-version-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" version is unknown (no model-free host probe)",
+              "recovery": "verify the host CLI version manually; unknown version is not claimed"
+            },
+            {
+              "code": "shadowed-by-precedence",
+              "severity": "warning",
+              "subject": "alpha",
+              "message": "global/opencode/skills/alpha: project root takes precedence over global root on OpenCode",
+              "recovery": "resolve the duplicate/shadow manually; no files are changed (apply is not available)"
+            }
+          ],
+          "summary": {
+            "hosts": 5,
+            "supportedHosts": 3,
+            "availableHosts": 1,
+            "unavailableHosts": 1,
+            "unknownHosts": 1,
+            "unsupportedHosts": 2,
+            "skills": 3,
+            "installed": 3,
+            "discoverable": 3,
+            "unindexed": 0,
+            "duplicates": 0,
+            "shadows": 1,
+            "collisions": 0,
+            "conflicts": 0,
+            "findings": 4,
+            "errors": 2,
+            "warnings": 2,
+            "info": 2
+          },
+          "readiness": {
+            "status": "blocked",
+            "ready": false,
+            "blocking": true
+          },
+          "digest": "sha256:6f09364923b7be7580844105a378bf5d18376bf1977a253ea53cb69fae5dba88"
+        },
+        "list": {
+          "version": 1,
+          "command": "list",
+          "hosts": [
+            {
+              "host": "opencode",
+              "label": "OpenCode",
+              "supported": true,
+              "priority": 1,
+              "status": "available",
+              "available": true,
+              "version": "1.2.3",
+              "projectRoot": ".opencode/skills",
+              "globalRoot": "global/opencode/skills",
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "exists": true,
+                  "error": null
+                },
+                {
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": []
+            },
+            {
+              "host": "copilot",
+              "label": "GitHub Copilot CLI",
+              "supported": true,
+              "priority": 2,
+              "status": "unavailable",
+              "available": false,
+              "version": "1.2.3",
+              "projectRoot": ".github/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".github/skills",
+                  "exists": false,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host reported unavailable; verify the host installation and native roots manually"
+              ]
+            },
+            {
+              "host": "claude",
+              "label": "Claude",
+              "supported": true,
+              "priority": 3,
+              "status": "unknown",
+              "available": null,
+              "version": null,
+              "projectRoot": ".claude/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host availability/version is unknown from supplied telemetry; verify with the host CLI"
+              ]
+            },
+            {
+              "host": "codex",
+              "label": "codex",
+              "supported": false,
+              "priority": null,
+              "status": "unsupported",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            },
+            {
+              "host": "mystery",
+              "label": "mystery",
+              "supported": false,
+              "priority": null,
+              "status": "unknown-host",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            }
+          ],
+          "skills": [
+            {
+              "id": "alpha",
+              "indexed": true,
+              "source": "skills/alpha",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "mixed",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/alpha",
+                  "source": ".opencode/skills/alpha",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                },
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "path": "global/opencode/skills/alpha",
+                  "source": "../../skills/alpha",
+                  "kind": "symlink",
+                  "target": "../../skills/alpha",
+                  "ownership": "managed",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": true,
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha"
+                }
+              ],
+              "shadows": [
+                {
+                  "kind": "shadow",
+                  "skillId": "alpha",
+                  "host": "opencode",
+                  "path": "global/opencode/skills/alpha",
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha",
+                  "reason": "project root takes precedence over global root on OpenCode"
+                }
+              ],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": [
+                "resolve duplicate/shadow manually; the higher-precedence occurrence remains primary and no files change"
+              ]
+            },
+            {
+              "id": "beta",
+              "indexed": true,
+              "source": "skills/beta",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "claude"
+              ],
+              "occurrences": [
+                {
+                  "host": "claude",
+                  "hostLabel": "Claude",
+                  "priority": 3,
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "path": ".claude/skills/beta",
+                  "source": ".claude/skills/beta",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                }
+              ],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "unknown",
+                "ready": null,
+                "blocking": false
+              },
+              "recovery": [
+                "host availability/version is unknown; verify the host CLI manually"
+              ]
+            },
+            {
+              "id": "gamma",
+              "indexed": true,
+              "source": "skills/gamma",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/gamma",
+                  "source": "../../skills/gamma",
+                  "kind": "symlink",
+                  "target": "../../skills/gamma",
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                }
+              ],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": []
+            }
+          ],
+          "overlaps": [
+            {
+              "kind": "shadow",
+              "skillId": "alpha",
+              "host": "opencode",
+              "path": "global/opencode/skills/alpha",
+              "precedenceHost": "opencode",
+              "shadowedBy": ".opencode/skills/alpha",
+              "reason": "project root takes precedence over global root on OpenCode"
+            }
+          ],
+          "diagnostics": [
+            {
+              "code": "host-availability-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" availability is unknown from supplied telemetry",
+              "recovery": "verify with the host CLI or observe a native root; unknown is never treated as available"
+            },
+            {
+              "code": "host-unavailable",
+              "severity": "warning",
+              "subject": "copilot",
+              "message": "host \"copilot\" is reported unavailable; installed skills cannot be verified",
+              "recovery": "verify the host installation manually; discovery never mutates host state"
+            },
+            {
+              "code": "host-unknown",
+              "severity": "error",
+              "subject": "mystery",
+              "message": "unknown host \"mystery\"; supported hosts are opencode, copilot and claude",
+              "recovery": "use one of opencode, copilot or claude"
+            },
+            {
+              "code": "host-unsupported",
+              "severity": "error",
+              "subject": "codex",
+              "message": "host \"codex\" is known but unsupported/unclaimed in this slice",
+              "recovery": "use a supported host (opencode, copilot or claude); unsupported hosts are reported, not planned"
+            },
+            {
+              "code": "host-version-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" version is unknown (no model-free host probe)",
+              "recovery": "verify the host CLI version manually; unknown version is not claimed"
+            },
+            {
+              "code": "shadowed-by-precedence",
+              "severity": "warning",
+              "subject": "alpha",
+              "message": "global/opencode/skills/alpha: project root takes precedence over global root on OpenCode",
+              "recovery": "resolve the duplicate/shadow manually; no files are changed (apply is not available)"
+            }
+          ],
+          "summary": {
+            "hosts": 5,
+            "supportedHosts": 3,
+            "availableHosts": 1,
+            "unavailableHosts": 1,
+            "unknownHosts": 1,
+            "unsupportedHosts": 2,
+            "skills": 3,
+            "installed": 3,
+            "discoverable": 3,
+            "unindexed": 0,
+            "duplicates": 0,
+            "shadows": 1,
+            "collisions": 0,
+            "conflicts": 0,
+            "findings": 4,
+            "errors": 2,
+            "warnings": 2,
+            "info": 2
+          },
+          "readiness": {
+            "status": "blocked",
+            "ready": false,
+            "blocking": true
+          },
+          "digest": "sha256:1a0bffa9265257b5402bf178ef9a1c938d2ba259138dbdeba28dce10e14d8297"
+        },
+        "show": {
+          "version": 1,
+          "command": "show",
+          "hosts": [
+            {
+              "host": "opencode",
+              "label": "OpenCode",
+              "supported": true,
+              "priority": 1,
+              "status": "available",
+              "available": true,
+              "version": "1.2.3",
+              "projectRoot": ".opencode/skills",
+              "globalRoot": "global/opencode/skills",
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "exists": true,
+                  "error": null
+                },
+                {
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": []
+            },
+            {
+              "host": "copilot",
+              "label": "GitHub Copilot CLI",
+              "supported": true,
+              "priority": 2,
+              "status": "unavailable",
+              "available": false,
+              "version": "1.2.3",
+              "projectRoot": ".github/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".github/skills",
+                  "exists": false,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host reported unavailable; verify the host installation and native roots manually"
+              ]
+            },
+            {
+              "host": "claude",
+              "label": "Claude",
+              "supported": true,
+              "priority": 3,
+              "status": "unknown",
+              "available": null,
+              "version": null,
+              "projectRoot": ".claude/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host availability/version is unknown from supplied telemetry; verify with the host CLI"
+              ]
+            },
+            {
+              "host": "codex",
+              "label": "codex",
+              "supported": false,
+              "priority": null,
+              "status": "unsupported",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            },
+            {
+              "host": "mystery",
+              "label": "mystery",
+              "supported": false,
+              "priority": null,
+              "status": "unknown-host",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            }
+          ],
+          "skills": [
+            {
+              "id": "alpha",
+              "indexed": true,
+              "source": "skills/alpha",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "mixed",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/alpha",
+                  "source": ".opencode/skills/alpha",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                },
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "path": "global/opencode/skills/alpha",
+                  "source": "../../skills/alpha",
+                  "kind": "symlink",
+                  "target": "../../skills/alpha",
+                  "ownership": "managed",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": true,
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha"
+                }
+              ],
+              "shadows": [
+                {
+                  "kind": "shadow",
+                  "skillId": "alpha",
+                  "host": "opencode",
+                  "path": "global/opencode/skills/alpha",
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha",
+                  "reason": "project root takes precedence over global root on OpenCode"
+                }
+              ],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": [
+                "resolve duplicate/shadow manually; the higher-precedence occurrence remains primary and no files change"
+              ]
+            }
+          ],
+          "overlaps": [
+            {
+              "kind": "shadow",
+              "skillId": "alpha",
+              "host": "opencode",
+              "path": "global/opencode/skills/alpha",
+              "precedenceHost": "opencode",
+              "shadowedBy": ".opencode/skills/alpha",
+              "reason": "project root takes precedence over global root on OpenCode"
+            }
+          ],
+          "diagnostics": [
+            {
+              "code": "host-availability-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" availability is unknown from supplied telemetry",
+              "recovery": "verify with the host CLI or observe a native root; unknown is never treated as available"
+            },
+            {
+              "code": "host-unavailable",
+              "severity": "warning",
+              "subject": "copilot",
+              "message": "host \"copilot\" is reported unavailable; installed skills cannot be verified",
+              "recovery": "verify the host installation manually; discovery never mutates host state"
+            },
+            {
+              "code": "host-unknown",
+              "severity": "error",
+              "subject": "mystery",
+              "message": "unknown host \"mystery\"; supported hosts are opencode, copilot and claude",
+              "recovery": "use one of opencode, copilot or claude"
+            },
+            {
+              "code": "host-unsupported",
+              "severity": "error",
+              "subject": "codex",
+              "message": "host \"codex\" is known but unsupported/unclaimed in this slice",
+              "recovery": "use a supported host (opencode, copilot or claude); unsupported hosts are reported, not planned"
+            },
+            {
+              "code": "host-version-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" version is unknown (no model-free host probe)",
+              "recovery": "verify the host CLI version manually; unknown version is not claimed"
+            },
+            {
+              "code": "shadowed-by-precedence",
+              "severity": "warning",
+              "subject": "alpha",
+              "message": "global/opencode/skills/alpha: project root takes precedence over global root on OpenCode",
+              "recovery": "resolve the duplicate/shadow manually; no files are changed (apply is not available)"
+            }
+          ],
+          "summary": {
+            "hosts": 5,
+            "supportedHosts": 3,
+            "availableHosts": 1,
+            "unavailableHosts": 1,
+            "unknownHosts": 1,
+            "unsupportedHosts": 2,
+            "skills": 1,
+            "installed": 1,
+            "discoverable": 1,
+            "unindexed": 0,
+            "duplicates": 0,
+            "shadows": 1,
+            "collisions": 0,
+            "conflicts": 0,
+            "findings": 4,
+            "errors": 2,
+            "warnings": 2,
+            "info": 2
+          },
+          "readiness": {
+            "status": "blocked",
+            "ready": false,
+            "blocking": true
+          },
+          "digest": "sha256:5e64ec6837292303bec943aa78bb582b00050978f3469c9b8d814a80be3ee044"
+        },
+        "doctor": {
+          "version": 1,
+          "command": "doctor",
+          "hosts": [
+            {
+              "host": "opencode",
+              "label": "OpenCode",
+              "supported": true,
+              "priority": 1,
+              "status": "available",
+              "available": true,
+              "version": "1.2.3",
+              "projectRoot": ".opencode/skills",
+              "globalRoot": "global/opencode/skills",
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "exists": true,
+                  "error": null
+                },
+                {
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": []
+            },
+            {
+              "host": "copilot",
+              "label": "GitHub Copilot CLI",
+              "supported": true,
+              "priority": 2,
+              "status": "unavailable",
+              "available": false,
+              "version": "1.2.3",
+              "projectRoot": ".github/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".github/skills",
+                  "exists": false,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host reported unavailable; verify the host installation and native roots manually"
+              ]
+            },
+            {
+              "host": "claude",
+              "label": "Claude",
+              "supported": true,
+              "priority": 3,
+              "status": "unknown",
+              "available": null,
+              "version": null,
+              "projectRoot": ".claude/skills",
+              "globalRoot": null,
+              "roots": [
+                {
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "exists": true,
+                  "error": null
+                }
+              ],
+              "recovery": [
+                "host availability/version is unknown from supplied telemetry; verify with the host CLI"
+              ]
+            },
+            {
+              "host": "codex",
+              "label": "codex",
+              "supported": false,
+              "priority": null,
+              "status": "unsupported",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            },
+            {
+              "host": "mystery",
+              "label": "mystery",
+              "supported": false,
+              "priority": null,
+              "status": "unknown-host",
+              "available": null,
+              "version": null,
+              "projectRoot": null,
+              "globalRoot": null,
+              "roots": [],
+              "recovery": [
+                "use a supported priority host: opencode, copilot or claude"
+              ]
+            }
+          ],
+          "skills": [
+            {
+              "id": "alpha",
+              "indexed": true,
+              "source": "skills/alpha",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "mixed",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/alpha",
+                  "source": ".opencode/skills/alpha",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                },
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "path": "global/opencode/skills/alpha",
+                  "source": "../../skills/alpha",
+                  "kind": "symlink",
+                  "target": "../../skills/alpha",
+                  "ownership": "managed",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": true,
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha"
+                }
+              ],
+              "shadows": [
+                {
+                  "kind": "shadow",
+                  "skillId": "alpha",
+                  "host": "opencode",
+                  "path": "global/opencode/skills/alpha",
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha",
+                  "reason": "project root takes precedence over global root on OpenCode"
+                }
+              ],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": [
+                "resolve duplicate/shadow manually; the higher-precedence occurrence remains primary and no files change"
+              ]
+            },
+            {
+              "id": "beta",
+              "indexed": true,
+              "source": "skills/beta",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "claude"
+              ],
+              "occurrences": [
+                {
+                  "host": "claude",
+                  "hostLabel": "Claude",
+                  "priority": 3,
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "path": ".claude/skills/beta",
+                  "source": ".claude/skills/beta",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                }
+              ],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "unknown",
+                "ready": null,
+                "blocking": false
+              },
+              "recovery": [
+                "host availability/version is unknown; verify the host CLI manually"
+              ]
+            },
+            {
+              "id": "gamma",
+              "indexed": true,
+              "source": "skills/gamma",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/gamma",
+                  "source": "../../skills/gamma",
+                  "kind": "symlink",
+                  "target": "../../skills/gamma",
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                }
+              ],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": []
+            }
+          ],
+          "overlaps": [
+            {
+              "kind": "shadow",
+              "skillId": "alpha",
+              "host": "opencode",
+              "path": "global/opencode/skills/alpha",
+              "precedenceHost": "opencode",
+              "shadowedBy": ".opencode/skills/alpha",
+              "reason": "project root takes precedence over global root on OpenCode"
+            }
+          ],
+          "diagnostics": [
+            {
+              "code": "host-availability-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" availability is unknown from supplied telemetry",
+              "recovery": "verify with the host CLI or observe a native root; unknown is never treated as available"
+            },
+            {
+              "code": "host-unavailable",
+              "severity": "warning",
+              "subject": "copilot",
+              "message": "host \"copilot\" is reported unavailable; installed skills cannot be verified",
+              "recovery": "verify the host installation manually; discovery never mutates host state"
+            },
+            {
+              "code": "host-unknown",
+              "severity": "error",
+              "subject": "mystery",
+              "message": "unknown host \"mystery\"; supported hosts are opencode, copilot and claude",
+              "recovery": "use one of opencode, copilot or claude"
+            },
+            {
+              "code": "host-unsupported",
+              "severity": "error",
+              "subject": "codex",
+              "message": "host \"codex\" is known but unsupported/unclaimed in this slice",
+              "recovery": "use a supported host (opencode, copilot or claude); unsupported hosts are reported, not planned"
+            },
+            {
+              "code": "host-version-unknown",
+              "severity": "info",
+              "subject": "claude",
+              "message": "host \"claude\" version is unknown (no model-free host probe)",
+              "recovery": "verify the host CLI version manually; unknown version is not claimed"
+            },
+            {
+              "code": "shadowed-by-precedence",
+              "severity": "warning",
+              "subject": "alpha",
+              "message": "global/opencode/skills/alpha: project root takes precedence over global root on OpenCode",
+              "recovery": "resolve the duplicate/shadow manually; no files are changed (apply is not available)"
+            }
+          ],
+          "summary": {
+            "hosts": 5,
+            "supportedHosts": 3,
+            "availableHosts": 1,
+            "unavailableHosts": 1,
+            "unknownHosts": 1,
+            "unsupportedHosts": 2,
+            "skills": 3,
+            "installed": 3,
+            "discoverable": 3,
+            "unindexed": 0,
+            "duplicates": 0,
+            "shadows": 1,
+            "collisions": 0,
+            "conflicts": 0,
+            "findings": 4,
+            "errors": 2,
+            "warnings": 2,
+            "info": 2
+          },
+          "readiness": {
+            "status": "blocked",
+            "ready": false,
+            "blocking": true
+          },
+          "digest": "sha256:9fe017ded9d258a05bff6acb9abb6db676a2830442bc5d38b30ba811e9e035ee"
+        }
+      }
+    }
+  ],
+  "first_run_vectors": [
+    {
+      "name": "defaults",
+      "input": {
+        "projectName": "My Service API",
+        "indexedSkills": []
+      },
+      "expected": {
+        "profile": {
+          "version": 1,
+          "name": "my-service-api",
+          "extends": [
+            "core"
+          ],
+          "hosts": [
+            "opencode"
+          ]
+        },
+        "diagnostics": [],
+        "name": "my-service-api",
+        "hosts": [
+          "opencode"
+        ],
+        "profileName": "core",
+        "enabled": []
+      }
+    },
+    {
+      "name": "override-hosts-profile-extras",
+      "input": {
+        "projectName": "Path/To/Service API",
+        "hosts": [
+          "claude",
+          "opencode",
+          "copilot",
+          "OPENCODE"
+        ],
+        "profile": "python",
+        "extraSkills": [
+          "rust-luminary",
+          "audit-docs",
+          "rust-luminary"
+        ],
+        "indexedSkills": [
+          "audit-docs",
+          "rust-luminary",
+          "review-code"
+        ]
+      },
+      "expected": {
+        "profile": {
+          "version": 1,
+          "name": "service-api",
+          "extends": [
+            "python"
+          ],
+          "hosts": [
+            "opencode",
+            "copilot",
+            "claude"
+          ],
+          "enabled": [
+            "audit-docs",
+            "rust-luminary"
+          ]
+        },
+        "diagnostics": [],
+        "name": "service-api",
+        "hosts": [
+          "opencode",
+          "copilot",
+          "claude"
+        ],
+        "profileName": "python",
+        "enabled": [
+          "audit-docs",
+          "rust-luminary"
+        ]
+      }
+    },
+    {
+      "name": "reject-unsupported-host",
+      "input": {
+        "projectName": "demo",
+        "hosts": [
+          "codex",
+          "pi"
+        ],
+        "profile": "research"
+      },
+      "expected": {
+        "profile": null,
+        "diagnostics": [
+          {
+            "code": "host-unsupported",
+            "severity": "error",
+            "message": "host \"codex\" is known but unsupported/unclaimed in this slice",
+            "subject": "codex"
+          },
+          {
+            "code": "host-unsupported",
+            "severity": "error",
+            "message": "host \"pi\" is known but unsupported/unclaimed in this slice",
+            "subject": "pi"
+          },
+          {
+            "code": "profile-unknown",
+            "severity": "error",
+            "message": "unknown built-in profile \"research\"; built-in profiles are core, python, rust",
+            "subject": "research"
+          }
+        ],
+        "name": "demo",
+        "hosts": [],
+        "profileName": null,
+        "enabled": []
+      }
+    }
+  ],
+  "doctor_vectors": [
+    {
+      "name": "profile-scoped-filtered-digest",
+      "input": {
+        "profile": {
+          "version": 1,
+          "name": "fixture",
+          "hosts": [
+            "opencode",
+            "claude"
+          ],
+          "enabled": [
+            "alpha"
+          ],
+          "disabled": [
+            "beta"
+          ],
+          "manual": [
+            "gamma"
+          ],
+          "required": [
+            {
+              "skill": "delta",
+              "gate": "verify"
+            }
+          ]
+        },
+        "skills": [
+          {
+            "id": "alpha",
+            "path": "skills/alpha",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "beta",
+            "path": "skills/beta",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "gamma",
+            "path": "skills/gamma",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "delta",
+            "path": "skills/delta",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          },
+          {
+            "id": "zeta",
+            "path": "skills/zeta",
+            "version": null,
+            "digest": null,
+            "dependencies": []
+          }
+        ],
+        "capabilities": {},
+        "identity": {},
+        "observed": {
+          "targets": {
+            ".opencode/skills/alpha": {
+              "kind": "directory",
+              "skillId": "alpha",
+              "unmanaged": true
+            }
+          }
+        },
+        "hosts": [
+          {
+            "host": "opencode",
+            "available": true,
+            "version": "1.0.0"
+          },
+          {
+            "host": "claude",
+            "available": true,
+            "version": "1.0.0"
+          }
+        ],
+        "roots": [
+          {
+            "host": "opencode",
+            "scope": "project",
+            "root": ".opencode/skills",
+            "exists": true,
+            "entries": [
+              {
+                "name": "alpha",
+                "path": ".opencode/skills/alpha",
+                "kind": "directory",
+                "target": null,
+                "dangling": false,
+                "skillId": "alpha",
+                "managed": false,
+                "reason": null
+              }
+            ],
+            "error": null
+          },
+          {
+            "host": "opencode",
+            "scope": "global",
+            "root": "global/opencode/skills",
+            "exists": true,
+            "entries": [
+              {
+                "name": "alpha",
+                "path": "global/opencode/skills/alpha",
+                "kind": "symlink",
+                "target": "../../skills/alpha",
+                "dangling": false,
+                "skillId": "alpha",
+                "managed": false,
+                "reason": null,
+                "scope": "global"
+              },
+              {
+                "name": "zeta",
+                "path": "global/opencode/skills/zeta",
+                "kind": "symlink",
+                "target": "../../skills/zeta",
+                "dangling": false,
+                "skillId": "zeta",
+                "managed": false,
+                "reason": null,
+                "scope": "global"
+              }
+            ],
+            "error": null
+          },
+          {
+            "host": "claude",
+            "scope": "project",
+            "root": ".claude/skills",
+            "exists": true,
+            "entries": [
+              {
+                "name": "beta",
+                "path": ".claude/skills/beta",
+                "kind": "directory",
+                "target": null,
+                "dangling": false,
+                "skillId": "beta",
+                "managed": false,
+                "reason": null,
+                "host": "claude"
+              }
+            ],
+            "error": null
+          },
+          {
+            "host": "claude",
+            "scope": "global",
+            "root": "global/claude/skills",
+            "exists": true,
+            "entries": [],
+            "error": null
+          }
+        ]
+      },
+      "expected": {
+        "version": 1,
+        "fatal": false,
+        "profile": {
+          "name": "fixture",
+          "composed": [
+            "fixture"
+          ]
+        },
+        "hosts": [
+          {
+            "host": "opencode",
+            "label": "OpenCode",
+            "supported": true,
+            "priority": 1,
+            "status": "available",
+            "available": true,
+            "version": "1.0.0",
+            "projectRoot": ".opencode/skills",
+            "globalRoot": "global/opencode/skills",
+            "roots": [
+              {
+                "scope": "project",
+                "root": ".opencode/skills",
+                "exists": true,
+                "error": null
+              },
+              {
+                "scope": "global",
+                "root": "global/opencode/skills",
+                "exists": true,
+                "error": null
+              }
+            ],
+            "recovery": []
+          },
+          {
+            "host": "claude",
+            "label": "Claude",
+            "supported": true,
+            "priority": 3,
+            "status": "available",
+            "available": true,
+            "version": "1.0.0",
+            "projectRoot": ".claude/skills",
+            "globalRoot": "global/claude/skills",
+            "roots": [
+              {
+                "scope": "project",
+                "root": ".claude/skills",
+                "exists": true,
+                "error": null
+              },
+              {
+                "scope": "global",
+                "root": "global/claude/skills",
+                "exists": true,
+                "error": null
+              }
+            ],
+            "recovery": []
+          }
+        ],
+        "skills": [
+          {
+            "id": "alpha",
+            "visibility": "enabled",
+            "enabled": true,
+            "required": false,
+            "requiredGates": [],
+            "ready": true,
+            "installed": true,
+            "discoverable": true,
+            "ownership": "unmanaged",
+            "indexed": true,
+            "pin": {
+              "expected": null,
+              "status": "none"
+            },
+            "hosts": [
+              "opencode"
+            ],
+            "occurrences": [
+              {
+                "host": "opencode",
+                "hostLabel": "OpenCode",
+                "priority": 1,
+                "scope": "project",
+                "root": ".opencode/skills",
+                "path": ".opencode/skills/alpha",
+                "source": ".opencode/skills/alpha",
+                "kind": "directory",
+                "target": null,
+                "ownership": "unmanaged",
+                "installed": true,
+                "discoverable": true,
+                "shadowed": false,
+                "precedenceHost": null,
+                "shadowedBy": null
+              },
+              {
+                "host": "opencode",
+                "hostLabel": "OpenCode",
+                "priority": 1,
+                "scope": "global",
+                "root": "global/opencode/skills",
+                "path": "global/opencode/skills/alpha",
+                "source": "../../skills/alpha",
+                "kind": "symlink",
+                "target": "../../skills/alpha",
+                "ownership": "unmanaged",
+                "installed": true,
+                "discoverable": true,
+                "shadowed": true,
+                "precedenceHost": "opencode",
+                "shadowedBy": ".opencode/skills/alpha"
+              }
+            ],
+            "shadows": [
+              {
+                "kind": "shadow",
+                "skillId": "alpha",
+                "host": "opencode",
+                "path": "global/opencode/skills/alpha",
+                "precedenceHost": "opencode",
+                "shadowedBy": ".opencode/skills/alpha",
+                "reason": "project root takes precedence over global root on OpenCode"
+              }
+            ],
+            "conflicts": [],
+            "discoveryReadiness": {
+              "status": "ready",
+              "ready": true,
+              "blocking": false
+            },
+            "prerequisites": [],
+            "missingPrerequisites": [],
+            "recovery": [
+              "resolve duplicate/shadow manually; the higher-precedence occurrence remains primary and no files change"
+            ],
+            "resolution": {
+              "id": "alpha",
+              "installed": true,
+              "enabled": true,
+              "discoverable": true,
+              "ready": true,
+              "required": false,
+              "enforced": false,
+              "visibility": "enabled",
+              "requiredGates": [],
+              "pin": {
+                "expected": null,
+                "status": "none"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/alpha",
+                  "installed": true,
+                  "discoverable": true,
+                  "action": "preserve",
+                  "reason": "existing skill directory preserved (unmanaged)"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/alpha",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                }
+              ]
+            },
+            "discovery": {
+              "id": "alpha",
+              "indexed": true,
+              "source": "skills/alpha",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "opencode"
+              ],
+              "occurrences": [
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "project",
+                  "root": ".opencode/skills",
+                  "path": ".opencode/skills/alpha",
+                  "source": ".opencode/skills/alpha",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                },
+                {
+                  "host": "opencode",
+                  "hostLabel": "OpenCode",
+                  "priority": 1,
+                  "scope": "global",
+                  "root": "global/opencode/skills",
+                  "path": "global/opencode/skills/alpha",
+                  "source": "../../skills/alpha",
+                  "kind": "symlink",
+                  "target": "../../skills/alpha",
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": true,
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha"
+                }
+              ],
+              "shadows": [
+                {
+                  "kind": "shadow",
+                  "skillId": "alpha",
+                  "host": "opencode",
+                  "path": "global/opencode/skills/alpha",
+                  "precedenceHost": "opencode",
+                  "shadowedBy": ".opencode/skills/alpha",
+                  "reason": "project root takes precedence over global root on OpenCode"
+                }
+              ],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": [
+                "resolve duplicate/shadow manually; the higher-precedence occurrence remains primary and no files change"
+              ]
+            }
+          },
+          {
+            "id": "beta",
+            "visibility": "disabled",
+            "enabled": false,
+            "required": false,
+            "requiredGates": [],
+            "ready": false,
+            "installed": true,
+            "discoverable": true,
+            "ownership": "unmanaged",
+            "indexed": true,
+            "pin": {
+              "expected": null,
+              "status": "none"
+            },
+            "hosts": [
+              "claude"
+            ],
+            "occurrences": [
+              {
+                "host": "claude",
+                "hostLabel": "Claude",
+                "priority": 3,
+                "scope": "project",
+                "root": ".claude/skills",
+                "path": ".claude/skills/beta",
+                "source": ".claude/skills/beta",
+                "kind": "directory",
+                "target": null,
+                "ownership": "unmanaged",
+                "installed": true,
+                "discoverable": true,
+                "shadowed": false,
+                "precedenceHost": null,
+                "shadowedBy": null
+              }
+            ],
+            "shadows": [],
+            "conflicts": [],
+            "discoveryReadiness": {
+              "status": "ready",
+              "ready": true,
+              "blocking": false
+            },
+            "prerequisites": [],
+            "missingPrerequisites": [],
+            "recovery": [],
+            "resolution": {
+              "id": "beta",
+              "installed": false,
+              "enabled": false,
+              "discoverable": false,
+              "ready": false,
+              "required": false,
+              "enforced": false,
+              "visibility": "disabled",
+              "requiredGates": [],
+              "pin": {
+                "expected": null,
+                "status": "none"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/beta",
+                  "installed": false,
+                  "discoverable": false,
+                  "action": "skip",
+                  "reason": "disabled by profile; not planned"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/beta",
+                  "installed": false,
+                  "discoverable": false,
+                  "action": "skip",
+                  "reason": "disabled by profile; not planned"
+                }
+              ]
+            },
+            "discovery": {
+              "id": "beta",
+              "indexed": true,
+              "source": "skills/beta",
+              "version": null,
+              "digest": null,
+              "installed": true,
+              "discoverable": true,
+              "ownership": "unmanaged",
+              "hosts": [
+                "claude"
+              ],
+              "occurrences": [
+                {
+                  "host": "claude",
+                  "hostLabel": "Claude",
+                  "priority": 3,
+                  "scope": "project",
+                  "root": ".claude/skills",
+                  "path": ".claude/skills/beta",
+                  "source": ".claude/skills/beta",
+                  "kind": "directory",
+                  "target": null,
+                  "ownership": "unmanaged",
+                  "installed": true,
+                  "discoverable": true,
+                  "shadowed": false,
+                  "precedenceHost": null,
+                  "shadowedBy": null
+                }
+              ],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "ready",
+                "ready": true,
+                "blocking": false
+              },
+              "recovery": []
+            }
+          },
+          {
+            "id": "delta",
+            "visibility": "none",
+            "enabled": false,
+            "required": true,
+            "requiredGates": [
+              "verify"
+            ],
+            "ready": true,
+            "installed": false,
+            "discoverable": false,
+            "ownership": "unknown",
+            "indexed": true,
+            "pin": {
+              "expected": null,
+              "status": "none"
+            },
+            "hosts": [],
+            "occurrences": [],
+            "shadows": [],
+            "conflicts": [],
+            "discoveryReadiness": {
+              "status": "not-installed",
+              "ready": false,
+              "blocking": false
+            },
+            "prerequisites": [],
+            "missingPrerequisites": [],
+            "recovery": [
+              "not installed in any observed root; use a manual symlink or copy into a native host root (apply/installer are not available; discovery is read-only)"
+            ],
+            "resolution": {
+              "id": "delta",
+              "installed": false,
+              "enabled": false,
+              "discoverable": true,
+              "ready": true,
+              "required": true,
+              "enforced": true,
+              "visibility": "none",
+              "requiredGates": [
+                "verify"
+              ],
+              "pin": {
+                "expected": null,
+                "status": "none"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/delta",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/delta",
+                  "installed": false,
+                  "discoverable": true,
+                  "action": "create-link",
+                  "reason": "target missing; link planned"
+                }
+              ]
+            },
+            "discovery": {
+              "id": "delta",
+              "indexed": true,
+              "source": "skills/delta",
+              "version": null,
+              "digest": null,
+              "installed": false,
+              "discoverable": false,
+              "ownership": "unknown",
+              "hosts": [],
+              "occurrences": [],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "not-installed",
+                "ready": false,
+                "blocking": false
+              },
+              "recovery": [
+                "not installed in any observed root; use a manual symlink or copy into a native host root (apply/installer are not available; discovery is read-only)"
+              ]
+            }
+          },
+          {
+            "id": "gamma",
+            "visibility": "manual",
+            "enabled": false,
+            "required": false,
+            "requiredGates": [],
+            "ready": false,
+            "installed": false,
+            "discoverable": false,
+            "ownership": "unknown",
+            "indexed": true,
+            "pin": {
+              "expected": null,
+              "status": "none"
+            },
+            "hosts": [],
+            "occurrences": [],
+            "shadows": [],
+            "conflicts": [],
+            "discoveryReadiness": {
+              "status": "not-installed",
+              "ready": false,
+              "blocking": false
+            },
+            "prerequisites": [],
+            "missingPrerequisites": [],
+            "recovery": [
+              "not installed in any observed root; use a manual symlink or copy into a native host root (apply/installer are not available; discovery is read-only)"
+            ],
+            "resolution": {
+              "id": "gamma",
+              "installed": false,
+              "enabled": false,
+              "discoverable": false,
+              "ready": false,
+              "required": false,
+              "enforced": false,
+              "visibility": "manual",
+              "requiredGates": [],
+              "pin": {
+                "expected": null,
+                "status": "none"
+              },
+              "dependencies": [],
+              "hosts": [
+                {
+                  "host": "opencode",
+                  "root": ".opencode/skills",
+                  "target": ".opencode/skills/gamma",
+                  "installed": false,
+                  "discoverable": false,
+                  "action": "skip",
+                  "reason": "manual: user-managed skill; no operation planned"
+                },
+                {
+                  "host": "claude",
+                  "root": ".claude/skills",
+                  "target": ".claude/skills/gamma",
+                  "installed": false,
+                  "discoverable": false,
+                  "action": "skip",
+                  "reason": "manual: user-managed skill; no operation planned"
+                }
+              ]
+            },
+            "discovery": {
+              "id": "gamma",
+              "indexed": true,
+              "source": "skills/gamma",
+              "version": null,
+              "digest": null,
+              "installed": false,
+              "discoverable": false,
+              "ownership": "unknown",
+              "hosts": [],
+              "occurrences": [],
+              "shadows": [],
+              "prerequisites": [],
+              "missingPrerequisites": [],
+              "readiness": {
+                "status": "not-installed",
+                "ready": false,
+                "blocking": false
+              },
+              "recovery": [
+                "not installed in any observed root; use a manual symlink or copy into a native host root (apply/installer are not available; discovery is read-only)"
+              ]
+            }
+          }
+        ],
+        "overlaps": [
+          {
+            "kind": "shadow",
+            "skillId": "alpha",
+            "host": "opencode",
+            "path": "global/opencode/skills/alpha",
+            "precedenceHost": "opencode",
+            "shadowedBy": ".opencode/skills/alpha",
+            "reason": "project root takes precedence over global root on OpenCode"
+          }
+        ],
+        "plan": {
+          "createLink": 3,
+          "replaceManaged": 0,
+          "skip": 4,
+          "preserve": 1,
+          "conflict": 0
+        },
+        "required": [
+          {
+            "skill": "delta",
+            "gate": "verify",
+            "required": true,
+            "enforced": true,
+            "visibility": "none",
+            "status": "planned",
+            "reason": "install operation planned"
+          }
+        ],
+        "profileDiagnostics": [],
+        "discoveryDiagnostics": [
+          {
+            "code": "shadowed-by-precedence",
+            "severity": "warning",
+            "subject": "alpha",
+            "message": "global/opencode/skills/alpha: project root takes precedence over global root on OpenCode",
+            "recovery": "resolve the duplicate/shadow manually; no files are changed (apply is not available)"
+          }
+        ],
+        "readiness": {
+          "ready": false,
+          "blocking": true,
+          "profileResolved": true,
+          "resolver": {
+            "ready": false,
+            "blocking": false,
+            "requiredSatisfied": false
+          },
+          "discovery": {
+            "status": "blocked",
+            "ready": false,
+            "blocking": true
+          }
+        },
+        "summary": {
+          "hosts": 2,
+          "skills": 4,
+          "installed": 2,
+          "discoverable": 2,
+          "ready": 2,
+          "conflicts": 0,
+          "duplicates": 0,
+          "shadows": 1,
+          "collisions": 0,
+          "errors": 0,
+          "warnings": 1,
+          "info": 0
+        },
+        "activation": {
+          "status": "inactive",
+          "active": false,
+          "summary": "status=inactive journal-incomplete=no targets=0 affected=0",
+          "journal": {
+            "exists": false,
+            "phase": null,
+            "incomplete": false,
+            "recoveryRequired": false,
+            "planDigest": null,
+            "digest": null,
+            "error": null
+          },
+          "receipt": {
+            "exists": false,
+            "status": null,
+            "planDigest": null,
+            "digest": null,
+            "verifiedRecovery": false,
+            "recoveryOutcome": null,
+            "error": null
+          },
+          "backup": {
+            "exists": false,
+            "planDigest": null,
+            "digest": null,
+            "error": null
+          },
+          "targets": [],
+          "affectedTargets": [],
+          "errors": [],
+          "nextSteps": [
+            "No activation state exists; run peritia activation plan --project <project> before applying."
+          ],
+          "readOnly": true
+        },
+        "digest": "sha256:73c00fa18e60a2c4e65218fb581b47eb059d4ee9e6b51442261a1b663f6687ce"
+      }
+    }
+  ]
+}
