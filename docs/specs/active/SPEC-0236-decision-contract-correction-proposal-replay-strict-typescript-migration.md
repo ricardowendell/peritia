@@ -1,7 +1,7 @@
 ---
 id: SPEC-0236
 title: DecisionContract, CorrectionProposal and replay pure strict-TypeScript migration
-status: ready
+status: implemented
 priority: high
 profile: refactor
 milestone: V2.33.0
@@ -300,3 +300,67 @@ None.
 5. Only the fourteen declared files change; all declared gates pass,
    spec-check holds, and this spec carries updated Results and
    `status: implemented`.
+
+## Results
+
+Implemented the bounded pure F12 strict-TypeScript migration in the fourteen
+declared files only, with model-free evidence in
+[`docs/evals/decision-families-migration.md`](../../evals/decision-families-migration.md).
+
+- **Typed owners and wrappers:** created
+  `src/capabilities/decisions/decision-contract.ts` (17 runtime exports,
+  imports only `node:crypto`),
+  `src/capabilities/decisions/correction-proposal.ts` (16 runtime exports,
+  imports only `node:crypto`) and
+  `src/capabilities/decisions/decision-replay.ts` (8 runtime exports, imports
+  only `./decision-contract.ts`), with type-only domain declarations and no
+  casts/`any`/non-null/TypeScript-ignore tokens. `scripts/lib/decision-contract.mjs`,
+  `scripts/lib/correction-proposal.mjs` and `scripts/lib/decision-replay.mjs`
+  are thin single re-exports at the same paths with identical wrapper/typed
+  identities and observable behavior; read-only checkers and CLIs are
+  unchanged.
+- **Parity/corpora:** captured pre-extraction oracles at base `1be7ccd` for all
+  80 semantic-decision cases, 12 extension cases, 60 correction cases plus the
+  60-proposal batch, 8 replay payloads, four checker outputs and 311 edge/
+  malformed/throw inputs; pre/post oracle bytes were identical. Preserved all
+  runtime exports, frozen constants, signatures/lengths, defaults, validation
+  findings/codes/paths/messages/order, decisions/abstentions, proposals/
+  analysis/digests, replay transport/retry/disabled default, camelCase
+  `contractVersion: "1.0.0"`, `PROMOTION = "none"`, `REPLAY_ENABLED = false`,
+  throws, non-mutation and JSON/text key order. Frozen corpora
+  (`docs/analysis/semantic-decisions/` 202 files, tree
+  `b99b424e33b35d23270a5d8c6ec19b4fdedb59e8cc7c5284772b67583a556b84`;
+  `docs/analysis/correction-learning/` 9 files, tree
+  `35e551348c08d0b4bb404cd155c3f861e3cf5bfbab4f78a50282dd42ffabe828`),
+  existing tests, checkers and lockfile stayed byte-identical; no sanctioned
+  hash edit was required.
+- **Tests/evidence:** added strict
+  `src/capabilities/decisions/decision-families.test.ts` (4 type/runtime tests)
+  and `scripts/lib/decision-contract-typed.test.mjs` (9),
+  `scripts/lib/correction-proposal-typed.test.mjs` (8) and
+  `scripts/lib/decision-replay-typed.test.mjs` (8) differential/purity tests;
+  existing 57 tests stay green. Recorded baseline/host/tool versions, corpus/
+  test/checker hashes, parity matrix, exact measurement commands, raw
+  single-host n=5 pre/post samples for typecheck, dynamic imports (not Node
+  startup) and focused tests, honest limits with no speedup claim, and gates
+  in `docs/evals/decision-families-migration.md`.
+- **D3/D8 sync:** `docs/architecture.md` and `docs/diagrams/README.md` reflect
+  measured `npm run --silent boundaries` output (`194 modules, 607 dependencies
+  cruised, 0 violations, 0 cycles`; repository modules 182 -> 185,
+  capabilities 41 -> 44; scripts/lib -> typed capabilities imports 15 -> 18;
+  one directed replay->contract capability edge), add `SPEC-0236` and evidence
+  provenance, preserve the exact four allowlisted debt edges and keep
+  remaining migrations proposed (not shipped). Typed-test discovery wording
+  already matched the existing quoted `node --test "src/**/*.test.ts"`
+  package/CI/catalog wiring.
+- **Gates observed green:** existing decision-contract 19, correction-proposal
+  19, decision-replay 19; new typed differential 9 + 8 + 8; typed source
+  decision-families 4; decision-frontier 5; domain-projection 5;
+  release-archive 16; cli 33; typed `src/**/*.test.ts` 31; full
+  `scripts/lib/*.test.mjs` 958/958; `npm run --silent selftest` exit 0;
+  `npm run --silent typecheck` exit 0; `npm run --silent lint:code` 85 baseline
+  findings across 69 files, 0 new/stale; `npm run --silent boundaries`
+  194/607/0; `npm run --silent release:check` 17 checks; docs-assurance 7
+  documents, 2 SVG, 7 Mermaid, 0 errors/warnings; catalog 20/4/8;
+  check-evidence 6/0/0; validate-skills 18; `spec-check --base 1be7ccd` holds
+  with the diff touching exactly the fourteen declared files.
