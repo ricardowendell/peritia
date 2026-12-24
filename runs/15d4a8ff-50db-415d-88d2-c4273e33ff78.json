@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "15d4a8ff-50db-415d-88d2-c4273e33ff78",
+  "started_at": "2026-12-24T00:34:48.117Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "78a1366f281ac4a22b385ff6839cb71283c23938",
+  "head_commit": "a849c7cc3a7aa9a287fac2423b891d78f3a2e967",
+  "task": "TASK-256",
+  "spec_sha": "7482ef65bacec1d5d40e12390aea391b1104947f58ac503f8577b61547e22d1f",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0231-evidence-semantic-projection-and-conservative-affected-input-closure.json",
+      "sha256": "31f14d8d22b055ce7d8d518b4d363ac51f99124e7bce7fe3da5ad098e8f75f33"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0231-evidence-semantic-projection-and-conservative-affected-input-closure.json",
+      "sha256": "d5be69ed4d22bb8f065e56a79f54f6b5f7ea166fe70b92559925fabc68876c5b"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "cb5506d60d0b5e2145897a3522a60688f60df4cf7e835ea304434de256ef0a02"
+    }
+  ],
+  "attempts": 1,
+  "duration": 39468,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "a849c7cc3a7aa9a287fac2423b891d78f3a2e967"
+}
