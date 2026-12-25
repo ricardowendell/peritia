@@ -1,7 +1,7 @@
 ---
 id: SPEC-0246
 title: Check-harness gate evaluation and existing-surface integration for #135 S4
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.34.0
@@ -748,4 +748,58 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented in the worktree on branch
+`pdlc/SPEC-0246-check-harness-gate-evaluation-and-existing-surface-integration`
+with only the seven declared files changed.
+
+Implementation notes:
+
+- `src/capabilities/check/gate.ts` exports only the frozen
+  `CHECK_GATE_MODES`, `CHECK_GATE_DECISIONS`, `CHECK_GATE_LOCAL_REASONS` and
+  `evaluateCheckGate` (plus the pinned type-only declarations), imports only the
+  allowed owners, and implements ordered request/mode validation, fail-closed
+  request-level incomplete reasons, plan/facts/relevance rules, evidence/review
+  delegation, strictest-wins precedence and sorted deduped primitive-only
+  reasons/disclosures without mutation.
+- `scripts/lib/check-gate.mjs` is the thin catalog wrapper; `--check-harness`
+  is loaded lazily in `scripts/check-review-gate.mjs` only for the explicit
+  opt-in so the existing public-CLI import closure and all existing
+  assessment/enforcement behavior stay unchanged. For a complete fresh
+  observation from the existing adapter, informational `collection_reasons`
+  (closure/environment disclosures) are cleared before the gate's strict
+  caller-observation pre-check; incomplete observations keep their reasons.
+- `scripts/lib/typescript-migration-rules.test.mjs` changes only the
+  `scripts/lib` non-test `.mjs` count pin from `40` to `41`.
+
+Gates run in the worktree (all green):
+
+- `node --test src/capabilities/check/gate.test.ts` — pass 23/23, exit 0.
+- `node --test src/capabilities/check/plan.test.ts` — pass 25/25, exit 0.
+- `node --test src/capabilities/check/facts.test.ts` — pass 14/14, exit 0.
+- `node --test src/capabilities/check/relevance.test.ts` — pass 27/27, exit 0.
+- `node --test scripts/lib/check-gate.test.mjs` — pass 5/5, exit 0.
+- `node --test scripts/lib/check-plan.test.mjs` — pass 7/7, exit 0.
+- `node --test scripts/lib/review-integration.test.mjs` — pass 10/10, exit 0.
+- `node --test scripts/lib/cli.test.mjs` — pass 33/33, exit 0.
+- `node --test scripts/lib/typescript-migration-rules.test.mjs` — pass 8/8,
+  exit 0.
+- `node --test scripts/lib/implementation-schema-parity.test.mjs` — pass 8/8,
+  exit 0.
+- `npm run --silent typecheck` — exit 0.
+- `npm run --silent boundaries` — exit 0:
+  `✔ no dependency violations found (200 modules, 629 dependencies cruised)`.
+- `npm run --silent lint:code` — exit 0:
+  `ok code lint — 85 findings across 78 files match 85 explicit baseline entries; 0 new, 0 stale`
+  (no baseline edit).
+- `node scripts/check-catalog.mjs` — exit 0:
+  `ok check catalog — 20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings`.
+- `node scripts/check-docs-assurance.mjs` — exit 0:
+  `ok docs assurance — 7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`.
+- `node scripts/check-evidence.mjs` — exit 0:
+  `6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b; store /Users/wendell/.local/share/opencode/evals/runs`.
+- `node scripts/spec-contract.mjs --spec docs/specs/active/SPEC-0246-check-harness-gate-evaluation-and-existing-surface-integration.md`
+  — exit 0, `SpecReadiness SPEC-0246: READY`, no findings.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0246-check-harness-gate-evaluation-and-existing-surface-integration.md --base main`
+  — exit 0.
+- `npm run --silent selftest` — exit 0 (141s), all suites green including
+  `scripts/lib/release-archive.test.mjs` and `src/**/*.test.ts`.

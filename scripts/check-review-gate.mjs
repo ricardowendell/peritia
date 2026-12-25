@@ -73,6 +73,14 @@ restores permissive coverage; malformed invocation/read/JSON/shape exits 2,
 well-formed non-allow authority produces a named decision and exits 1.
 Caller authority is an accountable assertion, not authentication, relevance
 proof, reviewer independence or merge authority.
+
+--check-harness <file> reads a bounded JSON request object whose keys are a
+subset of plan, plan_request, facts, relevance, evidence and review, and is
+mutually exclusive with --input, --packet, --stored-packet, --findings and
+--verdict. In assessment mode it evaluates the pure check gate and exits 0 for
+any computed decision; in --enforce mode it evaluates the enforced check gate
+after fresh local observation and exits 0 only for allow, 1 otherwise, 2 for
+errors. Neither mode adds merge authority, approval uplift or proof.
 `
 
 function parseArgs(argv) {
@@ -95,6 +103,7 @@ function parseArgs(argv) {
     spec: null,
     checks: null,
     semanticAuthority: null,
+    checkHarness: null,
   }
   const single = new Set([
     "--input",
@@ -110,6 +119,7 @@ function parseArgs(argv) {
     "--spec",
     "--checks",
     "--semantic-authority",
+    "--check-harness",
   ])
   const known = new Set([
     "--enforce",
@@ -144,7 +154,9 @@ function parseArgs(argv) {
             ? "storeProject"
             : arg === "--semantic-authority"
               ? "semanticAuthority"
-              : arg.slice(2)
+              : arg === "--check-harness"
+                ? "checkHarness"
+                : arg.slice(2)
       if (options[key] !== null) throw new Error(`${arg} specified more than once`)
       options[key] = value
     }
@@ -166,6 +178,18 @@ function parseArgs(argv) {
   if (options.now !== null && !isValidReviewTimestamp(options.now)) {
     throw new Error("--now must be a valid ISO timestamp")
   }
+  if (
+    options.checkHarness !== null &&
+    (options.input !== null ||
+      options.packet !== null ||
+      options.storedPacket !== null ||
+      options.findings !== null ||
+      options.verdict !== null)
+  ) {
+    throw new Error(
+      "use either --check-harness or --input/--packet/--stored-packet/--findings/--verdict",
+    )
+  }
   if (options.storedPacket !== null && options.packet !== null) {
     throw new Error("use either --packet or --stored-packet")
   }
@@ -183,8 +207,10 @@ function parseArgs(argv) {
     if (options.input !== null) {
       throw new Error("--input is assessment-only and cannot be used with --enforce")
     }
-    if (!((options.packet || options.storedPacket) && options.findings && options.verdict)) {
-      throw new Error("--enforce requires --packet or --stored-packet, --findings and --verdict")
+    if (options.checkHarness === null) {
+      if (!((options.packet || options.storedPacket) && options.findings && options.verdict)) {
+        throw new Error("--enforce requires --packet or --stored-packet, --findings and --verdict")
+      }
     }
     if (!(options.repo && options.base && options.head && options.spec && options.checks)) {
       throw new Error("--enforce requires --repo, --base, --head, --spec and --checks")
@@ -198,7 +224,7 @@ function parseArgs(argv) {
     options.findings !== null ||
     options.verdict !== null
   if (hasInput && hasParts) throw new Error("use either --input or --packet/--stored-packet/--findings/--verdict")
-  if (!hasInput && !((options.packet || options.storedPacket) && options.findings && options.verdict)) {
+  if (options.checkHarness === null && !hasInput && !((options.packet || options.storedPacket) && options.findings && options.verdict)) {
     throw new Error("provide --input or all of --packet/--stored-packet, --findings and --verdict")
   }
   return options
@@ -469,6 +495,27 @@ function observeCurrentFacts(options) {
   }
 }
 
+const HARNESS_KEYS = ["plan", "plan_request", "facts", "relevance", "evidence", "review"]
+
+function readHarnessRequest(file) {
+  let value
+  try {
+    value = JSON.parse(readFileSync(resolve(file), "utf8"))
+  } catch (error) {
+    throw new Error(`--check-harness: ${error.message}`)
+  }
+  if (!isPlainObject(value)) {
+    throw new Error("--check-harness: request must be a JSON object")
+  }
+  const unknown = Object.keys(value)
+    .filter((key) => !HARNESS_KEYS.includes(key))
+    .sort()
+  if (unknown.length > 0) {
+    throw new Error(`--check-harness: unknown field ${unknown[0]}`)
+  }
+  return value
+}
+
 function printResult(result, json, enforced) {
   if (json) {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
@@ -492,6 +539,63 @@ async function main(argv) {
   const options = parseArgs(argv)
   if (options.help) {
     process.stdout.write(USAGE)
+    return 0
+  }
+  if (options.checkHarness !== null) {
+    const harness = readHarnessRequest(options.checkHarness)
+    const authorized = readExceptions(options.authorizedExceptions)
+    // Loaded lazily only for the explicit --check-harness opt-in so default
+    // assessment/enforcement import closure and behavior stay unchanged.
+    const { evaluateCatalogCheckGate } = await import("./lib/check-gate.mjs")
+    if (options.enforce) {
+      const semanticAuthority =
+        options.semanticAuthority !== null
+          ? readSemanticAuthority(options.semanticAuthority)
+          : null
+      let observations
+      try {
+        observations = observeCurrentFacts(options)
+      } catch (error) {
+        throw new Error(`observation failed: ${error.message}`)
+      }
+      // A complete fresh observation carries informational collection reasons
+      // (closure/environment disclosures) that are not incomplete reasons; the
+      // gate's strict caller-observation pre-check treats any non-empty
+      // collection_reasons as incomplete, so clear them only for a complete
+      // observation. Incomplete observations keep their reasons unchanged.
+      const gateObservations =
+        observations !== null &&
+        typeof observations === "object" &&
+        !Array.isArray(observations) &&
+        observations.status === "complete" &&
+        Array.isArray(observations.collection_reasons)
+          ? { ...observations, collection_reasons: [] }
+          : observations
+      const result = evaluateCatalogCheckGate({
+        ...harness,
+        mode: "enforcement",
+        observations: gateObservations,
+        authority: {
+          trusted_producers: [...new Set(options.trustedProducers)],
+          authorized_exceptions: authorized,
+          required_checks: options.requiredChecks,
+          now: options.now,
+          semantic_authority: semanticAuthority,
+        },
+      })
+      printResult(result, options.json, true)
+      return result.decision === "allow" ? 0 : 1
+    }
+    const result = evaluateCatalogCheckGate({
+      ...harness,
+      mode: "assessment",
+      authority: {
+        trusted_producers: [...new Set(options.trustedProducers)],
+        authorized_exceptions: authorized,
+        now: options.now,
+      },
+    })
+    printResult(result, options.json, false)
     return 0
   }
   if (options.enforce) {
