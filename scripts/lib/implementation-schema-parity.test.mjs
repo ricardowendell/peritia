@@ -42,9 +42,9 @@ const RECEIPT_SCHEMA_ID =
   "https://peritia.dev/contracts/implementation/1.0.0/implementation-receipt.schema.json"
 const REVIEW_DIR = join(REPO, "contracts/review")
 const REVIEW_FIXTURES = join(REVIEW_DIR, "fixtures")
-const PROMPT_CORPUS_COUNT = 103
+const PROMPT_CORPUS_COUNT = 104
 const PROMPT_CORPUS_DIGEST =
-  "e6334540e3332272807126ad4577d25b7ed3e4365e770beaba74d94e7b70a9d2"
+  "79d798ca37f88aaa3b8ce0a01ab4d3a1f3186e96583cdcfe2f12d186cceef8a6"
 const PROMPT_ACTIVE_PATH =
   "docs/prompts/SPEC-0230-implementation-contracts-schemas-and-strict-type-parity.prompt.md"
 const PROMPT_ACTIVE_HASH =
