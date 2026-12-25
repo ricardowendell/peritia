@@ -29,6 +29,7 @@ files:
   - src/capabilities/check/plan.test.ts
   - scripts/lib/check-plan.mjs
   - scripts/lib/check-plan.test.mjs
+  - scripts/lib/typescript-migration-rules.test.mjs
 tests:
   - node --test src/capabilities/check/plan.test.ts
   - node --test scripts/lib/check-plan.test.mjs
@@ -218,10 +219,12 @@ effect classes and `argvFor` profile overrides without duplicating them.
   `scripts/lib/check-catalog.test.mjs`, `src/capabilities/spec/contract.ts`,
   `docs/glossary.md`, `docs/pipeline.md`, `docs/milestones/V2.34.0.md`,
   `docs/architecture.md`, package/lockfile, CI, prompts, fixtures, existing
-  contracts or any other file; only the five declared files may change. The
-  implemented-module enumeration in `docs/architecture.md:115-133` is
-  deliberately not updated in this slice; a later docs slice records the new
-  module and wrapper.
+  contracts or any other file; only the six declared files may change (in
+  `scripts/lib/typescript-migration-rules.test.mjs` only the legacy
+  wrapper-count baseline `libModules.length` from `39` to `40` is updated to
+  admit the new wrapper; no other assertion changes). The implemented-module
+  enumeration in `docs/architecture.md:115-133` is deliberately not updated in
+  this slice; a later docs slice records the new module and wrapper.
 - The implementation MUST update this spec's Results and `status: implemented`
   only after all declared gates pass in the worktree.
 
@@ -465,7 +468,7 @@ wrapper mutates neither `CHECKS` nor the request.
 `node --test scripts/lib/check-plan.test.mjs`, `typecheck`, `boundaries`,
 `lint:code`, `check-catalog`, `check-docs-assurance`, `check-evidence`,
 `spec-contract` and `spec-check` against `main`, and full `selftest` must pass
-in the worktree; `git diff` must show only the five declared files; no model,
+in the worktree; `git diff` must show only the six declared files; no model,
 network, paid draw or live check execution runs beyond the declared model-free
 gates.
 
@@ -500,13 +503,15 @@ None.
   execution/observation/gate/CLI/schema/contract-version/store/dependency/
   catalog/glossary change; thin `scripts/lib/check-plan.mjs` wrapper feeding
   `CHECKS`/`PROFILES`/`EFFECT_CLASSES` and resolving argv only through
-  `argvFor`; model-free pure and wrapper tests; only five declared files;
+  `argvFor`; model-free pure and wrapper tests; only six declared files
+  (including the wrapper-count baseline increment in
+  `scripts/lib/typescript-migration-rules.test.mjs`);
   Results/status updated after gates.
 - Entities: `scripts/lib/check-catalog.mjs` (`CHECKS`, `PROFILES`,
   `EFFECT_CLASSES`, `argvFor`), `src/capabilities/spec/contract.ts`
   (`Obligation`, `Criterion`), `src/capabilities/check/plan.ts`,
   `src/capabilities/check/plan.test.ts`, `scripts/lib/check-plan.mjs`,
-  `scripts/lib/check-plan.test.mjs`, `docs/analysis/architecture/check-harness-owner-map.md`,
+  `scripts/lib/check-plan.test.mjs`, `scripts/lib/typescript-migration-rules.test.mjs`, `docs/analysis/architecture/check-harness-owner-map.md`,
   `docs/specs/active/SPEC-0243-check-declaration-inventory-and-deterministic-plan-resolution.md`.
 - Approach: implement pure resolver and exported types/constants in
   `plan.ts`; implement thin catalog wrapper; write pure and wrapper tests;
@@ -519,7 +524,7 @@ None.
 - Norms: deterministic code-unit ordering, explicit reason codes, no silent
   optionality, no mutation, no attribution of authority beyond caller input,
   no redefinition of Obligation/AcceptanceCriterion, honest scope boundary.
-- Safeguards: only five declared files; never edit catalog/spec contract/
+- Safeguards: only six declared files; never edit catalog/spec contract/
   glossary/policy/horizon/package/CI/prompts/fixtures or existing contracts;
   no scripts import in pure capability; no process/fs/network/model use; stop
   and report a blocker instead of bypassing constraints.
@@ -551,10 +556,11 @@ None.
    are model-free `node:test` suites covering all pinned rules and negative
    cases, catalog coverage and the `ci` override reuse, with no live
    execution.
-4. All declared gates pass in the worktree; only the five declared files
-   change; catalog, spec contract, glossary, policy, horizon manifest,
-   prompts, fixtures, package/lockfile, CI and existing contracts stay
-   unchanged.
+4. All declared gates pass in the worktree; only the six declared files
+   change (the only edit to `scripts/lib/typescript-migration-rules.test.mjs`
+   is `libModules.length` 39 → 40); catalog, spec contract, glossary, policy,
+   horizon manifest, prompts, fixtures, package/lockfile, CI and existing
+   contracts stay unchanged.
 5. This spec carries updated Results and `status: implemented`, and
    `spec-check` holds against the declared base.
 

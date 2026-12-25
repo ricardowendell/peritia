@@ -1,7 +1,7 @@
 ---
 spec: SPEC-0243
-spec_sha: c2f7863fa35fc62495156d8e365e5b75f396b559a0a6b0edec550e4f0b30e100
-contract_sha: 5e06a3c5467c963313861b0749d7d1ede9fdff658579e98a31cf33bacbab441e
+spec_sha: 3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6
+contract_sha: da63038660c52037461dea7d35ae477ca6319981981fc85bd01c28ad8577fcc0
 ---
 
 # Implementation Prompt: SPEC-0243 Pure check declaration inventory and deterministic check-plan resolution for #135 S1
@@ -37,7 +37,7 @@ contract_sha: 5e06a3c5467c963313861b0749d7d1ede9fdff658579e98a31cf33bacbab441e
 - [required] [OB-16] `argvFor` in `scripts/lib/check-catalog.mjs` MUST stay the only owner of profile-argv override logic. (source: SPEC-0243 OB-16).
 - [required] [OB-17] the wrapper MUST NOT contain plan, applicability, closure or validation logic of its own, read files, spawn processes or mutate the canonical `CHECKS` objects. (source: SPEC-0243 OB-17).
 - [required] [OB-18] The implementation MUST add model-free `node:test` suites `src/capabilities/check/plan.test.ts` (pure module; no `.mjs` import and no filesystem) and `scripts/lib/check-plan.test.mjs` (wrapper; may import `check-catalog.mjs` and `check-plan.mjs`, no filesystem mutation, no subprocess) covering every rule in **Contract** below, including the negative cases: unknown applicability never becomes optional/not-required; unknown or malformed/incomplete diff or input dependencies yield `full-subject-or-fresh-execution` (`diff-invalid` and `input-dependencies-invalid` included); invalid/duplicate declarations are explicit (duplicates dropped from `entries` with only their finding, all failure codes in an entry's `reasons` and findings); the `invalid-canonical-catalog` branch; closure reasons for `undeclared`/`invalid` entries are exactly `["declaration-unavailable"]`; `risk.level: "high"` makes risk-selected checks required while lower/unknown levels keep them applicable but not required; malformed caller inputs (except `policy.authority`, handled under Authority as `invalid-caller-authority`, the canonical catalog fields and the `diff`/`input_dependencies` shape) are treated as null with `malformed-caller-input` findings; malformed authority is treated as absent with `invalid-caller-authority` and never uplifts authority; invalid `argv` declarations are invalid; obligations and criteria stay distinct and unmodified; input order does not change the plan for unique ids; and the catalog wrapper resolves the `ci` override of `eval-harness-tests` through `argvFor` while the pure resolver simply copies supplied `argv`. (source: SPEC-0243 OB-18).
-- [required] [OB-19] The implementation MUST NOT change `scripts/lib/check-catalog.mjs`, `scripts/lib/check-catalog.test.mjs`, `src/capabilities/spec/contract.ts`, `docs/glossary.md`, `docs/pipeline.md`, `docs/milestones/V2.34.0.md`, `docs/architecture.md`, package/lockfile, CI, prompts, fixtures, existing contracts or any other file; only the five declared files may change. (source: SPEC-0243 OB-19).
+- [required] [OB-19] The implementation MUST NOT change `scripts/lib/check-catalog.mjs`, `scripts/lib/check-catalog.test.mjs`, `src/capabilities/spec/contract.ts`, `docs/glossary.md`, `docs/pipeline.md`, `docs/milestones/V2.34.0.md`, `docs/architecture.md`, package/lockfile, CI, prompts, fixtures, existing contracts or any other file; only the six declared files may change (in `scripts/lib/typescript-migration-rules.test.mjs` only the legacy wrapper-count baseline `libModules.length` from `39` to `40` is updated to admit the new wrapper; no other assertion changes). (source: SPEC-0243 OB-19).
 - [required] [OB-20] The implementation MUST update this spec's Results and `status: implemented` only after all declared gates pass in the worktree. (source: SPEC-0243 OB-20).
 - [required] [OB-21] Unknown closure MUST NOT silently narrow to changed inputs. (source: SPEC-0243 OB-21).
 - [required] [OB-22] The resolver MUST NOT rewrite, sort, deduplicate or synthesize obligations or criteria. (source: SPEC-0243 OB-22).
@@ -71,6 +71,7 @@ contract_sha: 5e06a3c5467c963313861b0749d7d1ede9fdff658579e98a31cf33bacbab441e
 - [write] `src/capabilities/check/plan.test.ts` — allowed implementation path.
 - [write] `scripts/lib/check-plan.mjs` — allowed implementation path.
 - [write] `scripts/lib/check-plan.test.mjs` — allowed implementation path.
+- [write] `scripts/lib/typescript-migration-rules.test.mjs` — allowed implementation path.
 
 ## Verification
 

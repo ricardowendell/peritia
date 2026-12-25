@@ -44,7 +44,7 @@ const REVIEW_DIR = join(REPO, "contracts/review")
 const REVIEW_FIXTURES = join(REVIEW_DIR, "fixtures")
 const PROMPT_CORPUS_COUNT = 103
 const PROMPT_CORPUS_DIGEST =
-  "3a094365c0060e0905caa5a592866bb4b4bcbd6020021564c4262d054f803bb0"
+  "e6334540e3332272807126ad4577d25b7ed3e4365e770beaba74d94e7b70a9d2"
 const PROMPT_ACTIVE_PATH =
   "docs/prompts/SPEC-0230-implementation-contracts-schemas-and-strict-type-parity.prompt.md"
 const PROMPT_ACTIVE_HASH =
