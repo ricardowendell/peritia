@@ -1,7 +1,7 @@
 ---
 id: SPEC-0242
 title: Read-only check-harness design, owner map and bounded slice queue for #135
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.34.0
@@ -313,4 +313,54 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented on branch `pdlc/SPEC-0242-check-harness-design-and-owner-map` in an
+isolated worktree at baseline `2530930da02ecebf7b09b928ad02ce7b377522b5`
+(`merge-base HEAD main`). Only the three declared files change:
+
+- `docs/analysis/architecture/check-harness-owner-map.md` (new): pinned
+  baseline/method/limits; owner inventory for the check catalog, evidence
+  contract/adapters, review boundary, eligibility, semantic projection,
+  store/bundle/context, assurance/review-ready projections, spec contract and
+  pipeline gates with exact paths, exports, tests, owned/not-owned and
+  authority boundaries; glossary mapping with findings `F-1`–`F-6` (glossary
+  not edited; `Obligation` kept to the spec-contract term); verified gap
+  register `GAP-1`–`GAP-9` covering every `#135` clause (a)–(i) with `file:line`
+  evidence; confirmed ordered slice queue `S1`–`S4` (plan resolution → bounded
+  observation/execution facts → obligation relevance → gate/CLI surface) with
+  the first-slice decision: **no new `peritia` CLI verb and no contract version
+  bump**.
+- `docs/evals/check-harness-design.md` (new): pinned inputs and SHA-256 digests,
+  host/tool versions (Node `v24.22.3`, npm `11.19.1`, git `2.56.1`, tsc
+  `7.0.2`, Darwin `27.2.0` arm64 / macOS `27.2.1`), exact read-only commands
+  and observed results/counts/line citations, glossary anchors, static test
+  inventory (28 files, 27,108 lines, 312 tests), the declared gate list and
+  honest limits (no live check execution beyond the gates; no network or model
+  draw; snapshot drift).
+- `docs/specs/active/SPEC-0242-check-harness-design-and-owner-map.md`: this
+  Results section and `status: implemented`.
+
+Declared gates (model-free, run in the worktree; exact observed results):
+
+- `node scripts/check-docs-assurance.mjs` — exit `0`: `ok docs assurance — 7
+  documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not
+  fetched); 0 errors, 0 warnings`.
+- `node scripts/check-catalog.mjs` — exit `0`: `ok check catalog — 20 checks, 4
+  profiles, 8 intentional differences; 0 errors, 0 warnings`.
+- `node scripts/check-evidence.mjs` — exit `0`: `6 documents, 0 errors, 0
+  warnings`.
+- `node scripts/spec-contract.mjs --spec docs/specs/active/SPEC-0242-check-harness-design-and-owner-map.md`
+  — exit `0`: `SpecReadiness SPEC-0242: READY`, `no findings`.
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0242-check-harness-design-and-owner-map.md --base main`
+  — exit `0` with `ok ... — contract holds` after the local commit (the
+  three-dot `main...HEAD` diff then matches the declared `files:` exactly).
+- `npm run --silent selftest` — exit `0`: 6 `node:test` summary blocks
+  (575 + 988 + 90 + 7 + 4 + 33 = 1,697 tests, 0 failures), plus the repo's
+  model-free bootstrap/staleness/rust-luminary/sensor-parity scripts.
+
+No code, test, schema, fixture, dependency, lockfile, CI, policy, glossary,
+ADR, architecture normative doc or horizon manifest changed;
+`docs/milestones/V2.34.0.md` is untouched. No behavioural eval, model draw,
+network call or paid draw ran. `TASK-267` is not marked Done and this spec is
+not moved out of `docs/specs/active/`; the branch is local and was never
+pushed. The owner map's slice queue is **Proposed** only and grants no approval
+to implement a slice.
