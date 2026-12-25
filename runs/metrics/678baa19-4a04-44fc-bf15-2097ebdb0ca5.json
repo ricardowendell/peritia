@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "external_run_id": "678baa19-4a04-44fc-bf15-2097ebdb0ca5",
+  "slug": "SPEC-0243-check-declaration-inventory-and-deterministic-plan-resolution",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T04:25:28.480Z",
+      "ended_at": "2026-12-25T04:25:30.378Z",
+      "duration_ms": 1898,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "c2f7863fa35fc62495156d8e365e5b75f396b559a0a6b0edec550e4f0b30e100",
+        "head_sha": "93d157b7ac1d68d2d8441f40a73510e4390e4b70",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-25T05:02:37.001Z",
+      "ended_at": "2026-12-25T05:02:37.182Z",
+      "duration_ms": 181,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6",
+        "head_sha": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T05:02:41.337Z",
+      "ended_at": "2026-12-25T05:02:45.880Z",
+      "duration_ms": 4543,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6",
+        "head_sha": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T05:02:45.884Z",
+      "ended_at": "2026-12-25T05:04:54.031Z",
+      "duration_ms": 128147,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6",
+        "head_sha": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T05:02:41.177Z",
+      "ended_at": "2026-12-25T05:04:54.264Z",
+      "duration_ms": 133087,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6",
+        "head_sha": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T05:04:59.349Z",
+      "ended_at": "2026-12-25T05:05:01.045Z",
+      "duration_ms": 1696,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6",
+        "head_sha": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "audit",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T05:08:15.658Z",
+      "ended_at": "2026-12-25T05:08:18.767Z",
+      "duration_ms": 3109,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6",
+        "head_sha": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      },
+      "metrics": {
+        "tokens_in": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_out": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_cache": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "calls": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "cost": {
+          "value": null,
+          "provenance": "unknown"
+        }
+      },
+      "adapter": {
+        "source": "unavailable"
+      }
+    }
+  ]
+}

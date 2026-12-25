@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "678baa19-4a04-44fc-bf15-2097ebdb0ca5",
+  "started_at": "2026-12-25T04:25:29.605Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "93d157b7ac1d68d2d8441f40a73510e4390e4b70",
+  "head_commit": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0",
+  "task": "TASK-268",
+  "spec_sha": "3d6d7ee5ff9e64111801e55008ecc50df90e03567512e984950b8cb6ac6c07f6",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0243-check-declaration-inventory-and-deterministic-plan-resolution.json",
+      "sha256": "63dd179c49967786af6472f94ff27b9a4a4f61d4e3fe783102ef4ef30f0285ea"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0243-check-declaration-inventory-and-deterministic-plan-resolution.json",
+      "sha256": "9d668a868c138896c42b787a1d77b49c5170ba89b51809a97ad0f1a8589f6948"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "6e97d92b13576508deaa7658460efcd76568a3b09e9305aa994a93f1aa097b28"
+    }
+  ],
+  "attempts": 1,
+  "duration": 2369,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "40445f9ebe8abfbf1efd1775cf7aa22ff8b71ee0"
+}
