@@ -52,11 +52,11 @@ const FROZEN_ARTIFACT_HASHES = {
   "scripts/lib/implementation-receipt.test.mjs":
     "eb5852b6e34de22860cb521af4a49e2853020a85ba4abc71b9cfd2edc6974c22",
   "scripts/lib/review-collector.test.mjs":
-    "d8d0b44f064bda191fd85994c20284fec4ac8b037b1bb26e969a6fd4f6bf688b",
+    "72785d23f0184568c0a3ad399c70b2d37a85699df7356c4b167363903bff73b7",
   "scripts/lib/review-enforcement-e3.test.mjs":
     "07c6ff916898bb6731c1255ed06bc114cc17a1dcf06b02fafcf8fedce06ba804",
   "scripts/lib/review-integration.test.mjs":
-    "51211991b31e7ec10e13ba96299fcf93f1f8452fff2831f1340094e7fd580ba1",
+    "3c0bb5469af98712588fb4d731b7009fa2541c4579f45724f65045c8c9a427b2",
   "scripts/lib/fixtures/implementation-receipts.json":
     "4ab525da0e7e2ecbd6f72409a31c2a3d0da5787f723d6e337332abc0f69eba09",
   "contracts/review/fixtures/authorized-exception.json":

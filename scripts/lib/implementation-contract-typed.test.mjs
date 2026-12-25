@@ -160,15 +160,15 @@ const FROZEN_HASHES = {
   "scripts/lib/implementation-receipt.test.mjs":
     "eb5852b6e34de22860cb521af4a49e2853020a85ba4abc71b9cfd2edc6974c22",
   "scripts/lib/assurance-domain-typed.test.mjs":
-    "64018b2d0565a4e18020101fce0e71ece92811872d0a80949e82b53281c41a04",
+    "5cbdc4a13d582d36a121f64685f9708d4ab161fa9671bd5a692097b8dc705b21",
   "scripts/lib/review-schema-parity.test.mjs":
-    "cb8f839e371143e8c566c0499852cebdf5eb2c954f30bc3fdce3b88a34b75043",
+    "1ad0085d45ca61360d6ce88fd9fd1aad04c2e20f998768844cceac4543b30a8c",
   "scripts/lib/release-archive.test.mjs":
     "785c2336842b7c32fa280d2a8e46c7dc95a77a2407063f18b64f17a286119453",
   "scripts/lib/review-gate.test.mjs":
     "b2f3b1efc45a39a727e6b961008c444975205c704335ec8cc595b7291f000013",
   "scripts/lib/review-collector.test.mjs":
-    "d8d0b44f064bda191fd85994c20284fec4ac8b037b1bb26e969a6fd4f6bf688b",
+    "72785d23f0184568c0a3ad399c70b2d37a85699df7356c4b167363903bff73b7",
   "docs/evals/spec-contract-migration-pilot.md":
     "c955a4d06c6e89629577cb181286b0df99ada8b09049fd2e86d7bef6463fa8f4",
   "package.json":

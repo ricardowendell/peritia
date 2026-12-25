@@ -152,9 +152,9 @@ const FROZEN_TEST_HASHES = {
   "scripts/lib/review-gate.test.mjs":
     "b2f3b1efc45a39a727e6b961008c444975205c704335ec8cc595b7291f000013",
   "scripts/lib/review-collector.test.mjs":
-    "d8d0b44f064bda191fd85994c20284fec4ac8b037b1bb26e969a6fd4f6bf688b",
+    "72785d23f0184568c0a3ad399c70b2d37a85699df7356c4b167363903bff73b7",
   "scripts/lib/assurance-domain-typed.test.mjs":
-    "64018b2d0565a4e18020101fce0e71ece92811872d0a80949e82b53281c41a04",
+    "5cbdc4a13d582d36a121f64685f9708d4ab161fa9671bd5a692097b8dc705b21",
   "scripts/lib/release-archive.test.mjs":
     "785c2336842b7c32fa280d2a8e46c7dc95a77a2407063f18b64f17a286119453",
 }

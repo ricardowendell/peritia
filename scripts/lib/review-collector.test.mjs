@@ -10,13 +10,14 @@ import {
   mkdtempSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { basename, delimiter, dirname, join, resolve } from "node:path"
 import { performance } from "node:perf_hooks"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import {
@@ -83,6 +84,20 @@ function nodeCheck(id, script, extra = {}) {
     required: true,
     ...extra,
   }
+}
+
+function sha256Text(value) {
+  return `sha256:${createHash("sha256").update(value).digest("hex")}`
+}
+
+function receiptFor(result, id) {
+  const receipt = result.packet.evidence.find((entry) => entry.id === `receipt-check-${id}`)
+  assert.ok(receipt, `missing receipt-check-${id}`)
+  return receipt
+}
+
+function reasonCodes(result) {
+  return result.collection.reasons.map((reason) => reason.code)
 }
 
 test("collector builds a deterministic valid packet with resolved subject/spec/AC identity", () => {
@@ -274,6 +289,13 @@ test("fresh trusted receipts are reused without re-execution; stale/untrusted ar
     assert.equal(readFileSync(countFile, "utf8"), "x")
     assert.ok(reused.collection.reasons.some((reason) => reason.code === "reused_receipt" && reason.receipt === receipt.id))
     assert.ok(reused.packet.evidence.some((entry) => entry.id === receipt.id))
+    assert.deepEqual(reused.collection.facts, [])
+    assert.equal(reused.collection.closure.environment_identity, "unknown")
+    assert.equal(reused.collection.closure.tool_identity, "unknown")
+    assert.equal(reused.collection.closure.dependency_identity, "unknown")
+    assert.equal(reused.collection.closure.ignored_relevant_closure, "unknown")
+    assert.equal(first.collection.facts.length, 1)
+    assert.equal(first.collection.facts[0].check_id, "lint")
 
     writeFileSync(join(fixture.repo, "src/changed-during-reuse.js"), "export const changed = true\n")
     const stale = collectReviewPacket({
@@ -394,6 +416,9 @@ test("CLI emits the wrapper with exit codes and validates as a SPEC-0126 packet"
     assert.equal(wrapper.packet.id, "review-cli-001")
     assert.equal(validatePacket(wrapper.packet).ok, true)
     assert.deepEqual(wrapper.trusted_producers, [PRODUCER])
+    assert.equal(Array.isArray(wrapper.collection.facts), true)
+    assert.equal(wrapper.collection.facts.length, 1)
+    assert.equal(wrapper.collection.facts[0].check_id, "lint")
 
     const noTrustArgs = args.filter((arg, index) => arg !== "--trusted-producer" && args[index - 1] !== "--trusted-producer")
     const noTrust = spawnSync(process.execPath, noTrustArgs, { encoding: "utf8" })
@@ -737,8 +762,14 @@ test("ignored/generated config closure detects writes and read_only violations f
     assert.equal(readonlyReceipt.results[0].result, "error")
     assert.equal(readonlyReceipt.results[0].message, "read_only_effect_violation")
     assert.ok(readOnly.collection.reasons.some((reason) => reason.code === "ignored_input_closure_unknown"))
-    assert.ok(readOnly.collection.reasons.some((reason) => reason.code === "environment_identity_unknown"))
+    assert.ok(readOnly.collection.reasons.some((reason) => reason.code === "environment_identity_observed"))
     assert.ok(readOnly.collection.reasons.some((reason) => reason.code === "dependency_identity_unknown"))
+    assert.equal(readOnly.collection.reasons.some((reason) => reason.code === "environment_identity_unknown"), false)
+    assert.equal(readOnly.collection.facts.length, 1)
+    assert.equal(readOnly.collection.facts[0].check_id, "read-only-writes")
+    assert.equal(readOnly.collection.facts[0].outcome, "error")
+    assert.equal(readOnly.collection.facts[0].message, "read_only_effect_violation")
+    assert.equal(readOnly.collection.facts[0].exit_status, null)
 
     const writesIgnored = collectReviewPacket({
       repoRoot: fixture.repo,
@@ -1054,6 +1085,14 @@ test("change-and-restore mutations are undetected and the collector makes no san
     assert.equal(changed.results[0].result, "pass")
     const ignored = result.packet.evidence.find((entry) => entry.id === "receipt-check-ignored-change-restore")
     assert.equal(ignored.results[0].result, "pass")
+    assert.deepEqual(result.collection.facts.map((fact) => fact.check_id), [
+      "change-restore",
+      "ignored-change-restore",
+    ])
+    for (const fact of result.collection.facts) {
+      assert.equal(fact.outcome, "pass")
+      assert.equal(fact.exit_status, 0)
+    }
     assert.equal(
       result.collection.reasons.some(
         (reason) => reason.code === "ignored_artifact_written" && reason.predicate === "ignored-change-restore",
@@ -1062,6 +1101,7 @@ test("change-and-restore mutations are undetected and the collector makes no san
       "change-and-restore of an ignored path is outside snapshot resolution",
     )
     assert.equal(result.collection.closure.sandbox, "none")
+    assert.equal(result.collection.closure.isolated_workspace, "unavailable")
     assert.ok(result.collection.reasons.some((reason) => /not a sandbox/i.test(reason.message ?? "")))
   } finally {
     rmSync(fixture.temp, { recursive: true, force: true })
@@ -1237,6 +1277,1200 @@ test("managed-state exclusion is exact-prefix and containment safe (no false pre
       scanWorkingTree(fixture.repo).entries.some((entry) => entry[0] === ".peritia" && entry[1] === "symlink"),
       true,
     )
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("S2 descriptor extensions normalize sorted copies, validate closed fields and change policy digest", () => {
+  const specDigest = `sha256:${"a".repeat(64)}`
+  const base = { id: "x", command: "node", args: ["-e", "0"], required: true }
+  const normalized = normalizeCheckDescriptors([
+    {
+      ...base,
+      env_allowlist: ["B_VAR", "A_VAR"],
+      oracle: { kind: "exit_codes", accepted_exit_codes: [5, 0, 2] },
+      isolation: "required",
+      dependency_paths: ["src/b.js", "./src/a.js"],
+      input_paths: [],
+    },
+  ])[0]
+  assert.deepEqual(normalized.env_allowlist, ["A_VAR", "B_VAR"])
+  assert.deepEqual([...normalized.oracle.accepted_exit_codes], [0, 2, 5])
+  assert.equal(Object.isFrozen(normalized.oracle), true)
+  assert.equal(normalized.isolation, "required")
+  assert.deepEqual(normalized.dependency_paths, ["src/a.js", "src/b.js"])
+  assert.deepEqual(normalized.input_paths, [])
+  const plain = normalizeCheckDescriptors([base])[0]
+  for (const field of ["env_allowlist", "oracle", "isolation", "dependency_paths", "input_paths"]) {
+    assert.equal(field in plain, false, `${field} omitted when not supplied`)
+  }
+  const baseline = reviewPolicyDigest(specDigest, [base])
+  for (const patch of [
+    { env_allowlist: [] },
+    { oracle: { kind: "exit_codes", accepted_exit_codes: [0] } },
+    { isolation: "none" },
+    { dependency_paths: [] },
+    { input_paths: [] },
+  ]) {
+    assert.notEqual(
+      reviewPolicyDigest(specDigest, [{ ...base, ...patch }]),
+      baseline,
+      `policy digest changes when ${Object.keys(patch)[0]} is supplied`,
+    )
+  }
+  assert.throws(
+    () => normalizeCheckDescriptors([{ ...base, env_allowlist: "A" }]),
+    /env_allowlist/,
+  )
+  assert.throws(
+    () => normalizeCheckDescriptors([{ ...base, env_allowlist: ["A", "A"] }]),
+    /env_allowlist/,
+  )
+  assert.throws(
+    () => normalizeCheckDescriptors([{ ...base, env_allowlist: ["9BAD"] }]),
+    /env_allowlist/,
+  )
+  assert.throws(
+    () => normalizeCheckDescriptors([{ ...base, env_allowlist: [""] }]),
+    /env_allowlist/,
+  )
+  assert.throws(
+    () =>
+      normalizeCheckDescriptors([
+        { ...base, oracle: { kind: "exit_codes", accepted_exit_codes: [] } },
+      ]),
+    /oracle/,
+  )
+  assert.throws(
+    () => normalizeCheckDescriptors([{ ...base, oracle: { kind: "exit_codes" } }]),
+    /oracle/,
+  )
+  for (const invalid of ["sandbox", "", null, true]) {
+    assert.throws(
+      () => normalizeCheckDescriptors([{ ...base, isolation: invalid }]),
+      /isolation/,
+    )
+  }
+  for (const field of ["dependency_paths", "input_paths"]) {
+    for (const invalid of [
+      "src/a.js",
+      ["/abs/path"],
+      ["../escape"],
+      ["."],
+      ["bad\u0000path"],
+      [""],
+      ["src/a.js", "./src/a.js"],
+    ]) {
+      assert.throws(
+        () => normalizeCheckDescriptors([{ ...base, [field]: invalid }]),
+        new RegExp(field),
+        `${field} rejects ${JSON.stringify(invalid)}`,
+      )
+    }
+  }
+})
+
+test("environment allowlist isolates child env, inherit discloses, and identity hashes values only", () => {
+  const fixture = makeRepo()
+  const previousAllow = process.env.S2_ALLOW_VALUE
+  const previousDeny = process.env.S2_DENY_VALUE
+  try {
+    process.env.S2_ALLOW_VALUE = "s2-allow-secret-value"
+    process.env.S2_DENY_VALUE = "s2-deny-secret-value"
+    const allowScript =
+      "if (process.env.S2_ALLOW_VALUE !== 's2-allow-secret-value') process.exit(4);" +
+      "if (process.env.S2_DENY_VALUE !== undefined) process.exit(5);" +
+      "if (Object.keys(process.env).length !== 1) process.exit(6);"
+    const inheritScript =
+      "if (process.env.S2_ALLOW_VALUE !== 's2-allow-secret-value') process.exit(7);" +
+      "if (process.env.S2_DENY_VALUE !== 's2-deny-secret-value') process.exit(8);"
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("allow-check", allowScript, {
+          effect_class: "read_only",
+          env_allowlist: ["S2_MISSING_VALUE", "S2_ALLOW_VALUE"],
+        }),
+        nodeCheck("inherit-check", inheritScript, { effect_class: "read_only" }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-env",
+    })
+    assert.equal(result.collection.status, "complete")
+    const inheritedReasons = result.collection.reasons.filter(
+      (reason) => reason.code === "environment_inherited",
+    )
+    assert.equal(inheritedReasons.length, 1)
+    assert.equal(inheritedReasons[0].predicate, "inherit-check")
+    assert.equal(inheritedReasons[0].mode, "inherit")
+    assert.equal(result.collection.facts.length, 2)
+    const allowFact = result.collection.facts.find((fact) => fact.check_id === "allow-check")
+    const inheritFact = result.collection.facts.find((fact) => fact.check_id === "inherit-check")
+    assert.equal(allowFact.environment.mode, "allowlist")
+    assert.equal(allowFact.environment.count, 1)
+    assert.equal(inheritFact.environment.mode, "inherit")
+    assert.ok(inheritFact.environment.count >= 2)
+    assert.match(allowFact.environment.digest, /^sha256:[a-f0-9]{64}$/)
+    assert.notEqual(allowFact.environment.digest, inheritFact.environment.digest)
+    for (const fact of [allowFact, inheritFact]) {
+      assert.deepEqual(Object.keys(fact.environment).sort(), ["count", "digest", "mode"])
+      const receipt = receiptFor(result, fact.check_id)
+      assert.equal(receipt.execution_identity.environment, fact.environment.digest)
+      assert.equal(receipt.execution_identity.isolation, "none")
+      const envInput = receipt.inputs.find((input) => input.ref === `environment:${fact.check_id}`)
+      assert.equal(envInput?.digest, fact.environment.digest)
+    }
+    const serialized = JSON.stringify(result.collection.facts)
+    assert.equal(serialized.includes("s2-allow-secret-value"), false)
+    assert.equal(serialized.includes("s2-deny-secret-value"), false)
+  } finally {
+    if (previousAllow === undefined) delete process.env.S2_ALLOW_VALUE
+    else process.env.S2_ALLOW_VALUE = previousAllow
+    if (previousDeny === undefined) delete process.env.S2_DENY_VALUE
+    else process.env.S2_DENY_VALUE = previousDeny
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("runtime approval, isolation refusal and approved execution keep incomplete reasons with no receipt or fact", () => {
+  const fixture = makeRepo()
+  try {
+    const approvalScript = "require('node:fs').appendFileSync('ignored/approval-ran', 'x')"
+    const isolationScript = "require('node:fs').appendFileSync('ignored/isolation-ran', 'x')"
+    const refused = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("approval-needed", approvalScript, {
+          approval: true,
+          effect_class: "writes_ignored",
+        }),
+        nodeCheck("isolation-required", isolationScript, {
+          isolation: "required",
+          effect_class: "writes_ignored",
+        }),
+        nodeCheck("later", "process.exit(0)", { effect_class: "read_only" }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-refusals",
+    })
+    assert.equal(refused.collection.status, "incomplete")
+    assert.deepEqual(refused.collection.executed_ids, ["later"])
+    assert.equal(refused.collection.facts.length, 1)
+    assert.equal(refused.collection.facts[0].check_id, "later")
+    assert.deepEqual(refused.packet.evidence.map((entry) => entry.id), ["receipt-check-later"])
+    assert.ok(
+      refused.collection.reasons.some(
+        (reason) =>
+          reason.code === "approval_required_not_granted" &&
+          reason.predicate === "approval-needed",
+      ),
+    )
+    assert.ok(
+      refused.collection.reasons.some(
+        (reason) =>
+          reason.code === "isolation_unavailable" &&
+          reason.predicate === "isolation-required",
+      ),
+    )
+    assert.equal(existsSync(join(fixture.repo, "ignored/approval-ran")), false)
+    assert.equal(existsSync(join(fixture.repo, "ignored/isolation-ran")), false)
+    for (const receipt of refused.packet.evidence) {
+      for (const outcome of receipt.results) {
+        assert.equal(["pass", "fail", "error"].includes(outcome.result), true)
+      }
+    }
+
+    const approved = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("approval-needed", approvalScript, {
+          approval: true,
+          effect_class: "writes_ignored",
+        }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-approved",
+      approved: true,
+    })
+    assert.equal(approved.collection.status, "complete")
+    assert.deepEqual(approved.collection.executed_ids, ["approval-needed"])
+    assert.deepEqual(approved.packet.checks, [
+      { id: "approval-needed", required: true, approval: true },
+    ])
+    assert.equal(receiptFor(approved, "approval-needed").results[0].result, "pass")
+    assert.equal(approved.collection.facts.length, 1)
+    assert.equal(readFileSync(join(fixture.repo, "ignored/approval-ran"), "utf8"), "x")
+
+    assert.throws(
+      () =>
+        collectReviewPacket({
+          repoRoot: fixture.repo,
+          base: fixture.base,
+          head: fixture.head,
+          specPath: fixture.specPath,
+          checks: [],
+          trustedProducers: [PRODUCER],
+          createdAt: CREATED,
+          approved: "yes",
+        }),
+      /approved must be boolean/,
+    )
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("exit-code oracle defaults/custom codes govern pass/fail while spawn failures stay error", () => {
+  const fixture = makeRepo()
+  try {
+    const customOracle = { kind: "exit_codes", accepted_exit_codes: [3, 0] }
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("default-pass", "process.exit(0)", { effect_class: "read_only" }),
+        nodeCheck("default-fail", "process.exit(3)", { effect_class: "read_only" }),
+        nodeCheck("custom-pass", "process.exit(3)", {
+          effect_class: "read_only",
+          oracle: customOracle,
+        }),
+        nodeCheck("custom-fail", "process.exit(5)", {
+          effect_class: "read_only",
+          oracle: customOracle,
+        }),
+        {
+          id: "spawn-error",
+          command: "peritia-missing-oracle-tool-xyz",
+          args: [],
+          required: false,
+          effect_class: "read_only",
+          oracle: customOracle,
+        },
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-oracles",
+    })
+    assert.equal(result.collection.status, "complete")
+    const outcomes = Object.fromEntries(
+      result.packet.evidence.map((receipt) => [
+        receipt.results[0].id,
+        { result: receipt.results[0].result, message: receipt.results[0].message },
+      ]),
+    )
+    assert.deepEqual(outcomes["default-pass"], { result: "pass", message: "exit 0" })
+    assert.deepEqual(outcomes["default-fail"], { result: "fail", message: "exit 3" })
+    assert.deepEqual(outcomes["custom-pass"], { result: "pass", message: "exit 3" })
+    assert.deepEqual(outcomes["custom-fail"], { result: "fail", message: "exit 5" })
+    assert.equal(outcomes["spawn-error"].result, "error")
+    assert.match(outcomes["spawn-error"].message, /spawn error ENOENT/)
+
+    const defaultReceipt = receiptFor(result, "default-pass")
+    assert.equal(defaultReceipt.grading_identity.oracle_assertions, "exit==0")
+    assert.equal(defaultReceipt.grading_identity.scoring_policy, "exit-status")
+    const customReceipt = receiptFor(result, "custom-pass")
+    assert.equal(customReceipt.grading_identity.oracle_assertions, "exit in [0,3]")
+    assert.equal(customReceipt.grading_identity.scoring_policy, "exit-status")
+    assert.deepEqual(customReceipt.inputs.map((input) => input.ref), [
+      "command:custom-pass",
+      "effect_class:custom-pass",
+      "stdout:custom-pass",
+      "stderr:custom-pass",
+      "result:custom-pass",
+      "oracle:custom-pass",
+      "isolation:custom-pass",
+      "tool:custom-pass",
+      "environment:custom-pass",
+    ])
+    assert.equal(
+      customReceipt.inputs.find((input) => input.ref === "oracle:custom-pass").digest,
+      digestOf({
+        domain: "check-oracle",
+        oracle: { kind: "exit_codes", accepted_exit_codes: [0, 3] },
+      }),
+    )
+    const facts = new Map(result.collection.facts.map((fact) => [fact.check_id, fact]))
+    assert.deepEqual(
+      [...facts.get("default-pass").oracle.accepted_exit_codes],
+      [0],
+    )
+    assert.equal(facts.get("default-pass").oracle_assertions, "exit==0")
+    assert.deepEqual(
+      [...facts.get("custom-pass").oracle.accepted_exit_codes],
+      [0, 3],
+    )
+    assert.equal(facts.get("custom-pass").oracle_assertions, "exit in [0,3]")
+    assert.equal(facts.get("spawn-error").outcome, "error")
+    assert.equal(facts.get("spawn-error").exit_status, null)
+    assert.equal(facts.get("spawn-error").oracle_assertions, "exit in [0,3]")
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("declared dependency/input paths observe bounded identity and feed closure and receipts", () => {
+  const fixture = makeRepo()
+  try {
+    const dependencyFiles = ["docs/specs/SPEC-9001-demo.md", "src/a.js"]
+    const inputFile = "src/b.js"
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("observed", "process.exit(0)", {
+          effect_class: "read_only",
+          dependency_paths: ["src/a.js", "docs/specs/SPEC-9001-demo.md"],
+          input_paths: [inputFile],
+        }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-declared-inputs",
+    })
+    assert.equal(result.collection.status, "complete")
+    const fact = result.collection.facts[0]
+    assert.equal(fact.dependency.declared, true)
+    assert.deepEqual(
+      fact.dependency.entries.map((entry) => entry.path),
+      [...dependencyFiles].sort(),
+    )
+    for (const entry of fact.dependency.entries) {
+      const bytes = readFileSync(join(fixture.repo, entry.path))
+      assert.equal(entry.digest, sha256Text(bytes))
+      assert.equal(entry.bytes, bytes.length)
+    }
+    assert.deepEqual(fact.inputs.entries.map((entry) => entry.path), [inputFile])
+    const inputBytes = readFileSync(join(fixture.repo, inputFile))
+    assert.deepEqual(fact.inputs.entries[0], {
+      path: inputFile,
+      digest: sha256Text(inputBytes),
+      bytes: inputBytes.length,
+    })
+    assert.equal(
+      result.collection.closure.dependency_identity,
+      `observed:${digestOf({
+        domain: "check-closure-dependency",
+        entries: [{ check_id: "observed", digest: fact.dependency.digest }],
+      })}`,
+    )
+    assert.equal(
+      result.collection.closure.ignored_relevant_closure,
+      `observed:${digestOf({
+        domain: "check-closure-inputs",
+        entries: [{ check_id: "observed", digest: fact.inputs.digest }],
+      })}`,
+    )
+    assert.ok(reasonCodes(result).includes("dependency_identity_observed"))
+    assert.ok(reasonCodes(result).includes("relevant_input_closure_observed"))
+    assert.equal(reasonCodes(result).includes("dependency_identity_unknown"), false)
+    assert.equal(reasonCodes(result).includes("ignored_input_closure_unknown"), false)
+    const receipt = receiptFor(result, "observed")
+    const refs = receipt.inputs.map((input) => input.ref)
+    assert.deepEqual(refs.slice(-2), ["dependency:observed", "inputs:observed"])
+    assert.equal(
+      receipt.inputs.find((input) => input.ref === "dependency:observed").digest,
+      fact.dependency.digest,
+    )
+    assert.equal(
+      receipt.inputs.find((input) => input.ref === "inputs:observed").digest,
+      fact.inputs.digest,
+    )
+
+    const emptyDeclared = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("empty-declared", "process.exit(0)", {
+          effect_class: "read_only",
+          dependency_paths: [],
+          input_paths: [],
+        }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-empty-declared",
+    })
+    assert.equal(emptyDeclared.collection.status, "complete")
+    const emptyFact = emptyDeclared.collection.facts[0]
+    assert.equal(emptyFact.dependency.declared, true)
+    assert.deepEqual(emptyFact.dependency.entries, [])
+    assert.match(emptyFact.dependency.digest, /^sha256:[a-f0-9]{64}$/)
+    assert.equal(emptyFact.inputs.declared, true)
+    assert.deepEqual(emptyFact.inputs.entries, [])
+    assert.match(emptyFact.inputs.digest, /^sha256:[a-f0-9]{64}$/)
+    assert.match(emptyDeclared.collection.closure.dependency_identity, /^observed:/)
+    assert.match(emptyDeclared.collection.closure.ignored_relevant_closure, /^observed:/)
+    const emptyRefs = receiptFor(emptyDeclared, "empty-declared").inputs.map((input) => input.ref)
+    assert.deepEqual(emptyRefs.slice(-2), ["dependency:empty-declared", "inputs:empty-declared"])
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("declared input failures are explicit sorted reasons with no execution, receipt or fact", () => {
+  const fixture = makeRepo()
+  try {
+    const outside = join(fixture.temp, "outside-input.txt")
+    writeFileSync(outside, "outside\n")
+    symlinkSync(outside, join(fixture.repo, "ignored/link-outside"))
+    const failingScript = (name) =>
+      `require('node:fs').appendFileSync('ignored/ran-${name}', 'x')`
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("missing-inputs", failingScript("missing"), {
+          effect_class: "read_only",
+          dependency_paths: ["missing-dep.txt"],
+          input_paths: ["missing-input.txt"],
+        }),
+        nodeCheck("symlink-input", failingScript("symlink"), {
+          effect_class: "read_only",
+          input_paths: ["ignored/link-outside"],
+        }),
+        nodeCheck("directory-input", failingScript("directory"), {
+          effect_class: "read_only",
+          dependency_paths: ["src"],
+        }),
+        nodeCheck("precondition-input", failingScript("precondition"), {
+          effect_class: "read_only",
+          approval: true,
+          isolation: "required",
+          input_paths: ["missing-precondition.txt"],
+        }),
+        nodeCheck("after-failures", "process.exit(0)", { effect_class: "read_only" }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-input-failures",
+    })
+    assert.equal(result.collection.status, "incomplete")
+    assert.deepEqual(result.collection.executed_ids, ["after-failures"])
+    assert.deepEqual(result.packet.evidence.map((entry) => entry.id), [
+      "receipt-check-after-failures",
+    ])
+    assert.equal(result.collection.facts.length, 1)
+    assert.equal(result.collection.facts[0].check_id, "after-failures")
+    const missingReasons = result.collection.reasons.filter(
+      (reason) =>
+        reason.predicate === "missing-inputs" && reason.code === "descriptor_input_missing",
+    )
+    assert.deepEqual(
+      missingReasons.map((reason) => [reason.kind, reason.path]),
+      [
+        ["dependency", "missing-dep.txt"],
+        ["input", "missing-input.txt"],
+      ],
+    )
+    const symlinkReason = result.collection.reasons.find(
+      (reason) =>
+        reason.predicate === "symlink-input" &&
+        reason.code === "descriptor_input_unverified",
+    )
+    assert.equal(symlinkReason.code, "descriptor_input_unverified")
+    assert.equal(symlinkReason.kind, "input")
+    assert.equal(symlinkReason.path, "ignored/link-outside")
+    assert.match(symlinkReason.message, /escapes repository/)
+    const directoryReason = result.collection.reasons.find(
+      (reason) =>
+        reason.predicate === "directory-input" &&
+        reason.code === "descriptor_input_unverified",
+    )
+    assert.equal(directoryReason.code, "descriptor_input_unverified")
+    assert.equal(directoryReason.kind, "dependency")
+    assert.equal(directoryReason.path, "src")
+    assert.match(directoryReason.message, /directory/)
+    const preconditionReasons = result.collection.reasons.filter(
+      (reason) =>
+        reason.predicate === "precondition-input" &&
+        reason.code.startsWith("descriptor_input_"),
+    )
+    assert.deepEqual(
+      preconditionReasons.map((reason) => [reason.code, reason.path]),
+      [["descriptor_input_missing", "missing-precondition.txt"]],
+    )
+    for (const name of ["missing", "symlink", "directory", "precondition"]) {
+      assert.equal(existsSync(join(fixture.repo, `ignored/ran-${name}`)), false)
+      assert.equal(
+        result.packet.evidence.some((entry) => entry.id === `receipt-check-${name}`),
+        false,
+      )
+      assert.equal(
+        result.collection.facts.some((fact) => fact.check_id === name),
+        false,
+      )
+    }
+    for (const receipt of result.packet.evidence) {
+      for (const outcome of receipt.results) {
+        assert.equal(["pass", "fail", "error"].includes(outcome.result), true)
+      }
+    }
+    assert.equal(validatePacket(result.packet).ok, true)
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("unreadable declared input is distinguished from missing and refuses execution", (t) => {
+  if (process.getuid && process.getuid() === 0) {
+    t.skip("chmod-based unreadable fixtures are bypassed as root")
+    return
+  }
+  const fixture = makeRepo()
+  const secret = join(fixture.repo, "ignored/secret-unreadable.txt")
+  try {
+    writeFileSync(secret, "secret\n")
+    chmodSync(secret, 0o000)
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        nodeCheck("unreadable-input", "process.exit(0)", {
+          effect_class: "read_only",
+          dependency_paths: ["ignored/secret-unreadable.txt"],
+        }),
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-unreadable-input",
+    })
+    assert.equal(result.collection.status, "incomplete")
+    assert.deepEqual(result.collection.executed_ids, [])
+    assert.equal(result.packet.evidence.length, 0)
+    assert.deepEqual(result.collection.facts, [])
+    const reason = result.collection.reasons.find(
+      (entry) => entry.code === "descriptor_input_unreadable",
+    )
+    assert.ok(reason)
+    assert.equal(reason.predicate, "unreadable-input")
+    assert.equal(reason.kind, "dependency")
+    assert.equal(reason.path, "ignored/secret-unreadable.txt")
+    assert.match(reason.message, /EACCES|unreadable/)
+    assert.equal(validatePacket(result.packet).ok, true)
+  } finally {
+    try {
+      chmodSync(secret, 0o644)
+    } catch {}
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("tool identity observes resolved paths and reports/preserves explicit unknown identity", () => {
+  const fixture = makeRepo()
+  try {
+    const observed = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [nodeCheck("observed-tool", "process.exit(0)", { effect_class: "read_only" })],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-tool-observed",
+    })
+    assert.equal(observed.collection.status, "complete")
+    const observedFact = observed.collection.facts[0]
+    assert.equal(observedFact.tool.command, process.execPath)
+    assert.equal(observedFact.tool.resolved_path, realpathSync(process.execPath))
+    assert.match(observed.collection.closure.tool_identity, /^observed:/)
+    assert.ok(reasonCodes(observed).includes("tool_identity_observed"))
+    assert.equal(reasonCodes(observed).includes("tool_identity_unknown"), false)
+
+    const unresolvedCheck = {
+      id: "unresolved-tool",
+      command: "peritia-missing-tool-xyz",
+      args: [],
+      required: false,
+      effect_class: "read_only",
+    }
+    const unresolved = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [unresolvedCheck],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-tool-unresolved",
+    })
+    assert.equal(unresolved.collection.status, "complete")
+    const unresolvedFact = unresolved.collection.facts[0]
+    assert.equal(unresolvedFact.tool.resolved_path, null)
+    assert.equal(unresolvedFact.outcome, "error")
+    assert.match(unresolvedFact.message, /spawn error ENOENT/)
+    assert.equal(unresolved.collection.closure.tool_identity, "unknown")
+    assert.ok(
+      unresolved.collection.reasons.some(
+        (reason) =>
+          reason.code === "tool_identity_unknown" && reason.predicate === "unresolved-tool",
+      ),
+    )
+    const unresolvedReceipt = receiptFor(unresolved, "unresolved-tool")
+    const reuseAttempt = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [unresolvedCheck],
+      existingReceipts: [unresolvedReceipt],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-tool-unresolved",
+    })
+    assert.equal(reuseAttempt.collection.status, "complete")
+    assert.deepEqual(reuseAttempt.collection.executed_ids, ["unresolved-tool"])
+    assert.equal(
+      reuseAttempt.collection.reasons.some((reason) => reason.code === "reused_receipt"),
+      false,
+    )
+    const blocked = reuseAttempt.collection.reasons.find(
+      (reason) =>
+        reason.code === "reuse_blocked_identity_unknown" &&
+        reason.predicate === "unresolved-tool",
+    )
+    assert.ok(blocked)
+    assert.equal(blocked.receipt, unresolvedReceipt.id)
+    assert.equal(blocked.field, "execution_identity")
+    assert.equal(blocked.message, "receipt not reused: reuse_blocked_identity_unknown")
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("bare tool resolution searches only the effective PATH (allowlist vs inherit)", () => {
+  const fixture = makeRepo()
+  const originalPath = process.env.PATH
+  try {
+    process.env.PATH = `${dirname(process.execPath)}${delimiter}${originalPath ?? ""}`
+    const command = basename(process.execPath)
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [
+        {
+          id: "bare-allow",
+          command,
+          args: ["-e", "process.exit(0)"],
+          required: false,
+          effect_class: "read_only",
+          env_allowlist: ["PATH"],
+        },
+        {
+          id: "bare-no-path",
+          command,
+          args: ["-e", "process.exit(0)"],
+          required: false,
+          effect_class: "read_only",
+          env_allowlist: [],
+        },
+      ],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-bare-tool",
+    })
+    assert.equal(result.collection.status, "complete")
+    const facts = new Map(result.collection.facts.map((fact) => [fact.check_id, fact]))
+    assert.equal(facts.get("bare-allow").tool.resolved_path !== null, true)
+    assert.equal(facts.get("bare-no-path").tool.resolved_path, null)
+    assert.ok(
+      result.collection.reasons.some(
+        (reason) => reason.code === "tool_identity_unknown" && reason.predicate === "bare-no-path",
+      ),
+    )
+    assert.equal(result.collection.closure.tool_identity, "unknown")
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH
+    else process.env.PATH = originalPath
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("collection.facts is deterministic deep-frozen artifact references and closure identity is observed", () => {
+  const fixture = makeRepo()
+  try {
+    const checks = [
+      nodeCheck("z-last", "process.stdout.write('z-out\\n'); process.stderr.write('z-err\\n')", {
+        effect_class: "read_only",
+      }),
+      nodeCheck("a-first", "process.stdout.write('a-out')", { effect_class: "read_only" }),
+    ]
+    const result = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-facts",
+    })
+    assert.equal(result.collection.status, "complete")
+    assert.equal(Object.isFrozen(result.collection.facts), true)
+    assert.deepEqual(result.collection.facts.map((fact) => fact.check_id), [
+      "a-first",
+      "z-last",
+    ])
+    const expectedOutputs = new Map([
+      ["a-first", { stdout: "a-out", stderr: "" }],
+      ["z-last", { stdout: "z-out\n", stderr: "z-err\n" }],
+    ])
+    for (const fact of result.collection.facts) {
+      for (const value of [
+        fact,
+        fact.oracle,
+        fact.oracle.accepted_exit_codes,
+        fact.environment,
+        fact.tool,
+        fact.dependency,
+        fact.dependency.entries,
+        fact.inputs,
+        fact.stdout,
+        fact.stderr,
+      ]) {
+        assert.equal(Object.isFrozen(value), true)
+      }
+      const outputs = expectedOutputs.get(fact.check_id)
+      assert.deepEqual(fact.stdout, {
+        ref: `stdout:${fact.check_id}`,
+        digest: sha256Text(outputs.stdout),
+        bytes: Buffer.byteLength(outputs.stdout, "utf8"),
+      })
+      assert.deepEqual(fact.stderr, {
+        ref: `stderr:${fact.check_id}`,
+        digest: sha256Text(outputs.stderr),
+        bytes: Buffer.byteLength(outputs.stderr, "utf8"),
+      })
+      assert.equal(fact.outcome, "pass")
+      assert.equal(fact.message, "exit 0")
+      assert.equal(fact.exit_status, 0)
+      assert.equal(fact.evidence_basis, "execution")
+      assert.equal(fact.isolation, "none")
+      assert.equal(fact.scoring_policy, "exit-status")
+      const { fact_digest: factDigest, ...withoutDigest } = fact
+      assert.equal(factDigest, digestOf({ domain: "check-execution-fact", fact: withoutDigest }))
+      const receipt = receiptFor(result, fact.check_id)
+      assert.equal(receipt.results[0].result, fact.outcome)
+      assert.equal(receipt.results[0].message, fact.message)
+      assert.equal(
+        receipt.inputs.find((input) => input.ref === `result:${fact.check_id}`).digest,
+        digestOf({
+          outcome: fact.outcome,
+          message: fact.message,
+          exit: fact.exit_status,
+        }),
+      )
+      assert.equal(
+        receipt.execution_identity.environment,
+        fact.environment.digest,
+      )
+    }
+    const envEntries = result.collection.facts.map((fact) => ({
+      check_id: fact.check_id,
+      digest: fact.environment.digest,
+    }))
+    assert.equal(
+      result.collection.closure.environment_identity,
+      `observed:${digestOf({ domain: "check-closure-environment", entries: envEntries })}`,
+    )
+    const toolEntries = result.collection.facts.map((fact) => ({
+      check_id: fact.check_id,
+      digest: fact.tool.digest,
+    }))
+    assert.equal(
+      result.collection.closure.tool_identity,
+      `observed:${digestOf({ domain: "check-closure-tool", entries: toolEntries })}`,
+    )
+    assert.equal(result.collection.closure.dependency_identity, "unknown")
+    assert.equal(result.collection.closure.ignored_relevant_closure, "unknown")
+    assert.equal(result.collection.closure.isolated_workspace, "unavailable")
+    assert.equal(result.collection.closure.sandbox, "none")
+    const identityCodes = [
+      "environment_identity_observed",
+      "tool_identity_observed",
+      "dependency_identity_unknown",
+      "ignored_input_closure_unknown",
+    ]
+    for (const code of identityCodes) {
+      assert.ok(
+        result.collection.reasons.some((reason) => reason.code === code),
+        `reason ${code}`,
+      )
+      assert.ok(
+        result.collection.disclosures.some((disclosure) => disclosure.code === code),
+        `disclosure ${code}`,
+      )
+    }
+    const envReason = result.collection.reasons.find(
+      (reason) => reason.code === "environment_identity_observed",
+    )
+    assert.equal(envReason.environment_identity, result.collection.closure.environment_identity)
+    assert.match(envReason.message, /not a sandbox/i)
+    const toolReason = result.collection.reasons.find(
+      (reason) => reason.code === "tool_identity_observed",
+    )
+    assert.equal(toolReason.tool_identity, result.collection.closure.tool_identity)
+    const depReason = result.collection.reasons.find(
+      (reason) => reason.code === "dependency_identity_unknown",
+    )
+    assert.equal(depReason.dependency_identity, "unknown")
+    assert.match(depReason.message, /not a sandbox/i)
+    const inputReason = result.collection.reasons.find(
+      (reason) => reason.code === "ignored_input_closure_unknown",
+    )
+    assert.equal(inputReason.ignored_relevant_closure, "unknown")
+    assert.equal(
+      result.collection.reasons.some((reason) => reason.code === "environment_identity_unknown"),
+      false,
+    )
+    const inherited = result.collection.reasons.filter(
+      (reason) => reason.code === "environment_inherited",
+    )
+    assert.deepEqual(
+      inherited.map((reason) => [reason.predicate, reason.mode]),
+      [
+        ["z-last", "inherit"],
+        ["a-first", "inherit"],
+      ],
+    )
+    const serializedFacts = JSON.stringify(result.collection.facts)
+    assert.equal(serializedFacts.includes("z-out"), false)
+    assert.equal(serializedFacts.includes("a-out"), false)
+    assert.equal(serializedFacts.includes("z-err"), false)
+    const repeat = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-facts",
+    })
+    assert.deepEqual(result, repeat)
+
+    const empty = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks: [],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-empty-facts",
+    })
+    assert.equal(empty.collection.status, "complete")
+    assert.deepEqual(empty.collection.facts, [])
+    assert.equal(Object.isFrozen(empty.collection.facts), true)
+    assert.equal(empty.collection.closure.environment_identity, "unknown")
+    assert.equal(empty.collection.closure.tool_identity, "unknown")
+    assert.equal(empty.collection.closure.dependency_identity, "unknown")
+    assert.equal(empty.collection.closure.ignored_relevant_closure, "unknown")
+    for (const [code, field] of [
+      ["environment_identity_unknown", "environment_identity"],
+      ["tool_identity_unknown", "tool_identity"],
+      ["dependency_identity_unknown", "dependency_identity"],
+      ["ignored_input_closure_unknown", "ignored_relevant_closure"],
+    ]) {
+      const reason = empty.collection.reasons.find((entry) => entry.code === code)
+      assert.ok(reason, code)
+      assert.equal(reason[field], "unknown")
+      assert.match(reason.message, /not a sandbox/i)
+    }
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("receipt reuse requires compatible observed identity and accepted basis; legacy/mismatched re-execute fresh", () => {
+  const fixture = makeRepo()
+  try {
+    const countFile = join(fixture.repo, "ignored/run-count")
+    const checks = [
+      nodeCheck(
+        "lint",
+        "require('node:fs').appendFileSync('ignored/run-count', 'x')",
+        { effect_class: "writes_ignored", accepted_bases: ["execution"] },
+      ),
+    ]
+    const first = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-compat",
+    })
+    assert.equal(first.collection.status, "complete")
+    assert.equal(readFileSync(countFile, "utf8"), "x")
+    assert.equal(first.collection.facts.length, 1)
+    const receipt = receiptFor(first, "lint")
+    assert.deepEqual(receipt.inputs.map((input) => input.ref), [
+      "command:lint",
+      "effect_class:lint",
+      "stdout:lint",
+      "stderr:lint",
+      "result:lint",
+      "oracle:lint",
+      "isolation:lint",
+      "tool:lint",
+      "environment:lint",
+    ])
+    assert.equal(receipt.execution_identity.isolation, "none")
+    assert.equal(
+      receipt.execution_identity.environment,
+      first.collection.facts[0].environment.digest,
+    )
+    assert.equal(receipt.grading_identity.oracle_assertions, "exit==0")
+    assert.equal(receipt.grading_identity.scoring_policy, "exit-status")
+
+    const reused = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      existingReceipts: [receipt],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-compat",
+    })
+    assert.equal(reused.collection.status, "complete")
+    assert.equal(readFileSync(countFile, "utf8"), "x")
+    assert.ok(
+      reused.collection.reasons.some(
+        (reason) => reason.code === "reused_receipt" && reason.receipt === receipt.id,
+      ),
+    )
+    assert.deepEqual(reused.collection.executed_ids, [])
+    assert.deepEqual(reused.collection.facts, [])
+    assert.equal(reused.collection.closure.environment_identity, "unknown")
+    assert.equal(reused.collection.closure.tool_identity, "unknown")
+
+    const legacy = JSON.parse(JSON.stringify(receipt))
+    legacy.inputs = legacy.inputs.filter((input) =>
+      ["command:lint", "effect_class:lint", "stdout:lint", "stderr:lint", "result:lint"].includes(
+        input.ref,
+      ),
+    )
+    legacy.execution_identity = {
+      ...legacy.execution_identity,
+      environment: "unknown",
+      isolation: "unknown",
+    }
+    const legacyResult = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      existingReceipts: [legacy],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-compat",
+    })
+    assert.equal(legacyResult.collection.status, "complete")
+    assert.equal(readFileSync(countFile, "utf8"), "xx")
+    assert.deepEqual(legacyResult.collection.executed_ids, ["lint"])
+    assert.equal(legacyResult.collection.facts.length, 1)
+    assert.equal(
+      legacyResult.collection.reasons.some((reason) => reason.code === "reused_receipt"),
+      false,
+    )
+    const legacyReasons = legacyResult.collection.reasons.filter(
+      (reason) => reason.receipt === legacy.id,
+    )
+    assert.ok(
+      legacyReasons.some(
+        (reason) =>
+          reason.code === "reuse_blocked_identity_unknown" &&
+          reason.predicate === "lint" &&
+          reason.field === "execution_identity",
+      ),
+    )
+    for (const [code, field] of [
+      ["receipt_identity_mismatch", "execution_identity.environment"],
+      ["receipt_identity_mismatch", "execution_identity.isolation"],
+      ["missing_input", "oracle:lint"],
+      ["missing_input", "isolation:lint"],
+      ["missing_input", "tool:lint"],
+      ["missing_input", "environment:lint"],
+    ]) {
+      assert.ok(
+        legacyReasons.some((reason) => reason.code === code && reason.field === field),
+        `${code} ${field}`,
+      )
+    }
+    for (const reason of legacyReasons) {
+      assert.equal(reason.message, `receipt not reused: ${reason.code}`)
+      assert.equal(reason.predicate, "lint")
+    }
+    assert.equal(validatePacket(legacyResult.packet).ok, true)
+
+    const mismatchedInput = JSON.parse(JSON.stringify(receipt))
+    mismatchedInput.inputs = mismatchedInput.inputs.map((input) =>
+      input.ref === "environment:lint"
+        ? { ref: "environment:lint", digest: `sha256:${"0".repeat(64)}` }
+        : input,
+    )
+    const mismatchedInputResult = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      existingReceipts: [mismatchedInput],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-compat",
+    })
+    assert.equal(readFileSync(countFile, "utf8"), "xxx")
+    const mismatchReason = mismatchedInputResult.collection.reasons.find(
+      (reason) => reason.receipt === mismatchedInput.id,
+    )
+    assert.equal(mismatchReason.code, "mismatched_input")
+    assert.equal(mismatchReason.field, "environment:lint")
+    assert.equal(mismatchReason.message, "receipt not reused: mismatched_input")
+
+    const mismatchedIdentity = JSON.parse(JSON.stringify(receipt))
+    mismatchedIdentity.execution_identity.environment = `sha256:${"1".repeat(64)}`
+    const mismatchedIdentityResult = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      existingReceipts: [mismatchedIdentity],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-compat",
+    })
+    assert.equal(readFileSync(countFile, "utf8"), "xxxx")
+    assert.ok(
+      mismatchedIdentityResult.collection.reasons.some(
+        (reason) =>
+          reason.code === "receipt_identity_mismatch" &&
+          reason.field === "execution_identity.environment",
+      ),
+    )
+
+    const rejectedBasis = JSON.parse(JSON.stringify(receipt))
+    rejectedBasis.evidence_basis = "replay"
+    const basisResult = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      existingReceipts: [rejectedBasis],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-compat",
+    })
+    assert.equal(readFileSync(countFile, "utf8"), "xxxxx")
+    const basisReason = basisResult.collection.reasons.find(
+      (reason) => reason.receipt === rejectedBasis.id,
+    )
+    assert.equal(basisReason.code, "evidence_basis_not_accepted")
+    assert.equal(basisReason.field, "evidence_basis")
+    assert.equal(basisReason.message, "receipt not reused: evidence_basis_not_accepted")
+    assert.equal(validatePacket(basisResult.packet).ok, true)
+  } finally {
+    rmSync(fixture.temp, { recursive: true, force: true })
+  }
+})
+
+test("a receipt that fails compatibility for any predicate is excluded whole and all predicates re-execute", () => {
+  const fixture = makeRepo()
+  try {
+    const countFile = join(fixture.repo, "ignored/counter")
+    const checks = [
+      nodeCheck("a", "require('node:fs').appendFileSync('ignored/counter', 'a')", {
+        effect_class: "writes_ignored",
+      }),
+      nodeCheck("b", "require('node:fs').appendFileSync('ignored/counter', 'b')", {
+        effect_class: "writes_ignored",
+      }),
+    ]
+    const first = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-partial",
+    })
+    assert.equal(first.collection.status, "complete")
+    assert.equal(readFileSync(countFile, "utf8"), "ab")
+    const receiptA = receiptFor(first, "a")
+    const receiptB = receiptFor(first, "b")
+    const combined = {
+      ...receiptA,
+      id: "receipt-check-combined",
+      results: [...receiptA.results, ...receiptB.results],
+      inputs: [
+        ...receiptA.inputs,
+        ...receiptB.inputs.filter((input) => input.ref !== "tool:b"),
+      ],
+    }
+    const second = collectReviewPacket({
+      repoRoot: fixture.repo,
+      base: fixture.base,
+      head: fixture.head,
+      specPath: fixture.specPath,
+      checks,
+      existingReceipts: [combined],
+      trustedProducers: [PRODUCER],
+      createdAt: CREATED,
+      id: "review-partial",
+    })
+    assert.equal(second.collection.status, "complete")
+    assert.equal(readFileSync(countFile, "utf8"), "abab")
+    assert.deepEqual(second.collection.executed_ids, ["a", "b"])
+    assert.equal(second.collection.facts.length, 2)
+    assert.equal(
+      second.packet.evidence.some((entry) => entry.id === combined.id),
+      false,
+    )
+    assert.equal(
+      second.collection.reasons.some((reason) => reason.code === "reused_receipt"),
+      false,
+    )
+    const partialReason = second.collection.reasons.find(
+      (reason) => reason.code === "missing_input" && reason.predicate === "b",
+    )
+    assert.ok(partialReason)
+    assert.equal(partialReason.receipt, combined.id)
+    assert.equal(partialReason.field, "tool:b")
+    assert.equal(validatePacket(second.packet).ok, true)
   } finally {
     rmSync(fixture.temp, { recursive: true, force: true })
   }

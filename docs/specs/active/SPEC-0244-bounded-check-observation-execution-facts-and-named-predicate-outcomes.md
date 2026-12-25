@@ -1,7 +1,7 @@
 ---
 id: SPEC-0244
 title: Bounded check observation/execution facts and named predicate outcomes for #135 S2
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.34.0
@@ -689,4 +689,43 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented 2026-12-25 in worktree
+`pdlc/SPEC-0244-bounded-check-observation-execution-facts-and-named-predicate-outcomes`
+on the scope-amended spec (`sha256:08dc9885…`). Added the pure strict-TS
+bounded check facts helper (`src/capabilities/check/facts.ts`) and its
+model-free suite (`src/capabilities/check/facts.test.ts`), extended the
+existing bounded effect owner (`src/adapters/evidence/git-observation.ts`)
+with explicit descriptor environment allowlist/runtime approval/isolation
+policy, observed environment/tool/declared-input identity, known per-check
+exit-code oracles, immutable in-memory execution facts with exact-bytes
+artifact references, fail-closed compatibility-based receipt reuse and
+observed/unknown closure identity, extended `scripts/lib/review-collector.test.mjs`
+with temp-Git coverage, updated `docs/analysis/evidence/collector-boundary.md`,
+and applied only the authorized hash-pin fixed point plus the approval-refusal
+expectation in `scripts/lib/review-integration.test.mjs` (decision `incomplete`
+with `observation_incomplete` and `observation_incomplete_reason` carrying
+`observation_code: "approval_required_not_granted"`). The four frozen-hash
+suites update only their mutual `review-collector.test.mjs` /
+`assurance-domain-typed.test.mjs` / `review-schema-parity.test.mjs` (and
+`assurance-domain-typed.test.mjs`'s `review-integration.test.mjs`) pins; no
+other assertion, schema, contract, store, wrapper, catalog, policy, prompt,
+fixture, dependency or lockfile changed.
+
+All declared gates passed in the worktree:
+
+- `node --test src/capabilities/check/facts.test.ts` — pass (14/14).
+- `node --test scripts/lib/review-collector.test.mjs` — pass (34/34).
+- `node --test scripts/lib/evidence-adapter-domains.test.mjs` — pass (9/9).
+- `node --test scripts/lib/evidence-assurance-comparison.test.mjs` — pass (1/1).
+- `npm run --silent typecheck` — pass (no output).
+- `npm run --silent boundaries` — pass (`no dependency violations found (197 modules, 615 dependencies cruised)`).
+- `npm run --silent lint:code` — pass (`85 findings across 74 files match 85 explicit baseline entries; 0 new, 0 stale`).
+- `node scripts/check-catalog.mjs` — pass (`20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings`).
+- `node scripts/check-docs-assurance.mjs` — pass (`7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`).
+- `node scripts/check-evidence.mjs` — pass (`6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b`).
+- `node scripts/spec-contract.mjs --spec docs/specs/active/SPEC-0244-bounded-check-observation-execution-facts-and-named-predicate-outcomes.md` — pass (`SpecReadiness SPEC-0244: READY`, no findings).
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0244-bounded-check-observation-execution-facts-and-named-predicate-outcomes.md --base main` — pass (pre-commit working-tree diff warnings only, cleared after commit).
+- `npm run --silent selftest` — pass (exit 0; 1759 passing check marks, 0 failures; sensor parity 2/2).
+
+No model, network, paid draw or live check execution ran; no behavioural
+evals were invoked.

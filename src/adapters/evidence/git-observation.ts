@@ -14,7 +14,29 @@
 
 import { spawnSync, type SpawnSyncOptionsWithStringEncoding } from "node:child_process"
 import { createHash } from "node:crypto"
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { basename, delimiter, isAbsolute, join, relative, resolve, sep } from "node:path"
+import {
+  DEFAULT_ORACLE,
+  ISOLATED_WORKSPACE_AVAILABILITY,
+  ISOLATION_POLICIES,
+  UNDECLARED_INPUT_IDENTITY,
+  createExecutionFact,
+  environmentIdentity,
+  evaluateExitOracle,
+  formatOracleAssertions,
+  inputIdentity,
+  normalizeOracle,
+  receiptCompatibility,
+  receiptIdentityInputs,
+  toolIdentity,
+  type EnvironmentIdentity,
+  type ExecutionFact,
+  type InputIdentity,
+  type OracleDeclaration,
+  type ReceiptIdentityInput,
+  type ToolIdentity,
+} from "../../capabilities/check/facts.ts"
+import { canonicalJsonDigestOf } from "../../capabilities/evidence/bundle.ts"
 import { EVIDENCE_BASES, type EvidenceBasis } from "../../capabilities/evidence/contract.ts"
 import { validateReceipt } from "../../capabilities/evidence/eligibility.ts"
 import { digestOf, validatePacket } from "../../capabilities/evidence/review-gate.ts"
@@ -61,6 +83,11 @@ const DESCRIPTOR_KEYS = [
   "approval",
   "accepted_bases",
   "effect_class",
+  "env_allowlist",
+  "oracle",
+  "isolation",
+  "dependency_paths",
+  "input_paths",
 ]
 const FRAME_VERSION = "review-collector:v2"
 
@@ -716,6 +743,11 @@ export type NormalizedCheckDescriptor = {
   effect_class: EffectClass
   approval?: boolean
   accepted_bases?: EvidenceBasis[]
+  env_allowlist?: string[]
+  oracle?: OracleDeclaration
+  isolation?: "none" | "required"
+  dependency_paths?: string[]
+  input_paths?: string[]
 }
 
 function isRecordValue(value: unknown): value is Record<string, unknown> {
@@ -745,6 +777,65 @@ function validateAcceptedBases(value: unknown, index: number): EvidenceBasis[] {
     if (isEvidenceBasis(item)) accepted.push(item)
   }
   return accepted
+}
+
+function validateEnvAllowlist(value: unknown, index: number): string[] {
+  if (!Array.isArray(value)) {
+    throw new Error(`checks[${index}].env_allowlist must be an array of variable names`)
+  }
+  const names = new Set<string>()
+  for (const item of value) {
+    if (typeof item !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(item)) {
+      throw new Error(
+        `checks[${index}].env_allowlist must contain valid environment variable names`,
+      )
+    }
+    if (names.has(item)) {
+      throw new Error(`checks[${index}].env_allowlist contains duplicate name ${item}`)
+    }
+    names.add(item)
+  }
+  return sortPaths(names)
+}
+
+function validateIsolation(value: unknown, index: number): "none" | "required" {
+  if (value !== "none" && value !== "required") {
+    throw new Error(
+      `checks[${index}].isolation must be one of ${ISOLATION_POLICIES.join(", ")}`,
+    )
+  }
+  return value
+}
+
+function validateDeclaredPaths(
+  value: unknown,
+  field: "dependency_paths" | "input_paths",
+  index: number,
+): string[] {
+  if (!Array.isArray(value)) {
+    throw new Error(`checks[${index}].${field} must be an array of repository-relative paths`)
+  }
+  const paths = new Set<string>()
+  for (const item of value) {
+    if (typeof item !== "string" || item.length === 0) {
+      throw new Error(`checks[${index}].${field} paths must be non-empty strings`)
+    }
+    if (item.includes("\0")) {
+      throw new Error(`checks[${index}].${field} path contains NUL`)
+    }
+    if (isAbsolute(item)) {
+      throw new Error(`checks[${index}].${field} path must be relative: ${item}`)
+    }
+    const normalized = relative(".", item).split(sep).join("/") || "."
+    if (normalized === "." || normalized === ".." || normalized.startsWith("../")) {
+      throw new Error(`checks[${index}].${field} path escapes repository: ${item}`)
+    }
+    if (paths.has(normalized)) {
+      throw new Error(`checks[${index}].${field} has duplicate path ${normalized}`)
+    }
+    paths.add(normalized)
+  }
+  return sortPaths(paths)
 }
 
 function normalizeDescriptors(input: unknown): {
@@ -834,6 +925,24 @@ function normalizeDescriptors(input: unknown): {
       }
       effectClass = descriptor.effect_class
     }
+    const envAllowlist =
+      descriptor.env_allowlist === undefined
+        ? undefined
+        : validateEnvAllowlist(descriptor.env_allowlist, index)
+    const oracle =
+      descriptor.oracle === undefined ? undefined : normalizeOracle(descriptor.oracle)
+    const isolation =
+      descriptor.isolation === undefined
+        ? undefined
+        : validateIsolation(descriptor.isolation, index)
+    const dependencyPaths =
+      descriptor.dependency_paths === undefined
+        ? undefined
+        : validateDeclaredPaths(descriptor.dependency_paths, "dependency_paths", index)
+    const inputPaths =
+      descriptor.input_paths === undefined
+        ? undefined
+        : validateDeclaredPaths(descriptor.input_paths, "input_paths", index)
     const normalized: NormalizedCheckDescriptor = {
       id: rawId,
       command: rawCommand,
@@ -845,6 +954,11 @@ function normalizeDescriptors(input: unknown): {
       effect_class: effectClass,
       ...(approval !== undefined ? { approval } : {}),
       ...(acceptedBases !== undefined ? { accepted_bases: acceptedBases } : {}),
+      ...(envAllowlist !== undefined ? { env_allowlist: envAllowlist } : {}),
+      ...(oracle !== undefined ? { oracle } : {}),
+      ...(isolation !== undefined ? { isolation } : {}),
+      ...(dependencyPaths !== undefined ? { dependency_paths: dependencyPaths } : {}),
+      ...(inputPaths !== undefined ? { input_paths: inputPaths } : {}),
     }
     descriptors.push(normalized)
   }
@@ -860,6 +974,28 @@ export function reviewPolicyDigest(specDigest: unknown, checks: unknown): string
   return digestOf({ spec_digest: specDigest, checks: normalized })
 }
 
+function commandInputDigest(descriptor: NormalizedCheckDescriptor): string {
+  return digestOf({
+    command: descriptor.command,
+    args: descriptor.args,
+    cwd: descriptor.cwd,
+    timeout_ms: descriptor.timeoutMs,
+    max_output_bytes: descriptor.maxOutputBytes,
+    effect_class: descriptor.effect_class,
+  })
+}
+
+function effectClassInputDigest(descriptor: NormalizedCheckDescriptor): string {
+  return digestOf({ effect_class: descriptor.effect_class })
+}
+
+function baseReceiptInputs(descriptor: NormalizedCheckDescriptor): ReceiptIdentityInput[] {
+  return [
+    { ref: `command:${descriptor.id}`, digest: commandInputDigest(descriptor) },
+    { ref: `effect_class:${descriptor.id}`, digest: effectClassInputDigest(descriptor) },
+  ]
+}
+
 function commandReceipt({
   descriptor,
   repoLabel,
@@ -871,6 +1007,11 @@ function commandReceipt({
   exit = null,
   stdout = "",
   stderr = "",
+  oracle,
+  environment,
+  tool,
+  dependency,
+  inputs,
 }: {
   descriptor: NormalizedCheckDescriptor
   repoLabel: string
@@ -882,9 +1023,22 @@ function commandReceipt({
   exit?: number | null
   stdout?: string
   stderr?: string
+  oracle: OracleDeclaration
+  environment: EnvironmentIdentity
+  tool: ToolIdentity
+  dependency: InputIdentity
+  inputs: InputIdentity
 }): Record<string, unknown> {
   const stdoutDigest = sha256Bytes(Buffer.from(stdout, "utf8"))
   const stderrDigest = sha256Bytes(Buffer.from(stderr, "utf8"))
+  const identityInputs = receiptIdentityInputs({
+    check_id: descriptor.id,
+    oracle,
+    environment,
+    tool,
+    dependency,
+    inputs,
+  })
   return {
     schema_version: "1.0.0",
     id: `receipt-check-${descriptor.id}`,
@@ -894,22 +1048,16 @@ function commandReceipt({
     inputs: [
       {
         ref: `command:${descriptor.id}`,
-        digest: digestOf({
-          command: descriptor.command,
-          args: descriptor.args,
-          cwd: descriptor.cwd,
-          timeout_ms: descriptor.timeoutMs,
-          max_output_bytes: descriptor.maxOutputBytes,
-          effect_class: descriptor.effect_class,
-        }),
+        digest: commandInputDigest(descriptor),
       },
       {
         ref: `effect_class:${descriptor.id}`,
-        digest: digestOf({ effect_class: descriptor.effect_class }),
+        digest: effectClassInputDigest(descriptor),
       },
       { ref: `stdout:${descriptor.id}`, digest: stdoutDigest },
       { ref: `stderr:${descriptor.id}`, digest: stderrDigest },
       { ref: `result:${descriptor.id}`, digest: digestOf({ outcome, message, exit }) },
+      ...identityInputs.map((entry) => ({ ref: entry.ref, digest: entry.digest })),
     ],
     policy_digest: policyDigest,
     execution_identity: {
@@ -917,11 +1065,11 @@ function commandReceipt({
       harness: `review-collector@${COLLECTOR_VERSION}`,
       prompt_context: "not_applicable",
       fixtures_skills: reviewedSubject,
-      isolation: "unknown",
-      environment: "unknown",
+      isolation: "none",
+      environment: environment.digest,
     },
     grading_identity: {
-      oracle_assertions: "exit==0",
+      oracle_assertions: formatOracleAssertions(oracle),
       rubric: `check:${descriptor.id}`,
       judge: "not_applicable",
       scoring_policy: "exit-status",
@@ -946,12 +1094,18 @@ export type DescriptorOutcome = {
 export function runBoundedCheckProcess(
   command: string,
   args: readonly string[],
-  options: { cwd: string; timeoutMs: number; maxOutputBytes: number },
+  options: {
+    cwd: string
+    timeoutMs: number
+    maxOutputBytes: number
+    env?: NodeJS.ProcessEnv
+  },
 ): DescriptorOutcome {
   const raw = runRawProcess(command, args, {
     cwd: options.cwd,
     timeoutMs: options.timeoutMs,
     maxOutputBytes: options.maxOutputBytes,
+    ...(options.env !== undefined ? { env: options.env } : {}),
   })
   if (raw.hasError) {
     const code = raw.errorCode
@@ -996,18 +1150,209 @@ export function runBoundedCheckProcess(
   }
 }
 
-function runDescriptor(repoRoot: string, descriptor: NormalizedCheckDescriptor): DescriptorOutcome {
-  const rootReal = realRoot(repoRoot)
-  const contained = resolveContainedRealPath(
-    rootReal,
-    descriptor.cwd,
-    `check ${descriptor.id} cwd`,
-  )
-  return runBoundedCheckProcess(descriptor.command, descriptor.args, {
-    cwd: contained.real,
+type DescriptorContext = {
+  readonly descriptor: NormalizedCheckDescriptor
+  readonly oracle: OracleDeclaration
+  readonly environment: EnvironmentIdentity
+  readonly childEnv?: NodeJS.ProcessEnv
+  readonly environmentMode: "inherit" | "allowlist"
+  readonly tool: ToolIdentity
+  readonly dependency: InputIdentity
+  readonly inputs: InputIdentity
+  readonly cwdReal: string
+  readonly inputFailed: boolean
+}
+
+type DeclaredInputFailure = {
+  readonly kind: "dependency" | "input"
+  readonly path: string
+  readonly code:
+    | "descriptor_input_missing"
+    | "descriptor_input_unreadable"
+    | "descriptor_input_unverified"
+  readonly message: string
+}
+
+function runDescriptor(
+  descriptor: NormalizedCheckDescriptor,
+  context: DescriptorContext,
+): DescriptorOutcome {
+  const rawOutcome = runBoundedCheckProcess(descriptor.command, descriptor.args, {
+    cwd: context.cwdReal,
     timeoutMs: descriptor.timeoutMs,
     maxOutputBytes: descriptor.maxOutputBytes,
+    ...(context.childEnv !== undefined ? { env: context.childEnv } : {}),
   })
+  const evaluated = evaluateExitOracle(
+    {
+      outcome: rawOutcome.outcome,
+      message: rawOutcome.message,
+      exit: rawOutcome.exit,
+    },
+    context.oracle,
+  )
+  const outcome: DescriptorOutcome["outcome"] =
+    evaluated.outcome === "pass" || evaluated.outcome === "fail"
+      ? evaluated.outcome
+      : "error"
+  return {
+    outcome,
+    message: evaluated.message,
+    stdout: rawOutcome.stdout,
+    stderr: rawOutcome.stderr,
+    exit: evaluated.exit,
+  }
+}
+
+function descriptorEnvironment(descriptor: NormalizedCheckDescriptor): {
+  mode: "inherit" | "allowlist"
+  identity: EnvironmentIdentity
+  childEnv?: NodeJS.ProcessEnv
+} {
+  if (descriptor.env_allowlist !== undefined) {
+    const childEnv: NodeJS.ProcessEnv = {}
+    const entries: Array<[string, string]> = []
+    for (const name of descriptor.env_allowlist) {
+      const value = process.env[name]
+      if (typeof value === "string") {
+        childEnv[name] = value
+        entries.push([name, value])
+      }
+    }
+    return {
+      mode: "allowlist",
+      identity: environmentIdentity("allowlist", entries),
+      childEnv,
+    }
+  }
+  const entries: Array<[string, string]> = []
+  for (const [name, value] of Object.entries(process.env)) {
+    if (typeof value === "string") entries.push([name, value])
+  }
+  return {
+    mode: "inherit",
+    identity: environmentIdentity("inherit", entries),
+  }
+}
+
+function regularFileRealPath(candidate: string): string | null {
+  let real: string
+  try {
+    real = realpathPath(candidate)
+  } catch {
+    return null
+  }
+  try {
+    return lstatPath(real).isFile() ? real : null
+  } catch {
+    return null
+  }
+}
+
+function resolveToolPath(
+  command: string,
+  cwdReal: string,
+  mode: "inherit" | "allowlist",
+  childEnv: NodeJS.ProcessEnv | undefined,
+): string | null {
+  if (command.includes("/") || isAbsolute(command)) {
+    const candidate = isAbsolute(command) ? command : resolve(cwdReal, command)
+    return regularFileRealPath(candidate)
+  }
+  const pathValue = mode === "allowlist" ? childEnv?.PATH : process.env.PATH
+  if (typeof pathValue !== "string" || pathValue.length === 0) return null
+  for (const dir of pathValue.split(delimiter)) {
+    if (!dir) continue
+    const resolved = regularFileRealPath(join(dir, command))
+    if (resolved !== null) return resolved
+  }
+  return null
+}
+
+function observeDeclaredPathList(
+  root: string,
+  descriptor: NormalizedCheckDescriptor,
+  field: "dependency_paths" | "input_paths",
+  kind: "dependency" | "input",
+): { identity: InputIdentity; failures: DeclaredInputFailure[] } {
+  const rawPaths = descriptor[field]
+  if (rawPaths === undefined) {
+    return { identity: UNDECLARED_INPUT_IDENTITY, failures: [] }
+  }
+  const entries: Array<{ path: string; digest: string; bytes: number }> = []
+  const failures: DeclaredInputFailure[] = []
+  for (const rel of rawPaths) {
+    let abs: string
+    try {
+      const contained = resolveContainedRealPath(
+        root,
+        rel,
+        `check ${descriptor.id} ${kind} input`,
+      )
+      abs = contained.abs
+    } catch (error) {
+      const detail = errorMessageText(error) ?? String(error)
+      if (detail.includes("escapes repository")) {
+        failures.push({
+          kind,
+          path: rel,
+          code: "descriptor_input_unverified",
+          message: `check ${descriptor.id} ${kind} input unverified: ${detail}`,
+        })
+      } else {
+        failures.push({
+          kind,
+          path: rel,
+          code: "descriptor_input_unreadable",
+          message: `check ${descriptor.id} ${kind} input unreadable: ${detail}`,
+        })
+      }
+      continue
+    }
+    const observed = observePathEntry(abs)
+    if (observed.kind === "file") {
+      entries.push({ path: rel, digest: observed.digest, bytes: observed.contentBytes })
+    } else if (observed.kind === "missing") {
+      failures.push({
+        kind,
+        path: rel,
+        code: "descriptor_input_missing",
+        message: `check ${descriptor.id} ${kind} input missing: ${rel}`,
+      })
+    } else if (observed.kind === "unreadable") {
+      failures.push({
+        kind,
+        path: rel,
+        code: "descriptor_input_unreadable",
+        message: `check ${descriptor.id} ${kind} input unreadable: ${rel} (${observed.code})`,
+      })
+    } else if (observed.kind === "symlink") {
+      failures.push({
+        kind,
+        path: rel,
+        code: "descriptor_input_unverified",
+        message: `check ${descriptor.id} ${kind} input unverified: symlink target not followed (${rel})`,
+      })
+    } else if (observed.kind === "directory") {
+      failures.push({
+        kind,
+        path: rel,
+        code: "descriptor_input_unverified",
+        message: `check ${descriptor.id} ${kind} input unverified: directory is not a regular file (${rel})`,
+      })
+    } else {
+      failures.push({
+        kind,
+        path: rel,
+        code: "descriptor_input_unverified",
+        message: `check ${descriptor.id} ${kind} input unverified: not a regular file (${rel})`,
+      })
+    }
+  }
+  if (failures.length > 0) {
+    return { identity: UNDECLARED_INPUT_IDENTITY, failures }
+  }
+  return { identity: inputIdentity(entries), failures: [] }
 }
 
 function combineIgnoredProblems(before: ProblemBuckets, after: ProblemBuckets): ProblemBuckets {
@@ -1034,6 +1379,7 @@ export type CollectReviewPacketOptions = {
   trustedProducers?: unknown
   createdAt?: unknown
   id?: unknown
+  approved?: boolean
 }
 
 export type CollectReviewPacketResult = {
@@ -1050,9 +1396,12 @@ export type CollectReviewPacketResult = {
       environment_identity: string
       dependency_identity: string
       ignored_relevant_closure: string
+      tool_identity: string
+      isolated_workspace: string
       sandbox: string
     }
     executed_ids: string[]
+    facts: readonly ExecutionFact[]
   }
   trusted_producers: unknown[]
 }
@@ -1083,7 +1432,9 @@ export function collectReviewPacket(
     trustedProducers = [],
     createdAt,
     id = null,
+    approved = false,
   } = options
+  if (typeof approved !== "boolean") throw new Error("approved must be boolean")
   if (!repoRoot) throw new Error("repoRoot is required")
   if (!base || !head) throw new Error("base and head are required")
   if (!specPath) throw new Error("specPath is required")
@@ -1116,20 +1467,6 @@ export function collectReviewPacket(
     return entry
   }
   let status: "complete" | "incomplete" = "complete"
-
-  record({
-    code: "ignored_input_closure_unknown",
-    message:
-      "ignored/generated config inputs are excluded from the subject digest; relevance is unknown and writes during checks are disclosed or incomplete per declared effect class",
-  })
-  record({
-    code: "environment_identity_unknown",
-    message: "environment identity is outside the v1 subject closure and is explicitly unknown (not a sandbox)",
-  })
-  record({
-    code: "dependency_identity_unknown",
-    message: "dependency identity (installed/generated dependencies) is outside the v1 subject closure and is explicitly unknown (not a sandbox)",
-  })
 
   for (const descriptor of normalizedChecks) {
     const defaulted = normalization.effectClassDefaulted.has(descriptor.id)
@@ -1211,7 +1548,77 @@ export function collectReviewPacket(
     initialScan.problems.unreadable.length > 0 || initialScan.problems.unverified.length > 0
   if (initialUnverifiable) status = "incomplete"
 
-  const validReceipts: Record<string, unknown>[] = []
+  const contexts = new Map<string, DescriptorContext>()
+  for (const descriptor of normalizedChecks) {
+    const env = descriptorEnvironment(descriptor)
+    if (env.mode === "inherit") {
+      record({
+        code: "environment_inherited",
+        predicate: descriptor.id,
+        mode: "inherit",
+        message:
+          "environment inherited from collector process (no env_allowlist declared; not a sandbox)",
+      })
+    }
+    const contained = resolveContainedRealPath(
+      root,
+      descriptor.cwd,
+      `check ${descriptor.id} cwd`,
+    )
+    const toolPath = resolveToolPath(
+      descriptor.command,
+      contained.real,
+      env.mode,
+      env.childEnv,
+    )
+    const tool = toolIdentity(descriptor.command, toolPath)
+    const dependencyObserved = observeDeclaredPathList(
+      root,
+      descriptor,
+      "dependency_paths",
+      "dependency",
+    )
+    const inputsObserved = observeDeclaredPathList(
+      root,
+      descriptor,
+      "input_paths",
+      "input",
+    )
+    const failures = [...dependencyObserved.failures, ...inputsObserved.failures].sort(
+      (left, right) =>
+        compareCodeUnits(left.kind, right.kind) || compareCodeUnits(left.path, right.path),
+    )
+    for (const failure of failures) {
+      reasons.push({
+        code: failure.code,
+        predicate: descriptor.id,
+        kind: failure.kind,
+        path: failure.path,
+        message: failure.message,
+      })
+    }
+    if (failures.length > 0) status = "incomplete"
+    const oracle = descriptor.oracle !== undefined ? descriptor.oracle : DEFAULT_ORACLE
+    contexts.set(descriptor.id, {
+      descriptor,
+      oracle,
+      environment: env.identity,
+      ...(env.childEnv !== undefined ? { childEnv: env.childEnv } : {}),
+      environmentMode: env.mode,
+      tool,
+      dependency: dependencyObserved.identity,
+      inputs: inputsObserved.identity,
+      cwdReal: contained.real,
+      inputFailed: failures.length > 0,
+    })
+  }
+
+  type CandidateReceipt = {
+    readonly receipt: Record<string, unknown>
+    readonly id: string
+    readonly predicates: string[]
+  }
+  const candidates: CandidateReceipt[] = []
   const existingList = Array.isArray(existingReceipts) ? existingReceipts : []
   for (const receipt of existingList) {
     const check = validateReceipt(receipt, {
@@ -1239,48 +1646,117 @@ export function collectReviewPacket(
       continue
     }
     if (!isRecordValue(receipt)) continue
-    const matching = receiptResultsOf(receipt).filter((result) =>
-      normalizedChecks.some((descriptor) => descriptor.id === result.id),
-    )
-    if (matching.length === 0) {
+    const matchingIds = [
+      ...new Set(
+        receiptResultsOf(receipt)
+          .map((result) => result.id)
+          .filter(
+            (value): value is string =>
+              typeof value === "string" &&
+              normalizedChecks.some((descriptor) => descriptor.id === value),
+          ),
+      ),
+    ].sort(compareCodeUnits)
+    if (matchingIds.length === 0) {
       reasons.push({ code: "unused_receipt", receipt: receipt.id, message: "fresh receipt has no declared check predicate" })
       continue
     }
-    validReceipts.push(receipt)
-    reasons.push({
-      code: "reused_receipt",
-      receipt: receipt.id,
-      predicates: matching
-        .map((result) => result.id)
-        .filter((value): value is string => typeof value === "string")
-        .sort(compareCodeUnits),
-      basis: receipt.evidence_basis,
+    candidates.push({
+      receipt,
+      id: typeof receipt.id === "string" ? receipt.id : "",
+      predicates: matchingIds,
     })
   }
 
-  const reusedByCheck = new Map<string, Record<string, unknown>>()
-  const ambiguous = new Set<string>()
-  for (const receipt of validReceipts) {
-    for (const result of receiptResultsOf(receipt)) {
-      const resultId = result.id
-      if (typeof resultId !== "string") continue
-      if (!normalizedChecks.some((descriptor) => descriptor.id === resultId)) continue
-      if (reusedByCheck.has(resultId)) {
-        ambiguous.add(resultId)
-        reusedByCheck.delete(resultId)
-      } else if (!ambiguous.has(resultId)) {
-        reusedByCheck.set(resultId, receipt)
+  const usableReceipts: CandidateReceipt[] = []
+  for (const candidate of candidates) {
+    let compatible = true
+    const evaluated: string[] = []
+    for (const predicateId of candidate.predicates) {
+      const descriptor = normalizedChecks.find((item) => item.id === predicateId)
+      if (descriptor === undefined) continue
+      const context = contexts.get(predicateId)
+      if (context === undefined || context.inputFailed) {
+        compatible = false
+        continue
       }
+      const compatibility = receiptCompatibility({
+        receipt: candidate.receipt,
+        descriptor: {
+          id: descriptor.id,
+          ...(descriptor.accepted_bases !== undefined
+            ? { accepted_bases: descriptor.accepted_bases }
+            : {}),
+        },
+        expected: {
+          oracle: context.oracle,
+          environment: context.environment,
+          tool: context.tool,
+          dependency: context.dependency,
+          inputs: context.inputs,
+          base_inputs: baseReceiptInputs(descriptor),
+        },
+      })
+      if (!compatibility.compatible) {
+        compatible = false
+        for (const reason of compatibility.reasons) {
+          reasons.push({
+            code: reason.code,
+            predicate: descriptor.id,
+            receipt: candidate.id,
+            field: reason.field ?? null,
+            message: `receipt not reused: ${reason.code}`,
+          })
+        }
+        continue
+      }
+      evaluated.push(descriptor.id)
     }
-  }
-  for (const predicate of [...ambiguous].sort(compareCodeUnits)) {
-    reasons.push({ code: "ambiguous_existing_receipt", predicate, message: "multiple fresh receipts provide this predicate" })
+    if (!compatible) continue
+    usableReceipts.push({
+      receipt: candidate.receipt,
+      id: candidate.id,
+      predicates: evaluated,
+    })
   }
 
-  const evidence: Array<Record<string, unknown>> = [
-    ...validReceipts.filter((receipt) => [...reusedByCheck.values()].includes(receipt)),
-  ]
+  const providersByPredicate = new Map<string, CandidateReceipt[]>()
+  for (const usable of usableReceipts) {
+    for (const predicateId of usable.predicates) {
+      const providers = providersByPredicate.get(predicateId)
+      if (providers === undefined) providersByPredicate.set(predicateId, [usable])
+      else providers.push(usable)
+    }
+  }
+  const ambiguousPredicates = new Set<string>()
+  for (const [predicateId, providers] of providersByPredicate) {
+    if (providers.length > 1) ambiguousPredicates.add(predicateId)
+  }
+  for (const predicateId of [...ambiguousPredicates].sort(compareCodeUnits)) {
+    reasons.push({
+      code: "ambiguous_existing_receipt",
+      predicate: predicateId,
+      message: "multiple fresh receipts provide this predicate",
+    })
+  }
+  const reusedByCheck = new Map<string, Record<string, unknown>>()
+  const evidence: Array<Record<string, unknown>> = []
+  for (const usable of usableReceipts) {
+    if (usable.predicates.some((predicateId) => ambiguousPredicates.has(predicateId))) continue
+    evidence.push(usable.receipt)
+    for (const predicateId of usable.predicates) {
+      reusedByCheck.set(predicateId, usable.receipt)
+    }
+    reasons.push({
+      code: "reused_receipt",
+      receipt: usable.id,
+      predicates: [...usable.predicates].sort(compareCodeUnits),
+      basis: usable.receipt.evidence_basis,
+    })
+  }
+
   const executedIds = new Set<string>()
+  const facts: ExecutionFact[] = []
   if (initialUnverifiable) {
     if (normalizedChecks.length > 0) {
       reasons.push({
@@ -1291,7 +1767,32 @@ export function collectReviewPacket(
     }
   } else {
     for (const descriptor of normalizedChecks) {
+      const context = contexts.get(descriptor.id)
+      if (context === undefined) continue
       if (reusedByCheck.has(descriptor.id)) continue
+      if (context.inputFailed) continue
+      let refused = false
+      if (descriptor.approval === true && approved !== true) {
+        reasons.push({
+          code: "approval_required_not_granted",
+          predicate: descriptor.id,
+          message: "descriptor requires runtime approval and approved:true was not provided; not executed",
+        })
+        refused = true
+      }
+      if (descriptor.isolation === "required") {
+        reasons.push({
+          code: "isolation_unavailable",
+          predicate: descriptor.id,
+          message:
+            "descriptor requires an isolated workspace, which is unavailable; not executed unsandboxed",
+        })
+        refused = true
+      }
+      if (refused) {
+        status = "incomplete"
+        continue
+      }
       let ignoredBefore: IgnoredScan
       try {
         ignoredBefore = scanIgnored(root)
@@ -1314,12 +1815,24 @@ export function collectReviewPacket(
             exit: null,
             stdout: "",
             stderr: "",
+            oracle: context.oracle,
+            environment: context.environment,
+            tool: context.tool,
+            dependency: context.dependency,
+            inputs: context.inputs,
           }),
         )
         status = "incomplete"
         break
       }
-      const result = runDescriptor(root, descriptor)
+      if (context.tool.resolved_path === null) {
+        record({
+          code: "tool_identity_unknown",
+          predicate: descriptor.id,
+          message: `tool identity for ${descriptor.command} could not be resolved to an existing regular file; unknown is never inferred equivalent (not a sandbox)`,
+        })
+      }
+      const result = runDescriptor(descriptor, context)
       executedIds.add(descriptor.id)
       let afterScan: WorkingTreeScan
       let afterFiles: string[]
@@ -1345,6 +1858,26 @@ export function collectReviewPacket(
             outcome: "error",
             message: "subject_verification_failed",
             exit: null,
+            stdout: "",
+            stderr: "",
+            oracle: context.oracle,
+            environment: context.environment,
+            tool: context.tool,
+            dependency: context.dependency,
+            inputs: context.inputs,
+          }),
+        )
+        facts.push(
+          createExecutionFact({
+            check_id: descriptor.id,
+            outcome: "error",
+            message: "subject_verification_failed",
+            exit_status: null,
+            oracle: context.oracle,
+            environment: context.environment,
+            tool: context.tool,
+            dependency: context.dependency,
+            inputs: context.inputs,
             stdout: "",
             stderr: "",
           }),
@@ -1458,6 +1991,26 @@ export function collectReviewPacket(
             exit: null,
             stdout: "",
             stderr: "",
+            oracle: context.oracle,
+            environment: context.environment,
+            tool: context.tool,
+            dependency: context.dependency,
+            inputs: context.inputs,
+          }),
+        )
+        facts.push(
+          createExecutionFact({
+            check_id: descriptor.id,
+            outcome: "error",
+            message: "subject_changed_during_check",
+            exit_status: null,
+            oracle: context.oracle,
+            environment: context.environment,
+            tool: context.tool,
+            dependency: context.dependency,
+            inputs: context.inputs,
+            stdout: "",
+            stderr: "",
           }),
         )
         status = "incomplete"
@@ -1475,10 +2028,116 @@ export function collectReviewPacket(
           exit,
           stdout,
           stderr,
+          oracle: context.oracle,
+          environment: context.environment,
+          tool: context.tool,
+          dependency: context.dependency,
+          inputs: context.inputs,
+        }),
+      )
+      facts.push(
+        createExecutionFact({
+          check_id: descriptor.id,
+          outcome,
+          message,
+          exit_status: exit,
+          oracle: context.oracle,
+          environment: context.environment,
+          tool: context.tool,
+          dependency: context.dependency,
+          inputs: context.inputs,
+          stdout,
+          stderr,
         }),
       )
     }
   }
+
+  const sortedFacts = [...facts].sort((left, right) =>
+    compareCodeUnits(left.check_id, right.check_id),
+  )
+  let closureEnvironment = "unknown"
+  let closureTool = "unknown"
+  let closureDependency = "unknown"
+  let closureInputs = "unknown"
+  if (sortedFacts.length > 0) {
+    closureEnvironment = `observed:${canonicalJsonDigestOf({
+      domain: "check-closure-environment",
+      entries: sortedFacts.map((fact) => ({
+        check_id: fact.check_id,
+        digest: fact.environment.digest,
+      })),
+    })}`
+    if (sortedFacts.every((fact) => fact.tool.resolved_path !== null)) {
+      closureTool = `observed:${canonicalJsonDigestOf({
+        domain: "check-closure-tool",
+        entries: sortedFacts.map((fact) => ({
+          check_id: fact.check_id,
+          digest: fact.tool.digest,
+        })),
+      })}`
+    }
+    if (sortedFacts.every((fact) => fact.dependency.declared === true)) {
+      closureDependency = `observed:${canonicalJsonDigestOf({
+        domain: "check-closure-dependency",
+        entries: sortedFacts.map((fact) => ({
+          check_id: fact.check_id,
+          digest: fact.dependency.digest ?? "",
+        })),
+      })}`
+    }
+    if (sortedFacts.every((fact) => fact.inputs.declared === true)) {
+      closureInputs = `observed:${canonicalJsonDigestOf({
+        domain: "check-closure-inputs",
+        entries: sortedFacts.map((fact) => ({
+          check_id: fact.check_id,
+          digest: fact.inputs.digest ?? "",
+        })),
+      })}`
+    }
+  }
+  record({
+    code:
+      closureEnvironment === "unknown"
+        ? "environment_identity_unknown"
+        : "environment_identity_observed",
+    environment_identity: closureEnvironment,
+    message:
+      closureEnvironment === "unknown"
+        ? "environment identity is unknown: no executed check facts observed (not a sandbox)"
+        : `environment identity observed from executed check facts (${closureEnvironment}); effective environment digests only, not a sandbox`,
+  })
+  record({
+    code:
+      closureTool === "unknown" ? "tool_identity_unknown" : "tool_identity_observed",
+    tool_identity: closureTool,
+    message:
+      closureTool === "unknown"
+        ? "tool identity is unknown: no executed facts or unresolved tool path (not a sandbox)"
+        : `tool identity observed from executed check facts (${closureTool}); resolved executable paths only, not a sandbox`,
+  })
+  record({
+    code:
+      closureDependency === "unknown"
+        ? "dependency_identity_unknown"
+        : "dependency_identity_observed",
+    dependency_identity: closureDependency,
+    message:
+      closureDependency === "unknown"
+        ? "dependency identity is unknown: no executed facts or undeclared dependency paths (not a sandbox)"
+        : `dependency identity observed from declared dependency paths of every executed check (${closureDependency}); bounded declared files only, not a sandbox`,
+  })
+  record({
+    code:
+      closureInputs === "unknown"
+        ? "ignored_input_closure_unknown"
+        : "relevant_input_closure_observed",
+    ignored_relevant_closure: closureInputs,
+    message:
+      closureInputs === "unknown"
+        ? "ignored/relevant input closure is unknown: no executed facts or undeclared input paths (not a sandbox)"
+        : `relevant input closure observed from declared input paths of every executed check (${closureInputs}); bounded declared files only, not a sandbox`,
+  })
 
   const uniqueEvidence = [
     ...new Map(evidence.map((receipt) => [receipt.id, receipt])).values(),
@@ -1524,12 +2183,15 @@ export function collectReviewPacket(
         symlinks: "link_path_and_target_string_only",
         gitlinks: "index_sha_nested_head_clean_or_unverified_when_dirty_uninitialized_or_unreadable",
         ignored_generated_config: "excluded_from_subject_snapshotted_around_checks",
-        environment_identity: "unknown",
-        dependency_identity: "unknown",
-        ignored_relevant_closure: "unknown",
+        environment_identity: closureEnvironment,
+        dependency_identity: closureDependency,
+        ignored_relevant_closure: closureInputs,
+        tool_identity: closureTool,
+        isolated_workspace: ISOLATED_WORKSPACE_AVAILABILITY,
         sandbox: "none",
       },
       executed_ids: sortPaths(executedIds),
+      facts: Object.freeze(sortedFacts),
     },
     trusted_producers: [...(Array.isArray(trustedProducers) ? trustedProducers : [])],
   }

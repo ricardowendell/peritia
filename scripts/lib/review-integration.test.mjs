@@ -373,7 +373,16 @@ test("enforced gate CLI exits 1 for deny/incomplete/requires_approval and 2 for 
     const approvalBundle = buildPacketBundle(fixture, approvalChecks)
     const approval = runGate(enforcedArgs(fixture, approvalBundle, approvalFile))
     assert.equal(approval.status, 1, `${approval.stdout}\n${approval.stderr}`)
-    assert.equal(JSON.parse(approval.stdout).decision, "requires_approval")
+    const approvalResult = JSON.parse(approval.stdout)
+    assert.equal(approvalResult.decision, "incomplete")
+    assert.ok(reasonCodes(approvalResult).includes("observation_incomplete"))
+    assert.ok(
+      approvalResult.reasons.some(
+        (reason) =>
+          reason.code === "observation_incomplete_reason" &&
+          reason.observation_code === "approval_required_not_granted",
+      ),
+    )
 
     const badNow = runGate(enforcedArgs(fixture, passBundle, checksFileFor(fixture, passing, "checks-pass2.json"), ["--now", "not-a-timestamp"]))
     assert.equal(badNow.status, 2)
