@@ -3,9 +3,10 @@ id: TASK-266
 title: >-
   harness: pin explicit model and bounded steps on worker/reviewer/spec-reviewer
   profiles
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-24T21:12:00Z'
+updated_date: '2026-12-25T03:52:00Z'
 labels:
   - v2
   - harness
@@ -32,5 +33,17 @@ V2.34.0 #138 (SPEC-0241): add explicit model: and bounded numeric steps: to the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Worker, reviewer and spec-reviewer profiles declare explicit model: and exact numeric steps: (worker 220 <= cap 220, reviewer/spec-reviewer 120 <= cap 120) with no placeholders; AGENTS.md carries a compact observed-precedence note backed by local evidence; scripts/lib/agent-profiles.test.mjs is a model-free guard asserting exact pins; docs/evals/agent-profiles.md records the pins, local field-support/precedence evidence, presence-check commands/results and the budget-gated #138 A/B disposition; existing gates stay green and only the seven declared files change.
+- [x] #1 Worker, reviewer and spec-reviewer profiles declare explicit model: and exact numeric steps: (worker 220 <= cap 220, reviewer/spec-reviewer 120 <= cap 120) with no placeholders; AGENTS.md carries a compact observed-precedence note backed by local evidence; scripts/lib/agent-profiles.test.mjs is a model-free guard asserting exact pins; docs/evals/agent-profiles.md records the pins, local field-support/precedence evidence, presence-check commands/results and the budget-gated #138 A/B disposition; existing gates stay green and only the seven declared files change.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-25T03:52:28.021Z
+
+---
+
+Closed: SPEC-0241 merged at ebcf8f3 (verified; independent review APPROVE with one low non-blocking process note on the disclosed read-only opencode --version probe). Delivered explicit model:/steps: pins on worker (opencode-go/deepseek-v4.1-flash, 220), reviewer and spec-reviewer (agentworks/deepseek-v4-1-flash, 120); AGENTS.md observed-precedence note; Node-builtin drift guard scripts/lib/agent-profiles.test.mjs; docs/evals/agent-profiles.md with local field-support/precedence evidence, presence checks and the budget-gated #138 A/B limitation. Gates: guard, validate-skills, boundaries, docs-assurance, catalog, evidence, full selftest, spec-check green.
+
+---
+<!-- COMMENTS:END -->

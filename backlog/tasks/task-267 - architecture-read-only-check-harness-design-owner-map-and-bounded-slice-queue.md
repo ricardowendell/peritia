@@ -3,9 +3,10 @@ id: TASK-267
 title: >-
   architecture: read-only check-harness design, owner map and bounded slice
   queue
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-24T21:14:00Z'
+updated_date: '2026-12-25T03:52:00Z'
 labels:
   - v2
   - harness
@@ -37,5 +38,17 @@ V2.34.0 #135 read-only design/owner map (SPEC-0242, deferred from #106): invento
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/analysis/architecture/check-harness-owner-map.md inventories required owners with verified paths/exports/tests/authority boundaries, maps #135 concepts to accepted glossary terms (Obligation confined to spec-contract, glossary unedited) and carries a verified gap register plus confirmed ordered bounded slice queue; docs/evals/check-harness-design.md records pinned inputs, read-only commands/results and limits; declared gates green; only the three declared files change.
+- [x] #1 docs/analysis/architecture/check-harness-owner-map.md inventories required owners with verified paths/exports/tests/authority boundaries, maps #135 concepts to accepted glossary terms (Obligation confined to spec-contract, glossary unedited) and carries a verified gap register plus confirmed ordered bounded slice queue; docs/evals/check-harness-design.md records pinned inputs, read-only commands/results and limits; declared gates green; only the three declared files change.
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-25T03:52:29.199Z
+
+---
+
+Closed: SPEC-0242 merged at 7d9d24c/fd6b5f3 (verified; independent review APPROVE, no findings). Delivered docs/analysis/architecture/check-harness-owner-map.md (pinned baseline, owner inventory with authority boundaries, glossary mapping with F-1..F-6 findings, gap register GAP-1..GAP-9 covering #135 clauses a-i, proposed S1-S4 bounded slice queue with no new CLI verb/contract version in first slice) and docs/evals/check-harness-design.md (pinned inputs, read-only commands/results/counts, limits). Docs/evidence only; glossary, code, horizon untouched. Gates: docs-assurance, catalog, evidence, spec-contract, spec-check, full selftest green. Slice queue awaits separate grooming/human authorization.
+
+---
+<!-- COMMENTS:END -->
