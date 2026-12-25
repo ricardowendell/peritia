@@ -803,3 +803,21 @@ Gates run in the worktree (all green):
   — exit 0.
 - `npm run --silent selftest` — exit 0 (141s), all suites green including
   `scripts/lib/release-archive.test.mjs` and `src/**/*.test.ts`.
+
+## Erratum — 2026-12-25: enforcement path clears informational `collection_reasons`
+
+The Contract above describes the enforcement path as calling
+`evaluateCatalogCheckGate({ ...harness, mode: "enforcement", observations,
+authority: ... })` with the raw `observations` value. As shipped, and as
+disclosed in Results above, `scripts/check-review-gate.mjs` clears
+informational `collection_reasons` on a complete fresh observation from the
+existing adapter before passing the observation to the gate; incomplete
+observations keep their reasons unchanged. This preserves the gate's strict
+fail-closed caller-observation pre-check (`incomplete_observations` for any
+non-empty `collection_reasons`) while keeping enforcement `allow` reachable
+with the existing adapter, which records informational disclosures (for example
+`effect_class_defaulted` and closure/environment notes) in `collection_reasons`
+even when `status` is `complete`. This erratum records the shipped behavior
+without changing it; aligning the gate with the existing enforced review
+boundary (trusting `status: "complete"` and treating collection reasons as
+disclosures) is queued for a future grooming gate in issue #139.
