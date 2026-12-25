@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "a9ae05e2-c5fe-4e3c-87b9-aad97170fbff",
+  "started_at": "2026-12-25T08:32:01.594Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "58164a305b0caf7c47554c3ccd29d7c65adbc01d",
+  "head_commit": "6b0f25b458ea9bf138af75e62b3f23d5df885815",
+  "task": "TASK-271",
+  "spec_sha": "77ee369ba90bc32d5c8e1882f004a3f82a1454e2d0d05b79f99a5ef3d092b7f5",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0246-check-harness-gate-evaluation-and-existing-surface-integration.json",
+      "sha256": "0b94136e34b7964cca0caf8d5eedb0b3850b4d0706180964a96dd63cc3892a7a"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0246-check-harness-gate-evaluation-and-existing-surface-integration.json",
+      "sha256": "f5a704ef8f155a36f3bbdcd5b46e21d580521d505254a9a478ccbfe14b304921"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "5d8204eacac7d8752c2c9eb264f3ed04ec24c5f7b4b32c2435a7417bfc820c7e"
+    }
+  ],
+  "attempts": 1,
+  "duration": 2020,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "6b0f25b458ea9bf138af75e62b3f23d5df885815"
+}
