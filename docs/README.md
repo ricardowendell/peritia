@@ -13,7 +13,7 @@ replacing them. The specs below describe edits to `skills/`, `scripts/`,
 
 Current state: the repository ships 18 skills and the delivered V2 slices
 through `V2.32.0` (closed 2026-12-22). `V2.34.0` is active on 2026-12-24 for
-**Delivery harness and deterministic check execution** (`SPEC-0240`/TASK-265 #136/#137, `SPEC-0241`/TASK-266 #138, `SPEC-0242`/TASK-267 #135 design, `SPEC-0243+`/TASK-268+ #135 bounded implementation; capabilities `pipeline`, `evidence`, `evals`); `#99`/`#69`/`#134`/`#122`/`#110`–`#112`/`#129`–`#132` stay parked outside it. `V2.33.0` is closed on 2026-12-24 (activated 2026-12-23) after
+**Delivery harness and deterministic check execution** (`SPEC-0240`/TASK-265 #136/#137, `SPEC-0241`/TASK-266 #138, `SPEC-0242`/TASK-267 #135 design, `SPEC-0243`–`SPEC-0246`/TASK-268–TASK-271 #135 S1–S4 bounded implementation; all seven specs delivered; capabilities `pipeline`, `evidence`, `evals`); `#99`/`#69`/`#134`/`#122`/`#110`–`#112`/`#129`–`#132` stay parked outside it. `V2.33.0` is closed on 2026-12-24 (activated 2026-12-23) after
 **Contract, schema and semantic alignment**, and both Phase 1 read-only slices
 are delivered: `SPEC-0226`/`TASK-252` (refreshed contract/schema/typing
 inventory, tiered unadopted matrix, nine-classification semantic delta/glossary
@@ -161,7 +161,7 @@ project-local activation apply/rollback, evidence integrity, first-run
 `init`/`doctor`, exploratory contracts, static capability/evidence
 transparency, discovery, dependency-boundary and architecture baselines, and
 CLI0–CLI4 operations including project-local profiles and activation
-plan/apply/rollback. The latest active horizon `V2.34.0` (delivery harness and deterministic check execution; #135–#138; SPEC-0240–SPEC-0242 and SPEC-0243+ pending grooming) is active on 2026-12-24; `V2.33.0` is closed on 2026-12-24 (`SPEC-0226`–`SPEC-0239` delivered); `V2.32.0` is closed; #106/#121 are closed, #135 is carried by V2.34.0 and live #105 remains unverified. The product
+plan/apply/rollback. The latest active horizon `V2.34.0` (delivery harness and deterministic check execution; #135–#138; all SPEC-0240–SPEC-0246 delivered) is active on 2026-12-24; `V2.33.0` is closed on 2026-12-24 (`SPEC-0226`–`SPEC-0239` delivered); `V2.32.0` is closed; #106/#121 are closed, #135/#136/#137 are closed, #138 awaits written acceptance of its budget-gated A/B limitation, horizon closure remains a human gate and live #105 remains unverified. The product
 vision, principles, service blueprint and focused guides are an explicit
 proposed baseline for maintainer review, not policy or a release claim. `docs/roadmap.md` is the working plan, `docs/milestones/` is the horizon
 catalog and `docs/decisions/` holds accepted decisions.
