@@ -31,6 +31,10 @@ files:
   - src/adapters/evidence/git-observation.ts
   - scripts/lib/review-collector.test.mjs
   - docs/analysis/evidence/collector-boundary.md
+  - scripts/lib/assurance-domain-typed.test.mjs
+  - scripts/lib/implementation-schema-parity.test.mjs
+  - scripts/lib/review-schema-parity.test.mjs
+  - scripts/lib/implementation-contract-typed.test.mjs
 tests:
   - node --test src/capabilities/check/facts.test.ts
   - node --test scripts/lib/review-collector.test.mjs
@@ -149,8 +153,15 @@ limits accurately.
   disclosure (observed host `tool.resolved_path` as only host-specific path,
   digests only for environment values, no artifact content or store/bundle
   write) and non-sandbox statements match the implemented behavior exactly.
-- The implementation MUST NOT change any other file; only the six declared
-  files may change. No new wrapper `scripts/lib/*.mjs` is added, so
+- The implementation MUST NOT change any other file; only the ten declared
+  files may change. Because `scripts/lib/review-collector.test.mjs` is pinned
+  by SHA-256 in four frozen-hash suites, in each of
+  `scripts/lib/assurance-domain-typed.test.mjs`,
+  `scripts/lib/implementation-schema-parity.test.mjs`,
+  `scripts/lib/review-schema-parity.test.mjs` and
+  `scripts/lib/implementation-contract-typed.test.mjs` ONLY the
+  `review-collector.test.mjs` hash-pin entry is updated (no other assertion or
+  hash changes). No new wrapper `scripts/lib/*.mjs` is added, so
   `scripts/lib/typescript-migration-rules.test.mjs` is not touched. The new
   module is not added to `docs/architecture.md` in this slice (later docs
   sync records it).
@@ -573,7 +584,8 @@ None.
   receipt reuse; update `scripts/lib/review-collector.test.mjs` fixtures/
   assertions and `docs/analysis/evidence/collector-boundary.md`; no new
   adapter/gate/CLI/schema/contract version/store/dependency/wrapper/catalog/
-  glossary/policy/horizon/prompt/fixture changes; only six declared files;
+  glossary/policy/horizon/prompt/fixture changes; only ten declared files
+  (four frozen-hash suites update only the `review-collector.test.mjs` pin);
   Results/status updated after gates.
 - Entities: `src/adapters/evidence/git-observation.ts`, `filesystem-io.ts`,
   `src/capabilities/check/facts.ts`, `src/capabilities/check/facts.test.ts`,
@@ -594,7 +606,8 @@ None.
 - Norms: fail closed on unknown identity, no silent outcome conflation, no
   sandbox claim, deterministic code-unit sorting, frozen schemas untouched,
   explicit reason codes, honest boundary documentation.
-- Safeguards: only six declared files; never edit contracts, eligibility,
+- Safeguards: only ten declared files (four frozen-hash suites update only
+  the `review-collector.test.mjs` pin); never edit contracts, eligibility,
   review-gate, bundle, store, wrappers, CLI scripts, catalog, spec contract,
   glossary, policy, horizon, package/lockfile, CI, prompts or fixtures; stop
   and report if a frozen schema change appears required.
@@ -643,8 +656,9 @@ None.
    outcome, `collection.facts` artifact refs/digests and closure codes;
    `docs/analysis/evidence/collector-boundary.md` accurately documents all new
    semantics and limits (including no sandbox/change-and-restore).
-4. All declared gates pass in the worktree; only the six declared files
-   change; `contract.ts`, `eligibility.ts`, `review-gate.ts`, `bundle.ts`,
+4. All declared gates pass in the worktree; only the ten declared files
+   change (the four frozen-hash suites update only the
+   `review-collector.test.mjs` pin); `contract.ts`, `eligibility.ts`, `review-gate.ts`, `bundle.ts`,
    `store.ts`, `filesystem-io.ts`, wrappers, CLI scripts, catalog, spec
    contract, glossary, policy, horizon manifest, prompts, fixtures,
    package/lockfile, CI and existing contracts stay unchanged.
