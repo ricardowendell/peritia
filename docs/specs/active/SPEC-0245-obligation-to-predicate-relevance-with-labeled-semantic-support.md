@@ -1,7 +1,7 @@
 ---
 id: SPEC-0245
 title: Obligation-to-predicate relevance with labeled semantic support for #135 S3
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.34.0
@@ -593,4 +593,45 @@ None.
 
 ## Results
 
-Pending implementation.
+Implemented `src/capabilities/check/relevance.ts` as a pure strict Node 24
+erasable-TypeScript, effect-free relevance resolver with only the allowed
+imports (spec-contract types, semantic-projection support/result constants and
+types, context primitives, S2 `PREDICATE_OUTCOMES`, evidence outcome type and
+type-only S1 `ApplicabilityStatus`). It exports the exact frozen
+`RELEVANCE_SUPPORT_KINDS` (strictly `SEMANTIC_SUPPORT_KINDS`),
+`RELEVANCE_PREDICATE_STATES` (strictly `SEMANTIC_PREDICATE_RESULT_STATES`),
+`RELEVANCE_BINDING_STATES`, `RELEVANCE_OBLIGATION_STATES`,
+`RELEVANCE_LOCAL_REASONS` and `resolveObligationRelevance`, plus the pinned
+type-only declarations. Local re-declared obligation/criterion guards match
+`plan.ts`'s shapes with the pinned non-blank obligation-id tightening; no
+`plan.ts`, contract, semantic-projection, context, facts, wrapper, CLI, catalog,
+glossary, policy, horizon, prompt, fixture, package/lockfile or CI file changed,
+and `scripts/lib/fixtures/oxlint-baseline.json` is untouched. Added model-free
+`src/capabilities/check/relevance.test.ts` (27 tests) covering every Contract
+rule: constants/reference reuse, request validation and single ordered
+`malformed-caller-input`, unchanged obligation/criteria pass-through and
+distinctness, duplicate/conflict collapsing, declaration and predicate result
+resolution, confirmation/`confirmedBy`/scope containment eligibility, blank
+predicates, applicability/evaluated/outcome separation across all five
+`PREDICATE_OUTCOMES`, semantic/mixed/unknown/none non-promotion,
+all-`not-applicable` unsupported, binding-ref subsets, summary keys/counts,
+code-unit ordering, findings levels/messages/dedupe, immutability and
+repeatability.
+
+All declared gates passed in the worktree:
+
+- `node --test src/capabilities/check/relevance.test.ts` — pass (27/27).
+- `node --test src/capabilities/check/plan.test.ts` — pass (25/25).
+- `node --test src/capabilities/check/facts.test.ts` — pass (14/14).
+- `npm run --silent typecheck` — pass (no output).
+- `npm run --silent boundaries` — pass (`no dependency violations found (198 modules, 621 dependencies cruised)`).
+- `npm run --silent lint:code` — pass (`85 findings across 76 files match 85 explicit baseline entries; 0 new, 0 stale`).
+- `node scripts/check-catalog.mjs` — pass (`20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings`).
+- `node scripts/check-docs-assurance.mjs` — pass (`7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`).
+- `node scripts/check-evidence.mjs` — pass (`6 documents, 0 errors, 0 warnings; current detector cf2e2e319d975a5b`).
+- `node scripts/spec-contract.mjs --spec docs/specs/active/SPEC-0245-obligation-to-predicate-relevance-with-labeled-semantic-support.md` — pass (`SpecReadiness SPEC-0245: READY`, no findings).
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0245-obligation-to-predicate-relevance-with-labeled-semantic-support.md --base main` — pass (`ok ... — contract holds`).
+- `npm run --silent selftest` — pass (exit 0; 99 typed tests green including 27 relevance tests; sensor parity 2/2).
+
+No model, network, paid draw, behavioural eval or live check execution ran; no
+behavioural evals were invoked.
