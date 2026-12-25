@@ -1,6 +1,8 @@
 ---
 description: Read-only audit of docs, specs, and prompts. Proposes changes without editing.
 mode: subagent
+model: agentworks/deepseek-v4-1-flash
+steps: 120
 permissions:
   - action: edit
     resource: "*"

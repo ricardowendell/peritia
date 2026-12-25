@@ -1,6 +1,8 @@
 ---
 description: Read-only quality gate. Reviews a worktree diff against the spec and returns APPROVE or REJECT with reasons.
 mode: subagent
+model: agentworks/deepseek-v4-1-flash
+steps: 120
 permissions:
   - action: edit
     resource: "*"

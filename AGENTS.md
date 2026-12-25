@@ -114,6 +114,16 @@ and it grants no approval, merge or policy authority.
   external-directory permission asks. Gates, scope rules and verification
   requirements do not change.
 
+## Model and loop-budget precedence
+
+Observed precedence, from highest to lowest: agent profile frontmatter
+`model:`/`steps:` (a subagent profile's own declaration) > repo
+`.opencode/opencode.json` > global `~/.config/opencode/opencode.json`. This repo
+pins its three subagent profiles (`.opencode/agents/worker.md`,
+`.opencode/agents/reviewer.md`, `agents/spec-reviewer.md`) in frontmatter and
+does not edit the global config. This is configuration precedence, not a policy
+change.
+
 ## Before reporting
 
 Run `pdlc preflight` and the policy gates (`lint`, `selftest`), with the commands

@@ -1,7 +1,7 @@
 ---
 id: SPEC-0241
 title: Explicit model and bounded loop budgets for worker, reviewer and spec-reviewer profiles
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.34.0
@@ -289,4 +289,62 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented in the `SPEC-0241` worktree on base `799ebf7` with only the seven
+declared files changed.
+
+- **`.opencode/agents/worker.md`** — added `model: opencode-go/deepseek-v4.1-flash`
+  and `steps: 220`; existing description, `mode: subagent`, permissions
+  (including `git push *` deny and `git *`/`node *`/`bun *` allow) and body
+  unchanged.
+- **`.opencode/agents/reviewer.md`** — added
+  `model: agentworks/deepseek-v4-1-flash` and `steps: 120`; existing
+  description, mode, edit-deny permission, read-only body and `VERDICT` output
+  format unchanged.
+- **`agents/spec-reviewer.md`** — added `model: agentworks/deepseek-v4-1-flash`
+  and `steps: 120`; existing description, mode, edit/shell/subagent deny
+  permissions and body unchanged.
+- **`AGENTS.md`** — added the compact `## Model and loop-budget precedence`
+  section: agent profile frontmatter `model:`/`steps:` > repo
+  `.opencode/opencode.json` > global `~/.config/opencode/opencode.json`; the
+  repo pins its three subagent profiles in frontmatter without editing the
+  global config; configuration precedence, not a policy change. Backed by
+  read-only local evidence (bundled OpenCode `2.6.6` binary schema/merge order,
+  `@opencode-ai/sdk` `AgentConfig` declarations `1.15.6`, and existing global/
+  repo config contents) recorded in the evidence page.
+- **`scripts/lib/agent-profiles.test.mjs`** — new model-free guard using only
+  Node built-ins (`node:test`, `node:assert/strict`, `node:fs`, `node:path`);
+  parses the frontmatter between the first `---` lines, asserts the exact
+  `model:` and numeric `steps:` pins at or below caps 220/220, 120/120, no
+  placeholder tokens (`TODO`, `TBD`, `<...>`, `REPLACE`), reviewer edit-deny and
+  spec-reviewer shell-deny, and exercises mutated frontmatter to prove drift
+  rejection. Discovered by the existing `scripts/lib/*.test.mjs` selftest glob
+  without a package-script change.
+- **`docs/evals/agent-profiles.md`** — new model-free evidence page with pinned
+  baseline commit/host/tool versions, before/after pins for the three profiles,
+  the `AGENTS.md` precedence location, the local field-support and precedence
+  evidence, the exact guard command/result, presence-check commands/results
+  (`AGENTS.md` note and reviewer edit-deny / spec-reviewer shell-deny lines),
+  the `#138` sessions-DB tool-call context figures (282/181, p50 126/39, p90
+  204/91) cited to `#138` only, the budget-gated `#138` A/B limitation and
+  honest limits.
+- **Gates** (all run in the worktree after `npm ci --ignore-scripts
+  --no-audit --no-fund`; `node_modules` remains ignored/untracked):
+  `node --test scripts/lib/agent-profiles.test.mjs` — 4 tests, 4 pass, 0 fail;
+  `node scripts/validate-skills.mjs --root skills` — 18 `SKILL.md` across 1
+  root, all clear; `npm run --silent boundaries` — no dependency violations
+  (194 modules, 607 dependencies cruised); `node scripts/check-docs-assurance.mjs`
+  — 7 documents, 2 SVG, 7 Mermaid, 3 external links advisory, 0 errors,
+  0 warnings; `node scripts/check-catalog.mjs` — 20 checks, 4 profiles, 8
+  intentional differences, 0 errors, 0 warnings; `node
+  scripts/check-evidence.mjs` — 6 documents, 0 errors, 0 warnings; `npm run
+  --silent selftest` — pass (575 + 992 + 90 + 7 + 4 + 33 tests, 0 fail, parity
+  2/2); `node scripts/spec-check.mjs --spec
+  docs/specs/active/SPEC-0241-explicit-model-and-loop-budgets-for-agent-profiles.md
+  --base main` — ok, contract holds. `git diff --name-only main...HEAD` shows
+  only the seven declared paths and `docs/milestones/V2.34.0.md` is untouched.
+- **Left out:** no live A/B run, model call, paid/network draw or
+  latency/cost/quality claim — the live 1-day/multi-spec `#138` A/B remains
+  open/budget-gated and the issue closure decision stays human; no policy/
+  gate/authority/runtime/CLI/schema/fixture/dependency/package/lockfile/CI/
+  global-config/glossary/ADR/history/E3/prompt change; `claude/agents/spec-reviewer.md`
+  untouched; TASK-266 and spec move stay post-merge.

@@ -1,6 +1,8 @@
 ---
 description: Executor. Implements ONE spec inside an isolated worktree, runs the tests and delivers the diff. It does not know about the other specs.
 mode: subagent
+model: opencode-go/deepseek-v4.1-flash
+steps: 220
 permissions:
   - action: edit
     resource: "*"
