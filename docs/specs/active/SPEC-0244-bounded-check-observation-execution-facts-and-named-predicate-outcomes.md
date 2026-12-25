@@ -31,6 +31,7 @@ files:
   - src/adapters/evidence/git-observation.ts
   - scripts/lib/review-collector.test.mjs
   - docs/analysis/evidence/collector-boundary.md
+  - scripts/lib/review-integration.test.mjs
   - scripts/lib/assurance-domain-typed.test.mjs
   - scripts/lib/implementation-schema-parity.test.mjs
   - scripts/lib/review-schema-parity.test.mjs
@@ -153,15 +154,24 @@ limits accurately.
   disclosure (observed host `tool.resolved_path` as only host-specific path,
   digests only for environment values, no artifact content or store/bundle
   write) and non-sandbox statements match the implemented behavior exactly.
-- The implementation MUST NOT change any other file; only the ten declared
-  files may change. Because `scripts/lib/review-collector.test.mjs` is pinned
-  by SHA-256 in four frozen-hash suites, in each of
-  `scripts/lib/assurance-domain-typed.test.mjs`,
+- The implementation MUST NOT change any other file; only the eleven declared
+  files may change. Because `scripts/lib/review-collector.test.mjs` and
+  `scripts/lib/review-integration.test.mjs` are pinned by SHA-256 and the four
+  frozen-hash suites (`scripts/lib/assurance-domain-typed.test.mjs`,
   `scripts/lib/implementation-schema-parity.test.mjs`,
-  `scripts/lib/review-schema-parity.test.mjs` and
-  `scripts/lib/implementation-contract-typed.test.mjs` ONLY the
-  `review-collector.test.mjs` hash-pin entry is updated (no other assertion or
-  hash changes). No new wrapper `scripts/lib/*.mjs` is added, so
+  `scripts/lib/review-schema-parity.test.mjs`,
+  `scripts/lib/implementation-contract-typed.test.mjs`) pin each other, in
+  those four suites ONLY the SHA-256 hash-pin entries for
+  `review-collector.test.mjs`, `assurance-domain-typed.test.mjs`,
+  `review-schema-parity.test.mjs`, and (in
+  `scripts/lib/assurance-domain-typed.test.mjs` alone) `review-integration.test.mjs`
+  are updated (no other assertion or hash changes). In
+  `scripts/lib/review-integration.test.mjs` ONLY the approval-refusal
+  expectation in the enforced gate CLI test is updated from `requires_approval`
+  to the refusal decision `incomplete` with reason codes
+  `observation_incomplete` and `observation_incomplete_reason` carrying
+  `observation_code: "approval_required_not_granted"` (no other assertion
+  changes). No new wrapper `scripts/lib/*.mjs` is added, so
   `scripts/lib/typescript-migration-rules.test.mjs` is not touched. The new
   module is not added to `docs/architecture.md` in this slice (later docs
   sync records it).
@@ -405,6 +415,13 @@ input observation needed for compatibility still happens first):
   with later descriptors, and do not add the id to `executed_ids`. When
   `approved === true`, execution proceeds; the packet check keeps the existing
   `approval: true` field unchanged so gate approval semantics do not change.
+  Consequently a consumer enforced gate observing a fresh approval-refused
+  descriptor reports decision `incomplete` (reasons `observation_incomplete`
+  and `observation_incomplete_reason` with `observation_code:
+  "approval_required_not_granted"`) rather than `requires_approval`, because no
+  pass evidence exists yet; the existing enforced-gate approval assertion in
+  `scripts/lib/review-integration.test.mjs` is updated to this refusal
+  semantics.
 - **Isolation policy**: descriptor `isolation` defaults to `"none"`. No
   isolated workspace implementation exists in this slice; a descriptor with
   `isolation: "required"` is NOT executed and never run unsandboxed; emit
@@ -582,10 +599,13 @@ None.
   runtime approval and isolation-unavailable refusals, immutable
   `collection.facts`, observed closure identity, and compatibility-based
   receipt reuse; update `scripts/lib/review-collector.test.mjs` fixtures/
-  assertions and `docs/analysis/evidence/collector-boundary.md`; no new
+  assertions, update `scripts/lib/review-integration.test.mjs` approval-refusal
+  expectation to `incomplete` refusal semantics and
+  `docs/analysis/evidence/collector-boundary.md`; no new
   adapter/gate/CLI/schema/contract version/store/dependency/wrapper/catalog/
-  glossary/policy/horizon/prompt/fixture changes; only ten declared files
-  (four frozen-hash suites update only the `review-collector.test.mjs` pin);
+  glossary/policy/horizon/prompt/fixture changes; only eleven declared files
+  (four frozen-hash suites update only their mutual/collector/integration pins;
+  integration suite updates only the approval-refusal assertion);
   Results/status updated after gates.
 - Entities: `src/adapters/evidence/git-observation.ts`, `filesystem-io.ts`,
   `src/capabilities/check/facts.ts`, `src/capabilities/check/facts.test.ts`,
@@ -606,8 +626,9 @@ None.
 - Norms: fail closed on unknown identity, no silent outcome conflation, no
   sandbox claim, deterministic code-unit sorting, frozen schemas untouched,
   explicit reason codes, honest boundary documentation.
-- Safeguards: only ten declared files (four frozen-hash suites update only
-  the `review-collector.test.mjs` pin); never edit contracts, eligibility,
+- Safeguards: only eleven declared files (four frozen-hash suites update only
+  the collector/integration/mutual hash pins; integration suite updates only
+  the approval-refusal assertion); never edit contracts, eligibility,
   review-gate, bundle, store, wrappers, CLI scripts, catalog, spec contract,
   glossary, policy, horizon, package/lockfile, CI, prompts or fixtures; stop
   and report if a frozen schema change appears required.
@@ -656,9 +677,10 @@ None.
    outcome, `collection.facts` artifact refs/digests and closure codes;
    `docs/analysis/evidence/collector-boundary.md` accurately documents all new
    semantics and limits (including no sandbox/change-and-restore).
-4. All declared gates pass in the worktree; only the ten declared files
-   change (the four frozen-hash suites update only the
-   `review-collector.test.mjs` pin); `contract.ts`, `eligibility.ts`, `review-gate.ts`, `bundle.ts`,
+4. All declared gates pass in the worktree; only the eleven declared files
+   change (the four frozen-hash suites update only the collector/integration/
+   mutual hash pins; the integration suite updates only the approval-refusal
+   assertion); `contract.ts`, `eligibility.ts`, `review-gate.ts`, `bundle.ts`,
    `store.ts`, `filesystem-io.ts`, wrappers, CLI scripts, catalog, spec
    contract, glossary, policy, horizon manifest, prompts, fixtures,
    package/lockfile, CI and existing contracts stay unchanged.
