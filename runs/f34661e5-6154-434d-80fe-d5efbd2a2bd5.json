@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "project": "github.com/ricardowendell/peritia",
+  "external_run_id": "f34661e5-6154-434d-80fe-d5efbd2a2bd5",
+  "started_at": "2026-12-25T07:32:24.144Z",
+  "executor": {
+    "name": "pdlc",
+    "version": "1.13.0"
+  },
+  "base_commit": "2cc654ca69546f8488fd1db87264d59befbfb0f0",
+  "head_commit": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee",
+  "task": "TASK-270",
+  "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+  "gates": [
+    {
+      "name": "lint",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "name": "selftest",
+      "ok": true,
+      "exit": 0
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".pdlc/reviews/SPEC-0245-obligation-to-predicate-relevance-with-labeled-semantic-support.json",
+      "sha256": "0fb1f4f67ecdf7ec79c35dec4a80084c056ae3d76e55e56739671bb7cef2e3c8"
+    },
+    {
+      "path": ".pdlc/verifications/SPEC-0245-obligation-to-predicate-relevance-with-labeled-semantic-support.json",
+      "sha256": "a5a65e1437bdc174f0c5de90922b31cf59d808736ff1f33e578fe57687037645"
+    },
+    {
+      "path": ".pdlc/verified.json",
+      "sha256": "f09b6771f1e0e1e26b8bc3ec362495d1ba1bb4c0afeb3b0a9cb2519d52b59ec0"
+    }
+  ],
+  "attempts": 1,
+  "duration": 1724,
+  "status": "merged",
+  "cycle": "cycle",
+  "patterns": [],
+  "learn": [],
+  "merge_commit": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee"
+}

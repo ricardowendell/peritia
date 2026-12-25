@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "external_run_id": "f34661e5-6154-434d-80fe-d5efbd2a2bd5",
+  "slug": "SPEC-0245-obligation-to-predicate-relevance-with-labeled-semantic-support",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T07:32:23.054Z",
+      "ended_at": "2026-12-25T07:32:24.348Z",
+      "duration_ms": 1294,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+        "head_sha": "2cc654ca69546f8488fd1db87264d59befbfb0f0",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-25T07:58:51.050Z",
+      "ended_at": "2026-12-25T07:58:51.219Z",
+      "duration_ms": 169,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+        "head_sha": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T07:58:51.582Z",
+      "ended_at": "2026-12-25T07:58:55.702Z",
+      "duration_ms": 4120,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+        "head_sha": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T07:58:55.706Z",
+      "ended_at": "2026-12-25T08:01:07.592Z",
+      "duration_ms": 131886,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+        "head_sha": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T07:58:51.437Z",
+      "ended_at": "2026-12-25T08:01:07.806Z",
+      "duration_ms": 136369,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+        "head_sha": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T08:01:08.943Z",
+      "ended_at": "2026-12-25T08:01:10.483Z",
+      "duration_ms": 1540,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+        "head_sha": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "audit",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T08:04:22.667Z",
+      "ended_at": "2026-12-25T08:04:25.771Z",
+      "duration_ms": 3104,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "97ec44a2a7362bfcdb7bc647bdf5d44b278562db4b83cef520f642edf1a2f7e0",
+        "head_sha": "6714e7b5a421c36b6b84e0a0bc68a304dd1ccdee",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      },
+      "metrics": {
+        "tokens_in": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_out": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "tokens_cache": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "calls": {
+          "value": null,
+          "provenance": "unknown"
+        },
+        "cost": {
+          "value": null,
+          "provenance": "unknown"
+        }
+      },
+      "adapter": {
+        "source": "unavailable"
+      }
+    }
+  ]
+}
