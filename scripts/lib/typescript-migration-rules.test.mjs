@@ -420,7 +420,7 @@ test("legacy inventory, wrappers and dependency-cruiser exceptions match the bas
   const libModules = flatFiles("scripts/lib").filter(
     (name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"),
   )
-  assert.equal(libModules.length, 39)
+  assert.equal(libModules.length, 40)
   const libTests = flatFiles("scripts/lib").filter((name) => name.endsWith(".test.mjs"))
   assert.equal(libTests.length >= 60, true)
   assert.equal(libTests.includes("activation-characterization.test.mjs"), true)

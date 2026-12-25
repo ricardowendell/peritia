@@ -1,7 +1,7 @@
 ---
 id: SPEC-0243
 title: Pure check declaration inventory and deterministic check-plan resolution for #135 S1
-status: ready
+status: implemented
 priority: high
 profile: feature
 milestone: V2.34.0
@@ -566,4 +566,30 @@ None.
 
 ## Results
 
-_Filled during implementation._
+Implemented 2026-12-25 in worktree
+`pdlc/SPEC-0243-check-declaration-inventory-and-deterministic-plan-resolution`
+on the scope-amended spec (`sha256:3d6d7ee5...`). Added the pure strict-TS
+check declaration inventory and deterministic plan resolver
+(`src/capabilities/check/plan.ts`), its model-free suite
+(`src/capabilities/check/plan.test.ts`), the thin canonical catalog wrapper
+(`scripts/lib/check-plan.mjs`), its model-free suite
+(`scripts/lib/check-plan.test.mjs`), and the authorized one-line legacy
+wrapper-count baseline update `libModules.length` `39` -> `40` in
+`scripts/lib/typescript-migration-rules.test.mjs` (no other assertion changed).
+
+All declared gates passed in the worktree:
+
+- `node --test src/capabilities/check/plan.test.ts` — pass (25/25).
+- `node --test scripts/lib/check-plan.test.mjs` — pass (7/7).
+- `npm run --silent typecheck` — pass (no output).
+- `npm run --silent boundaries` — pass (`no dependency violations found (196 modules, 610 dependencies cruised)`).
+- `npm run --silent lint:code` — pass (`85 findings across 72 files match 85 explicit baseline entries; 0 new, 0 stale`).
+- `node scripts/check-catalog.mjs` — pass (`20 checks, 4 profiles, 8 intentional differences; 0 errors, 0 warnings`).
+- `node scripts/check-docs-assurance.mjs` — pass (`7 documents, 2 SVG diagrams, 7 Mermaid blocks, 3 external links advisory (not fetched); 0 errors, 0 warnings`).
+- `node scripts/check-evidence.mjs` — pass (`6 documents, 0 errors, 0 warnings`).
+- `node scripts/spec-contract.mjs --spec docs/specs/active/SPEC-0243-check-declaration-inventory-and-deterministic-plan-resolution.md` — pass (`SpecReadiness SPEC-0243: READY`, no findings).
+- `node scripts/spec-check.mjs --spec docs/specs/active/SPEC-0243-check-declaration-inventory-and-deterministic-plan-resolution.md --base main` — pass (no errors; pre-commit working-tree diff warnings only, cleared after commit).
+- `npm run --silent selftest` — pass (`0 fail`; all `node:test` suites and `eval.mjs check`, sensor parity and evidence gates green).
+
+No model, network, paid draw or live check execution ran; no behavioural
+evals were invoked.
