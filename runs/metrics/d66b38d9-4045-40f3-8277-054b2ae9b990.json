@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "external_run_id": "d66b38d9-4045-40f3-8277-054b2ae9b990",
+  "slug": "SPEC-0241-explicit-model-and-loop-budgets-for-agent-profiles",
+  "events": [
+    {
+      "stage": "dispatch",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T03:14:27.366Z",
+      "ended_at": "2026-12-25T03:14:29.095Z",
+      "duration_ms": 1729,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "583c637137e38d1d3f047b5e30161b6b896ec2897f5d34310c739a5652fff2da",
+        "head_sha": "799ebf749ae88fb047f405ad0c5002da2bb2e26f",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "failed",
+      "started_at": "2026-12-25T03:43:37.104Z",
+      "ended_at": "2026-12-25T03:43:37.113Z",
+      "duration_ms": 9,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "failed",
+      "started_at": "2026-12-25T03:43:37.722Z",
+      "ended_at": "2026-12-25T03:43:37.885Z",
+      "duration_ms": 163,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "review",
+      "attempt_id": 1,
+      "status": "approved",
+      "started_at": "2026-12-25T03:43:46.601Z",
+      "ended_at": "2026-12-25T03:43:46.811Z",
+      "duration_ms": 210,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "583c637137e38d1d3f047b5e30161b6b896ec2897f5d34310c739a5652fff2da",
+        "head_sha": "ebcf8f3417531082a10c56b50730bd3fed318259",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "lint",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T03:43:47.517Z",
+      "ended_at": "2026-12-25T03:43:53.625Z",
+      "duration_ms": 6108,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "583c637137e38d1d3f047b5e30161b6b896ec2897f5d34310c739a5652fff2da",
+        "head_sha": "ebcf8f3417531082a10c56b50730bd3fed318259",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "gate": "selftest",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T03:43:53.633Z",
+      "ended_at": "2026-12-25T03:46:47.617Z",
+      "duration_ms": 173984,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "583c637137e38d1d3f047b5e30161b6b896ec2897f5d34310c739a5652fff2da",
+        "head_sha": "ebcf8f3417531082a10c56b50730bd3fed318259",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "verify",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T03:43:47.165Z",
+      "ended_at": "2026-12-25T03:46:47.888Z",
+      "duration_ms": 180723,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "583c637137e38d1d3f047b5e30161b6b896ec2897f5d34310c739a5652fff2da",
+        "head_sha": "ebcf8f3417531082a10c56b50730bd3fed318259",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    },
+    {
+      "stage": "merge",
+      "attempt_id": 1,
+      "status": "ok",
+      "started_at": "2026-12-25T03:46:53.980Z",
+      "ended_at": "2026-12-25T03:46:55.705Z",
+      "duration_ms": 1725,
+      "source": "harness",
+      "measurement_method": "wall-clock",
+      "context": {
+        "spec_sha": "583c637137e38d1d3f047b5e30161b6b896ec2897f5d34310c739a5652fff2da",
+        "head_sha": "ebcf8f3417531082a10c56b50730bd3fed318259",
+        "policy_hash": "be585056b2920f520027af5db74775dd101aa292204e2ed177fedebcd1f1bc22"
+      }
+    }
+  ]
+}
